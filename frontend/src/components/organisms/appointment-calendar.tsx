@@ -40,6 +40,7 @@ export function AppointmentCalendar({
   onEventSelect: (appointmentId: number) => void;
 }) {
   const calendarRef = useRef<FullCalendar | null>(null);
+  const lastRangeRef = useRef("");
 
   useEffect(() => {
     const calendarApi = calendarRef.current?.getApi();
@@ -125,13 +126,18 @@ export function AppointmentCalendar({
             className: "odonto-event-reset",
           }))}
           eventTimeFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
-          datesSet={(info) =>
+          datesSet={(info) => {
+            const nextRangeKey = [info.view.type, info.startStr, info.endStr, info.view.title].join("|");
+            if (lastRangeRef.current === nextRangeKey) {
+              return;
+            }
+            lastRangeRef.current = nextRangeKey;
             onRangeChange({
-              start: info.start.toISOString(),
-              end: info.end.toISOString(),
+              start: info.startStr,
+              end: info.endStr,
               title: info.view.title,
-            })
-          }
+            });
+          }}
           dateClick={(info) => onDateSelect(info.date, info.allDay)}
           eventClick={(info) => onEventSelect(Number(info.event.id))}
           eventContent={(eventInfo) => {

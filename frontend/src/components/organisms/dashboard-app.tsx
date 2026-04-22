@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useEffect, useMemo, useState, useTransition } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { apiDelete, apiPatch, apiPost, AppData, Appointment, fetchAppData, fetchAppointments, fetchAvailability } from "@/lib/api";
@@ -33,6 +33,9 @@ export function DashboardApp({ routeKey }: { routeKey: DashboardRouteKey }) {
   const [agendaAppointments, setAgendaAppointments] = useState<Appointment[]>([]);
   const [agendaLoading, setAgendaLoading] = useState(false);
   const [agendaRange, setAgendaRange] = useState<{ start: string; end: string } | null>(null);
+  const agendaAbortControllerRef = useRef<AbortController | null>(null);
+  const agendaLoadedRangeKeyRef = useRef<string | null>(null);
+  const agendaPendingRangeKeyRef = useRef<string | null>(null);
   const [patientQuery, setPatientQuery] = useState("");
   const deferredPatientQuery = useDeferredValue(patientQuery);
   const [isPending, startTransition] = useTransition();
@@ -148,21 +151,46 @@ export function DashboardApp({ routeKey }: { routeKey: DashboardRouteKey }) {
     });
   }
 
-  async function loadAgendaAppointments(currentToken: string, start: string, end: string) {
+  async function loadAgendaAppointments(
+    currentToken: string,
+    start: string,
+    end: string,
+    { force = false }: { force?: boolean } = {},
+  ) {
+    const rangeKey = `${start}|${end}`;
+    if (!force && (agendaLoadedRangeKeyRef.current === rangeKey || agendaPendingRangeKeyRef.current === rangeKey)) {
+      return;
+    }
+
+    agendaAbortControllerRef.current?.abort();
+    const controller = new AbortController();
+    agendaAbortControllerRef.current = controller;
+    agendaPendingRangeKeyRef.current = rangeKey;
     setAgendaLoading(true);
+
     try {
-      const payload = await fetchAppointments(currentToken, { start, end });
+      const payload = await fetchAppointments(currentToken, { start, end }, { signal: controller.signal });
       setAgendaAppointments(payload);
       setAgendaRange({ start, end });
+      agendaLoadedRangeKeyRef.current = rangeKey;
+    } catch (loadError) {
+      if (loadError instanceof DOMException && loadError.name === "AbortError") {
+        return;
+      }
+      throw loadError;
     } finally {
-      setAgendaLoading(false);
+      if (agendaAbortControllerRef.current === controller) {
+        agendaAbortControllerRef.current = null;
+        agendaPendingRangeKeyRef.current = null;
+        setAgendaLoading(false);
+      }
     }
   }
 
   async function refreshAllData(currentToken: string) {
     await loadDashboard(currentToken, appointmentDayFilter);
     if (agendaRange) {
-      await loadAgendaAppointments(currentToken, agendaRange.start, agendaRange.end);
+      await loadAgendaAppointments(currentToken, agendaRange.start, agendaRange.end, { force: true });
     }
   }
 
@@ -182,7 +210,17 @@ export function DashboardApp({ routeKey }: { routeKey: DashboardRouteKey }) {
     });
   }, [appointmentDayFilter, router, token]);
 
+  useEffect(() => {
+    return () => {
+      agendaAbortControllerRef.current?.abort();
+    };
+  }, []);
+
   function logout() {
+    agendaAbortControllerRef.current?.abort();
+    agendaAbortControllerRef.current = null;
+    agendaLoadedRangeKeyRef.current = null;
+    agendaPendingRangeKeyRef.current = null;
     window.localStorage.removeItem("odonto-access-token");
     window.localStorage.removeItem("odonto-refresh-token");
     setToken("");

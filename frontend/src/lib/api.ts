@@ -397,6 +397,7 @@ export async function fetchAppointments(
     professional?: number | string;
     status?: string;
   } = {},
+  options: RequestInit = {},
 ) {
   const searchParams = new URLSearchParams();
   if (filters.date) searchParams.set("date", filters.date);
@@ -405,7 +406,7 @@ export async function fetchAppointments(
   if (filters.professional) searchParams.set("professional", String(filters.professional));
   if (filters.status) searchParams.set("status", filters.status);
   const query = searchParams.toString();
-  return request<Appointment[]>(`/appointments/${query ? `?${query}` : ""}`, {}, token);
+  return request<Appointment[]>(`/appointments/${query ? `?${query}` : ""}`, options, token);
 }
 
 export async function apiPost<T>(path: string, payload: unknown, token: string) {
