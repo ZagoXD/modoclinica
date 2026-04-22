@@ -263,6 +263,138 @@ def reschedule_appointment(*, appointment, actor, new_start):
     return appointment
 
 
+@transaction.atomic
+def update_appointment_details(
+    *,
+    appointment,
+    actor,
+    unit=None,
+    professional=None,
+    patient=None,
+    procedure=None,
+    scheduled_start=None,
+    notes=None,
+    source=None,
+):
+    tenant = appointment.tenant
+    unit = unit or appointment.unit
+    professional = professional or appointment.professional
+    patient = patient or appointment.patient
+    procedure = procedure or appointment.procedure
+    scheduled_start = scheduled_start or appointment.scheduled_start
+
+    if unit.tenant_id != tenant.id or patient.tenant_id != tenant.id:
+        raise ValidationError("Unidade ou paciente fora da clínica.")
+    if professional.tenant_id != tenant.id or procedure.tenant_id != tenant.id:
+        raise ValidationError("Profissional ou procedimento fora da clínica.")
+
+    if not ProfessionalUnitAssignment.objects.filter(
+        tenant=tenant,
+        professional=professional,
+        unit=unit,
+    ).exists():
+        raise ValidationError("O profissional não está vinculado a esta unidade.")
+
+    ensure_procedure_eligibility(tenant=tenant, professional=professional, procedure=procedure)
+
+    duration, buffer_before, buffer_after = get_duration_and_buffers(
+        procedure=procedure,
+        professional=professional,
+    )
+    scheduled_end = scheduled_start + timedelta(minutes=duration)
+    effective_start = scheduled_start - timedelta(minutes=buffer_before)
+    effective_end = scheduled_start + timedelta(minutes=duration + buffer_after)
+
+    ensure_in_operating_hours(
+        tenant=tenant,
+        unit=unit,
+        professional=professional,
+        start_at=scheduled_start,
+        end_at=scheduled_end,
+    )
+    ensure_no_schedule_conflicts(
+        tenant=tenant,
+        professional=professional,
+        unit=unit,
+        start_at=effective_start,
+        end_at=effective_end,
+        appointment_id=appointment.id,
+    )
+
+    previous_snapshot = {
+        "unit_id": appointment.unit_id,
+        "professional_id": appointment.professional_id,
+        "patient_id": appointment.patient_id,
+        "procedure_id": appointment.procedure_id,
+        "scheduled_start": appointment.scheduled_start.isoformat(),
+        "scheduled_end": appointment.scheduled_end.isoformat(),
+        "notes": appointment.notes,
+        "source": appointment.source,
+        "status": appointment.status,
+    }
+
+    appointment.unit = unit
+    appointment.professional = professional
+    appointment.patient = patient
+    appointment.procedure = procedure
+    appointment.scheduled_start = scheduled_start
+    appointment.scheduled_end = scheduled_end
+    appointment.notes = notes if notes is not None else appointment.notes
+    appointment.source = source if source is not None else appointment.source
+    appointment.updated_by = actor
+
+    schedule_changed = (
+        appointment.unit_id != previous_snapshot["unit_id"]
+        or appointment.professional_id != previous_snapshot["professional_id"]
+        or appointment.procedure_id != previous_snapshot["procedure_id"]
+        or appointment.scheduled_start.isoformat() != previous_snapshot["scheduled_start"]
+    )
+    if schedule_changed:
+        appointment.status = Appointment.STATUS_SCHEDULED
+        appointment.confirmed_at = None
+        appointment.cancellation_reason = ""
+
+    appointment.save(
+        update_fields=[
+            "unit",
+            "professional",
+            "patient",
+            "procedure",
+            "scheduled_start",
+            "scheduled_end",
+            "notes",
+            "source",
+            "status",
+            "confirmed_at",
+            "cancellation_reason",
+            "updated_by",
+            "updated_at",
+        ]
+    )
+    AppointmentStatusHistory.objects.create(
+        appointment=appointment,
+        actor=actor,
+        event_type="updated",
+        from_status=previous_snapshot["status"],
+        to_status=appointment.status,
+        payload={
+            "previous": previous_snapshot,
+            "current": {
+                "unit_id": appointment.unit_id,
+                "professional_id": appointment.professional_id,
+                "patient_id": appointment.patient_id,
+                "procedure_id": appointment.procedure_id,
+                "scheduled_start": appointment.scheduled_start.isoformat(),
+                "scheduled_end": appointment.scheduled_end.isoformat(),
+                "notes": appointment.notes,
+                "source": appointment.source,
+                "status": appointment.status,
+            },
+        },
+    )
+    return appointment
+
+
 def resolve_procedure_price(*, tenant, procedure, unit=None, professional=None, insurance_plan=None):
     tables = []
     if insurance_plan:

@@ -13,6 +13,19 @@ from apps.tenants.models import Tenant, TenantSettings
 from apps.users.models import Permission, Role, User
 from apps.core.services import ensure_patient_dedup
 
+ROLE_LABELS = {
+    "admin": "Administrador",
+    "manager": "Gerente",
+    "receptionist": "Recepção",
+    "dentist": "Dentista",
+}
+
+
+def get_role_label(role):
+    if not role:
+        return ""
+    return ROLE_LABELS.get(role.code, role.name)
+
 
 class PermissionSerializer(serializers.ModelSerializer):
     class Meta:
@@ -21,6 +34,7 @@ class PermissionSerializer(serializers.ModelSerializer):
 
 
 class RoleSerializer(serializers.ModelSerializer):
+    name = serializers.SerializerMethodField()
     permissions = PermissionSerializer(many=True, read_only=True)
     permission_ids = serializers.PrimaryKeyRelatedField(
         source="permissions",
@@ -33,6 +47,9 @@ class RoleSerializer(serializers.ModelSerializer):
     class Meta:
         model = Role
         fields = ["id", "code", "name", "description", "permissions", "permission_ids"]
+
+    def get_name(self, obj):
+        return get_role_label(obj)
 
 
 class TenantSettingsSerializer(serializers.ModelSerializer):
@@ -51,7 +68,8 @@ class TenantSerializer(serializers.ModelSerializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
-    role_name = serializers.CharField(source="role.name", read_only=True)
+    role_name = serializers.SerializerMethodField()
+    role_code = serializers.CharField(source="role.code", read_only=True)
     tenant_name = serializers.CharField(source="tenant.name", read_only=True)
     password = serializers.CharField(write_only=True, required=False)
 
@@ -68,11 +86,15 @@ class UserSerializer(serializers.ModelSerializer):
             "tenant_name",
             "unit",
             "role",
+            "role_code",
             "role_name",
             "password",
             "is_active",
         ]
         read_only_fields = ["tenant_name", "role_name"]
+
+    def get_role_name(self, obj):
+        return get_role_label(obj.role)
 
     def create(self, validated_data):
         password = validated_data.pop("password", None) or "ChangeMe123!"
@@ -280,6 +302,8 @@ class AppointmentSerializer(serializers.ModelSerializer):
     professional_name = serializers.SerializerMethodField()
     procedure_name = serializers.CharField(source="procedure.name", read_only=True)
     unit_name = serializers.CharField(source="unit.name", read_only=True)
+    status_label = serializers.CharField(source="get_status_display", read_only=True)
+    source_label = serializers.CharField(source="get_source_display", read_only=True)
     history = AppointmentStatusHistorySerializer(many=True, read_only=True)
 
     class Meta:
@@ -295,6 +319,8 @@ class AppointmentSerializer(serializers.ModelSerializer):
             "procedure_name",
             "unit_name",
             "professional_name",
+            "status_label",
+            "source_label",
             "created_by",
             "updated_by",
             "confirmed_at",

@@ -26,7 +26,7 @@ export function OverviewPanel({
 }) {
   return (
     <div className="space-y-6">
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Indicadores da clinica">
+      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Indicadores da clínica">
         <MetricCard label="Pacientes" value={data.summary.metrics.patients} tone="text-[var(--foreground)]" />
         <MetricCard label="Profissionais" value={data.summary.metrics.professionals} tone="text-[var(--accent)]" />
         <MetricCard label="Procedimentos" value={data.summary.metrics.procedures} tone="text-[var(--warning)]" />
@@ -39,7 +39,7 @@ export function OverviewPanel({
 
       <ShellCard
         title="Agenda de hoje"
-        subtitle="Resumo dos principais atendimentos do dia para a recepcao agir rapidamente."
+        subtitle="Resumo dos principais atendimentos do dia para a recepção agir rapidamente."
         aside={
           <Label>
             Dia

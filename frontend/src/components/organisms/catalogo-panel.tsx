@@ -69,17 +69,17 @@ export function CatalogoPanel({
 }) {
   return (
     <div className="space-y-6">
-      <ShellCard title="Unidades e funcionamento" subtitle="Cadastre unidades, enderecos e horarios base da clinica.">
+      <ShellCard title="Unidades e funcionamento" subtitle="Cadastre unidades, endereços e horários-base da clínica.">
         <div className="grid gap-6 xl:grid-cols-2">
           <section className="space-y-4">
-            <SectionTitle title="Nova unidade" caption="Unidades sao o nivel operacional da clinica dentro do tenant." />
+            <SectionTitle title="Nova unidade" caption="As unidades organizam a operação física da clínica." />
             <div className="grid gap-4 md:grid-cols-2">
               <Label>
                 Nome
                 <Input value={unitForm.name} onChange={(e) => setUnitForm((c) => ({ ...c, name: e.target.value }))} />
               </Label>
               <Label>
-                Codigo
+                Código
                 <Input value={unitForm.code} onChange={(e) => setUnitForm((c) => ({ ...c, code: e.target.value }))} />
               </Label>
               <Label>
@@ -91,7 +91,7 @@ export function CatalogoPanel({
                 <Input value={unitForm.zipcode} onChange={(e) => setUnitForm((c) => ({ ...c, zipcode: e.target.value }))} />
               </Label>
               <Label className="md:col-span-2">
-                Endereco
+                Endereço
                 <Input value={unitForm.address_line_1} onChange={(e) => setUnitForm((c) => ({ ...c, address_line_1: e.target.value }))} />
               </Label>
               <Label>
@@ -107,7 +107,7 @@ export function CatalogoPanel({
           </section>
 
           <section className="space-y-4">
-            <SectionTitle title="Horario da unidade" caption="Configure o funcionamento por dia da semana." />
+            <SectionTitle title="Horário da unidade" caption="Configure o funcionamento por dia da semana." />
             <div className="grid gap-4 md:grid-cols-2">
               <Label>
                 Unidade
@@ -140,16 +140,16 @@ export function CatalogoPanel({
               </Label>
             </div>
             <ActionButton variant="secondary" onClick={onCreateHour}>
-              Salvar horario
+              Salvar horário
             </ActionButton>
           </section>
         </div>
       </ShellCard>
 
-      <ShellCard title="Convenios, procedimentos e precos" subtitle="Monte o catalogo de atendimento da clinica.">
+      <ShellCard title="Convênios, procedimentos e preços" subtitle="Monte o catálogo de atendimento da clínica.">
         <div className="grid gap-6 xl:grid-cols-2">
           <section className="space-y-5">
-            <SectionTitle title="Convenios" caption="Cadastre operadora e plano." />
+            <SectionTitle title="Convênios" caption="Cadastre operadora e plano." />
             <div className="grid gap-4 md:grid-cols-2">
               <Label>
                 Operadora
@@ -176,7 +176,7 @@ export function CatalogoPanel({
                 <Input value={planForm.name} onChange={(e) => setPlanForm((c) => ({ ...c, name: e.target.value }))} />
               </Label>
               <Label>
-                Codigo
+                Código
                 <Input value={planForm.code} onChange={(e) => setPlanForm((c) => ({ ...c, code: e.target.value }))} />
               </Label>
             </div>
@@ -186,14 +186,14 @@ export function CatalogoPanel({
           </section>
 
           <section className="space-y-5">
-            <SectionTitle title="Procedimento" caption="Defina duracao, preco base e instrucoes pre-consulta." />
+            <SectionTitle title="Procedimento" caption="Defina duração, preço-base e instruções pré-consulta." />
             <div className="grid gap-4 md:grid-cols-2">
               <Label>
                 Nome
                 <Input value={procedureForm.name} onChange={(e) => setProcedureForm((c) => ({ ...c, name: e.target.value }))} />
               </Label>
               <Label>
-                Codigo
+                Código
                 <Input value={procedureForm.code} onChange={(e) => setProcedureForm((c) => ({ ...c, code: e.target.value }))} />
               </Label>
               <Label>
@@ -208,7 +208,7 @@ export function CatalogoPanel({
                 </Select>
               </Label>
               <Label>
-                Duracao
+                Duração
                 <Input type="number" value={procedureForm.duration_minutes} onChange={(e) => setProcedureForm((c) => ({ ...c, duration_minutes: e.target.value }))} />
               </Label>
               <Label>
@@ -258,7 +258,7 @@ export function CatalogoPanel({
           </section>
 
           <section className="space-y-4">
-            <SectionTitle title="Tabela de preco" caption="Escopo por clinica, unidade, profissional ou convenio." />
+            <SectionTitle title="Tabela de preço" caption="Defina a aplicação por clínica, unidade, profissional ou convênio." />
             <Label>
               Nome
               <Input value={priceTableForm.name} onChange={(e) => setPriceTableForm((c) => ({ ...c, name: e.target.value }))} />
@@ -266,10 +266,10 @@ export function CatalogoPanel({
             <Label>
               Escopo
               <Select value={priceTableForm.scope_type} onChange={(e) => setPriceTableForm((c) => ({ ...c, scope_type: e.target.value }))}>
-                <option value="tenant">Clinica</option>
+                <option value="tenant">Clínica</option>
                 <option value="unit">Unidade</option>
                 <option value="professional">Profissional</option>
-                <option value="insurance">Convenio</option>
+                <option value="insurance">Convênio</option>
               </Select>
             </Label>
             <Label>
@@ -295,7 +295,7 @@ export function CatalogoPanel({
               </Select>
             </Label>
             <Label>
-              Convenio
+              Convênio
               <Select value={priceTableForm.insurance_plan} onChange={(e) => setPriceTableForm((c) => ({ ...c, insurance_plan: e.target.value }))}>
                 <option value="">Opcional</option>
                 {data.insurancePlans.map((plan) => (
@@ -311,7 +311,7 @@ export function CatalogoPanel({
           </section>
 
           <section className="space-y-4">
-            <SectionTitle title="Preco por procedimento" caption="Vincule o valor final de um procedimento a uma tabela." />
+            <SectionTitle title="Preço por procedimento" caption="Vincule o valor final de um procedimento a uma tabela." />
             <Label>
               Tabela
               <Select value={procedurePriceForm.price_table} onChange={(e) => setProcedurePriceForm((c) => ({ ...c, price_table: e.target.value }))}>
@@ -339,7 +339,7 @@ export function CatalogoPanel({
               <Input value={procedurePriceForm.price} onChange={(e) => setProcedurePriceForm((c) => ({ ...c, price: e.target.value }))} />
             </Label>
             <Label>
-              Duracao opcional
+              Duração opcional
               <Input type="number" value={procedurePriceForm.duration_minutes} onChange={(e) => setProcedurePriceForm((c) => ({ ...c, duration_minutes: e.target.value }))} />
             </Label>
             <ActionButton onClick={onCreateProcedurePrice}>Salvar preco</ActionButton>

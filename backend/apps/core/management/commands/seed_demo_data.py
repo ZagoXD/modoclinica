@@ -39,10 +39,19 @@ class Command(BaseCommand):
             "receptionist": ["manage_patients", "manage_appointments", "manage_catalog"],
             "dentist": ["manage_patients", "manage_appointments"],
         }
+        role_labels = {
+            "admin": "Administrador",
+            "manager": "Gerente",
+            "receptionist": "Recepção",
+            "dentist": "Dentista",
+        }
 
         roles = {}
         for code, permissions in roles_config.items():
-            role, _ = Role.objects.get_or_create(code=code, defaults={"name": code.title()})
+            role, _ = Role.objects.get_or_create(code=code, defaults={"name": role_labels[code]})
+            if role.name != role_labels[code]:
+                role.name = role_labels[code]
+                role.save(update_fields=["name"])
             role.permissions.set([permission_map[item] for item in permissions])
             roles[code] = role
 

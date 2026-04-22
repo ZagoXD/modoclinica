@@ -23,9 +23,9 @@ export function AppointmentsTable({
           <tr className="text-left text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
             <th className="px-5 py-3">Paciente</th>
             <th className="px-5 py-3">Profissional</th>
-            <th className="px-5 py-3">Horario</th>
+            <th className="px-5 py-3">Horário</th>
             <th className="px-5 py-3">Status</th>
-            <th className="px-5 py-3">Acoes</th>
+            <th className="px-5 py-3">Ações</th>
           </tr>
         </thead>
         <tbody>
@@ -38,7 +38,7 @@ export function AppointmentsTable({
               <td className="px-5 py-4">{appointment.professional_name}</td>
               <td className="px-5 py-4">{formatDateTime(appointment.scheduled_start)}</td>
               <td className="px-5 py-4">
-                <StatusPill status={appointment.status} />
+                <StatusPill status={appointment.status} label={appointment.status_label} />
               </td>
               <td className="px-5 py-4">
                 <div className="flex flex-wrap gap-2">

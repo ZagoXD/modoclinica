@@ -1,6 +1,7 @@
 import { classNames } from "@/lib/utils";
+import { getAppointmentStatusLabel } from "@/lib/presentation";
 
-export function StatusPill({ status }: { status: string }) {
+export function StatusPill({ status, label }: { status: string; label?: string }) {
   const map: Record<string, string> = {
     scheduled: "bg-amber-100 text-amber-900",
     confirmed: "bg-emerald-100 text-emerald-900",
@@ -16,7 +17,7 @@ export function StatusPill({ status }: { status: string }) {
         map[status] ?? "bg-slate-100 text-slate-700",
       )}
     >
-      {status.replace("_", " ")}
+      {getAppointmentStatusLabel(status, label)}
     </span>
   );
 }

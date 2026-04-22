@@ -29,6 +29,26 @@ export function formatDateTime(value: string) {
   }).format(new Date(value));
 }
 
+export function formatDate(value: string | Date) {
+  return new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "full",
+  }).format(typeof value === "string" ? new Date(value) : value);
+}
+
+export function formatTime(value: string | Date) {
+  return new Intl.DateTimeFormat("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(typeof value === "string" ? new Date(value) : value);
+}
+
+export function toDateInputValue(value: Date) {
+  const year = value.getFullYear();
+  const month = `${value.getMonth() + 1}`.padStart(2, "0");
+  const day = `${value.getDate()}`.padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export function toIso(date: string, time: string) {
   return new Date(`${date}T${time}`).toISOString();
 }

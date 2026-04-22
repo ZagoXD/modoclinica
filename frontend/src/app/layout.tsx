@@ -19,18 +19,12 @@ export const metadata: Metadata = {
     default: "Odonto SaaS",
     template: "%s | Odonto SaaS",
   },
-  description: "Painel operacional para clinicas odontologicas multi-tenant com agenda, pacientes e recepcao.",
+  description: "Plataforma de gestão para clínicas odontológicas com agenda, pacientes, equipe e operação da recepção.",
   applicationName: "Odonto SaaS",
-  keywords: [
-    "odontologia",
-    "saas odontologico",
-    "agenda odontologica",
-    "gestao de clinica",
-    "recepcao odontologica",
-  ],
+  keywords: ["odontologia", "saas odontológico", "agenda odontológica", "gestão de clínica", "recepção odontológica"],
   openGraph: {
     title: "Odonto SaaS",
-    description: "Painel operacional para clinicas odontologicas multi-tenant com agenda e operacao interna.",
+    description: "Plataforma de gestão para clínicas odontológicas com agenda, pacientes e operação interna.",
     url: "/",
     siteName: "Odonto SaaS",
     locale: "pt_BR",
@@ -39,7 +33,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Odonto SaaS",
-    description: "Painel operacional para clinicas odontologicas multi-tenant.",
+    description: "Plataforma de gestão para clínicas odontológicas.",
   },
   alternates: {
     canonical: "/",

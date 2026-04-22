@@ -6,6 +6,7 @@ import { Select } from "@/components/atoms/select";
 import { Textarea } from "@/components/atoms/textarea";
 import { SectionTitle } from "@/components/molecules/section-title";
 import { ShellCard } from "@/components/molecules/shell-card";
+import { getRoleNameByCode } from "@/lib/presentation";
 import { weekdayOptions } from "@/lib/utils";
 
 export function CadastrosPanel({
@@ -77,10 +78,10 @@ export function CadastrosPanel({
 }) {
   return (
     <div className="space-y-6">
-      <ShellCard title="Pacientes" subtitle="Cadastre pacientes, responsaveis e observacoes clinicas.">
+      <ShellCard title="Pacientes" subtitle="Cadastre pacientes, responsáveis e observações clínicas.">
         <div className="grid gap-6 xl:grid-cols-2">
           <section className="space-y-4">
-            <SectionTitle title="Novo paciente" caption="Com deduplicacao por CPF e telefone dentro do tenant." />
+            <SectionTitle title="Novo paciente" caption="Com deduplicação por CPF e telefone dentro da clínica." />
             <div className="grid gap-4 md:grid-cols-2">
               <Label>
                 Nome completo
@@ -103,9 +104,9 @@ export function CadastrosPanel({
                 <Input value={patientForm.email} onChange={(e) => setPatientForm((c) => ({ ...c, email: e.target.value }))} />
               </Label>
               <Label>
-                Convenio
+                Convênio
                 <Select value={patientForm.insurance_plan} onChange={(e) => setPatientForm((c) => ({ ...c, insurance_plan: e.target.value }))}>
-                  <option value="">Sem convenio</option>
+                  <option value="">Sem convênio</option>
                   {data.insurancePlans.map((plan) => (
                     <option key={plan.id} value={plan.id}>
                       {plan.provider_name} - {plan.name}
@@ -130,7 +131,7 @@ export function CadastrosPanel({
                         {patient.phone ?? "Sem telefone"} · {patient.insurance_plan_name ?? "Particular"}
                       </p>
                     </div>
-                    <p className="text-xs text-[var(--muted)]">CPF {patient.cpf ?? "nao informado"}</p>
+                      <p className="text-xs text-[var(--muted)]">CPF {patient.cpf ?? "não informado"}</p>
                   </div>
                 </article>
               ))}
@@ -158,7 +159,7 @@ export function CadastrosPanel({
                 <Input value={responsibleForm.full_name} onChange={(e) => setResponsibleForm((c) => ({ ...c, full_name: e.target.value }))} />
               </Label>
               <Label>
-                Relacao
+                Relação
                 <Input value={responsibleForm.relation} onChange={(e) => setResponsibleForm((c) => ({ ...c, relation: e.target.value }))} />
               </Label>
               <Label>
@@ -172,7 +173,7 @@ export function CadastrosPanel({
           </section>
 
           <section className="space-y-4">
-            <SectionTitle title="Nota do paciente" caption="Registre observacoes internas e contexto de atendimento." />
+            <SectionTitle title="Nota do paciente" caption="Registre observações internas e contexto de atendimento." />
             <Label>
               Paciente
               <Select value={noteForm.patient} onChange={(e) => setNoteForm((c) => ({ ...c, patient: e.target.value }))}>
@@ -195,10 +196,10 @@ export function CadastrosPanel({
         </div>
       </ShellCard>
 
-      <ShellCard title="Equipe clinica" subtitle="Especialidades, profissionais, vinculo por unidade e horarios de atendimento.">
+      <ShellCard title="Equipe clínica" subtitle="Especialidades, profissionais, vínculo por unidade e horários de atendimento.">
         <div className="grid gap-6 xl:grid-cols-2">
           <section className="space-y-5">
-            <SectionTitle title="Especialidade e profissional" caption="Base de corpo clinico da operacao." />
+            <SectionTitle title="Especialidade e profissional" caption="Base do corpo clínico da operação." />
             <div className="grid gap-4 md:grid-cols-2">
               <Label>
                 Nova especialidade
@@ -256,7 +257,7 @@ export function CadastrosPanel({
           </section>
 
           <section className="space-y-5">
-            <SectionTitle title="Vinculos e horarios" caption="Amarre o profissional a unidade, sala e agenda semanal." />
+            <SectionTitle title="Vínculos e horários" caption="Vincule o profissional à unidade, sala e agenda semanal." />
             <div className="grid gap-4 md:grid-cols-3">
               <Label>
                 Profissional
@@ -335,14 +336,14 @@ export function CadastrosPanel({
               </Label>
             </div>
             <ActionButton variant="secondary" onClick={onCreateSchedule}>
-              Salvar horario
+              Salvar horário
             </ActionButton>
           </section>
         </div>
       </ShellCard>
 
       {canManageUsers ? (
-        <ShellCard title="Usuarios internos" subtitle="Crie perfis com papel e unidade padrao para operacao.">
+        <ShellCard title="Usuários internos" subtitle="Crie perfis com papel e unidade padrão para a operação.">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <Label>
             Email
@@ -411,7 +412,7 @@ export function CadastrosPanel({
                     {user.first_name} {user.last_name}
                   </td>
                   <td className="px-5 py-3">{user.email}</td>
-                  <td className="px-5 py-3">{user.role_name}</td>
+                  <td className="px-5 py-3">{getRoleNameByCode(user.role_code, user.role_name)}</td>
                   <td className="px-5 py-3">{data.units.find((unit) => unit.id === user.unit)?.name ?? "Sem unidade"}</td>
                 </tr>
               ))}

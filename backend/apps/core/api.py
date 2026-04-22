@@ -1,6 +1,9 @@
+from datetime import datetime, time, timedelta
+
 from django.db import transaction
 from django.db.models import Count, Q
 from django.urls import include, path
+from django.utils.dateparse import parse_date, parse_datetime
 from django.utils import timezone
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
@@ -46,7 +49,14 @@ from apps.core.serializers import (
     TenantSettingsSerializer,
     UserSerializer,
 )
-from apps.core.services import build_availability, create_appointment, log_action, reschedule_appointment, update_appointment_status
+from apps.core.services import (
+    build_availability,
+    create_appointment,
+    log_action,
+    reschedule_appointment,
+    update_appointment_details,
+    update_appointment_status,
+)
 from apps.notifications.models import HandoffTicket, Notification
 from apps.patients.models import Patient, PatientNote, ResponsibleParty
 from apps.pricing.models import InsurancePlan, InsuranceProvider, PriceTable, ProcedurePrice
@@ -457,13 +467,45 @@ class AppointmentViewSet(TenantScopedViewSet):
         "destroy": "manage_appointments",
     }
 
+    def _parse_range_value(self, value):
+        if not value:
+            return None
+        parsed_datetime = parse_datetime(value)
+        if parsed_datetime:
+            if timezone.is_naive(parsed_datetime):
+                return timezone.make_aware(parsed_datetime, timezone.get_current_timezone())
+            return parsed_datetime
+        parsed_date = parse_date(value)
+        if parsed_date:
+            return timezone.make_aware(datetime.combine(parsed_date, time.min), timezone.get_current_timezone())
+        return None
+
     def get_queryset(self):
         queryset = super().get_queryset()
         day = self.request.query_params.get("date")
+        start_param = self.request.query_params.get("start")
+        end_param = self.request.query_params.get("end")
         status_param = self.request.query_params.get("status")
         professional_id = self.request.query_params.get("professional")
         if day:
             queryset = queryset.filter(scheduled_start__date=day)
+        elif start_param and end_param:
+            start_at = self._parse_range_value(start_param)
+            end_at = self._parse_range_value(end_param)
+            if not start_at or not end_at:
+                raise ValidationError("Intervalo de agenda inválido.")
+            queryset = queryset.filter(scheduled_start__lt=end_at, scheduled_end__gt=start_at)
+        else:
+            today = timezone.localdate()
+            history_start = timezone.make_aware(
+                datetime.combine(today - timedelta(days=30), time.min),
+                timezone.get_current_timezone(),
+            )
+            future_end = timezone.make_aware(
+                datetime.combine(today + timedelta(days=60), time.max),
+                timezone.get_current_timezone(),
+            )
+            queryset = queryset.filter(scheduled_start__lte=future_end, scheduled_end__gte=history_start)
         if status_param:
             queryset = queryset.filter(status=status_param)
         if professional_id:
@@ -493,6 +535,38 @@ class AppointmentViewSet(TenantScopedViewSet):
             path=request.path,
         )
         return Response(self.get_serializer(appointment).data, status=status.HTTP_201_CREATED)
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop("partial", False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        self._ensure_related_tenant(serializer)
+
+        appointment = update_appointment_details(
+            appointment=instance,
+            actor=request.user,
+            unit=serializer.validated_data.get("unit"),
+            professional=serializer.validated_data.get("professional"),
+            patient=serializer.validated_data.get("patient"),
+            procedure=serializer.validated_data.get("procedure"),
+            scheduled_start=serializer.validated_data.get("scheduled_start"),
+            notes=serializer.validated_data.get("notes"),
+            source=serializer.validated_data.get("source"),
+        )
+        log_action(
+            tenant=request.tenant,
+            actor=request.user,
+            entity_type="Appointment",
+            entity_id=appointment.pk,
+            action="update",
+            path=request.path,
+        )
+        return Response(self.get_serializer(appointment).data)
+
+    def partial_update(self, request, *args, **kwargs):
+        kwargs["partial"] = True
+        return self.update(request, *args, **kwargs)
 
     @action(detail=True, methods=["post"])
     def confirm(self, request, pk=None):

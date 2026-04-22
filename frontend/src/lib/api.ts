@@ -16,6 +16,7 @@ export type User = Identifiable & {
   first_name: string;
   last_name: string;
   phone: string;
+  role_code?: string;
   role: number | null;
   role_name?: string;
   unit: number | null;
@@ -145,6 +146,18 @@ export type ProcedurePrice = Identifiable & {
   duration_minutes: number | null;
 };
 
+export type AppointmentHistory = Identifiable & {
+  appointment: number;
+  actor: number | null;
+  actor_name?: string;
+  event_type: string;
+  from_status: string;
+  to_status: string;
+  notes: string;
+  payload: Record<string, unknown>;
+  created_at: string;
+};
+
 export type Appointment = Identifiable & {
   patient: number;
   patient_name?: string;
@@ -155,10 +168,15 @@ export type Appointment = Identifiable & {
   procedure: number;
   procedure_name?: string;
   status: string;
+  status_label?: string;
   scheduled_start: string;
   scheduled_end: string;
+  source: string;
+  source_label?: string;
   notes: string;
   cancellation_reason: string;
+  confirmed_at?: string | null;
+  history?: AppointmentHistory[];
 };
 
 export type Notification = Identifiable & {
@@ -368,6 +386,26 @@ export async function fetchAppData(token: string, day: string): Promise<AppData>
     notifications,
     settings,
   };
+}
+
+export async function fetchAppointments(
+  token: string,
+  filters: {
+    date?: string;
+    start?: string;
+    end?: string;
+    professional?: number | string;
+    status?: string;
+  } = {},
+) {
+  const searchParams = new URLSearchParams();
+  if (filters.date) searchParams.set("date", filters.date);
+  if (filters.start) searchParams.set("start", filters.start);
+  if (filters.end) searchParams.set("end", filters.end);
+  if (filters.professional) searchParams.set("professional", String(filters.professional));
+  if (filters.status) searchParams.set("status", filters.status);
+  const query = searchParams.toString();
+  return request<Appointment[]>(`/appointments/${query ? `?${query}` : ""}`, {}, token);
 }
 
 export async function apiPost<T>(path: string, payload: unknown, token: string) {

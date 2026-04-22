@@ -45,10 +45,10 @@ export function ConfigPanel({
 }) {
   return (
     <div className="space-y-6">
-      <ShellCard title="Configuracoes da clinica" subtitle="Informacoes publicas, politicas e parametros operacionais.">
+      <ShellCard title="Configurações da clínica" subtitle="Informações públicas, políticas e parâmetros operacionais.">
         <form className="grid gap-4 xl:grid-cols-2">
           <Label>
-            Descricao publica
+            Descrição pública
             <Textarea value={settingsForm.public_description} onChange={(e) => setSettingsForm((c) => ({ ...c, public_description: e.target.value }))} />
           </Label>
           <Label>
@@ -56,11 +56,11 @@ export function ConfigPanel({
             <Textarea value={settingsForm.booking_instructions} onChange={(e) => setSettingsForm((c) => ({ ...c, booking_instructions: e.target.value }))} />
           </Label>
           <Label className="xl:col-span-2">
-            Politica de cancelamento
+            Política de cancelamento
             <Textarea value={settingsForm.cancellation_policy} onChange={(e) => setSettingsForm((c) => ({ ...c, cancellation_policy: e.target.value }))} />
           </Label>
           <Label>
-            Endereco principal
+            Endereço principal
             <Input value={settingsForm.address_line_1} onChange={(e) => setSettingsForm((c) => ({ ...c, address_line_1: e.target.value }))} />
           </Label>
           <Label>
@@ -76,7 +76,7 @@ export function ConfigPanel({
             <Input value={settingsForm.zipcode} onChange={(e) => setSettingsForm((c) => ({ ...c, zipcode: e.target.value }))} />
           </Label>
           <Label>
-            Duracao padrao do slot
+            Duração padrão do slot
             <Input type="number" value={settingsForm.appointment_slot_minutes} onChange={(e) => setSettingsForm((c) => ({ ...c, appointment_slot_minutes: e.target.value }))} />
           </Label>
           <Label>
@@ -90,17 +90,17 @@ export function ConfigPanel({
         </form>
         {canManageTenant ? (
           <div className="mt-4">
-            <ActionButton onClick={onUpdateSettings}>Atualizar configuracoes</ActionButton>
+            <ActionButton onClick={onUpdateSettings}>Atualizar configurações</ActionButton>
           </div>
         ) : (
           <p className="mt-4 text-sm text-[var(--muted)]">
-            Seu perfil pode consultar estas configuracoes, mas nao pode altera-las.
+            Seu perfil pode consultar estas configurações, mas não pode alterá-las.
           </p>
         )}
       </ShellCard>
 
-      <ShellCard title="Eventos internos" subtitle="Notificacoes do tenant e fila de atencao da recepcao.">
-        <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label="Notificacoes da clinica">
+      <ShellCard title="Eventos internos" subtitle="Notificações da clínica e fila de atenção da recepção.">
+        <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label="Notificações da clínica">
           {data.notifications.map((notification) => (
             <NotificationCard key={notification.id} notification={notification} />
           ))}
