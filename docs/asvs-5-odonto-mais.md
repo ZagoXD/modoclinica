@@ -1,0 +1,42 @@
+# OWASP ASVS 5.0.0 — plano de verificação do OdontoMais
+
+Baseline do projeto em 3 de dezembro de 2026. **Nível 2** para todos os controles aplicáveis a cada versão, com controles de nível 3 selecionados por risco para acessos privilegiados, dados sensíveis, segredos e isolamento. A meta é uma verificação demonstrável por versão. Este arquivo registra critérios e evidências esperadas. [Padrão e arquivos oficiais OWASP](https://asvs.owasp.org/downloads/)
+
+## 1. Escopo e evidência
+
+O escopo inclui o site principal, painel, administração da plataforma, API C#, PostgreSQL, sessões, backups, filas, arquivos e a configuração de produção sob controle da equipe. A 2.0 inclui sites por domínio, publicação, arquivos de tema e webhooks da Twilio. A 3.0 inclui integração OpenAI, estado de conversas, execução de ferramentas e encaminhamento humano.
+
+- Antes de avaliar uma versão, extrair da distribuição oficial os itens de nível 1 e 2 e os itens de nível 3 selecionados. Usar IDs completos no formato do OWASP, como **v5.0.0-1.2.1**. O quadro abaixo orienta o projeto por capítulo; a matriz oficial por requisito é o instrumento de verificação.
+- Registrar item, versão, componente, aplicabilidade e justificativa, responsável, teste ou revisão, evidência, data e resultado. Estados sugeridos: pendente, conforme, não conforme e não aplicável. Justificar itens sem aplicação, inclusive por versão. Reavaliar se uma funcionalidade entrar no escopo.
+- Vincular cada aprovação ao commit, configuração e ambiente verificados. Validar com dados sintéticos, ao menos duas clínicas e papéis distintos, além de dois dentistas no mesmo tenant. Guardar evidências sem dados pessoais ou segredos.
+- Aprovar entrada em produção com os controles aplicáveis de nível 1 e 2 e os selecionados do nível 3 verificados. Bloquear a entrega com falha crítica/alta ou falha de isolamento, autorização, sessão, integridade de agenda, proteção de dados ou verificação de fornecedores. Mudanças de escopo exigem registro e revisão do risco.
+
+## 2. Controles por capítulo
+
+| Capítulo | Como aplicar no produto | Evidência mínima |
+|---|---|---|
+| V1 Codificação e sanitização | Renderizar texto e configurações em contexto seguro, parametrizar banco, validar links e limitar personalização a componentes aprovados. | Revisão da renderização, consultas e componentes de edição do site. |
+| V2 Validação e lógica de negócio | Validar no servidor regras de agenda, preço, plano, status e idempotência. Limitar abuso de login e fluxos públicos. | Testes de transição, validações, duplicidade e concorrência de reservas com PostgreSQL. |
+| V3 Segurança do frontend web | Sessão preferencialmente em cookie HttpOnly, Secure e SameSite compatível com o fluxo, proteção CSRF quando aplicável, políticas de conteúdo e de origem. Segregar as origens do painel e dos sites públicos. | Verificar cabeçalhos, configuração de cookie, formulários, política de origem e respostas de domínios personalizados. |
+| V4 API e serviços web | Contrato e tipos explícitos, limites de corpo e taxa, autorização por operação, verificação de origem e assinatura de webhooks da 2.0. | Contrato HTTP, limites testados e webhooks recusados quando não verificados. |
+| V5 Arquivos | Na 2.0 admitir somente mídia prevista no editor, com tamanho e tipo validados pelo conteúdo, processamento seguro e armazenamento separado. | Revisão de limites, processamento, publicação e acesso aos uploads. |
+| V6 Autenticação | Contas nominativas, MFA para operador e proprietário administrativo, recuperação com token curto e de uso único, revogação e proteção contra abuso. | Testes de recuperação, MFA, autenticação e desativação, com fluxos de implantação sem credenciais demo. |
+| V7 Sessão | Expirar, renovar, revogar e encerrar sessões. Invalidar após desativação e alterações críticas. | Testes de criação, expiração, renovação e revogação em duas sessões. |
+| V8 Autorização | Negar por padrão. Usar clínica autenticada e vínculo ao dentista para limitar dados e ações. Operador de plataforma tem superfície separada e acesso de suporte auditado. | Matriz de perfis e objetos, incluindo agenda, notas, exportação, IDs relacionados e tarefas. |
+| V9 Tokens autocontidos | Se houver JWT, validar assinatura, algoritmo, emissor, audiência e validade. Manter escopos mínimos e estratégia de rotação. | Revisão de configuração e testes de aceitação/rejeição. Justificar itens sem uso de JWT. |
+| V10 OAuth e OIDC | Avaliar se houver provedor de identidade ou delegação OAuth. Se adotado, controlar redirecionamento, escopos, vínculo de sessão e armazenamento de credenciais conforme o padrão. | Registrar aplicabilidade e executar teste do fluxo real quando adotado. |
+| V11 Criptografia | Usar bibliotecas e serviços aprovados, hashes adequados, cofre e rotação. Separar credenciais por ambiente e limitar os acessos. | Inventário de segredos, política de chaves, testes de rotação e recuperação. |
+| V12 Comunicação segura | TLS válido, verificação de certificados nas integrações e HTTPS nos sites e no painel. | Medição da configuração em homologação, renovação do domínio piloto e teste de falha do certificado. |
+| V13 Configuração | Produção sem contas demo, modo debug ou banco público. Restringir tráfego, origem, serviços externos e saída de rede. | Revisão do deploy e configuração efetiva, análise de dependências e imagens no CI. |
+| V14 Proteção de dados | Minimizar exposição, aplicar isolamento de arquivos e cache, proteger dados em repouso e testar exportação, retenção e backups. | Revisar banco, respostas públicas, logs e restauração. Cruzar com [critérios LGPD](lgpd-odonto-mais.md). |
+| V15 Código e arquitetura | Modelar ameaças, documentar fronteiras e autorizações, revisar dependências, analisar código e registrar decisões sobre provedores. Na IA, validar ferramentas e parâmetros no backend. | Modelo por versão, revisões, inspeção do pipeline e testes contra violações de política da IA. |
+| V16 Logs e erros | Registrar eventos de segurança, disponibilidade e auditoria sem conteúdo sensível. Padronizar erros e alertas. | Simulação de incidente, tentativa sem permissão, falha de envio e recuperação de trilha. |
+| V17 WebRTC | Fora do escopo atual. Reavaliar caso exista transmissão de voz ou vídeo por WebRTC. WhatsApp de texto não exige esse transporte na aplicação. | Decisão de aplicabilidade registrada por versão. |
+
+Índice de capítulos e referências de implementação. [OWASP ASVS](https://asvs.owasp.org/) · [Índice do OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/IndexASVS.html)
+
+## 3. Validação por versão
+
+- **1.0.** Portal e painel em homologação com C# e PostgreSQL. Exigir matriz de acessos com duas clínicas e dois dentistas, autenticação e recuperação, concorrência da agenda, revogação, auditoria, teste de restauração e revisão de dependências. Corrigir as lacunas do legado em sessão, permissão das ações e concorrência.
+- **2.0.** Exigir verificação da titularidade ou autorização de controle do domínio, isolamento por hostname, cache e mídia, publicação e retorno, assinatura Twilio pelo contexto de subconta, rejeição de vínculos desconhecidos e deduplicação de eventos. Testar falhas, alertas e recuperação nas integrações.
+- **3.0.** Usar uma credencial interna de projeto por ambiente, com limites duros por clínica no OdontoMais. Verificar isolamento de configuração, memória, contexto e ferramentas, tratamento de conteúdo não confiável, handoff e auditoria. Testar que a IA permanece dentro das ferramentas e ações autorizadas, com validação independente da resposta do modelo e intervenção humana para exceções.
