@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ApiError, api, dayAt, instantAt, money } from "../src/lib/modo-api.ts";
+import { ApiError, api } from "../src/shared/api/client.ts";
+import { dayAt, instantAt, money } from "../src/shared/lib/format.ts";
 
 test("CT-01 leitura usa o proxy, a sessão de mesma origem e o cache desabilitado", async (t) => {
   const result = { version: "v1" };

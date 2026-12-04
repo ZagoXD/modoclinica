@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Portal, type Area } from "@/components/modo/portal";
+import { Portal, type Area } from "./portal";
 
 const areas = new Set([
   "painel",
