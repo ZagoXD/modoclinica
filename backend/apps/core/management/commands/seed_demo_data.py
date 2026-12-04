@@ -7,9 +7,19 @@ from apps.appointments.models import Appointment
 from apps.clinics.models import ClinicUnit, ClinicUnitOperatingHour
 from apps.core.services import create_appointment
 from apps.patients.models import Patient
-from apps.pricing.models import InsurancePlan, InsuranceProvider, PriceTable, ProcedurePrice
+from apps.pricing.models import (
+    InsurancePlan,
+    InsuranceProvider,
+    PriceTable,
+    ProcedurePrice,
+)
 from apps.procedures.models import ProcedureEligibility, ProcedureType
-from apps.professionals.models import Professional, ProfessionalSchedule, ProfessionalUnitAssignment, Specialty
+from apps.professionals.models import (
+    Professional,
+    ProfessionalSchedule,
+    ProfessionalUnitAssignment,
+    Specialty,
+)
 from apps.tenants.models import Tenant, TenantSettings
 from apps.users.models import Permission, Role, User
 
@@ -30,13 +40,32 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         permission_map = {}
         for code, name, category in PERMISSIONS:
-            permission, _ = Permission.objects.get_or_create(code=code, defaults={"name": name, "category": category})
+            permission, _ = Permission.objects.get_or_create(
+                code=code, defaults={"name": name, "category": category}
+            )
             permission_map[code] = permission
 
         roles_config = {
-            "admin": ["manage_tenant", "manage_users", "manage_professionals", "manage_patients", "manage_appointments", "manage_catalog"],
-            "manager": ["manage_tenant", "manage_professionals", "manage_patients", "manage_appointments", "manage_catalog"],
-            "receptionist": ["manage_patients", "manage_appointments", "manage_catalog"],
+            "admin": [
+                "manage_tenant",
+                "manage_users",
+                "manage_professionals",
+                "manage_patients",
+                "manage_appointments",
+                "manage_catalog",
+            ],
+            "manager": [
+                "manage_tenant",
+                "manage_professionals",
+                "manage_patients",
+                "manage_appointments",
+                "manage_catalog",
+            ],
+            "receptionist": [
+                "manage_patients",
+                "manage_appointments",
+                "manage_catalog",
+            ],
             "dentist": ["manage_patients", "manage_appointments"],
         }
         role_labels = {
@@ -48,7 +77,9 @@ class Command(BaseCommand):
 
         roles = {}
         for code, permissions in roles_config.items():
-            role, _ = Role.objects.get_or_create(code=code, defaults={"name": role_labels[code]})
+            role, _ = Role.objects.get_or_create(
+                code=code, defaults={"name": role_labels[code]}
+            )
             if role.name != role_labels[code]:
                 role.name = role_labels[code]
                 role.save(update_fields=["name"])
@@ -96,7 +127,11 @@ class Command(BaseCommand):
                 tenant=tenant,
                 unit=unit,
                 weekday=weekday,
-                defaults={"open_time": time(8, 0), "close_time": time(18, 0), "is_closed": False},
+                defaults={
+                    "open_time": time(8, 0),
+                    "close_time": time(18, 0),
+                    "is_closed": False,
+                },
             )
 
         admin_user, created = User.objects.get_or_create(
@@ -131,7 +166,9 @@ class Command(BaseCommand):
             receptionist_user.save()
 
         ortho, _ = Specialty.objects.get_or_create(tenant=tenant, name="Ortodontia")
-        clinico, _ = Specialty.objects.get_or_create(tenant=tenant, name="Clinico geral")
+        clinico, _ = Specialty.objects.get_or_create(
+            tenant=tenant, name="Clinico geral"
+        )
 
         professional_1, _ = Professional.objects.get_or_create(
             tenant=tenant,
@@ -148,7 +185,10 @@ class Command(BaseCommand):
         )
         professional_2.specialties.set([clinico])
 
-        for professional, room in [(professional_1, "Sala 1"), (professional_2, "Sala 2")]:
+        for professional, room in [
+            (professional_1, "Sala 1"),
+            (professional_2, "Sala 2"),
+        ]:
             ProfessionalUnitAssignment.objects.get_or_create(
                 tenant=tenant,
                 professional=professional,
@@ -161,11 +201,19 @@ class Command(BaseCommand):
                     professional=professional,
                     unit=unit,
                     weekday=weekday,
-                    defaults={"start_time": time(8, 0), "end_time": time(17, 0), "slot_minutes": 30},
+                    defaults={
+                        "start_time": time(8, 0),
+                        "end_time": time(17, 0),
+                        "slot_minutes": 30,
+                    },
                 )
 
-        provider, _ = InsuranceProvider.objects.get_or_create(tenant=tenant, name="Odonto Plus")
-        plan, _ = InsurancePlan.objects.get_or_create(tenant=tenant, provider=provider, name="Executivo")
+        provider, _ = InsuranceProvider.objects.get_or_create(
+            tenant=tenant, name="Odonto Plus"
+        )
+        plan, _ = InsurancePlan.objects.get_or_create(
+            tenant=tenant, provider=provider, name="Executivo"
+        )
 
         patient_1, _ = Patient.objects.get_or_create(
             tenant=tenant,
@@ -212,20 +260,41 @@ class Command(BaseCommand):
         )
         for professional in [professional_1, professional_2]:
             for procedure in [consulta, limpeza]:
-                ProcedureEligibility.objects.get_or_create(tenant=tenant, professional=professional, procedure=procedure)
+                ProcedureEligibility.objects.get_or_create(
+                    tenant=tenant, professional=professional, procedure=procedure
+                )
 
-        base_table, _ = PriceTable.objects.get_or_create(tenant=tenant, name="Tabela base", defaults={"scope_type": "tenant"})
+        base_table, _ = PriceTable.objects.get_or_create(
+            tenant=tenant, name="Tabela base", defaults={"scope_type": "tenant"}
+        )
         insurance_table, _ = PriceTable.objects.get_or_create(
             tenant=tenant,
             name="Tabela Odonto Plus Executivo",
             defaults={"scope_type": "insurance", "insurance_plan": plan},
         )
-        ProcedurePrice.objects.get_or_create(tenant=tenant, price_table=base_table, procedure=consulta, defaults={"price": 220})
-        ProcedurePrice.objects.get_or_create(tenant=tenant, price_table=base_table, procedure=limpeza, defaults={"price": 180})
-        ProcedurePrice.objects.get_or_create(tenant=tenant, price_table=insurance_table, procedure=consulta, defaults={"price": 150})
+        ProcedurePrice.objects.get_or_create(
+            tenant=tenant,
+            price_table=base_table,
+            procedure=consulta,
+            defaults={"price": 220},
+        )
+        ProcedurePrice.objects.get_or_create(
+            tenant=tenant,
+            price_table=base_table,
+            procedure=limpeza,
+            defaults={"price": 180},
+        )
+        ProcedurePrice.objects.get_or_create(
+            tenant=tenant,
+            price_table=insurance_table,
+            procedure=consulta,
+            defaults={"price": 150},
+        )
 
         if not Appointment.objects.filter(tenant=tenant).exists():
             next_business_day = timezone.localdate() + timedelta(days=1)
+            while next_business_day.weekday() >= 5:
+                next_business_day += timedelta(days=1)
             scheduled_start = timezone.make_aware(
                 timezone.datetime.combine(next_business_day, time(9, 0)),
                 timezone.get_current_timezone(),
@@ -240,4 +309,6 @@ class Command(BaseCommand):
                 scheduled_start=scheduled_start,
             )
 
-        self.stdout.write(self.style.SUCCESS("Dados demo criados/atualizados com sucesso."))
+        self.stdout.write(
+            self.style.SUCCESS("Dados demo criados/atualizados com sucesso.")
+        )
