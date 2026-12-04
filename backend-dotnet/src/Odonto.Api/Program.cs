@@ -90,6 +90,7 @@ Mfa.Map(api);
 api.MapBilling(app.Environment.IsDevelopment());
 api.MapAccessManagement(app.Environment.IsDevelopment());
 api.MapClinics();
+api.MapDentists();
 
 await app.RunAsync();
 
