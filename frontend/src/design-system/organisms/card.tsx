@@ -1,19 +1,27 @@
 "use client";
 
-import { type ReactNode, useId } from "react";
+import type { ReactNode } from "react";
+import { Section } from "./section";
 
 export function Card({
   title,
+  description,
+  actions,
   children,
 }: {
   title: string;
+  description?: ReactNode;
+  actions?: ReactNode;
   children: ReactNode;
 }) {
-  const heading = useId();
   return (
-    <section className="card" aria-labelledby={heading}>
-      <h2 id={heading}>{title}</h2>
+    <Section
+      className="card"
+      title={title}
+      description={description}
+      actions={actions}
+    >
       {children}
-    </section>
+    </Section>
   );
 }

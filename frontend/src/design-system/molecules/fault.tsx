@@ -1,9 +1,7 @@
 "use client";
 
+import { Alert } from "./alert";
+
 export function Fault({ error }: { error?: Error }) {
-  return error ? (
-    <p role="alert" className="notice error">
-      {error.message}
-    </p>
-  ) : null;
+  return error ? <Alert tone="danger">{error.message}</Alert> : null;
 }

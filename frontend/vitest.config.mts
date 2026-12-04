@@ -59,12 +59,15 @@ export default defineConfig({
           name: "unit",
           environment: "node",
           include: ["unit-tests/**/*.test.mjs"],
-          alias: {
-            "next/font/local": path.join(
-              dirname,
-              "unit-tests/stubs/next-font-local.mjs",
-            ),
-          },
+          alias: [
+            {
+              find: /^\.\/(action-form|editor)$/,
+              replacement: path.join(
+                dirname,
+                "unit-tests/stubs/form-components.mjs",
+              ),
+            },
+          ],
         },
       },
       {

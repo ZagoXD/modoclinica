@@ -1,74 +1,83 @@
 "use client";
 
-import { type FormEvent, type ReactNode, useId, useState } from "react";
-import { Fault } from "@/design-system";
-import type { Field } from "./fields";
+import { type FormEvent, type ReactNode, useState } from "react";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Fault,
+  Field,
+  FormLayout,
+  Input,
+  Select,
+  Textarea,
+} from "@/design-system";
+import type { Field as FieldConfig } from "./fields";
 
-function InputField({ config }: { config: Field }) {
-  const id = useId();
-  const { name, label, type, initial, required, min, max, step } = config;
+function InputField({ config }: { config: FieldConfig }) {
+  const {
+    name,
+    label,
+    type,
+    initial,
+    required,
+    min,
+    max,
+    step,
+    options,
+    multiple,
+  } = config;
   const value =
     typeof initial === "boolean" || Array.isArray(initial)
       ? undefined
       : (initial ?? undefined);
   if (type === "checkbox")
     return (
-      <label className="checkbox" htmlFor={id}>
-        <input
-          id={id}
-          name={name}
-          type="checkbox"
-          defaultChecked={Boolean(initial)}
-          required={required}
-        />{" "}
-        {label}
-      </label>
+      <Checkbox
+        name={name}
+        label={label}
+        defaultChecked={Boolean(initial)}
+        required={required}
+      />
     );
   return (
-    <label htmlFor={id}>
-      {label}
-      {config.options ? (
-        <select
-          id={id}
-          name={name}
-          required={required}
-          multiple={config.multiple}
-          defaultValue={
-            config.multiple
-              ? Array.isArray(initial)
-                ? initial
-                : []
-              : String(value ?? "")
-          }
-        >
-          {config.multiple ? null : <option value="">Selecione</option>}
-          {config.options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      ) : type === "textarea" ? (
-        <textarea
-          id={id}
-          name={name}
-          defaultValue={value}
-          required={required}
-          rows={3}
-        />
-      ) : (
-        <input
-          id={id}
-          name={name}
-          type={type ?? "text"}
-          defaultValue={value}
-          required={required}
-          min={min}
-          max={max}
-          step={step}
-        />
-      )}
-    </label>
+    <Field label={label} required={required}>
+      {(control) =>
+        options ? (
+          <Select
+            {...control}
+            name={name}
+            multiple={multiple}
+            placeholder="Selecione"
+            defaultValue={
+              multiple
+                ? Array.isArray(initial)
+                  ? initial
+                  : []
+                : String(value ?? "")
+            }
+          >
+            {options.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
+        ) : type === "textarea" ? (
+          <Textarea {...control} name={name} defaultValue={value} />
+        ) : (
+          <Input
+            {...control}
+            name={name}
+            type={type ?? "text"}
+            defaultValue={value}
+            min={min}
+            max={max}
+            step={step}
+          />
+        )
+      }
+    </Field>
   );
 }
 
@@ -82,7 +91,7 @@ export function ActionForm({
   disabled = false,
 }: {
   title?: string;
-  fields: Field[];
+  fields: FieldConfig[];
   label?: string;
   onSubmit: (form: FormData) => Promise<void>;
   children?: ReactNode;
@@ -113,27 +122,28 @@ export function ActionForm({
     }
   }
   return (
-    <form
+    <FormLayout
+      label={title}
       onSubmit={submit}
-      aria-busy={pending}
-      aria-label={title}
+      busy={pending}
+      disabled={pending || disabled}
       className="action-form"
+      extra={children}
+      actions={
+        <Button type="submit" loading={pending} loadingLabel="Enviando…">
+          {label}
+        </Button>
+      }
+      feedback={
+        <>
+          <Fault error={error} />
+          {done ? <Alert tone="success">Operação concluída.</Alert> : null}
+        </>
+      }
     >
-      <fieldset disabled={pending || disabled}>
-        <div className="form-grid">
-          {fields.map((item) => (
-            <InputField key={item.name} config={item} />
-          ))}
-        </div>
-        {children}
-        <button type="submit">{pending ? "Enviando…" : label}</button>
-      </fieldset>
-      <Fault error={error} />
-      {done ? (
-        <p role="status" className="notice">
-          Operação concluída.
-        </p>
-      ) : null}
-    </form>
+      {fields.map((item) => (
+        <InputField key={item.name} config={item} />
+      ))}
+    </FormLayout>
   );
 }

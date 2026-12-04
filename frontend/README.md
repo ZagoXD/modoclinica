@@ -6,6 +6,8 @@ Execute `npm ci` e `npm run dev` nesta pasta para trabalhar no layout. A [execu�
 
 ## Componentes e testes
 
+Os componentes de `src/design-system` se dividem em átomos, moléculas, organismos e templates, e as telas os importam de `@/design-system`. Os estilos deles ficam em `src/design-system/tokens/components.css`, e todas as cores e sombras vêm dos tokens de `tokens.css`. A story `Catálogo/Matriz` reúne todos os componentes para revisão visual.
+
 O Storybook documenta os componentes nos temas claro e escuro, nas três densidades e nas larguras de 360, 768 e 1440 px. As stories ficam ao lado do componente, em arquivos `*.stories.tsx`, e simulam a API com o MSW. Nada disso entra no build do Next nem na imagem Docker.
 
 | Comando | O que faz |
