@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OdontoMais: marca</title>
+<title>Modo Clínica: marca</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&display=swap" rel="stylesheet">
@@ -335,7 +335,7 @@ h1, h2, h3, h4, p { margin: 0; }
     <section class="ch" id="essencia">
       <div class="ch-head">
         <h2>Essência</h2>
-        <p>OdontoMais organiza a agenda, os pacientes e a equipe de clínicas odontológicas. Quem usa está no meio do atendimento: a recepção com o telefone tocando, o dentista entre um paciente e outro, o gestor fechando o mês. A marca existe para tirar ruído do caminho dessas pessoas.</p>
+        <p>Modo Clínica organiza a agenda, os pacientes e a equipe de clínicas odontológicas. Quem usa está no meio do atendimento: a recepção com o telefone tocando, o dentista entre um paciente e outro, o gestor fechando o mês. A marca existe para tirar ruído do caminho dessas pessoas.</p>
       </div>
       <div class="blk">
         <h3>Personalidade</h3>
@@ -352,7 +352,7 @@ h1, h2, h3, h4, p { margin: 0; }
     <section class="ch" id="assinatura">
       <div class="ch-head">
         <h2>Assinatura</h2>
-        <p>O símbolo é o sinal de mais, que vem do próprio nome. Fica dentro de um quadrado arredondado em menta, ao lado do nome em Manrope ExtraBold. Enquanto não houver logo definitivo, esta é a assinatura em todo lugar.</p>
+        <p>O símbolo é a cruz de saúde, o sinal universal de clínica. Fica dentro de um quadrado arredondado em menta, ao lado do nome em Manrope ExtraBold. Enquanto não houver logo definitivo, esta é a assinatura em todo lugar.</p>
       </div>
       <div class="grid2">
         <div class="wm-tile t-paper" data-wm><span class="cap">Sobre papel</span></div>
@@ -372,7 +372,7 @@ h1, h2, h3, h4, p { margin: 0; }
       </div>
       <div class="blk">
         <ul class="notes card">
-          <li><b>Grafia</b><span>OdontoMais, junto e com M maiúsculo. No meio de uma frase, também.</span></li>
+          <li><b>Grafia</b><span>Modo Clínica, duas palavras, iniciais maiúsculas e com acento. No meio de uma frase, também. O domínio é modoclinica.com.br.</span></li>
           <li><b>Construção</b><span>Lado do símbolo igual a 0,8 da altura do texto. Raio do quadrado 28% do lado. Espaço entre símbolo e nome de 0,26 da altura do texto.</span></li>
           <li><b>Tamanho mínimo</b><span>96 px de largura na tela e 22 mm no impresso. Abaixo disso, use só o símbolo.</span></li>
           <li><b>Fundos</b><span>Papel, superfície branca, ameixa noturna ou ameixa. Em foto, só sobre área calma e com contraste de pelo menos 4,5.</span></li>
@@ -654,16 +654,16 @@ layout.innerHTML = layout.innerHTML
   .replace(/\$\{(favs|spc|dens)\}/g, (_, k) => parts[k]);
 
 /* Assinatura */
-const WM = `<span class="wm"><span class="wm-mark" aria-hidden="true">${plusSvg()}</span>OdontoMais</span>`;
+const WM = `<span class="wm"><span class="wm-mark" aria-hidden="true">${plusSvg()}</span>Modo Clínica</span>`;
 document.querySelectorAll("[data-wm]").forEach(el => el.insertAdjacentHTML("afterbegin", WM));
 document.querySelector(".cover-mark .wm").setAttribute("role", "img");
-document.querySelector(".cover-mark .wm").setAttribute("aria-label", "OdontoMais");
+document.querySelector(".cover-mark .wm").setAttribute("aria-label", "Modo Clínica");
 
 const DONTS = [
-  ["Esticar ou condensar", "A proporção da assinatura é fixa.", `<span class="wm" style="transform:scaleX(1.35);font-size:30px"><span class="wm-mark">${plusSvg()}</span>OdontoMais</span>`],
-  ["Trocar a cor do símbolo", "O quadrado é menta, ou uma cor só na versão monocromática.", `<span class="wm" style="--wm-mark:var(--plum);--wm-plus:#fff;font-size:30px"><span class="wm-mark">${plusSvg()}</span>OdontoMais</span>`],
-  ["Separar ou mudar o peso do nome", "OdontoMais é uma palavra só, sempre em ExtraBold.", `<span class="wm" style="font-weight:400;font-size:30px"><span class="wm-mark">${plusSvg()}</span>Odonto Mais</span>`],
-  ["Usar sobre fundo sem contraste", "Tinta sobre ameixa some. Sobre ameixa, use a versão invertida.", `<div style="background:var(--plum);padding:22px 26px;border-radius:14px"><span class="wm" style="--wm-ink:#2a1a4f;font-size:30px"><span class="wm-mark">${plusSvg()}</span>OdontoMais</span></div>`],
+  ["Esticar ou condensar", "A proporção da assinatura é fixa.", `<span class="wm" style="transform:scaleX(1.35);font-size:30px"><span class="wm-mark">${plusSvg()}</span>Modo Clínica</span>`],
+  ["Trocar a cor do símbolo", "O quadrado é menta, ou uma cor só na versão monocromática.", `<span class="wm" style="--wm-mark:var(--plum);--wm-plus:#fff;font-size:30px"><span class="wm-mark">${plusSvg()}</span>Modo Clínica</span>`],
+  ["Juntar, tirar o acento ou mudar o peso", "Modo Clínica são duas palavras, com acento e sempre em ExtraBold.", `<span class="wm" style="font-weight:400;font-size:30px"><span class="wm-mark">${plusSvg()}</span>ModoClinica</span>`],
+  ["Usar sobre fundo sem contraste", "Tinta sobre ameixa some. Sobre ameixa, use a versão invertida.", `<div style="background:var(--plum);padding:22px 26px;border-radius:14px"><span class="wm" style="--wm-ink:#2a1a4f;font-size:30px"><span class="wm-mark">${plusSvg()}</span>Modo Clínica</span></div>`],
 ];
 document.querySelector("[data-wm-donts]").innerHTML = DONTS.map(([t, d, demo]) => `<div class="dd-item dd-no"><div class="dd-stage" aria-hidden="true">${demo}</div><div class="dd-txt">${svg("x")}<b>${t}</b><span>${d}</span></div></div>`).join("");
 

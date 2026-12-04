@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OdontoMais: três direções de design system</title>
+<title>Modo Clínica: três direções de design system</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Manrope:wght@400..800&family=Newsreader:opsz,wght@6..72,400..600&display=swap" rel="stylesheet">
@@ -550,7 +550,7 @@ dialog.modal::backdrop { background: rgb(10 12 14 / .42); backdrop-filter: blur(
 <body>
 <header class="doc-bar">
   <div class="doc-bar-in">
-    <div class="doc-title">OdontoMais: três direções de design system
+    <div class="doc-title">Modo Clínica: três direções de design system
       <small>A Consultório, B Precisão, C Clareza. Mesmo conteúdo, tokens diferentes. Escolhida: C (ver <a href="design-system.html" style="color:inherit">design-system.html</a>).</small></div>
     <div class="doc-ctl">Exibição
       <div class="doc-seg" data-doc="mode">
@@ -884,7 +884,7 @@ const SECTIONS = [
 const PREVIEW = (o) => `
   <div class="shell">
     <aside class="sb">
-      <div class="wm"><span class="wm-mark"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round">${IC.plus}</svg></span>OdontoMais</div>
+      <div class="wm"><span class="wm-mark"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round">${IC.plus}</svg></span>Modo Clínica</div>
       ${[["grid", "Painel", 1], ["cal", "Agenda"], ["users", "Pacientes"], ["user", "Equipe"], ["list", "Catálogo"], ["sliders", "Configurações"]].map(([i, t, on]) => `<a class="sb-item ${on ? "on" : ""}">${ic(i)}${t}</a>`).join("")}
       <div class="sb-foot">Plano Clínica<br>3 de 5 dentistas</div>
     </aside>
@@ -1203,7 +1203,7 @@ function copyDecision() {
   const d = readDecision();
   const names = { cor: "Cores", tipo: "Tipografia", forma: "Forma", form: "Formulários", rel: "Relatórios", mov: "Movimento", shell: "Navegação" };
   const opt = (l) => { const o = OPTS.find(x => x.L === l); return o ? `${l} (${o.name})` : "sem escolha"; };
-  const txt = ["Design system OdontoMais: escolha", ...Object.keys(names).map(k => `- ${names[k]}: ${opt(d[k])}`), d.notas ? `\nObservações:\n${d.notas}` : ""].join("\n");
+  const txt = ["Design system Modo Clínica: escolha", ...Object.keys(names).map(k => `- ${names[k]}: ${opt(d[k])}`), d.notas ? `\nObservações:\n${d.notas}` : ""].join("\n");
   const msg = document.getElementById("dec-msg");
   navigator.clipboard.writeText(txt).then(() => { msg.textContent = "Resumo copiado."; }, () => { msg.textContent = "Não foi possível copiar. Selecione o texto abaixo."; console.log(txt); });
 }

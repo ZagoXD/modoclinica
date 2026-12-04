@@ -1,4 +1,4 @@
-# Design system OdontoMais: pesquisa e decisão
+# Design system Modo Clínica: pesquisa e decisão
 
 Arquivos desta pasta:
 
@@ -13,7 +13,7 @@ Arquivos desta pasta:
 ## Premissas
 
 - Base branca com uma cor de marca. Tema escuro obrigatório.
-- Nome de trabalho: **OdontoMais**. Sem logo nesta fase; a assinatura é tipográfica, com o sinal de mais como símbolo.
+- Nome público: **Modo Clínica** (domínio `modoclinica.com.br`). Sem logo nesta fase; a assinatura é tipográfica, com a cruz de saúde como símbolo.
 - O sistema precisa servir a telas densas de operação (agenda, cadastros, tabelas) e a relatórios.
 - Acessibilidade conforme a especificação 1.0: WCAG 2.2, contraste AA, teclado, foco visível e movimento reduzido.
 
