@@ -132,7 +132,7 @@ test("UI-01 preserva o formulário após falha e permite reenviar pelo teclado",
   const email = "formulario-reenvio@aceite.example.test";
   await page.getByLabel("Seu nome").fill(name);
   await page
-    .getByLabel("Clínica", { exact: true })
+    .getByRole("textbox", { name: "Clínica", exact: true })
     .fill("Clínica longa para celular");
   await page.getByLabel("E-mail", { exact: true }).fill(email);
   const submit = page.getByRole("button", { name: "Enviar interesse" });
