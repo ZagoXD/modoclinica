@@ -72,6 +72,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-05 — Modelo da clínica, autorização e trilha básica
 
+- **Status:** Backend em andamento. A resolução de tenant, políticas básicas, auditoria e testes unitários de escopo estão no [PR #4](https://github.com/ZagoXD/odonto/pull/4). A matriz HTTP de dois dentistas será ampliada ao integrar os módulos clínicos.
+
 - **Branch** `feature/od1-05-tenant-autorizacao` · **Depende de** OD1-03.
 - **Definição.** Criar o modelo inicial de organizações, usuários e políticas.
 - **Objetivo.** Impedir acesso entre clínicas e entre dentistas desde o primeiro módulo.
@@ -82,6 +84,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 ## Acesso, operação SaaS e interface
 
 ### OD1-06 — Login, sessão e encerramento
+
+- **Status:** Backend em andamento. Sessão de recepção com renovação, encerramento e escopo testados em dois tenants. Login administrativo depende do MFA de OD1-08; a interface permanece na frente de frontend.
 
 - **Branch** `feature/od1-06-login-sessao` · **Depende de** OD1-05, OD1-11.
 - **Definição.** Implementar o acesso autenticado para clínica e operação.

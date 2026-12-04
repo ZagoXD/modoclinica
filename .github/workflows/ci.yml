@@ -143,3 +143,21 @@ jobs:
       - run: dotnet build Odonto.slnx -c Release --no-restore
       - run: dotnet test Odonto.slnx -c Release --no-build
       - run: docker build .
+
+  dotnet_http:
+    name: .NET HTTP contracts with PostgreSQL
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Start isolated backend
+        run: docker compose -f compose.dotnet.yml up --build -d
+      - name: Verify readiness and HTTP contracts
+        run: |
+          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 --max-time 5 http://localhost:8080/health/ready
+          python3 backend-dotnet/tests/http_contract.py -v
+      - name: Show service state
+        if: failure()
+        run: docker compose -f compose.dotnet.yml ps --all
+      - name: Remove test services
+        if: always()
+        run: docker compose -f compose.dotnet.yml down --volumes
