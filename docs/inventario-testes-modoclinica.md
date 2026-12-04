@@ -113,6 +113,17 @@ Este inventário fixa o escopo da API do piloto a partir do OpenAPI do commit `3
 | CP-04 | Editor de cadastro e consulta à API | FE-05 / Storybook com MSW | Lista, vazio, falha, criação com POST, edição com PUT, detalhe próprio e troca de consulta |
 | CP-05 | Proxy de páginas | FE-05 / Vitest | CSP com nonce por requisição, `no-store`, eval só em desenvolvimento e rotas fora do proxy |
 | CP-06 | Regras puras de formulário | FE-05 / Vitest | Campos, leitura do `FormData`, expediente, contato e rótulos |
+| CP-07 | Botões | FE-06 / Storybook | Variantes e tamanhos, Enter e Espaço, envio bloqueado com progresso, desabilitado fora do foco, texto longo |
+| CP-08 | Controles de formulário | FE-06 / Storybook | Rótulo e valor, setas no grupo de opções, inválido, desabilitado, rótulo longo sem alargar |
+| CP-09 | Selo de estado | FE-06 / Storybook | Ponto decorativo e palavra para cada estado da API, estado desconhecido, texto longo |
+| CP-10 | Campo com ajuda e erro | FE-06 / Storybook | Rótulo ligado, descrição por `aria-describedby`, `aria-invalid`, obrigatório e opcional |
+| CP-11 | Alertas e esqueleto | FE-06 / Storybook | Erro como `alert`, demais tons como `status`, conteúdo estático, carregamento anunciado uma vez |
+| CP-12 | Vazio e abas | FE-06 / Storybook | Próxima ação no vazio, setas, Home e End, aba desabilitada pulada, abas controladas |
+| CP-13 | Seções e cabeçalho da página | FE-06 / Storybook | Região nomeada pelo título, h1 da página, descrição e ações opcionais |
+| CP-14 | Tabela de dados | FE-06 / Storybook | Legenda, cabeçalho fixo, região rolável focável, carregamento, erro, vazio, largura estreita |
+| CP-15 | Diálogo | FE-06 / Storybook | Foco preso e devolvido, Esc, Fechar, pedido de fechamento do sistema, fechamento por formulário |
+| CP-16 | Layouts de página e formulário | FE-06 / Storybook | Coluna complementar nomeada, formulário nomeado, bloqueio e retorno |
+| CP-17 | Matriz de temas e larguras | FE-06 / Storybook | Todos os componentes nos temas claro e escuro, em 360, 768 e 1440 px, com axe e sem rolagem horizontal |
 | OP-01 | Readiness, liveness, migrations 0001–0015 e reexecução | QT-14 / PostgreSQL | Readiness usada na CI |
 | OP-02 | Restrições de FK, tenant, unicidade de CPF e tarifa, exclusão de agenda | QT-04, QT-07, QT-08, QT-09, QT-14 / PostgreSQL | Cobertura parcial nos fluxos integrados |
 | OP-03 | Fila de e-mail, reentrega, atraso e mensagens | QT-03, QT-11 / PostgreSQL e Mailpit | Entrega na recuperação de acesso |
@@ -131,7 +142,7 @@ Os testes HTTP de autorização usam os IDs da tabela com os sufixos `requires_s
 | GV-07, GV-11 | Expiração de exportação, mínimo de dados no suporte e revogação | `python backend-dotnet/tests/run_stack.py http -v contract_clinic` |
 | OP-01 | Inventário de migrações, atualização de um banco anterior, rollback e reexecução | `python backend-dotnet/tests/run_stack.py http -v contract_operation` |
 | CM-03, CM-04, CM-07, CL-04 | Fronteiras da carência, rollback do provisionamento, interesse protegido e histórico do convênio preservado | `python backend-dotnet/tests/run_stack.py http -v contract_pilot` |
-| CP-01–CP-06, OP-05 | Componentes no Chromium com axe, regras do cliente e gate de 95% do frontend, total e nas linhas alteradas | `npm --prefix frontend run test:coverage` |
+| CP-01–CP-17, OP-05 | Componentes no Chromium com axe, regras do cliente e gate de 95% do frontend, total e nas linhas alteradas | `npm --prefix frontend run test:coverage` |
 | CT-01 | Tipos, propriedades obrigatórias, formatos e nulabilidade dos esquemas da API usados nos fluxos críticos | `python backend-dotnet/tests/run_stack.py http -v SessionContract.test_CT_01_critical_openapi_schemas_preserve_client_contract` |
 
 ## Medição inicial
