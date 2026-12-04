@@ -10,7 +10,6 @@ Com Docker iniciado, rode na raiz:
 
 ```bash
 docker compose up -d --build
-python backend-dotnet/tests/http_contract.py -v
 ```
 
 - Site e painel em [localhost:3000](http://localhost:3000)
