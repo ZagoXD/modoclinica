@@ -250,6 +250,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-21 — Visão geral, onboarding e notificações
 
+- **Status:** Backend validado. Indicadores, checklist, estado de cobrança e notificações por destinatário estão disponíveis na API. O contrato HTTP cobre métricas, evento de consulta e confirmação de leitura. O painel visual fica na frente de frontend.
+
 - **Branch** `feature/od1-21-painel-notificacoes` · **Depende de** OD1-10, OD1-20.
 - **Definição.** Fechar a página inicial do painel e os alertas internos.
 - **Objetivo.** Mostrar à clínica o trabalho do dia e o que falta configurar.

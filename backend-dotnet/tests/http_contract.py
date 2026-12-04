@@ -698,6 +698,18 @@ class BillingContract(unittest.TestCase):
             "scheduled",
         )
 
+        status, dashboard = admin.request("/dashboard/summary")
+        self.assertEqual(status, 200, dashboard)
+        self.assertGreaterEqual(dashboard["metrics"]["patients"], 2)
+        self.assertTrue(dashboard["setup"]["unitHours"])
+        notifications = admin.request("/notifications")[1]
+        self.assertTrue(
+            any(item["appointmentId"] == saved["id"] for item in notifications)
+        )
+        first = notifications[0]["id"]
+        self.assertEqual(admin.request(f"/notifications/{first}/read", "PUT")[0], 204)
+        self.assertIsNotNone(admin.request("/notifications")[1][0]["readAt"])
+
 
 if __name__ == "__main__":
     unittest.main()

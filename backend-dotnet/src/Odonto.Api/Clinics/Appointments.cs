@@ -188,6 +188,7 @@ internal static partial class Appointments
             updated = updated is null ? null : JsonSerializer.Serialize(updated, Json)
         }, tx);
         await Audit.AddAsync(db, tx, actor, $"appointment.{action}", id);
+        await DashboardEndpoints.NotifyAppointment(db, tx, clinic, id, action);
     }
 }
 
