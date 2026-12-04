@@ -189,6 +189,11 @@ test("site apresenta planos, recebe interesse e mantém navegação acessível",
       }
     }
   }
+  const loginButton = page.getByRole("button", { name: "Entrar", exact: true });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(loginButton).toHaveCSS("transition-property", "transform");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(loginButton).toHaveCSS("transition-duration", "0s");
 });
 
 test("recupera senha pelo Mailpit e encerra a sessão anterior", async ({

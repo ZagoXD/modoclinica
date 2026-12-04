@@ -75,3 +75,5 @@ A entrega de FE-01 a FE-14 mantém as 23 jornadas Playwright em Chromium e combi
 | Instruções | 99,77% (888/890) | 95% |
 
 O CI exige o piso no conjunto, em cada módulo e no design system. Também exige pelo menos 95% das linhas e ramificações alteradas no PR. A configuração final encerra as exclusões temporárias. O build independente do Storybook passa com `npm run build-storybook`.
+
+A revisão das capturas encontrou um escurecimento temporário dos botões ao mudar o tema. Em Chromium, o teste de regressão verifica que a cor muda sem transição e que o botão respeita a preferência por movimento reduzido.
