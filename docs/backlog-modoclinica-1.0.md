@@ -170,7 +170,7 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 
 ### OD1-11 — Componentes visuais e navegação
 
-- **Branch** `feature/od1-11-componentes-navegacao` · **Depende de** OD1-01 e OD1-03.
+- **Branch** `feature/od1-11-componentes-navegacao` · **Depende de** OD1-01.
 - **Definição.** Criar a base visual e de navegação para o redesenho aprovado.
 - **Objetivo.** Garantir consistência e comportamento acessível de todas as telas novas.
 - **Escopo.** Componentes de formulário, botão, tabela, painel, modal, alerta, skeleton, spinner e estados de tela; estrutura pública, clínica e operação.
