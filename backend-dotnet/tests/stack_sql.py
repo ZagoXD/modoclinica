@@ -10,12 +10,12 @@ def compose_command():
     project = os.environ.get("MODO_TEST_PROJECT", "")
     if not re.fullmatch(r"modo-test-[0-9a-f]{12}", project):
         raise RuntimeError("Use run_stack.py for disposable PostgreSQL fixtures")
-    return ["docker", "compose", "-p", project]
+    return ["compose", "-p", project]
 
 
 def docker(*args, content=None, check=True):
     return subprocess.run(
-        args,
+        ["docker", *args],
         input=content,
         capture_output=True,
         encoding="utf-8",
