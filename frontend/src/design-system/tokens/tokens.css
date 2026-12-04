@@ -42,6 +42,9 @@
   --ease-pop: cubic-bezier(0.34, 1.45, 0.64, 1);
 
   --bg: #f8f7fb;
+  --sidebar: #231739;
+  --sidebar-text: #f4efff;
+  --sidebar-active: #49366c;
   --surface: #ffffff;
   --sunken: #f2f0f7;
   --stage: #f6f4fa;
@@ -89,6 +92,9 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --bg: #100e15;
+    --sidebar: #171023;
+    --sidebar-text: #f4efff;
+    --sidebar-active: #49366c;
     --surface: #18151f;
     --sunken: #0c0a10;
     --stage: #1d1926;
@@ -135,6 +141,9 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #100e15;
+  --sidebar: #171023;
+  --sidebar-text: #f4efff;
+  --sidebar-active: #49366c;
   --surface: #18151f;
   --sunken: #0c0a10;
   --stage: #1d1926;
