@@ -235,7 +235,7 @@ class MailDeliveryContract(unittest.TestCase):
 
 
 class IdentityDecisionContract(unittest.TestCase):
-    def test_ID_01_login_bounds_share_the_same_response(self):
+    def test_ID_07_login_bounds_share_the_same_response(self):
         credentials = {
             "email": "recepcao@clinica.example.test",
             "password": "Demo-local-only-2026!",
@@ -315,7 +315,7 @@ class IdentityDecisionContract(unittest.TestCase):
         self.assertEqual(Client().request("/auth/reset", "POST", body), (204, None))
         self.assertEqual(previous.request("/auth/me")[0], 401)
 
-    def test_ID_14_mfa_rejects_invalid_lengths_and_unknown_challenge_without_session(
+    def test_ID_01_mfa_rejects_invalid_lengths_and_unknown_challenge_without_session(
         self,
     ):
         client = Client()
@@ -334,7 +334,7 @@ class IdentityDecisionContract(unittest.TestCase):
                 self.assertEqual((status, problem.get("code")), (401, "invalid_mfa"))
                 self.assertIsNone(client.response_headers.get("Set-Cookie"))
 
-    def test_ID_02_operator_rejects_malformed_slugs_before_provisioning(self):
+    def test_CM_07_operator_rejects_malformed_slugs_before_provisioning(self):
         f = ClinicFixture()
         operator, _, _ = f.actor_client("operator")
         identifier = uuid4().hex

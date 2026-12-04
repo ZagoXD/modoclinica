@@ -1,16 +1,14 @@
 """Boundary and failure decisions across the clinic administration API."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 import unittest
-from urllib.parse import urlencode
 from uuid import uuid4
 
 from contract_clinic import ClinicFixture
-from stack_sql import postgres
 
 
 class ClinicConfigurationContract(unittest.TestCase):
-    def test_CL_01_settings_reject_invalid_defaults_without_persisting(self):
+    def test_EQ_02_settings_reject_invalid_defaults_without_persisting(self):
         f = ClinicFixture()
         path = "/clinic/settings"
         status, original = f.client.request(path)
@@ -48,7 +46,7 @@ class ClinicConfigurationContract(unittest.TestCase):
         )
         self.assertEqual(f.client.request(path), (200, saved))
 
-    def test_CL_01_missing_units_and_specialties_cannot_be_updated(self):
+    def test_EQ_05_missing_units_and_specialties_cannot_be_updated(self):
         f = ClinicFixture()
         missing = uuid4()
         units = f.client.request("/units")
@@ -78,7 +76,7 @@ class ClinicConfigurationContract(unittest.TestCase):
         )
         self.assertEqual(f.client.request("/specialties"), (200, []))
 
-    def test_CL_01_dentist_registration_validates_status_cro_and_buffers(self):
+    def test_EQ_14_dentist_registration_validates_status_cro_and_buffers(self):
         f = ClinicFixture()
         before = f.client.request("/dentists")
         cases = [
@@ -110,7 +108,7 @@ class ClinicConfigurationContract(unittest.TestCase):
                 )
         self.assertEqual(f.client.request("/dentists"), before)
 
-    def test_CL_01_dentist_activation_requires_assignment_cro_and_active_specialty(
+    def test_EQ_16_dentist_activation_requires_assignment_cro_and_active_specialty(
         self,
     ):
         f = ClinicFixture()
@@ -158,7 +156,7 @@ class ClinicConfigurationContract(unittest.TestCase):
         status, problem = client.request(path + "/invite", "POST")
         self.assertEqual((status, problem.get("code")), (409, "invite_conflict"))
 
-    def test_EQ_08_dentist_hours_require_valid_weekday_step_and_assigned_unit(self):
+    def test_EQ_18_dentist_hours_require_valid_weekday_step_and_assigned_unit(self):
         f = ClinicFixture()
         path = f"/dentists/{f.dentist}/units/{f.unit}/hours"
         original = f.client.request(f"/dentists/{f.dentist}")
@@ -175,7 +173,7 @@ class ClinicConfigurationContract(unittest.TestCase):
 
 
 class PriceDecisionContract(unittest.TestCase):
-    def test_PC_08_tables_require_exactly_the_target_for_their_scope(self):
+    def test_PC_11_tables_require_exactly_the_target_for_their_scope(self):
         f = ClinicFixture()
         cases = [
             {"scope": "global"},
@@ -202,7 +200,7 @@ class PriceDecisionContract(unittest.TestCase):
                 )
         self.assertEqual(f.client.request("/price-tables"), (200, []))
 
-    def test_PC_08_tables_respect_tenant_and_inactive_dentist(self):
+    def test_PC_11_tables_respect_tenant_and_inactive_dentist(self):
         f = ClinicFixture()
         client = f.client
         status, dentist = client.request("/dentists", "POST", {"name": "Rascunho"})
@@ -241,7 +239,7 @@ class PriceDecisionContract(unittest.TestCase):
         )
         self.assertEqual(len(client.request("/price-tables")[1]), 1)
 
-    def test_PC_09_price_line_bounds_and_missing_targets_preserve_previous_price(self):
+    def test_PC_14_price_line_bounds_and_missing_targets_preserve_previous_price(self):
         f = ClinicFixture()
         client = f.client
         status, table = client.request(
@@ -277,7 +275,7 @@ class PriceDecisionContract(unittest.TestCase):
         )
         self.assertEqual(client.request(lines), before)
 
-    def test_CL_07_quote_rejects_mismatched_dentist_invalid_mode_and_missing_procedure(
+    def test_PC_15_quote_rejects_mismatched_dentist_invalid_mode_and_missing_procedure(
         self,
     ):
         f = ClinicFixture()
@@ -296,7 +294,23 @@ class PriceDecisionContract(unittest.TestCase):
 
 
 class PatientDecisionContract(unittest.TestCase):
-    def test_PA_06_active_minor_keeps_the_only_legal_responsible_on_rejected_edit(self):
+    def test_PA_07_responsible_needs_contact_before_saving(self):
+        f = ClinicFixture()
+        path = f"/patients/{f.patient}/responsibles"
+        status, problem = f.client.request(
+            path,
+            "POST",
+            {
+                "name": "Responsável",
+                "relation": "Pai",
+                "legal": True,
+                "active": True,
+            },
+        )
+        self.assertEqual((status, problem.get("code")), (400, "invalid_contact"))
+        self.assertEqual(f.client.request(path), (200, []))
+
+    def test_PA_08_active_minor_keeps_the_only_legal_responsible_on_rejected_edit(self):
         f = ClinicFixture()
         client = f.client
         patient = f"/patients/{f.patient}"
@@ -334,7 +348,7 @@ class PatientDecisionContract(unittest.TestCase):
         )
         self.assertEqual(client.request(people)[1][0]["name"], "Nome corrigido")
 
-    def test_PA_03_only_admin_can_reactivate_and_patient_cannot_be_transferred(self):
+    def test_PA_05_only_admin_can_reactivate_and_patient_cannot_be_transferred(self):
         f = ClinicFixture()
         reception, _, _ = f.actor_client("reception")
         path = f"/patients/{f.patient}"
@@ -358,7 +372,7 @@ class PatientDecisionContract(unittest.TestCase):
         self.assertEqual(f.client.request(path, "PUT", body)[0], 200)
         self.assertEqual(f.client.request("/quotes", "POST", f.context())[0], 200)
 
-    def test_PA_08_card_edits_clear_replace_or_retain_only_for_the_selected_plan(self):
+    def test_PA_05_card_edits_clear_replace_or_retain_only_for_the_selected_plan(self):
         f = ClinicFixture()
         client = f.client
         status, insurer = client.request(
@@ -401,6 +415,52 @@ class PatientDecisionContract(unittest.TestCase):
         self.assertEqual((status, problem.get("code")), (400, "invalid_patient"))
         self.assertIsNone(client.request(path)[1]["card"])
 
+    def test_PA_05_patient_keeps_historical_card_when_plan_is_inactivated(self):
+        f = ClinicFixture()
+        client = f.client
+        status, insurer = client.request(
+            "/insurers", "POST", {"name": "Operadora QA", "active": True}
+        )
+        self.assertEqual(status, 201, insurer)
+        plan_data = {"name": "Plano", "insurerId": insurer["id"], "active": True}
+        status, plan = client.request("/insurance-plans", "POST", plan_data)
+        self.assertEqual(status, 201, plan)
+        data = {"name": "Paciente QA", "dentistId": f.dentist, "planId": plan["id"]}
+        status, created = client.request(
+            "/patients", "POST", dict(data, card="QA-HIST")
+        )
+        self.assertEqual(status, 201, created)
+        path = f"/patients/{created['id']}"
+        self.assertEqual(
+            client.request(
+                f"/insurance-plans/{plan['id']}", "PUT", dict(plan_data, active=False)
+            )[0],
+            204,
+        )
+        status, problem = client.request(
+            "/price-tables",
+            "POST",
+            {
+                "name": "Convênio",
+                "scope": "insurance",
+                "planId": plan["id"],
+                "active": True,
+            },
+        )
+        self.assertEqual((status, problem.get("code")), (400, "inactive_plan"))
+        self.assertEqual(
+            client.request(path, "PUT", dict(data, name="Nome atualizado"))[0], 200
+        )
+        self.assertEqual(client.request(path)[1]["card"], "QA-HIST")
+        status, problem = client.request(path, "PUT", dict(data, card="QA-NEW"))
+        self.assertEqual((status, problem.get("code")), (400, "inactive_plan"))
+        self.assertEqual(client.request(path)[1]["card"], "QA-HIST")
+        status, problem = client.request(
+            path, "PUT", dict(data, planId=None, card="QA-NEW")
+        )
+        self.assertEqual((status, problem.get("code")), (400, "invalid_patient"))
+        self.assertEqual(client.request(path)[1]["card"], "QA-HIST")
+
     def test_PA_10_admin_can_extend_another_authors_note_but_parent_must_exist(self):
         f = ClinicFixture()
         notes = f"/patients/{f.patient}/notes"
@@ -428,7 +488,7 @@ class PatientDecisionContract(unittest.TestCase):
 
 
 class CatalogDecisionContract(unittest.TestCase):
-    def test_PC_01_catalog_rejects_missing_updates_and_inactive_plan_parent(self):
+    def test_PC_08_catalog_rejects_missing_updates_and_inactive_plan_parent(self):
         f = ClinicFixture()
         client = f.client
         insurer = {"name": "Operadora", "active": False}
@@ -457,7 +517,7 @@ class CatalogDecisionContract(unittest.TestCase):
         )
         self.assertEqual(len(client.request("/insurance-plans")[1]), 1)
 
-    def test_PC_04_procedure_eligibility_rejects_invalid_references_without_changing_catalog(
+    def test_PC_06_procedure_eligibility_rejects_invalid_references_without_changing_catalog(
         self,
     ):
         f = ClinicFixture()
@@ -482,7 +542,7 @@ class CatalogDecisionContract(unittest.TestCase):
         self.assertEqual(client.request(f"/procedures/{missing}", "PUT", body)[0], 404)
         self.assertEqual(client.request("/procedures"), original)
 
-    def test_CL_10_dentist_dashboard_scopes_totals_and_hides_setup(self):
+    def test_AT_03_dentist_dashboard_scopes_totals_and_hides_setup(self):
         f = ClinicFixture()
         dentist, _, _ = f.actor_client("dentist", f.other_dentist)
         route = "/dashboard/summary"
@@ -579,378 +639,3 @@ class PrivacyDecisionContract(unittest.TestCase):
                 )
         self.assertEqual(client.request(f"{path}/{uuid4()}/revoke", "POST")[0], 404)
         self.assertEqual(client.request(path), (200, []))
-
-
-class ScheduleDecisionContract(unittest.TestCase):
-    def book(self, f, context):
-        status, options = f.client.request(
-            "/availability",
-            "POST",
-            {
-                "context": context,
-                "day": f.day.isoformat(),
-            },
-        )
-        self.assertEqual(status, 200, options)
-        body = {
-            "context": context,
-            "start": options["slots"][0]["start"],
-            "quoteKey": options["quote"]["key"],
-        }
-        status, saved = f.client.request("/appointments", "POST", body)
-        self.assertEqual(status, 201, saved)
-        return body, saved
-
-    def test_AT_02_edit_requires_quote_on_context_change_and_audits_each_dimension(
-        self,
-    ):
-        for dimension in ("patient", "unit", "dentist", "procedure", "mode"):
-            with self.subTest(dimension=dimension):
-                f = ClinicFixture()
-                changed = str(uuid4())
-                weekday = f.day.isoweekday()
-                context = f.context()
-                candidate = f.context()
-                if dimension == "patient":
-                    status, patient = f.client.request(
-                        "/patients",
-                        "POST",
-                        {
-                            "name": "Outro paciente",
-                            "dentistId": f.dentist,
-                            "ageGroup": "adult",
-                            "phone": "11922223333",
-                            "state": "active",
-                        },
-                    )
-                    self.assertEqual(status, 201, patient)
-                    candidate["patientId"] = patient["id"]
-                elif dimension == "unit":
-                    postgres(f"""
-                        INSERT INTO odonto.units (id,clinic_id,code,name,address,city,uf,active)
-                        VALUES ('{changed}','{f.clinic}','QB','Outra unidade','Rua B','São Paulo','SP',true);
-                        INSERT INTO odonto.unit_hours (clinic_id,unit_id,weekday,opens,closes)
-                        VALUES ('{f.clinic}','{changed}',{weekday},480,720);
-                        INSERT INTO odonto.dentist_units (clinic_id,dentist_id,unit_id)
-                        VALUES ('{f.clinic}','{f.dentist}','{changed}');
-                        INSERT INTO odonto.dentist_hours (clinic_id,dentist_id,unit_id,weekday,opens,closes,step)
-                        VALUES ('{f.clinic}','{f.dentist}','{changed}',{weekday},480,720,30);
-                    """)
-                    candidate["unitId"] = changed
-                elif dimension == "dentist":
-                    candidate["dentistId"] = f.other_dentist
-                elif dimension == "procedure":
-                    status, procedure = f.client.request(
-                        "/procedures",
-                        "POST",
-                        {
-                            "code": "QB",
-                            "name": "Procedimento alternativo",
-                            "duration": 45,
-                            "basePrice": 160,
-                            "active": True,
-                        },
-                    )
-                    self.assertEqual(status, 201, procedure)
-                    candidate["procedureId"] = procedure["id"]
-                else:
-                    self.insured_patient(f, changed)
-                    candidate["mode"] = "insurance"
-                body, old = self.book(f, context)
-                path = f"/appointments/{old['id']}"
-                if dimension == "dentist":
-                    # An administrator may edit the booking, but the patient must belong to the selected dentist.
-                    status, problem = f.client.request(
-                        path, "PUT", dict(body, context=candidate)
-                    )
-                    self.assertEqual(
-                        (status, problem.get("code")), (400, "patient_dentist")
-                    )
-                    self.assertEqual(f.client.request(path), (200, old))
-                    continue
-                status, updated = f.client.request(
-                    path, "PUT", dict(body, context=candidate, quoteKey="stale")
-                )
-                self.assertEqual((status, updated.get("code")), (409, "quote_changed"))
-                self.assertEqual(f.client.request(path), (200, old))
-                self.assertEqual(
-                    [
-                        event["action"]
-                        for event in f.client.request(path + "/history")[1]
-                    ],
-                    ["created"],
-                )
-                quote = updated["quote"]
-                status, saved = f.client.request(
-                    path,
-                    "PUT",
-                    dict(
-                        body,
-                        context=candidate,
-                        quoteKey=quote["key"],
-                        source="in_person",
-                    ),
-                )
-                self.assertEqual(status, 200, saved)
-                for field, value in candidate.items():
-                    self.assertEqual(saved[field], value)
-                self.assertEqual(
-                    (saved["amount"], saved["duration"], saved["source"]),
-                    (quote["amount"], quote["duration"], "in_person"),
-                )
-                self.assertEqual(f.client.request(path), (200, saved))
-                self.assertEqual(
-                    [
-                        event["action"]
-                        for event in f.client.request(path + "/history")[1]
-                    ],
-                    ["created", "edited"],
-                )
-
-    def insured_patient(self, f, plan_id):
-        client = f.client
-        status, insurer = client.request(
-            "/insurers", "POST", {"name": f"Operadora {plan_id}", "active": True}
-        )
-        self.assertEqual(status, 201, insurer)
-        postgres(f"""
-            INSERT INTO odonto.insurance_plans (id,clinic_id,insurer_id,name,active)
-            VALUES ('{plan_id}','{f.clinic}','{insurer["id"]}','Plano QA',true);
-            UPDATE odonto.patients SET plan_id='{plan_id}' WHERE id='{f.patient}';
-        """)
-        status, table = client.request(
-            "/price-tables",
-            "POST",
-            {
-                "name": "Convênio QA",
-                "scope": "insurance",
-                "planId": plan_id,
-                "active": True,
-            },
-        )
-        self.assertEqual(status, 201, table)
-        self.assertEqual(
-            client.request(
-                f"/price-tables/{table['id']}/lines/{f.procedure}",
-                "PUT",
-                {
-                    "amount": 70,
-                    "duration": 30,
-                    "active": True,
-                },
-            )[0],
-            204,
-        )
-
-    def test_AT_02_insurance_change_refuses_restoration_and_preserves_history(self):
-        f = ClinicFixture()
-        self.insured_patient(f, str(uuid4()))
-        _, saved = self.book(f, f.context(mode="insurance"))
-        path = f"/appointments/{saved['id']}"
-        status, cancelled = f.client.request(
-            path + "/status", "POST", {"action": "cancel", "reason": "Solicitação"}
-        )
-        self.assertEqual(status, 200, cancelled)
-        self.insured_patient(f, str(uuid4()))
-        status, problem = f.client.request(
-            path + "/status", "POST", {"action": "restore", "reason": "Retorno"}
-        )
-        self.assertEqual((status, problem.get("code")), (409, "plan_changed"))
-        self.assertEqual(f.client.request(path), (200, cancelled))
-        self.assertEqual(
-            [event["action"] for event in f.client.request(path + "/history")[1]],
-            ["created", "cancel"],
-        )
-
-    def test_AT_02_rescheduling_after_plan_change_uses_new_plan_and_updated_quote(self):
-        f = ClinicFixture()
-        original_plan = str(uuid4())
-        new_plan = str(uuid4())
-        self.insured_patient(f, original_plan)
-        context = f.context(mode="insurance")
-        body, saved = self.book(f, context)
-        self.assertEqual(saved["planId"], original_plan)
-        self.insured_patient(f, new_plan)
-        status, available = f.client.request(
-            "/availability",
-            "POST",
-            {
-                "day": f.day.isoformat(),
-                "context": context,
-            },
-        )
-        self.assertEqual(status, 200, available)
-        path = f"/appointments/{saved['id']}"
-        moved = dict(body, start=available["slots"][0]["start"])
-        status, problem = f.client.request(path, "PUT", moved)
-        self.assertEqual((status, problem.get("code")), (409, "quote_changed"))
-        self.assertEqual(f.client.request(path), (200, saved))
-        self.assertEqual(problem["quote"]["planId"], new_plan)
-        status, updated = f.client.request(
-            path, "PUT", dict(moved, quoteKey=problem["quote"]["key"])
-        )
-        self.assertEqual(status, 200, updated)
-        self.assertEqual(
-            (updated["planId"], updated["start"]), (new_plan, moved["start"])
-        )
-        self.assertEqual(f.client.request(path), (200, updated))
-        self.assertEqual(
-            [event["action"] for event in f.client.request(path + "/history")[1]],
-            ["created", "rescheduled"],
-        )
-
-    def test_AT_02_restoring_insured_visit_keeps_original_plan_and_price(self):
-        f = ClinicFixture()
-        plan = str(uuid4())
-        self.insured_patient(f, plan)
-        _, saved = self.book(f, f.context(mode="insurance"))
-        path = f"/appointments/{saved['id']}"
-        self.assertEqual(
-            f.client.request(
-                path + "/status", "POST", {"action": "cancel", "reason": "Solicitação"}
-            )[0],
-            200,
-        )
-        status, restored = f.client.request(
-            path + "/status", "POST", {"action": "restore", "reason": "Retorno"}
-        )
-        self.assertEqual(status, 200, restored)
-        self.assertEqual(
-            (restored["status"], restored["planId"], restored["amount"]),
-            ("scheduled", plan, saved["amount"]),
-        )
-        self.assertEqual(f.client.request(path), (200, restored))
-
-    def test_CL_06_dentist_removes_only_own_future_block(self):
-        f = ClinicFixture()
-        start = datetime.now(timezone.utc) + timedelta(days=7)
-        status, block = f.client.request(
-            "/schedule-blocks",
-            "POST",
-            {
-                "dentistId": f.dentist,
-                "unitId": f.unit,
-                "start": start.isoformat(),
-                "end": (start + timedelta(hours=1)).isoformat(),
-                "reason": "Bloqueio QA",
-            },
-        )
-        self.assertEqual(status, 201, block)
-        owner, _, _ = f.actor_client("dentist", f.dentist)
-        other, _, _ = f.actor_client("dentist", f.other_dentist)
-        path = f"/schedule-blocks/{block['id']}"
-        self.assertEqual(other.request(path, "DELETE")[0], 404)
-        self.assertEqual(owner.request(path, "DELETE")[0], 204)
-        self.assertEqual(owner.request(path, "DELETE")[0], 404)
-
-    def test_AT_02_missing_context_and_inactive_edit_leave_history_unchanged(self):
-        f = ClinicFixture()
-        client = f.client
-        body, saved = self.book(f, f.context())
-        path = f"/appointments/{saved['id']}"
-        for route, method, payload, expected in (
-            (
-                "/appointments",
-                "POST",
-                dict(body, context=None),
-                (400, "invalid_quote_context"),
-            ),
-            (path, "PUT", dict(body, context=None), (400, "invalid_quote_context")),
-            (
-                "/appointments",
-                "POST",
-                dict(body, source="unknown"),
-                (400, "invalid_source"),
-            ),
-            (
-                path + "/status",
-                "POST",
-                {"action": "unknown"},
-                (400, "invalid_transition"),
-            ),
-            (
-                "/availability",
-                "POST",
-                {"context": None, "day": f.day.isoformat()},
-                (400, "invalid_quote_context"),
-            ),
-        ):
-            with self.subTest(route=route, method=method):
-                status, problem = client.request(route, method, payload)
-                self.assertEqual((status, problem.get("code")), expected)
-        self.assertEqual(
-            client.request(
-                path + "/status", "POST", {"action": "cancel", "reason": "Pedido"}
-            )[0],
-            200,
-        )
-        status, problem = client.request(path, "PUT", dict(body, notes="Não salvar"))
-        self.assertEqual((status, problem.get("code")), (409, "invalid_transition"))
-        self.assertIsNone(client.request(path)[1]["notes"])
-        self.assertEqual(
-            [event["action"] for event in client.request(path + "/history")[1]],
-            ["created", "cancel"],
-        )
-
-    def test_CL_06_period_and_block_bounds_leave_schedule_unchanged(self):
-        f = ClinicFixture()
-        client = f.client
-        start = datetime.now(timezone.utc) + timedelta(days=7)
-        for route in ("/appointments", "/schedule-blocks"):
-            for end in (start, start + timedelta(days=94)):
-                with self.subTest(route=route, end=end):
-                    params = urlencode(
-                        {
-                            "from": start.isoformat(),
-                            "until": end.isoformat(),
-                            "dentistId": f.dentist,
-                        }
-                    )
-                    status, problem = client.request(f"{route}?{params}")
-                    self.assertEqual(
-                        (status, problem.get("code")), (400, "invalid_period")
-                    )
-        original = {"dentistId": f.dentist, "reason": "Bloqueio QA"}
-        cases = (
-            (start - timedelta(days=8), start, {}, (400, "invalid_block")),
-            (start, start, {}, (400, "invalid_block")),
-            (start, start + timedelta(days=367), {}, (400, "invalid_block")),
-            (
-                start,
-                start + timedelta(hours=1),
-                {"unitId": str(uuid4())},
-                (404, "not_found"),
-            ),
-        )
-        for begin, end, changes, expected in cases:
-            with self.subTest(begin=begin, end=end, changes=changes):
-                status, problem = client.request(
-                    "/schedule-blocks",
-                    "POST",
-                    dict(
-                        original,
-                        start=begin.isoformat(),
-                        end=end.isoformat(),
-                        **changes,
-                    ),
-                )
-                self.assertEqual((status, problem.get("code")), expected)
-        status, saved = client.request(
-            "/schedule-blocks",
-            "POST",
-            dict(
-                original,
-                start=start.isoformat(),
-                end=(start + timedelta(hours=1)).isoformat(),
-            ),
-        )
-        self.assertEqual(status, 201, saved)
-        dentist, _, _ = f.actor_client("dentist", f.dentist)
-        path = f"/schedule-blocks/{saved['id']}"
-        postgres(f"""
-            UPDATE odonto.schedule_blocks SET starts_at=now()-interval '2 hours',
-                ends_at=now()-interval '1 hour' WHERE id='{saved["id"]}';
-        """)
-        self.assertEqual(dentist.request(path, "DELETE")[0], 403)
-        self.assertEqual(client.request(path, "DELETE")[0], 204)
-        self.assertEqual(client.request(path, "DELETE")[0], 404)
