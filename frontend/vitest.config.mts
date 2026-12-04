@@ -28,7 +28,6 @@ const foraDaMedicao = [
 // Exclusão temporária: as telas movidas na FE-03. Cada tarefa de tela remove o seu módulo
 // ao entregá-lo com 95%; a lista termina vazia na FE-14. Código novo nunca entra aqui.
 const exclusaoTemporaria = [
-  "src/modules/painel/screens/**", // FE-09
   "src/modules/agenda/screens/**", // FE-10
   "src/modules/pacientes/screens/**", // FE-11
   "src/modules/clinica/screens/**", // FE-12
@@ -52,7 +51,18 @@ export default defineConfig({
       exclude: [...foraDaMedicao, ...exclusaoTemporaria],
       reporter: ["text", "json", "json-summary", "lcov"],
       reportsDirectory: path.join(dirname, "coverage"),
-      thresholds: { lines: 95, branches: 95, functions: 95, statements: 95 },
+      thresholds: {
+        lines: 95,
+        branches: 95,
+        functions: 95,
+        statements: 95,
+        "src/modules/painel/**": {
+          lines: 95,
+          branches: 95,
+          functions: 95,
+          statements: 95,
+        },
+      },
     },
     projects: [
       {
