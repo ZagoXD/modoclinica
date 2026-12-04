@@ -1,23 +1,25 @@
 "use client";
 
-import { Card, Fault, Wait } from "@/design-system";
-import { type ApiSchema, useResource } from "@/shared/api";
+import { Badge, Card, Fault, SkeletonText } from "@/design-system";
+import { useSubscription } from "../api/access";
 import { money, statuses } from "@/shared/lib";
 
 export function Subscription({ allowed }: { allowed: boolean }) {
-  const subscription = useResource<ApiSchema<"SubscriptionView">>(
-    allowed ? "/clinic/subscription" : null,
-  );
+  const subscription = useSubscription(allowed);
   return (
     <Card title="Plano e assinatura simulada">
-      {subscription.pending ? <Wait /> : null}
+      {subscription.pending ? <SkeletonText /> : null}
       <Fault error={subscription.error} />
       {subscription.data ? (
         <>
           <p>
             {subscription.data.plan.name} ·{" "}
             {money(subscription.data.plan.monthlyBrl)} por mês ·{" "}
-            {statuses[subscription.data.state.code]}
+            <Badge
+              tone={subscription.data.state.canOperate ? "info" : "warning"}
+            >
+              {statuses[subscription.data.state.code]}
+            </Badge>
           </p>
           <p>
             {subscription.data.plan.dentists} dentistas ·{" "}

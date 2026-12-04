@@ -1,10 +1,16 @@
 "use client";
 
-import type { ApiSchema } from "@/shared/api";
-
 import { useState } from "react";
-import { Card, Fault, Items, Wait } from "@/design-system";
-import { api, type Role, useResource } from "@/shared/api";
+import {
+  Badge,
+  Button,
+  Card,
+  Fault,
+  Items,
+  SkeletonText,
+  StatusBadge,
+} from "@/design-system";
+import { inviteUser, useUsers } from "../api/access";
 import { roleLabels } from "@/shared/auth";
 import {
   ActionForm,
@@ -15,32 +21,33 @@ import {
   text,
 } from "@/shared/forms";
 
-type User = Omit<ApiSchema<"UserItem">, "role"> & { role: Role };
+import { accessStatus } from "../model/users";
+import { UserActions } from "../ui/user-actions";
 
 export function Access({ writable }: { writable: boolean }) {
-  const users = useResource<User[]>("/clinic/users");
+  const users = useUsers();
   const [id, setId] = useState("");
   const user = users.data?.find((account) => account.id === id);
   return (
     <Card title="Acessos da clínica">
-      {users.pending ? <Wait /> : null}
+      {users.pending ? <SkeletonText /> : null}
       <Fault error={users.error} />
       <Items items={users.data}>
         {(rows) => (
           <ul className="records">
             {rows.map((row) => (
               <li key={row.id}>
-                <button className="link-button" onClick={() => setId(row.id)}>
+                <Button variant="ghost" onClick={() => setId(row.id)}>
                   {row.displayName}
-                </button>
+                </Button>
                 <small>
-                  {row.email} · {roleLabels[row.role]} ·{" "}
-                  {row.pendingInvite
-                    ? "Convite pendente"
-                    : row.active
-                      ? "Ativo"
-                      : "Inativo"}
+                  {row.email} · {roleLabels[row.role]}
                 </small>
+                {accessStatus(row) === "pending" ? (
+                  <Badge tone="warning">Convite pendente</Badge>
+                ) : (
+                  <StatusBadge status={accessStatus(row)} />
+                )}
               </li>
             ))}
           </ul>
@@ -63,7 +70,7 @@ export function Access({ writable }: { writable: boolean }) {
               }),
             ]}
             onSubmit={async (data) => {
-              await api("/clinic/users/invite", "POST", {
+              await inviteUser({
                 name: text(data, "name"),
                 email: text(data, "email"),
                 role: text(data, "role"),
@@ -72,46 +79,11 @@ export function Access({ writable }: { writable: boolean }) {
             }}
           />
           {user ? (
-            <div key={user.id + user.active + user.notesAccess}>
-              <h3>{user.displayName}</h3>
-              <ActionForm
-                fields={[]}
-                label={user.active ? "Desativar acesso" : "Reativar acesso"}
-                onSubmit={async () => {
-                  await api("/clinic/users/" + user.id + "/active", "PUT", {
-                    value: !user.active,
-                  });
-                  users.reload();
-                }}
-              />
-              {user.pendingInvite ? (
-                <ActionForm
-                  fields={[]}
-                  label="Reenviar convite"
-                  onSubmit={async () => {
-                    await api("/clinic/users/" + user.id + "/reissue", "POST");
-                  }}
-                />
-              ) : null}
-              {user.role === "reception" ? (
-                <ActionForm
-                  fields={[]}
-                  label={
-                    user.notesAccess
-                      ? "Revogar acesso a notas"
-                      : "Conceder acesso a notas"
-                  }
-                  onSubmit={async () => {
-                    await api(
-                      "/clinic/users/" + user.id + "/notes-access",
-                      "PUT",
-                      { value: !user.notesAccess },
-                    );
-                    users.reload();
-                  }}
-                />
-              ) : null}
-            </div>
+            <UserActions
+              key={user.id + user.active + user.notesAccess}
+              user={user}
+              reload={users.reload}
+            />
           ) : null}
         </div>
       ) : null}
