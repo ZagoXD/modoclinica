@@ -634,6 +634,69 @@ class BillingContract(unittest.TestCase):
         self.assertEqual(
             admin.request(f"/appointments/{saved['id']}")[1]["source"], "phone"
         )
+        self.exercise_lifecycle(admin, body, saved, conflict["alternatives"])
+
+    def exercise_lifecycle(self, admin, booking, saved, alternatives):
+        route = f"/appointments/{saved['id']}"
+        self.assertEqual(
+            admin.request(route + "/status", "POST", {"action": "confirm"})[1][
+                "status"
+            ],
+            "confirmed",
+        )
+        self.assertEqual(
+            admin.request(route + "/status", "POST", {"action": "absent"})[0], 409
+        )
+        self.assertEqual(
+            admin.request(route + "/status", "POST", {"action": "cancel"})[0], 400
+        )
+        alternate = alternatives[0]["start"]
+        status, _ = admin.request(
+            "/appointments", "POST", dict(booking, start=alternate)
+        )
+        self.assertEqual(status, 201)
+        self.assertEqual(
+            admin.request(route, "PUT", dict(booking, start=alternate))[0], 409
+        )
+        self.assertEqual(admin.request(route)[1]["start"], saved["start"])
+        another = next(
+            item["start"]
+            for item in alternatives
+            if item["start"] >= alternatives[0]["end"]
+        )
+        status, rescheduled = admin.request(route, "PUT", dict(booking, start=another))
+        self.assertEqual(status, 200, rescheduled)
+        self.assertEqual(rescheduled["amount"], saved["amount"])
+        self.assertEqual(rescheduled["status"], "scheduled")
+        status, history = admin.request(route + "/history")
+        self.assertEqual(status, 200, history)
+        self.assertEqual(
+            [entry["action"] for entry in history],
+            ["created", "confirm", "rescheduled"],
+        )
+        self.assertEqual(history[-1]["previousStatus"], "confirmed")
+        self.assertEqual(
+            admin.request(
+                route + "/status",
+                "POST",
+                {
+                    "action": "cancel",
+                    "reason": "Cancelamento de teste",
+                },
+            )[1]["status"],
+            "cancelled",
+        )
+        self.assertEqual(
+            admin.request(
+                route + "/status",
+                "POST",
+                {
+                    "action": "restore",
+                    "reason": "Correção de teste",
+                },
+            )[1]["status"],
+            "scheduled",
+        )
 
 
 if __name__ == "__main__":

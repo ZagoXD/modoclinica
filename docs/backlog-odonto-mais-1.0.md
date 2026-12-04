@@ -239,6 +239,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-20 — Ciclo da consulta e histórico
 
+- **Status:** Backend validado. Confirmar, validar início para falta, cancelar com motivo, restaurar, preservar horário em conflito e manter a tarifa original ao mover somente o horário foram exercitados. A tela de histórico fica na frente de frontend.
+
 - **Branch** `feature/od1-20-ciclo-consulta-historico` · **Depende de** OD1-19.
 - **Definição.** Entregar as ações após o primeiro agendamento.
 - **Objetivo.** Preservar estado e histórico em uma operação previsível e auditável.
