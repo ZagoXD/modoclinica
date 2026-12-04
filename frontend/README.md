@@ -15,12 +15,15 @@ No menu do Storybook, **Componentes de domínio** abre os controles e formulári
 | Comando | O que faz |
 |---|---|
 | `npm run storybook` | Abre o catálogo em `http://localhost:6006`. |
+| `npm run storybook:check` | Confere se os componentes públicos do design system, domínios (`ui/`) e formulários compartilhados aparecem em stories. |
 | `npm run build-storybook` | Gera o catálogo estático em `storybook-static/`. |
 | `npm run test:unit` | Roda os testes de `unit-tests/` no Vitest, em Node. |
 | `npm run test:components` | Roda as stories como testes no Chromium, incluindo a verificação de acessibilidade do axe. |
 | `npm run test:coverage` | Roda os dois projetos com cobertura V8. Exige 95% nas quatro métricas globalmente, por módulo e no design system, e 95% nas linhas e ramificações alteradas desde a base do PR. |
 
 Antes de `test:components` e `test:coverage`, instale o Chromium com `npx playwright install chromium`. Se a porta do Vitest estiver indisponível, defina `VITEST_BROWSER_PORT` com uma porta livre. Consulte o [plano do frontend](../docs/plano-frontend-modoclinica.md#cobertura-mínima-de-95) para o escopo medido.
+
+O CI aceita stories individuais ou agrupadas. Use `meta.story(...)` com um `component` nos metadados, ou renderize o componente no exemplo. O comando aponta o arquivo e a exportação ausente. As verificações de interação e acessibilidade continuam rodando no Chromium.
 
 ### Contrato da API
 
