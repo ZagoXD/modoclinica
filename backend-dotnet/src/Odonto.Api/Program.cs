@@ -10,6 +10,7 @@ using Odonto.Api.Infrastructure;
 using Odonto.Api.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
 builder.Services.AddOpenApi("v1");
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
@@ -44,6 +45,7 @@ builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(
 builder.Services.AddHealthChecks().AddCheck<PostgresReadiness>("postgres", tags: ["ready"]);
 
 var app = builder.Build();
+app.UseMiddleware<RequestTelemetry>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseRateLimiter();
