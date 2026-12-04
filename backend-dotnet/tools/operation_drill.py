@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend-dotnet/tests"))
-import http_contract  # noqa: E402
+from http_support import Client  # noqa: E402
 
 
 def run(components, **options):
@@ -97,7 +97,7 @@ def p95(samples):
     return round(sorted(samples)[math.ceil(len(samples) * 0.95) - 1], 1)
 
 
-def test_load():
+def test_load(base):
     now = datetime.datetime.now(datetime.timezone.utc)
     period = urllib.parse.urlencode(
         {
@@ -108,7 +108,7 @@ def test_load():
     clients = []
     writes = []
     for clinic in range(1, 11):
-        client = http_contract.Client()
+        client = Client(base + "/api/v1")
         status, _ = client.login(f"bench-{clinic}@example.test")
         if status != 204:
             raise RuntimeError(f"Login da fixture {clinic} retornou HTTP {status}.")
@@ -222,7 +222,7 @@ def restore_drill(source, target):
 
 def simulate_incident(project, base):
     marker = "simulacao-dado-privado-" + uuid.uuid4().hex
-    client = http_contract.Client()
+    client = Client(base + "/api/v1")
     if client.login("bench-1@example.test")[0] != 204:
         raise RuntimeError("A conta sintética do exercício não abriu sessão.")
     if client.request("/patients/search", "POST", {"search": marker})[0] != 200:
@@ -265,7 +265,6 @@ def main():
     os.environ["ODONTO_DOTNET_PORT"] = port
     os.environ["ODONTO_MAILPIT_PORT"] = free_port()
     base = "http://127.0.0.1:" + port
-    http_contract.BASE = base + "/api/v1"
     try:
         compose(source, "up", "-d", "--build", "api")
         try:
@@ -276,8 +275,8 @@ def main():
         with (Path(__file__).parent / "fixtures/benchmark.sql").open(
             "rb"
         ) as source_sql:
-            psql(source, stdin=source_sql)
-        load = test_load()
+            psql(source, stdin=source_sql, stdout=subprocess.DEVNULL)
+        load = test_load(base)
         restore = restore_drill(source, target)
         incident = simulate_incident(source, base)
         print(

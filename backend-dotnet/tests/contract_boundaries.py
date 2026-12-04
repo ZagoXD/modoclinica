@@ -1,8 +1,10 @@
 """Registry, working-hours, and governance boundaries of the clinical pilot."""
 
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date, timedelta
 import threading
 import unittest
+from urllib.parse import urlencode
 from uuid import uuid4
 
 from contract_clinic import ClinicFixture
@@ -11,6 +13,100 @@ from stack_sql import postgres
 
 
 class ClinicBoundaryContract(unittest.TestCase):
+    def test_EQ_02_clinic_settings_write_preserves_tenant_scope_and_zone(self):
+        f = ClinicFixture()
+        other = ClinicFixture()
+        body = {
+            "name": "Clínica em Manaus",
+            "timeZone": "America/Manaus",
+            "slotMinutes": 45,
+            "bufferBefore": 10,
+            "bufferAfter": 5,
+        }
+        status, result = f.client.request("/clinic/settings", "PUT", body)
+        self.assertEqual(status, 200, result)
+        self.assertEqual({field: result[field] for field in body}, body)
+        self.assertEqual(f.client.request("/clinic/settings"), (200, result))
+        self.assertEqual(
+            other.client.request("/clinic/settings")[1]["timeZone"], "America/Sao_Paulo"
+        )
+
+    def test_EQ_05_unit_inactivation_keeps_its_calendar_and_prevents_new_quotes(self):
+        f = ClinicFixture()
+        path = f"/units/{f.unit}"
+        calendar = f.client.request(path + "/hours")
+        self.assertEqual(calendar[0], 200)
+        body = {
+            "code": "QA",
+            "name": "Unidade QA",
+            "address": "Rua A",
+            "city": "São Paulo",
+            "uf": "SP",
+            "active": False,
+        }
+        self.assertEqual(f.client.request(path, "PUT", body)[0], 204)
+        self.assertEqual(f.client.request(path + "/hours"), calendar)
+        self.assertFalse(f.client.request("/units")[1][0]["active"])
+        status, error = f.client.request("/quotes", "POST", f.context())
+        self.assertEqual((status, error["code"]), (400, "invalid_assignment"))
+
+    def test_PA_08_guardian_contact_can_be_replaced_without_creating_another_record(
+        self,
+    ):
+        f = ClinicFixture()
+        route = f"/patients/{f.patient}/responsibles"
+        body = {
+            "name": "Responsável QA",
+            "relation": "representante",
+            "phone": "11922223333",
+            "legal": True,
+            "primaryContact": True,
+            "active": True,
+        }
+        status, original = f.client.request(route, "POST", body)
+        self.assertEqual(status, 201, original)
+        update = dict(body, phone=None, email="responsavel@example.test")
+        status, changed = f.client.request(f"{route}/{original['id']}", "PUT", update)
+        self.assertEqual((status, changed), (200, original))
+        status, listing = f.client.request(route)
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            [(item["id"], item["email"], item["phone"]) for item in listing],
+            [(original["id"], update["email"], None)],
+        )
+
+    def test_PC_09_procedure_edit_is_reflected_in_the_next_quote(self):
+        f = ClinicFixture()
+        body = {
+            "name": "Consulta QA",
+            "code": "QA",
+            "duration": 45,
+            "basePrice": 99.95,
+            "active": True,
+        }
+        self.assertEqual(
+            f.client.request(f"/procedures/{f.procedure}", "PUT", body)[0], 204
+        )
+        status, quote = f.client.request("/quotes", "POST", f.context())
+        self.assertEqual(status, 200, quote)
+        self.assertEqual((quote["amount"], quote["duration"]), (99.95, 45))
+
+    def test_AG_05_rejects_a_listing_period_longer_than_ninety_three_days(self):
+        f = ClinicFixture()
+        day = date(2026, 1, 1)
+
+        def query(span):
+            return "/appointments?" + urlencode(
+                {
+                    "from": "2026-01-01T00:00:00Z",
+                    "until": (day + timedelta(days=span)).isoformat() + "T00:00:00Z",
+                }
+            )
+
+        self.assertEqual(f.client.request(query(93)), (200, []))
+        status, error = f.client.request(query(94))
+        self.assertEqual((status, error["code"]), (400, "invalid_period"))
+
     def test_ID_03_simultaneous_invitations_respect_login_limit(self):
         f = ClinicFixture()
         postgres(
@@ -225,6 +321,9 @@ class ClinicBoundaryContract(unittest.TestCase):
         )
         self.assertEqual(status, 201, grant)
         identifier = grant["id"]
+        status, list_grants = f.client.request("/clinic/support-grants")
+        self.assertEqual(status, 200)
+        self.assertEqual([item["id"] for item in list_grants], [identifier])
         postgres(
             f"UPDATE odonto.support_grants SET expires_at=now() WHERE id='{identifier}';"
         )

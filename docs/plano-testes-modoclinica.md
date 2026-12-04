@@ -47,6 +47,8 @@ O job de cobertura da API combina as execuções xUnit e HTTP para medir linhas 
 
 O relatório deve separar casos aprovados, falhas, dispensas por escopo, instabilidades e casos em quarentena. Toda quarentena tem issue, responsável e prazo. Verificações P0 continuam obrigatórias. Os relatórios de cobertura do diff excluem apenas código gerado ou declarativo com justificativa versionada.
 
+O workflow **Extended quality** roda sob demanda e semanalmente. Ele repete três vezes a aceitação em stacks limpas, alterna a ordem dos contratos HTTP, mede carga e recuperação com dados sintéticos e valida mutações específicas em uma cópia descartável do commit. A execução verifica primeiro os testes contra o código original. Falhas de build ou de infraestrutura são erros de execução, com tratamento distinto de uma mutação detectada por uma asserção.
+
 ## Etapas do milestone
 
 ### Execução local

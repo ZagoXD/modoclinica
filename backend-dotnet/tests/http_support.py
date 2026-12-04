@@ -40,13 +40,14 @@ def totp(secret):
 
 
 class Client:
-    def __init__(self):
+    def __init__(self, base_url=BASE):
+        self.base_url = base_url
         self.cookies = CookieJar()
         self.opener = build_opener(HTTPCookieProcessor(self.cookies))
         self.session_token = None
 
     def copy_session(self):
-        other = Client()
+        other = Client(self.base_url)
         for cookie in self.cookies:
             other.cookies.set_cookie(copy(cookie))
         return other
@@ -62,7 +63,9 @@ class Client:
             body = json.dumps(body).encode()
         try:
             response = self.opener.open(
-                Request(BASE + path, data=body, headers=headers, method=method),
+                Request(
+                    self.base_url + path, data=body, headers=headers, method=method
+                ),
                 timeout=8,
             )
         except HTTPError as error:

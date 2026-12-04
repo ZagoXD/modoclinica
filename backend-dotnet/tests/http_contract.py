@@ -6,6 +6,7 @@ import datetime
 import hashlib
 import hmac
 import json
+import os
 import re
 import sys
 import time
@@ -917,7 +918,14 @@ def load_tests(loader, tests, pattern):
     tests.addTests(loader.loadTestsFromModule(contract_identity))
     tests.addTests(loader.loadTestsFromModule(contract_operation))
     tests.addTests(loader.loadTestsFromModule(contract_pilot))
-    return tests
+    return reverse_suite(tests) if os.environ.get("MODO_HTTP_REVERSE") == "1" else tests
+
+
+def reverse_suite(suite):
+    return unittest.TestSuite(
+        reverse_suite(test) if isinstance(test, unittest.TestSuite) else test
+        for test in reversed(list(suite))
+    )
 
 
 if __name__ == "__main__":
