@@ -3,7 +3,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from api_coverage import check_diff, merge_reports
+from api_coverage import check_diff, check_total, merge_reports
+from unit_quality import Line
 
 
 def document(path, chosen_branch):
@@ -32,6 +33,25 @@ def document(path, chosen_branch):
 
 
 class APIQualityTests(unittest.TestCase):
+    def test_combined_gate_applies_exact_threshold_before_rounding(self):
+        files = {
+            "Clinics/A.cs": {1: Line(hit=True, covered_branches=960, branches=1000)},
+            "Identity/B.cs": {1: Line(hit=True, covered_branches=979, branches=1000)},
+        }
+        self.assertEqual(
+            check_total(files),
+            ["xUnit + HTTP API ramificações: 1939/2000, minimum 97%"],
+        )
+        files["Identity/B.cs"][1].covered_branches = 980
+        self.assertEqual(check_total(files), [])
+
+    def test_combined_gate_requires_evidence_of_lines_and_branches(self):
+        self.assertEqual(len(check_total({})), 2)
+        files = {"Clinics/A.cs": {1: Line(hit=True)}}
+        self.assertEqual(
+            check_total(files), ["xUnit + HTTP API ramificações: 0/0, minimum 97%"]
+        )
+
     def test_merges_hits_on_branch_identity_across_runner_paths(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)

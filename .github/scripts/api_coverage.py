@@ -9,13 +9,14 @@ import subprocess
 from unit_quality import SOURCE, Line, changed_lines, metrics, only_report
 
 
-# Integer percentages rounded down from the first combined CI report.
+# Integer percentages rounded down from the combined xUnit and HTTP baseline.
+API_FLOORS = (98, 97)
 MODULE_FLOORS = {
-    "Billing": (97, 77),
-    "Clinics": (92, 72),
-    "Identity": (80, 68),
-    "Infrastructure": (97, 94),
-    "Messaging": (85, 93),
+    "Billing": (100, 98),
+    "Clinics": (98, 97),
+    "Identity": (97, 97),
+    "Infrastructure": (97, 97),
+    "Messaging": (95, 93),
     "root": (99, 90),
 }
 
@@ -76,6 +77,22 @@ def print_metrics(label, lines):
     return result
 
 
+def check_floors(label, results, floors):
+    return [
+        f"{label} {metric}: {count}/{total}, minimum {floor}%"
+        for (metric, count, total), floor in zip(results, floors, strict=True)
+        if not total or count * 100 < total * floor
+    ]
+
+
+def check_total(files):
+    label = "xUnit + HTTP API"
+    results = print_metrics(
+        label, (line for lines in files.values() for line in lines.values())
+    )
+    return check_floors(label, results, API_FLOORS)
+
+
 def check_diff(files, changed):
     failures = []
     for filename, changes in changed.items():
@@ -112,11 +129,9 @@ def check_modules(files):
         if not modules[module]:
             failures.append(f"Missing evidence for API module {module}")
             continue
-        for (metric, count, total), floor in zip(
-            print_metrics(module, modules[module]), floors, strict=True
-        ):
-            if not total or count * 100 < total * floor:
-                failures.append(f"{module} {metric}: {count}/{total}, minimum {floor}%")
+        failures.extend(
+            check_floors(module, print_metrics(module, modules[module]), floors)
+        )
     return failures
 
 
@@ -132,11 +147,8 @@ def main():
             options.http_report,
         )
         files = merge_reports(reports)
-        print_metrics(
-            "xUnit + HTTP API",
-            (line for lines in files.values() for line in lines.values()),
-        )
-        failures = check_modules(files)
+        failures = check_total(files)
+        failures.extend(check_modules(files))
         if options.base:
             arguments = [
                 "git",

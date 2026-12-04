@@ -104,6 +104,28 @@ class ScheduleDecisionContract(unittest.TestCase):
         self.assertEqual(f.client.request(f"/schedule-blocks?{params}"), (200, []))
         self.assertEqual(f.client.request(f"/appointments/{saved['id']}"), (200, saved))
 
+    def test_EQ_16_inactivating_dentist_revokes_access_and_preserves_appointments(self):
+        f = ClinicFixture()
+        _, appointment = self.book(f, f.context())
+        professional, _, _ = f.actor_client("dentist", f.dentist)
+        colleague, _, _ = f.actor_client("dentist", f.other_dentist)
+        self.assertEqual(professional.request("/auth/me")[0], 200)
+        path = f"/dentists/{f.dentist}"
+        status, _ = f.client.request(
+            path,
+            "PUT",
+            {"name": "Dentista A", "cro": "001", "croUf": "SP", "state": "inactive"},
+        )
+        self.assertEqual(status, 204)
+        self.assertEqual(professional.request("/auth/me")[0], 401)
+        self.assertEqual(colleague.request("/auth/me")[0], 200)
+        self.assertEqual(f.client.request(path)[1]["dentist"]["state"], "inactive")
+        self.assertEqual(
+            f.client.request(f"/appointments/{appointment['id']}"), (200, appointment)
+        )
+        status, problem = f.client.request("/quotes", "POST", f.context())
+        self.assertEqual((status, problem.get("code")), (400, "invalid_assignment"))
+
     def test_AT_06_edit_requires_quote_on_context_change_and_audits_each_dimension(
         self,
     ):
