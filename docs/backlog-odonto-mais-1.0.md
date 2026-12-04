@@ -276,6 +276,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-23 — Operação local, desempenho e recuperação
 
+- **Status:** Done no escopo local. Registro sanitizado por rota, carga de 30 usuários e restauração em instância limpa validados. Métricas e procedimento estão no [guia de operação local](../backend-dotnet/OPERACAO-LOCAL.md).
+
 - **Branch** `chore/od1-23-operacao-instrumentacao` · **Depende de** OD1-20, OD1-22.
 - **Definição.** Preparar o ensaio de operação e recuperação do ambiente local.
 - **Objetivo.** Verificar que o sistema pode ser diagnosticado, medido e restaurado.
