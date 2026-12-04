@@ -115,6 +115,8 @@ Este inventário fixa o escopo da API do piloto a partir do OpenAPI do commit `3
 
 Para cada operação, registrar sucesso, rejeições de autenticação e papel, recursos fora do escopo, limites relevantes e efeito durável esperado. Para mutações compartilhadas, cobrir repetição e disputa. Para jornadas, registrar carregamento, erro recuperável, sucesso e navegação por teclado e viewport quando aplicáveis.
 
+Os testes HTTP de autorização usam os IDs da tabela com os sufixos `requires_session`, `requires_write_header` e `rejects_reception` ou `rejects_dentist` para ações administrativas e da plataforma. Execute `python backend-dotnet/tests/run_stack.py http -v contract_access` para verificar esses casos. As consultas de pacientes e agenda com filtros de outra clínica verificam o mesmo 404 usado pelos detalhes.
+
 ## Medição inicial
 
 A base reproduzível é o commit de implantação local [`771277e`](https://github.com/ZagoXD/modoclinica/commit/771277e60ea7a11eb8d877cc079df021280b91d6). A [execução de referência](https://github.com/ZagoXD/modoclinica/actions/runs/47320887084) cobre 15 casos xUnit, oito casos HTTP, cinco jornadas de navegador e seis casos do seletor. Cada caso HTTP pode conter várias asserções. Os resultados desta base registram contagem, sucesso e duração por suíte. A medição de linhas e ramificações e o histórico de flakiness ainda precisam de instrumentação.

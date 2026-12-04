@@ -280,7 +280,10 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   await admin
     .getByRole("button", { name: "Salvar dentista", exact: true })
     .click();
-  await expect(admin.getByText("Ativo", { exact: true })).toBeVisible();
+  const dentistRow = admin.getByRole("listitem").filter({
+    has: admin.getByRole("button", { name: "Dentista sem Login", exact: true }),
+  });
+  await expect(dentistRow.getByText("Ativo", { exact: true })).toBeVisible();
 
   await admin.getByRole("link", { name: "Catálogo" }).click();
   await admin.getByRole("button", { name: "Adicionar procedimento" }).click();

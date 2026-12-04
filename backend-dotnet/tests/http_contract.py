@@ -6,72 +6,51 @@ import datetime
 import hashlib
 import hmac
 import json
-import os
 import re
 import time
 import unittest
 import uuid
-from http.cookiejar import CookieJar
-from pathlib import Path
-from urllib.error import HTTPError
-from urllib.request import HTTPCookieProcessor, Request, build_opener, urlopen
+from urllib.request import urlopen
 
-BASE = os.environ.get("ODONTO_API_URL", "http://127.0.0.1:8080/api/v1")
-MAILPIT = os.environ.get("ODONTO_MAILPIT_URL", "http://127.0.0.1:8025")
-
-
-def totp(secret):
-    time_step = int(time.time()) // 30
-    digest = hmac.new(
-        base64.b32decode(secret), time_step.to_bytes(8, "big"), hashlib.sha1
-    ).digest()
-    offset = digest[-1] & 15
-    value = int.from_bytes(digest[offset : offset + 4], "big") & 0x7FFFFFFF
-    return f"{value % 1000000:06d}"
-
-
-class Client:
-    def __init__(self):
-        self.opener = build_opener(HTTPCookieProcessor(CookieJar()))
-
-    def request(self, path, method="GET", body=None, request_header=True):
-        headers = {"Accept": "application/json"}
-        if request_header:
-            headers["X-Odonto-Request"] = "1"
-        if body is not None:
-            headers["Content-Type"] = "application/json"
-            body = json.dumps(body).encode()
-        try:
-            response = self.opener.open(
-                Request(BASE + path, data=body, headers=headers, method=method),
-                timeout=8,
-            )
-        except HTTPError as error:
-            response = error
-        with response:
-            payload = response.read()
-            self.response_headers = response.headers
-            return response.status, json.loads(payload) if payload else None
-
-    def login(self, email, password="Demo-local-only-2026!"):
-        return self.request(
-            "/auth/login", "POST", {"email": email, "password": password}
-        )
+import contract_access
+from http_support import BASE, MAILPIT, Client, documented_operations, totp
 
 
 class SessionContract(unittest.TestCase):
+    def test_ID_08_refresh_rotates_cookie_and_revokes_the_old_session(self):
+        current = Client()
+        self.assertEqual(current.login("recepcao@clinica.example.test")[0], 204)
+        identity = current.request("/auth/me")
+        self.assertEqual(identity[0], 200)
+        previous = current.copy_session()
+        self.assertEqual(current.request("/auth/refresh", "POST"), (204, None))
+        header = current.response_headers["Set-Cookie"].lower()
+        self.assertIn("httponly", header)
+        self.assertIn("samesite=strict", header)
+        self.assertNotEqual(
+            next(iter(previous.cookies)).value, next(iter(current.cookies)).value
+        )
+        self.assertEqual(previous.request("/auth/me")[0], 401)
+        self.assertEqual(previous.request("/auth/refresh", "POST")[0], 401)
+        self.assertEqual(current.request("/auth/me"), identity)
+
+    def test_ID_09_logout_revokes_existing_session_at_the_server(self):
+        current = Client()
+        self.assertEqual(current.login("recepcao@consultorio.example.test")[0], 204)
+        previous = current.copy_session()
+        self.assertEqual(current.request("/auth/logout", "POST"), (204, None))
+        self.assertEqual(previous.request("/auth/me")[0], 401)
+        self.assertEqual(previous.request("/auth/logout", "POST"), (204, None))
+
     def test_openapi_publishes_the_frontend_integration_points(self):
         server = BASE.removesuffix("/api/v1")
         with urlopen(server + "/openapi/v1.json", timeout=8) as response:
             document = json.load(response)
         self.assertEqual(document["info"]["title"], "Modo Clínica API")
-        inventory = (
-            Path(__file__).resolve().parents[2]
-            / "docs/inventario-testes-modoclinica.md"
-        ).read_text(encoding="utf-8")
-        documented = re.findall(
-            r"`((?:GET|POST|PUT|DELETE|PATCH) /api/v1/[^\x60]+)`", inventory
-        )
+        operations = documented_operations()
+        ids = [case for case, _, _ in operations]
+        self.assertEqual(len(ids), len(set(ids)), "IDs must be unique")
+        documented = [f"{method} /api/v1{path}" for _, method, path in operations]
         paths = document["paths"]
         methods = {"get", "post", "put", "delete", "patch"}
         published = [
@@ -894,6 +873,11 @@ class BillingContract(unittest.TestCase):
         first = notifications[0]["id"]
         self.assertEqual(admin.request(f"/notifications/{first}/read", "PUT")[0], 204)
         self.assertIsNotNone(admin.request("/notifications")[1][0]["readAt"])
+
+
+def load_tests(loader, tests, pattern):
+    tests.addTests(loader.loadTestsFromModule(contract_access))
+    return tests
 
 
 if __name__ == "__main__":
