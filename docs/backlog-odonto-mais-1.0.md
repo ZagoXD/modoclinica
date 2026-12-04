@@ -72,7 +72,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-05 — Modelo da clínica, autorização e trilha básica
 
-- **Status:** Backend em andamento. A resolução de tenant, políticas básicas, auditoria e testes unitários de escopo estão no [PR #4](https://github.com/ZagoXD/odonto/pull/4). A matriz HTTP de dois dentistas será ampliada ao integrar os módulos clínicos.
+- **Status:** Done no backend. O contrato HTTP verifica duas clínicas e dois dentistas da mesma clínica, incluindo listagens e acesso por identificador a agenda, paciente e notas. A base de autorização está no [PR #4](https://github.com/ZagoXD/odonto/pull/4).
 
 - **Branch** `feature/od1-05-tenant-autorizacao` · **Depende de** OD1-03.
 - **Definição.** Criar o modelo inicial de organizações, usuários e políticas.
@@ -118,7 +118,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-09 — Planos e assinatura simulada
 
-- **Status:** Backend em andamento. Catálogo, carência e suspensão, reativação e processamento idempotente do simulador validados. A aplicação dos limites nas mutações e a apresentação no painel dependem dos módulos consumidores.
+- **Status:** Done no backend. Catálogo, carência, suspensão, reativação, idempotência e limites nas mutações estão no contrato HTTP. A apresentação no painel fica na frente de frontend.
 
 - **Branch** `feature/od1-09-planos-simulados` · **Depende de** OD1-05, OD1-06, OD1-11.
 - **Definição.** Modelar plano, limites e ciclo de assinatura local.
@@ -129,7 +129,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-10 — Provisionamento e gestão de acessos
 
-- **Status:** Backend em andamento. Provisionamento de clínica e convite do primeiro administrador testados em banco limpo. Gestão de usuários e concessão de notas disponíveis na API. Vincular o convite a um dentista é parte de OD1-14. As telas ficam na frente de frontend.
+- **Status:** Done no backend. Provisionamento, convite do primeiro administrador, gestão de acessos e concessão de notas validados. OD1-14 inclui o convite vinculado a um dentista. As telas ficam na frente de frontend.
 
 - **Branch** `feature/od1-10-provisionamento-acessos` · **Depende de** OD1-07, OD1-08, OD1-09.
 - **Definição.** Implementar a operação de clínicas de teste e os convites da equipe.
@@ -286,6 +286,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 - **Critérios de aceite.** Medir p95 do piloto na carga aprovada e publicar resultados; restaurar banco em instância limpa preserva integridade e segregação; exercício mede RPO/RTO e comprova que logs e alertas não expõem dados clínicos.
 
 ### OD1-24 — Verificação ASVS e LGPD da 1.0
+
+- **Status:** Backend local validado nos cenários registrados na [evidência de segurança](../backend-dotnet/SEGURANCA-LOCAL.md). A verificação integral inclui o frontend e a configuração de hospedagem.
 
 - **Branch** `test/od1-24-verificacao-asvs-lgpd` · **Depende de** OD1-07, OD1-08, OD1-12, OD1-21, OD1-22, OD1-23.
 - **Definição.** Consolidar a verificação de segurança e privacidade do alvo C#/Next.js.
