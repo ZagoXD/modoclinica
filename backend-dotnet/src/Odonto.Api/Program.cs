@@ -98,6 +98,7 @@ api.MapAvailability();
 api.MapAppointments();
 api.MapLifecycle();
 api.MapDashboard();
+api.MapGovernance();
 
 await app.RunAsync();
 

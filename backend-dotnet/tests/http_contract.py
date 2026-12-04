@@ -296,6 +296,32 @@ class BillingContract(unittest.TestCase):
             200,
         )
         self.configure_unit(admin, reception)
+        self.check_support(admin, operator)
+
+    def check_support(self, admin, operator):
+        clinic_id = admin.request("/auth/me")[1]["clinicId"]
+        route = f"/operations/support/{clinic_id}/diagnostics"
+        self.assertEqual(operator.request(route)[0], 404)
+        status, grant = admin.request(
+            "/clinic/support-grants",
+            "POST",
+            {
+                "operatorEmail": "operacao@odonto.example.test",
+                "ticket": "LOCAL-01",
+                "purpose": "Verificar configuração",
+                "minutes": 30,
+            },
+        )
+        self.assertEqual(status, 201, grant)
+        status, diagnostics = operator.request(route)
+        self.assertEqual(status, 200, diagnostics)
+        self.assertEqual(diagnostics["id"], clinic_id)
+        self.assertEqual(operator.request("/patients")[0], 403)
+        self.assertEqual(
+            admin.request(f"/clinic/support-grants/{grant['id']}/revoke", "POST")[0],
+            204,
+        )
+        self.assertEqual(operator.request(route)[0], 404)
 
     def configure_unit(self, admin, other_clinic):
         status, settings = admin.request("/clinic/settings")
@@ -498,8 +524,46 @@ class BillingContract(unittest.TestCase):
         self.assertEqual(
             admin.request(route + "/notes")[1][0]["body"], "Retorno agendado."
         )
+        self.check_privacy(admin, other_clinic, patient_id, with_cpf["id"])
         self.configure_prices(
             admin, unit_id, dentist_id, plan_id, procedure_id, patient_id
+        )
+
+    def check_privacy(self, admin, other_clinic, patient_id, unrelated):
+        api = "/privacy/requests"
+        self.assertEqual(
+            admin.request(
+                api,
+                "POST",
+                {
+                    "kind": "access",
+                    "patientIds": [patient_id, unrelated],
+                },
+            )[0],
+            400,
+        )
+        status, case = admin.request(
+            api, "POST", {"kind": "access", "patientIds": [patient_id]}
+        )
+        self.assertEqual(status, 201, case)
+        route = api + "/" + case["id"]
+        self.assertEqual(admin.request(route + "/export", "POST")[0], 409)
+        self.assertEqual(
+            admin.request(route + "/verify", "POST", {"identityVerified": True})[0], 204
+        )
+        self.assertEqual(admin.request(route + "/export", "POST")[0], 200)
+        self.assertEqual(other_clinic.request(route + "/download", "POST")[0], 403)
+        status, download = admin.request(route + "/download", "POST")
+        self.assertEqual(status, 200, download)
+        self.assertEqual(
+            [subject["patientId"] for subject in download["subjects"]], [patient_id]
+        )
+        self.assertEqual(admin.request(route + "/download", "POST")[0], 404)
+        self.assertEqual(
+            admin.request(
+                route + "/resolve", "POST", {"resolution": "Acesso entregue"}
+            )[0],
+            204,
         )
 
     def configure_prices(

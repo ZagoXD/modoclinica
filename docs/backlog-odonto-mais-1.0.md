@@ -263,6 +263,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-22 — Auditoria, direitos e suporte limitado
 
+- **Status:** Backend validado. Protocolo, verificação, exportação temporária de uso único, trilha e concessão/revogação de suporte passaram no teste HTTP. A destinação efetiva de dados reais depende da política de retenção aprovada antes do uso real. As telas ficam na frente de frontend.
+
 - **Branch** `feature/od1-22-auditoria-privacidade-suporte` · **Depende de** OD1-10, OD1-20.
 - **Definição.** Completar as áreas de auditoria, privacidade e suporte.
 - **Objetivo.** Dar à clínica meios de tratar solicitações e controlar o acesso temporário.
