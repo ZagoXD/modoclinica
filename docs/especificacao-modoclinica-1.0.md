@@ -1,6 +1,6 @@
-# OdontoMais — especificação funcional e técnica 1.0
+# Modo Clínica — especificação funcional e técnica 1.0
 
-A 1.0 fecha a operação local do site principal e do painel clínico, com API ASP.NET Core em C#, PostgreSQL, frontend Next.js redesenhado e CI obrigatório nos PRs. O [levantamento do produto](levantamento-odonto-mais.md) fundamenta a decisão. Em caso de divergência sobre lançamento e cobrança, vale esta especificação. Os wireframes, os contratos dos fluxos e as referências de [LGPD](lgpd-odonto-mais.md) e [ASVS 5.0.0](asvs-5-odonto-mais.md) foram aprovados pelo responsável pelo produto. A equipe deverá demonstrar os controles aplicáveis na validação.
+A 1.0 fecha a operação local do site principal e do painel clínico, com API ASP.NET Core em C#, PostgreSQL, frontend Next.js redesenhado e CI obrigatório nos PRs. O [levantamento do produto](levantamento-modoclinica.md) fundamenta a decisão. Em caso de divergência sobre lançamento e cobrança, vale esta especificação. Os wireframes, os contratos dos fluxos e as referências de [LGPD](lgpd-modoclinica.md) e [ASVS 5.0.0](asvs-5-modoclinica.md) foram aprovados pelo responsável pelo produto. A equipe deverá demonstrar os controles aplicáveis na validação.
 
 ## 1. Limites e decisões
 
@@ -35,7 +35,7 @@ A 1.0 fecha a operação local do site principal e do painel clínico, com API A
 2. Enviar somente ao e-mail cadastrado e elegível. Gerar token opaco, de uso único, com validade inicial de **30 minutos**. Armazenar somente seu hash no registro de recuperação, invalidar o token anterior ao emitir outro e consumir o novo token na mesma transação que altera a senha. O link usa a origem configurada do painel. Abrir o link apenas exibe o formulário, e o envio bem-sucedido da nova senha é que consome o token.
 3. Revogar sessões existentes após a redefinição, enviar aviso de senha alterada e pedir novo login. A recuperação de senha preserva a exigência de MFA e segue o fluxo próprio de recuperação de MFA quando necessário. Guardar trilha de solicitação e desfecho sem registrar senha, token ou link.
 4. **Local e CI:** usar Mailpit no Compose para capturar convites, links e avisos. Manter SMTP na rede interna do Compose e a interface acessível apenas no host local. Os testes end-to-end confirmam que o e-mail chegou pelo Mailpit e abrem o link, sem entrega a endereços reais.
-5. **Produção:** usar Resend para os mesmos e-mails transacionais. Antes da ativação pública, verificar o domínio remetente, configurar segredos no servidor, registrar o fornecedor no inventário de tratamento e testar envio, entrega e falha com caixas de homologação. Usar remetente do OdontoMais para identidade e convites, independentemente do domínio público opcional da clínica.
+5. **Produção:** usar Resend para os mesmos e-mails transacionais. Antes da ativação pública, verificar o domínio remetente, configurar segredos no servidor, registrar o fornecedor no inventário de tratamento e testar envio, entrega e falha com caixas de homologação. Usar remetente da Modo Clínica para identidade e convites, independentemente do domínio público opcional da clínica.
 
 Referências para recuperação, caixa local e verificação do remetente. [OWASP Forgot Password](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html) · [Mailpit no Docker](https://mailpit.axllent.org/docs/install/docker/) · [Domínios no Resend](https://resend.com/docs/dashboard/domains/introduction)
 
@@ -164,7 +164,7 @@ A reserva registra modalidade, plano quando aplicável, seu identificador e nome
 - **Operação da plataforma:** entrada autenticada própria, listagem de clínicas de teste, provisionamento, contratos simulados, acesso de suporte auditado e revisão dos interesses locais. A navegação é distinta da área clínica.
 - **Padrões:** manter filtros da agenda e pesquisa de pacientes durante navegação de ida e volta; informar campos obrigatórios e erros junto ao campo; retornar foco ao acionador após fechar modal; usar skeleton de dimensão estável, spinner localizado na atualização e feedback de gravação. Restringir ações enquanto o envio estiver em andamento. Manter botão de tentar novamente nos erros recuperáveis.
 - **Responsivo:** testar a 360, 768 e 1440 px com nomes longos, alto contraste, zoom e teclado. Em telas estreitas, agenda também oferece lista cronológica, menus agrupam ações e tabelas não empurram o layout. Conteúdo normal não depende de rolagem horizontal para acessar ações.
-- **Referência de layout:** [wireframes do site, do painel e da operação](wireframes-odonto-mais-1.0.md).
+- **Referência de layout:** [wireframes do site, do painel e da operação](wireframes-modoclinica-1.0.md).
 
 ## 4. Matriz de permissões
 
@@ -218,7 +218,7 @@ Regras de implementação e teste:
 
 ## 6. CI obrigatória para PRs
 
-GitHub Actions no evento de pull request para main e verificações equivalentes no push de main. Cada verificação deve ter nome estável, executar inclusive para PRs só de documentação e falhar se uma etapa obrigatória falhar. Vincular os status checks à proteção de main. As verificações usam dados sintéticos, permissões mínimas e não dependem de segredos externos. [GitHub sobre verificações obrigatórias](https://docs.github.com/en/pull-requests/reference/status-checks)
+O workflow GitHub Actions roda em pull requests e no push de `main`. Os jobs são selecionados pelo diff entre a base e a revisão testada. Mudanças mistas executam todas as áreas afetadas. Alterações na CI, caminhos desconhecidos e ausência de base executam todas as áreas. PRs exclusivamente de documentação executam a detecção e o check obrigatório **CI required**. Esse check aplica os resultados à proteção de `main` e falha se uma verificação exigida falhar, for cancelada ou for dispensada. A execução manual roda todas as áreas. Os testes usam dados sintéticos e permissões mínimas. [GitHub sobre verificações obrigatórias](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
 
 | Check da 1.0 | Evidência exigida |
 |---|---|
@@ -227,9 +227,9 @@ GitHub Actions no evento de pull request para main e verificações equivalentes
 | Unitários | Regras puras de preço, duração, intervalos, estados de agenda, direitos do plano e adaptação de payloads do frontend. Usar relógio controlado e fixtures sem banco. |
 | Integração | Subir PostgreSQL real, aplicar migrações em banco vazio, testar API, autorização e corrida da agenda por requisições concorrentes. Incluir contrato HTTP com fixtures fixas e seed de duas clínicas. [Microsoft sobre testes de integração](https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests?view=aspnetcore-10.0) |
 | Ponta a ponta | Navegador automatizado para convite, acesso, recuperação pelo link do Mailpit, criação de dentista sem login, cadastro de paciente, agendamento, remarcação, suspensão simulada e ausência de checkout. Cobrir link vencido, já usado, e-mail desconhecido, conta inativa e revogação de sessão. Guardar relatórios e traces sanitizados quando falhar. |
-| Segurança | Verificar dependências e segredos conforme [ASVS](asvs-5-odonto-mais.md). Evidência manual complementa os controles não automatizáveis. |
+| Segurança | Verificar dependências e segredos conforme [ASVS](asvs-5-modoclinica.md). Evidência manual complementa os controles não automatizáveis. |
 
-Enquanto o C# é construído, a CI verifica a base Django/Next.js. Cada módulo migrado traz seus testes próprios. Na entrega 1.0, todos os checks da tabela devem rodar no alvo C#/Next.js. Validar a proteção do GitHub com PR de teste, uma execução verde e uma falha controlada que impeça o merge.
+A CI preserva a referência Django enquanto o painel atual depender dela. Para fechar a 1.0, o alvo C#/Next.js deve ter todos os checks da tabela, executados conforme as áreas afetadas. Validar a proteção do GitHub com PR de teste, uma execução verde e uma falha controlada que impeça o merge.
 
 ## 7. Definição de pronto da 1.0
 

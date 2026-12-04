@@ -11,7 +11,14 @@ using Odonto.Api.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
-builder.Services.AddOpenApi("v1");
+builder.Services.AddOpenApi("v1", options =>
+{
+    options.AddDocumentTransformer((document, _, _) =>
+    {
+        document.Info.Title = "Modo Clínica API";
+        return Task.CompletedTask;
+    });
+});
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -19,6 +26,7 @@ builder.Services.AddSingleton<SessionAccess>();
 builder.Services.AddSingleton<ClinicData>();
 builder.Services.AddSingleton<IPasswordHasher<string>, PasswordHasher<string>>();
 var keyStorage = builder.Configuration["App:KeyPath"];
+// Keep the original application discriminator so existing protected data remains readable.
 var dataProtection = builder.Services.AddDataProtection().SetApplicationName("OdontoMais");
 if (!string.IsNullOrEmpty(keyStorage))
 {

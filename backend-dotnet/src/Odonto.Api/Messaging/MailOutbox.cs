@@ -103,8 +103,12 @@ internal sealed class MailWorker(
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 timeout.CancelAfter(TimeSpan.FromSeconds(8));
                 using var client = new SmtpClient(config["Mail:Host"], config.GetValue("Mail:Port", 1025));
-                using var message = new MailMessage("acesso@odonto.example.test", item.Recipient,
-                    item.Subject, mail.Read(item.ProtectedBody));
+                using var message = new MailMessage(
+                    new MailAddress("acesso@modoclinica.example.test", "Modo Clínica"), new MailAddress(item.Recipient))
+                {
+                    Subject = item.Subject,
+                    Body = mail.Read(item.ProtectedBody)
+                };
                 await client.SendMailAsync(message, timeout.Token);
                 await db.ExecuteAsync("DELETE FROM odonto.mail_outbox WHERE id = @id",
                     new { item.Id }, transaction);

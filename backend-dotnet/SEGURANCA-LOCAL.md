@@ -1,6 +1,6 @@
 # Evidências de segurança do backend 1.0
 
-A verificação usa duas clínicas sintéticas e uma delas tem dois dentistas. O CI inicia PostgreSQL novo, aplica as migrações e executa o contrato HTTP. Os resultados são vinculados ao commit do PR. As referências de verificação integral continuam nos documentos aprovados de [ASVS](../docs/asvs-5-odonto-mais.md) e [LGPD](../docs/lgpd-odonto-mais.md).
+A verificação usa duas clínicas sintéticas e uma delas tem dois dentistas. O CI inicia PostgreSQL novo, aplica as migrações e executa o contrato HTTP. Os resultados são vinculados ao commit do PR. As referências de verificação integral continuam nos documentos aprovados de [ASVS](../docs/asvs-5-modoclinica.md) e [LGPD](../docs/lgpd-modoclinica.md).
 
 | Controles | Verificação local |
 | --- | --- |

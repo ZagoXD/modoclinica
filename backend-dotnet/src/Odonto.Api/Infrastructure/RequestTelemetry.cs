@@ -5,8 +5,8 @@ namespace Odonto.Api.Infrastructure;
 
 internal sealed partial class RequestTelemetry(RequestDelegate next, ILogger<RequestTelemetry> logger)
 {
-    private static readonly Meter Meter = new("OdontoMais.Api");
-    private static readonly Histogram<double> Duration = Meter.CreateHistogram<double>("odonto.request.duration", "ms");
+    private static readonly Meter Meter = new("ModoClinica.Api");
+    private static readonly Histogram<double> Duration = Meter.CreateHistogram<double>("modoclinica.request.duration", "ms");
 
     public async Task InvokeAsync(HttpContext context)
     {

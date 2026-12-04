@@ -4,7 +4,11 @@ import { Notification, Tenant, User } from "@/lib/api";
 import { ActionButton } from "@/components/atoms/action-button";
 import { DashboardRouteKey } from "@/components/organisms/dashboard-app";
 
-const navigationItems: Array<{ key: DashboardRouteKey; label: string; href: string }> = [
+const navigationItems: Array<{
+  key: DashboardRouteKey;
+  label: string;
+  href: string;
+}> = [
   { key: "painel", label: "Painel", href: "/painel" },
   { key: "agenda", label: "Agenda", href: "/agenda" },
   { key: "cadastros", label: "Cadastros", href: "/cadastros" },
@@ -28,8 +32,12 @@ export function DashboardSidebar({
   return (
     <aside className="sticky top-4 hidden h-[calc(100vh-2rem)] w-80 flex-col rounded-[32px] border border-white/50 bg-[rgba(255,252,247,0.9)] p-6 shadow-[var(--shadow)] backdrop-blur lg:flex">
       <article className="rounded-[24px] bg-[linear-gradient(135deg,#0d8b72,#115b53)] p-5 text-white">
-        <p className="text-xs uppercase tracking-[0.18em] text-white/70">Clínica ativa</p>
-        <h1 className="mt-3 font-[var(--font-serif)] text-3xl">{currentTenant.name}</h1>
+        <p className="text-xs uppercase tracking-[0.18em] text-white/70">
+          Modo Clínica
+        </p>
+        <h1 className="mt-3 font-[var(--font-serif)] text-3xl">
+          {currentTenant.name}
+        </h1>
         <p className="mt-2 text-sm text-white/80">
           {currentUser.first_name} {currentUser.last_name}
         </p>
@@ -55,15 +63,26 @@ export function DashboardSidebar({
         </ul>
       </nav>
 
-      <section className="mt-auto rounded-[24px] border border-[var(--line)] bg-white/70 p-4" aria-labelledby="sidebar-notifications">
-        <h2 id="sidebar-notifications" className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
+      <section
+        className="mt-auto rounded-[24px] border border-[var(--line)] bg-white/70 p-4"
+        aria-labelledby="sidebar-notifications"
+      >
+        <h2
+          id="sidebar-notifications"
+          className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted)]"
+        >
           Notificações
         </h2>
         <div className="mt-3 space-y-3">
           {notifications.slice(0, 3).map((notification) => (
-            <article key={notification.id} className="rounded-2xl bg-[var(--panel-strong)] p-3">
+            <article
+              key={notification.id}
+              className="rounded-2xl bg-[var(--panel-strong)] p-3"
+            >
               <h3 className="text-sm font-semibold">{notification.title}</h3>
-              <p className="mt-1 text-xs text-[var(--muted)]">{notification.body}</p>
+              <p className="mt-1 text-xs text-[var(--muted)]">
+                {notification.body}
+              </p>
             </article>
           ))}
         </div>

@@ -62,7 +62,9 @@ class SessionContract(unittest.TestCase):
     def test_openapi_publishes_the_frontend_integration_points(self):
         server = BASE.removesuffix("/api/v1")
         with urlopen(server + "/openapi/v1.json", timeout=8) as response:
-            paths = json.load(response)["paths"]
+            document = json.load(response)
+        self.assertEqual(document["info"]["title"], "Modo Clínica API")
+        paths = document["paths"]
         entry_points = (
             ("get", "/plans"),
             ("post", "/interests"),
@@ -178,7 +180,10 @@ class RecoveryContract(unittest.TestCase):
         deadline = time.monotonic() + 18
         while time.monotonic() < deadline and token is None:
             for item in self.mailbox("messages")["messages"]:
-                if item["ID"] in known_ids or item["Subject"] != "Redefina sua senha":
+                if (
+                    item["ID"] in known_ids
+                    or item["Subject"] != "Modo Clínica: redefina sua senha"
+                ):
                     continue
                 message = self.mailbox(f"message/{item['ID']}")
                 if not any(
@@ -218,6 +223,7 @@ class MfaContract(unittest.TestCase):
         )
         if not challenge["enrollment"]:
             return  # The live enrollment scenario is exercised on every fresh CI database.
+        self.assertIn("issuer=Modo%20Cl%C3%ADnica", challenge["uri"])
         key = base64.b32decode(challenge["secret"])
         time_step = int(time.time()) // 30
         digest = hmac.new(key, time_step.to_bytes(8, "big"), hashlib.sha1).digest()
@@ -362,7 +368,7 @@ class BillingContract(unittest.TestCase):
         token = None
         while time.monotonic() < end and token is None:
             for item in RecoveryContract.mailbox("messages")["messages"]:
-                if item["Subject"] != "Convite para o OdontoMais":
+                if item["Subject"] != "Convite para a Modo Clínica":
                     continue
                 message = RecoveryContract.mailbox(f"message/{item['ID']}")
                 if not any(

@@ -1,0 +1,41 @@
+import unittest
+
+from ci_scope import SUITES, changed_paths, select
+
+
+class ScopeTests(unittest.TestCase):
+    def test_frontend_change_and_documentation_do_not_run_backend_tests(self):
+        self.assertEqual(
+            select(["frontend/src/app/file.tsx", "docs/case.md"]), {"frontend"}
+        )
+
+    def test_api_changes_select_their_own_tests(self):
+        self.assertEqual(
+            select(["backend-dotnet/src/Example.cs", "compose.yaml"]), {"dotnet"}
+        )
+        self.assertEqual(
+            select(["backend/apps/test.py", "tests/contracts/http.py"]), {"legacy"}
+        )
+
+    def test_combined_changes_select_each_affected_suite(self):
+        self.assertEqual(
+            select(["frontend/package-lock.json", "backend-dotnet/global.json"]),
+            {"frontend", "dotnet"},
+        )
+        self.assertEqual(select(["compose.legacy.yml"]), {"frontend", "legacy"})
+
+    def test_documentation_only_can_skip_all_suites(self):
+        self.assertEqual(select(["README.md", "docs/backlog.md"]), set())
+
+    def test_unknown_paths_and_workflow_changes_run_all_suites(self):
+        for path in (".github/workflows/ci.yml", "tests/unknown.py", ".gitattributes"):
+            with self.subTest(path=path):
+                self.assertEqual(select([path]), SUITES)
+
+    def test_missing_baseline_is_detected(self):
+        self.assertIsNone(changed_paths(""))
+        self.assertIsNone(changed_paths("0000000000000000000000000000000000000000"))
+
+
+if __name__ == "__main__":
+    unittest.main()
