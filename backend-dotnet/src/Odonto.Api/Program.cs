@@ -1,9 +1,11 @@
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
 using Npgsql;
 using Odonto.Api.Identity;
 using Odonto.Api.Infrastructure;
+using Odonto.Api.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi("v1");
@@ -12,6 +14,19 @@ builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<SessionAccess>();
 builder.Services.AddSingleton<IPasswordHasher<string>, PasswordHasher<string>>();
+var keyStorage = builder.Configuration["App:KeyPath"];
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("OdontoMais");
+if (!string.IsNullOrEmpty(keyStorage))
+{
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keyStorage));
+}
+
+builder.Services.AddSingleton<MailOutbox>();
+builder.Services.AddSingleton<AccountLinks>();
+if (builder.Environment.IsDevelopment() && !string.IsNullOrEmpty(builder.Configuration["Mail:Host"]))
+{
+    builder.Services.AddHostedService<MailWorker>();
+}
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -66,6 +81,7 @@ if (app.Environment.IsDevelopment())
 var api = app.MapGroup("/api/v1");
 api.MapGet("/version", () => TypedResults.Ok(new ApiVersion("v1"))).WithName("GetApiVersion");
 api.MapIdentity();
+api.MapAccountLinks();
 
 await app.RunAsync();
 

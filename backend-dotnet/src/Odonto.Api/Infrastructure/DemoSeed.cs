@@ -22,7 +22,8 @@ internal static class DemoSeed
         var accounts = new[]
         {
             (Id: Guid.Parse("20000000-0000-4000-8000-000000000001"), ClinicId: Guid.Parse("10000000-0000-4000-8000-000000000001"), Email: "recepcao@clinica.example.test", Name: "Recepção Clínica"),
-            (Id: Guid.Parse("20000000-0000-4000-8000-000000000002"), ClinicId: Guid.Parse("10000000-0000-4000-8000-000000000002"), Email: "recepcao@consultorio.example.test", Name: "Recepção Consultório")
+            (Id: Guid.Parse("20000000-0000-4000-8000-000000000002"), ClinicId: Guid.Parse("10000000-0000-4000-8000-000000000002"), Email: "recepcao@consultorio.example.test", Name: "Recepção Consultório"),
+            (Id: Guid.Parse("20000000-0000-4000-8000-000000000003"), ClinicId: Guid.Parse("10000000-0000-4000-8000-000000000001"), Email: "recuperacao@clinica.example.test", Name: "Conta de recuperação")
         };
         await connection.ExecuteAsync("""
             INSERT INTO odonto.users (id, clinic_id, email, display_name, role, password_hash)
