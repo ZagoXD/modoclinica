@@ -17,10 +17,12 @@ from pathlib import Path
 
 import contract_access
 import contract_boundaries
+import contract_decisions
 import contract_clinic
 import contract_identity
 import contract_operation
 import contract_pilot
+import contract_schedule
 from http_support import BASE, MAILPIT, Client, documented_operations, totp
 
 
@@ -914,10 +916,12 @@ class BillingContract(unittest.TestCase):
 def load_tests(loader, tests, pattern):
     tests.addTests(loader.loadTestsFromModule(contract_access))
     tests.addTests(loader.loadTestsFromModule(contract_boundaries))
+    tests.addTests(loader.loadTestsFromModule(contract_decisions))
     tests.addTests(loader.loadTestsFromModule(contract_clinic))
     tests.addTests(loader.loadTestsFromModule(contract_identity))
     tests.addTests(loader.loadTestsFromModule(contract_operation))
     tests.addTests(loader.loadTestsFromModule(contract_pilot))
+    tests.addTests(loader.loadTestsFromModule(contract_schedule))
     return reverse_suite(tests) if os.environ.get("MODO_HTTP_REVERSE") == "1" else tests
 
 

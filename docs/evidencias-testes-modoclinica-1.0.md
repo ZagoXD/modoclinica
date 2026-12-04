@@ -19,6 +19,21 @@ O ensaio estendido detectou **6 de 6 mutações dirigidas**. Com até 30 operaç
 
 As três execuções consecutivas na versão consolidada passaram em stacks novas. Cada uma executou 92 casos xUnit, 460 contratos HTTP, 33 testes unitários do cliente e 23 jornadas Chromium. Os testes do seletor e dos gates também passaram na mesma execução. [Repetições de aceite](https://github.com/ZagoXD/modoclinica/actions/runs/47379604799/job/145203819144)
 
+## Cobertura ampliada
+
+Os testes adicionais elevaram a cobertura combinada para **99,2% das linhas executáveis (2.718 de 2.739)** e **98,2% das ramificações (1.121 de 1.141)** com a mesma instrumentação. O CI exige **99% de linhas e 98% de ramificações** no total, além dos pisos por módulo e do gate de mudanças. [Medição no CI](https://github.com/ZagoXD/modoclinica/actions/runs/47388337182/job/145235780599) · [Tarefa de expansão](https://github.com/ZagoXD/modoclinica/issues/71)
+
+| Suíte | Casos executados após a expansão |
+|---|---:|
+| xUnit em C# | 107 |
+| Contratos HTTP em PostgreSQL | 500 |
+| Jornadas Playwright em Chromium | 23 |
+| Testes unitários do cliente Next.js | 33 |
+| Testes do seletor e dos gates de CI | 16 |
+| **Total** | **679** |
+
+As novas verificações exercitam recotação e restauração de consultas, limites de agenda, cadastros e convênios, preservação do responsável legal, permissões e ciclo de identidade. Editar a origem da consulta mantinha a mudança no cadastro e deixava o histórico sem a origem anterior e a nova. O teste AT-06 reproduziu essa falta e passou depois da correção. [Antes da correção](https://github.com/ZagoXD/modoclinica/actions/runs/47388166310/job/145234111357) · [Depois da correção](https://github.com/ZagoXD/modoclinica/actions/runs/47388337182/job/145234695673)
+
 ## Rastreabilidade da entrega
 
 | Questão | Evidência automatizada | PRs |

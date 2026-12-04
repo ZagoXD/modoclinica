@@ -8,12 +8,12 @@ A base tem 15 testes unitários C#, 8 testes de contrato HTTP com PostgreSQL, 5 
 
 Um caso conta separadamente quando tem requisito, entrada ou pré-condição e resultado próprios. A matriz pode chegar a **1.000 ou mais cenários distintos** com papéis, combinações e limites legítimos. A entrega é medida pela cobertura das regras e pela capacidade de detectar regressões, com a contagem como indicador complementar.
 
-| Critério de saída | Meta inicial |
+| Critério de saída | Meta |
 |---|---|
 | Regras críticas da 1.0 | 100% das regras P0 ligadas a casos automatizados e evidência. |
 | Linhas alteradas | Pelo menos 85% de cobertura no código executável coberto pelo gate. |
 | Ramificações alteradas | Pelo menos 80%, subindo para 90% em módulos críticos. |
-| Cobertura acumulada | Preservar o piso medido por módulo e elevar o piso quando houver ganho sustentado. |
+| Cobertura acumulada da API | Pelo menos 99% das linhas e 98% das ramificações na medição combinada. Preservar também os pisos por módulo. |
 | Mutação dirigida | Alvo inicial de 80% nos trechos críticos selecionados. Registrar mutantes equivalentes e exceções com justificativa e prazo. |
 | Reprodutibilidade | Três execuções completas consecutivas em stack limpa, com comandos e versões reproduzíveis. |
 | Tempo de feedback | Meta inicial de 10 minutos p95 para o CI de PR. Medir tempos por camada e reservar carga extensa, mutação e combinações de navegadores para a bateria completa. |
@@ -43,7 +43,7 @@ Cada entrada da matriz deve registrar ID do caso, requisito, módulo, prioridade
 
 A política de issue e PR é verificada na revisão. O check obrigatório de .NET já exige que o relatório xUnit exista e que todos os casos tenham passado. O primeiro gate de cobertura protege `Actor`, `Authenticator`, `BillingRules` e `PatientRules` com 85% de linhas novas ou alteradas e 90% de ramificações alteradas. O piso total por arquivo impede regressão fora do diff. Os relatórios xUnit e Cobertura ficam disponíveis como artefatos do CI.
 
-O job de cobertura da API combina as execuções xUnit e HTTP para medir linhas e ramificações novas ou alteradas no C#. O gate exige 85% das linhas executáveis e 80% das ramificações, com 90% nas regras de identidade, clínicas e assinatura. O relatório exclui os arquivos em `obj/`, incluindo o código OpenAPI gerado com nomes dependentes do diretório de build. O CI seletivo preserva o check agregado e dispensa a instrumentação C# quando só o frontend muda. Playwright verifica os fluxos do navegador. O QT-16 verifica os gates com falha controlada, estabiliza a suíte e registra os resultados.
+O job de cobertura da API combina as execuções xUnit e HTTP. Para o código novo ou alterado no C#, o gate exige 85% das linhas executáveis e 80% das ramificações, com 90% nas regras de identidade, clínicas e assinatura. No conjunto da API, o piso exige 99% das linhas e 98% das ramificações e aplica também os pisos por módulo. A comparação usa as contagens exatas dos ramos e linhas. O relatório exclui os arquivos em `obj/`, incluindo o código OpenAPI gerado com nomes dependentes do diretório de build. O CI seletivo preserva o check agregado e dispensa a instrumentação C# quando só o frontend muda. Playwright verifica os fluxos do navegador.
 
 O relatório deve separar casos aprovados, falhas, dispensas por escopo, instabilidades e casos em quarentena. Toda quarentena tem issue, responsável e prazo. Verificações P0 continuam obrigatórias. Os relatórios de cobertura do diff excluem apenas código gerado ou declarativo com justificativa versionada.
 
@@ -51,9 +51,9 @@ O workflow **Extended quality** roda sob demanda e semanalmente. Ele repete trê
 
 ## Próxima meta de cobertura da API
 
-A [medição consolidada](evidencias-testes-modoclinica-1.0.md#resultados-medidos) registrou 96,2% das linhas e 81,2% das ramificações. A meta de evolução é chegar a pelo menos **95% de ramificações**, preservando ou elevando a cobertura de linhas. Com o denominador atual, isso significa exercitar mais 158 das 215 ramificações descobertas. Os módulos `Clinics` e `Identity` concentram 203 delas. [Artefatos da medição](https://github.com/ZagoXD/modoclinica/actions/runs/47379604601)
+A [medição consolidada](evidencias-testes-modoclinica-1.0.md#resultados-medidos) registrou 96,2% das linhas e 81,2% das ramificações. A expansão posterior superou a meta de **95% de ramificações** com casos de clínicas, agenda, pacientes, preços, privacidade e identidade. [Resultados da expansão](evidencias-testes-modoclinica-1.0.md#cobertura-ampliada)
 
-Comece pelos casos descobertos de ciclo de consultas, dentistas, pacientes, preços e identidade. Para cada cenário alcançável, vincule a decisão a um requisito e verifique o resultado e os efeitos persistidos quando aplicável. Registre separadamente casos que exigem simulação de uma falha externa e caminhos que a análise demonstrar serem inalcançáveis. Compare os resultados com o mesmo escopo de instrumentação. Eleve os pisos por módulo após ganhos reproduzíveis no CI.
+Para cada cenário alcançável, vincule a decisão a um requisito e verifique o resultado e os efeitos persistidos quando aplicável. Registre os casos que exigem simulação de uma falha externa e os caminhos que a análise demonstrar serem inalcançáveis. Compare os resultados com o mesmo escopo de instrumentação. Eleve os pisos após ganhos reproduzíveis no CI.
 
 ## Etapas do milestone
 

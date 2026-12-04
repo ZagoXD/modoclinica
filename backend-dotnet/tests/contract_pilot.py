@@ -87,6 +87,39 @@ class PilotContract(unittest.TestCase):
             ["1", "1"],
         )
 
+    def test_CM_03_limits_and_due_date_are_checked_before_simulation_changes(self):
+        f = ClinicFixture()
+        path = f"/operations/clinics/{f.clinic}/subscription"
+        event = {"eventId": str(uuid4()), "sequence": 1, "plan": "clinic"}
+        for edits in (
+            {"eventId": str("00000000-0000-0000-0000-000000000000")},
+            {"sequence": 0},
+        ):
+            with self.subTest(edits=edits):
+                status, result = self.operator.request(
+                    path, "PUT", dict(event, **edits)
+                )
+                self.assertEqual((status, result.get("code")), (400, "invalid_event"))
+        self.assertEqual(
+            self.operator.request(
+                f"/operations/clinics/{uuid4()}/subscription", "PUT", event
+            )[0],
+            404,
+        )
+        tomorrow = (date.today() + timedelta(days=2)).isoformat()
+        status, saved = self.operator.request(
+            path, "PUT", dict(event, overdueSince=tomorrow)
+        )
+        self.assertEqual(status, 200, saved)
+        status, problem = self.operator.request(path, "PUT", event)
+        self.assertEqual((status, problem.get("code")), (409, "event_conflict"))
+        self.assertEqual(f.client.request("/clinic/subscription"), (200, saved))
+        self.assertEqual(
+            f.client.request("/dashboard/summary")[1]["billing"], saved["state"]
+        )
+        self.assertEqual(saved["state"]["daysOverdue"], 0)
+        self.assertFalse(saved["state"]["showNotice"])
+
 
 def overdue_case(days, state, notice):
     def exercise(self):

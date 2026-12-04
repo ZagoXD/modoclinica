@@ -51,8 +51,10 @@ internal static partial class Appointments
                 await db.ExecuteAsync("""
                     UPDATE odonto.appointments SET notes=@note,source=@source WHERE clinic_id=@clinic AND id=@id
                     """, new { note, source, clinic, id }, tx);
-                await Event(db, tx, actor, clinic, id, "edited", old.Status, old.Status, null, null, null);
-                return TypedResults.Ok(await Find(db, tx, actor, clinic, id));
+                var edited = await Find(db, tx, actor, clinic, id);
+                await Event(db, tx, actor, clinic, id, "edited", old.Status, edited.Status,
+                    null, Snapshot(old), Snapshot(edited));
+                return TypedResults.Ok(edited);
             }
 
             var placement = await PriceEndpoints.CheckContext(db, tx, actor, clinic, context);
