@@ -110,7 +110,8 @@ export function checkStorybook(frontend) {
   );
   const program = ts.createProgram(
     [...components, ...stories].map((file) => path.join(frontend, file)),
-    options,
+    // O inventário precisa de símbolos e imports. O tsc do CI verifica os tipos.
+    { ...options, noLib: true, types: [] },
   );
   const checker = program.getTypeChecker();
   const used = cataloguedComponents(
