@@ -1,4 +1,4 @@
-import { PublicShell } from "@/components/modo/public";
+import { PublicShell } from "@/design-system";
 export default function Page() {
   return (
     <PublicShell>

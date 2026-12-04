@@ -1,4 +1,4 @@
-import { Commercial } from "@/components/modo/public";
+import { Commercial } from "@/modules/comercial";
 export default function Page() {
   return <Commercial />;
 }
