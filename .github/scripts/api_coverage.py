@@ -23,6 +23,9 @@ def merge_reports(paths):
         report_lines = 0
         for document, types in read_assembly(path).items():
             source = document.replace("\\", "/").split("/src/Odonto.Api/")[-1]
+            if source.startswith("obj/"):
+                # The OpenAPI source generator derives class names from the absolute source path.
+                continue
             for class_name, methods in types.items():
                 for method, data in methods.items():
                     for line, count in data["Lines"].items():
