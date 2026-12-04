@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { manrope } from "@/design-system";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,7 +16,7 @@ export default async function Layout({
 }: Readonly<{ children: React.ReactNode }>) {
   await connection();
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" className={manrope.variable}>
       <body>
         <a className="skip-link" href="#conteudo">
           Ir para o conteúdo

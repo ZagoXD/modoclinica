@@ -13,3 +13,7 @@ Capturas da interface da 1.0 tiradas na FE-01 do [plano do frontend](../plano-fr
 | `w07-configuracoes-*.jpg` | `/configuracoes` | W07 |
 
 A tela de operação exige MFA do perfil de operação e fica fora destas capturas; a jornada Playwright de provisionamento a exercita.
+
+## Base visual Clareza (FE-04)
+
+A pasta `fe-04/` registra as telas W01 a W04 depois dos tokens, da Manrope local e dos temas, em 360 e 1440 px. Os arquivos terminam em `-claro-<largura>.jpg` ou `-escuro-<largura>.jpg`. O tema segue `prefers-color-scheme`; as capturas usam a emulação de esquema de cor do Playwright.

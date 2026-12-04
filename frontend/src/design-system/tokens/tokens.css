@@ -1,0 +1,112 @@
+/*
+ * Tokens da direção Clareza (docs/design-system/design-system.html).
+ * O tema segue o sistema operacional. Nenhuma preferência fica no navegador.
+ * O contraste dos pares de texto é verificado em unit-tests/tokens.test.mjs.
+ */
+:root {
+  color-scheme: light dark;
+
+  --font-ui: var(--font-manrope), system-ui, sans-serif;
+  --fw-display: 700;
+  --tr-display: -0.025em;
+  --fw-section: 700;
+  --fw-btn: 650;
+  --fw-label: 600;
+  --fw-brand: 800;
+  --fs-page: 1.875rem;
+  --lh-page: 2.25rem;
+  --fs-section: 1.125rem;
+  --fs-body: 0.9375rem;
+  --lh-body: 1.5rem;
+  --fs-label: 0.8125rem;
+  --fs-caption: 0.75rem;
+
+  --r-control: 12px;
+  --r-btn: 999px;
+  --r-card: 20px;
+  --r-badge: 999px;
+  --h-control: 44px;
+  --h-sm: 34px;
+  --btn-px: 20px;
+  --pad-card: 24px;
+  --gap: 18px;
+
+  --dur-quick: 160ms;
+  --dur-in: 380ms;
+  --dur-out: 200ms;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --bg: #f8f7fb;
+  --surface: #ffffff;
+  --sunken: #f2f0f7;
+  --input-bg: #ffffff;
+  --text: #1d1929;
+  --text-2: #48435c;
+  --muted: #6a6580;
+  --border: #e5e2ee;
+  --border-subtle: #eeecf4;
+  --border-strong: #d0cbdf;
+  --border-input: #8f89a3;
+  --primary: #5b3a9e;
+  --primary-hover: #4b2f85;
+  --primary-soft: #f1ecfb;
+  --primary-text: #57379a;
+  --on-primary: #ffffff;
+  --primary-ring: rgb(91 58 158 / 0.18);
+  --signal: #1fbf8a;
+  --success: #157a45;
+  --success-soft: #e3f5ea;
+  --warning: #93580b;
+  --warning-soft: #fcf0dc;
+  --danger: #b42a36;
+  --danger-soft: #fdebee;
+  --info: #2563a6;
+  --info-soft: #e8f0fa;
+  --focus: #5b3a9e;
+  --shadow-card:
+    0 1px 2px rgb(29 25 41 / 0.04), 0 10px 30px -12px rgb(29 25 41 / 0.14);
+  --shadow-btn: 0 6px 16px -6px rgb(91 58 158 / 0.55);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #100e15;
+    --surface: #18151f;
+    --sunken: #0c0a10;
+    --input-bg: #141119;
+    --text: #ece9f3;
+    --text-2: #bdb7cf;
+    --muted: #928ba8;
+    --border: #2a2536;
+    --border-subtle: #211d2b;
+    --border-strong: #3a3349;
+    --border-input: #675f7c;
+    --primary: #a98bf0;
+    --primary-hover: #bca4f4;
+    --primary-soft: rgb(169 139 240 / 0.14);
+    --primary-text: #b69cf3;
+    --on-primary: #170d2c;
+    --primary-ring: rgb(169 139 240 / 0.3);
+    --signal: #3ee0aa;
+    --success: #52c98a;
+    --success-soft: rgb(82 201 138 / 0.13);
+    --warning: #e5a84f;
+    --warning-soft: rgb(229 168 79 / 0.13);
+    --danger: #f27a86;
+    --danger-soft: rgb(242 122 134 / 0.13);
+    --info: #6fa8ee;
+    --info-soft: rgb(111 168 238 / 0.13);
+    --focus: #b69cf3;
+    --shadow-card:
+      0 0 0 1px rgb(255 255 255 / 0.03), 0 12px 32px -12px rgb(0 0 0 / 0.6);
+    --shadow-btn: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-quick: 1ms;
+    --dur-in: 1ms;
+    --dur-out: 1ms;
+  }
+}
