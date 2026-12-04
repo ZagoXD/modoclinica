@@ -259,7 +259,7 @@ Cada tarefa divide os arquivos grandes do módulo em `api/`, `model/`, `ui/` e `
 **Critérios de aceite comuns.**
 - Comportamento idêntico, verificado pelas jornadas listadas.
 - Regras puras de interface em `model/` com teste em `test:unit`.
-- Componentes de `ui/` com stories e verificação de acessibilidade.
+- Componentes de `ui/` com entrada própria em **Componentes de domínio** no Storybook e verificação de acessibilidade. As stories de **Módulos** continuam cobrindo as telas completas.
 - Arquivos de tela com menos de 300 linhas.
 - O módulo sai da lista de exclusão e fica com pelo menos 95% em todas as métricas.
 - Capturas em desktop e celular, nos temas claro e escuro.

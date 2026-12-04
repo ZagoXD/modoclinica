@@ -10,6 +10,8 @@ Os componentes de `src/design-system` se dividem em átomos, moléculas, organis
 
 O Storybook documenta os componentes nos temas claro e escuro, nas três densidades e nas larguras de 360, 768 e 1440 px. As stories ficam ao lado do componente, em arquivos `*.stories.tsx`, e simulam a API com o MSW. Rode o Storybook separadamente do produto, pelo npm, fora do Docker Compose.
 
+No menu do Storybook, **Componentes de domínio** abre os controles e formulários de cada módulo isoladamente. Em **Módulos** ficam as telas completas e as jornadas de teste. Use **Catálogo → Matriz** para comparar o design system entre temas e larguras.
+
 | Comando | O que faz |
 |---|---|
 | `npm run storybook` | Abre o catálogo em `http://localhost:6006`. |
