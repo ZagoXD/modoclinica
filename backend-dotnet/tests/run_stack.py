@@ -1,0 +1,89 @@
+"""Run HTTP or browser acceptance in a disposable, synthetic Compose project."""
+
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import time
+from urllib.request import urlopen
+from uuid import uuid4
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def wait_for(url):
+    deadline = time.monotonic() + 60
+    while True:
+        try:
+            with urlopen(url, timeout=3) as response:
+                if response.status == 200:
+                    return
+        except OSError as error:
+            if time.monotonic() >= deadline:
+                raise RuntimeError(f"Service did not become ready: {url}") from error
+        time.sleep(0.25)
+
+
+def run_stack(suite, port, arguments):
+    project = f"modo-test-{uuid4().hex[:12]}"
+    api = f"http://127.0.0.1:{port}"
+    browser = f"http://localhost:{port + 1}"
+    mail = f"http://127.0.0.1:{port + 2}"
+    env = {
+        **os.environ,
+        "ODONTO_DOTNET_PORT": str(port),
+        "ODONTO_FRONTEND_PORT": str(port + 1),
+        "ODONTO_MAILPIT_PORT": str(port + 2),
+        "ODONTO_PUBLIC_ORIGIN": browser,
+        "ODONTO_API_URL": api + "/api/v1",
+        "ODONTO_MAILPIT_URL": mail,
+        "MODO_BROWSER_URL": browser,
+        "MODO_MAILPIT_URL": mail,
+        "MODO_TEST_PROJECT": project,
+    }
+    compose = ["docker", "compose", "-p", project]
+
+    def run(command, *, cwd=ROOT, check=True):
+        return subprocess.run(command, cwd=cwd, env=env, check=check)
+
+    try:
+        services = ["api"] if suite == "http" else ["frontend"]
+        run([*compose, "up", "--build", "-d", *services])
+        wait_for(api + "/health/ready")
+        if suite == "http":
+            run([sys.executable, "backend-dotnet/tests/http_contract.py", *arguments])
+        else:
+            wait_for(browser + "/api/v1/version")
+            npm = shutil.which("npm")
+            if not npm:
+                raise RuntimeError("npm is required for browser acceptance")
+            extra = ["--", *arguments] if arguments else []
+            run([npm, "run", "test:e2e", *extra], cwd=ROOT / "frontend")
+    except (subprocess.CalledProcessError, RuntimeError):
+        run([*compose, "ps", "--all"], check=False)
+        raise
+    finally:
+        failed = sys.exc_info()[0] is not None
+        run([*compose, "down", "--volumes", "--rmi", "local"], check=not failed)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", type=int, default=18080, help="first of three ports")
+    parser.add_argument("suite", choices=("http", "browser", "all"))
+    parser.add_argument("arguments", nargs=argparse.REMAINDER)
+    options = parser.parse_args()
+    if not 1024 <= options.port <= 65533:
+        parser.error("--port must allow three consecutive unprivileged ports")
+    if options.suite == "all" and options.arguments:
+        parser.error("test selectors require a single suite")
+    suites = ("http", "browser") if options.suite == "all" else (options.suite,)
+    for suite in suites:
+        run_stack(suite, options.port, options.arguments)
+
+
+if __name__ == "__main__":
+    main()

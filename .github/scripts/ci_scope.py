@@ -10,6 +10,9 @@ SUITES = frozenset({"frontend", "dotnet"})
 def select(paths):
     suites = set()
     for path in paths:
+        if path == "docs/inventario-testes-modoclinica.md":
+            suites.add("dotnet")
+            continue
         if path == "README.md" or path.startswith("docs/"):
             continue
         if path.startswith("frontend/"):
