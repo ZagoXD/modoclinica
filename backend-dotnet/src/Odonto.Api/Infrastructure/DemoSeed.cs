@@ -1,4 +1,5 @@
 using Dapper;
+using Microsoft.AspNetCore.Identity;
 using Npgsql;
 
 namespace Odonto.Api.Infrastructure;
@@ -15,5 +16,25 @@ internal static class DemoSeed
                 ('10000000-0000-4000-8000-000000000002', 'consultorio-demo', 'Consultório Demo')
             ON CONFLICT (id) DO NOTHING;
             """);
+
+        const string password = "Demo-local-only-2026!";
+        var hasher = new PasswordHasher<string>();
+        var accounts = new[]
+        {
+            (Id: Guid.Parse("20000000-0000-4000-8000-000000000001"), ClinicId: Guid.Parse("10000000-0000-4000-8000-000000000001"), Email: "recepcao@clinica.example.test", Name: "Recepção Clínica"),
+            (Id: Guid.Parse("20000000-0000-4000-8000-000000000002"), ClinicId: Guid.Parse("10000000-0000-4000-8000-000000000002"), Email: "recepcao@consultorio.example.test", Name: "Recepção Consultório")
+        };
+        await connection.ExecuteAsync("""
+            INSERT INTO odonto.users (id, clinic_id, email, display_name, role, password_hash)
+            VALUES (@Id, @ClinicId, @Email, @Name, 'reception', @Hash)
+            ON CONFLICT (id) DO NOTHING;
+            """, accounts.Select(user => new
+        {
+            user.Id,
+            user.ClinicId,
+            user.Email,
+            user.Name,
+            Hash = hasher.HashPassword(user.Email, password)
+        }));
     }
 }
