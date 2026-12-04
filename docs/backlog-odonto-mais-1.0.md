@@ -204,6 +204,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-17 — Tabelas e cálculo de preço
 
+- **Status:** Backend validado. Cotação particular, tarifa de convênio ausente, tarifa zero explícita, duração alternativa e unicidade concorrente da tarifa estão no contrato. A apresentação da cotação fica na frente de frontend.
+
 - **Branch** `feature/od1-17-tabelas-precos` · **Depende de** OD1-15.
 - **Definição.** Implementar tabelas e uma cotação determinística por procedimento.
 - **Objetivo.** Exibir preço e duração aplicáveis antes da confirmação da reserva.
