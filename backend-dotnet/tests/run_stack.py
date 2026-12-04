@@ -27,7 +27,7 @@ def wait_for(url):
         time.sleep(0.25)
 
 
-def run_stack(suite, port, arguments):
+def run_stack(suite, port, arguments, coverage=None):
     project = f"modo-test-{uuid4().hex[:12]}"
     api = f"http://127.0.0.1:{port}"
     browser = f"http://localhost:{port + 1}"
@@ -45,8 +45,15 @@ def run_stack(suite, port, arguments):
         "MODO_TEST_PROJECT": project,
     }
     compose = ["docker", "compose", "-p", project]
+    if coverage is not None:
+        compose += [
+            "-f",
+            "compose.yaml",
+            "-f",
+            "backend-dotnet/tests/coverage.compose.yaml",
+        ]
 
-    def run(command, *, cwd=ROOT, check=True):
+    def run(command, *, cwd=ROOT, check=True, capture=False):
         return subprocess.run(
             command,
             cwd=cwd,
@@ -54,6 +61,8 @@ def run_stack(suite, port, arguments):
             check=check,
             timeout=600,
             stdin=subprocess.DEVNULL,
+            capture_output=capture,
+            encoding="utf-8" if capture else None,
         )
 
     try:
@@ -62,6 +71,26 @@ def run_stack(suite, port, arguments):
         wait_for(api + "/health/ready")
         if suite == "http":
             run([sys.executable, "backend-dotnet/tests/http_contract.py", *arguments])
+            if coverage is not None:
+                run(
+                    [
+                        *compose,
+                        "exec",
+                        "-T",
+                        "api",
+                        "sh",
+                        "-c",
+                        'kill -TERM "$(cat /tmp/odonto-api.pid)"',
+                    ]
+                )
+                container = run(
+                    [*compose, "ps", "-a", "-q", "api"], capture=True
+                ).stdout.strip()
+                status = run(["docker", "wait", container], capture=True).stdout.strip()
+                if status != "0":
+                    raise RuntimeError(f"Coverage process exited with status {status}")
+                coverage.parent.mkdir(parents=True, exist_ok=True)
+                run([*compose, "cp", "api:/tmp/http-coverage.json", str(coverage)])
         else:
             wait_for(browser + "/api/v1/version")
             npm = shutil.which("npm")
@@ -80,6 +109,11 @@ def run_stack(suite, port, arguments):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=18080, help="first of three ports")
+    parser.add_argument(
+        "--coverage",
+        type=lambda p: Path(p).resolve(),
+        help="write HTTP API coverage as Coverlet JSON",
+    )
     parser.add_argument("suite", choices=("http", "browser", "all"))
     parser.add_argument("arguments", nargs=argparse.REMAINDER)
     options = parser.parse_args()
@@ -87,9 +121,11 @@ def main():
         parser.error("--port must allow three consecutive unprivileged ports")
     if options.suite == "all" and options.arguments:
         parser.error("test selectors require a single suite")
+    if options.coverage is not None and options.suite != "http":
+        parser.error("--coverage applies to the HTTP suite")
     suites = ("http", "browser") if options.suite == "all" else (options.suite,)
     for suite in suites:
-        run_stack(suite, options.port, options.arguments)
+        run_stack(suite, options.port, options.arguments, options.coverage)
 
 
 if __name__ == "__main__":
