@@ -702,3 +702,131 @@ for scopes, expected in PRICE_ROWS:
         f"test_PC_15_{identifier}",
         quote_case(scopes, expected),
     )
+
+
+class ScheduleContentionContract(unittest.TestCase):
+    def race(self, fixture, *requests):
+        barrier = threading.Barrier(len(requests), timeout=6)
+
+        def send(request):
+            caller = Client()
+            caller.session_token = fixture.client.session_token
+            barrier.wait()
+            return caller.request(request[0], "POST", request[1])
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=len(requests)) as pool:
+            return list(pool.map(send, requests))
+
+    def request_for(self, fixture, unit, offset=0):
+        context = fixture.context(unitId=unit)
+        response, schedule = fixture.client.request(
+            "/availability",
+            "POST",
+            {"context": context, "day": fixture.day.isoformat()},
+        )
+        self.assertEqual(response, 200, schedule)
+        slot = schedule["slots"][offset]
+        return {
+            "context": context,
+            "start": slot["start"],
+            "quoteKey": schedule["quote"]["key"],
+        }, slot
+
+    def second_unit(self, f, buffer):
+        unit = str(uuid4())
+        weekday = f.day.isoweekday()
+        postgres(f"""
+            INSERT INTO odonto.units (id,clinic_id,code,name,address,city,uf,active)
+                VALUES ('{unit}','{f.clinic}','QA-2','Outra unidade','Rua B','São Paulo','SP',true);
+            INSERT INTO odonto.unit_hours (clinic_id,unit_id,weekday,opens,closes)
+                VALUES ('{f.clinic}','{unit}',{weekday},480,720);
+            INSERT INTO odonto.dentist_units (clinic_id,dentist_id,unit_id)
+                VALUES ('{f.clinic}','{f.dentist}','{unit}');
+            INSERT INTO odonto.dentist_hours (clinic_id,dentist_id,unit_id,weekday,opens,closes,step)
+                VALUES ('{f.clinic}','{f.dentist}','{unit}',{weekday},480,720,15);
+            UPDATE odonto.dentist_hours SET step=15 WHERE clinic_id='{f.clinic}';
+            UPDATE odonto.dentists SET buffer_before={buffer},buffer_after={buffer}
+                WHERE id='{f.dentist}';
+        """)
+        return unit
+
+    def test_AG_06_global_block_and_booking_cannot_both_win(self):
+        f = ClinicFixture()
+        request, slot = self.request_for(f, f.unit)
+        block = {
+            "dentistId": f.dentist,
+            "start": slot["start"],
+            "end": slot["end"],
+            "reason": "Bloqueio QA",
+        }
+        booked, blocked = self.race(
+            f, ("/appointments", request), ("/schedule-blocks", block)
+        )
+        self.assertEqual(sorted((booked[0], blocked[0])), [201, 409])
+        if booked[0] == 201:
+            self.assertEqual(blocked[1]["code"], "occupied_block")
+            history = f.client.request(f"/appointments/{booked[1]['id']}/history")[1]
+            self.assertEqual([entry["action"] for entry in history], ["created"])
+        else:
+            self.assertEqual(booked[1]["code"], "slot_unavailable")
+        count = postgres(f"""
+            SELECT count(*) FROM odonto.appointments WHERE clinic_id='{f.clinic}';
+            SELECT count(*) FROM odonto.schedule_blocks WHERE clinic_id='{f.clinic}';
+        """).splitlines()
+        self.assertEqual(
+            list(map(int, count)), [int(booked[0] == 201), int(blocked[0] == 201)]
+        )
+
+    def test_AG_03_unit_block_only_removes_availability_in_that_unit(self):
+        f = ClinicFixture()
+        other = self.second_unit(f, 0)
+        _, slot = self.request_for(f, f.unit)
+        block = {
+            "dentistId": f.dentist,
+            "unitId": f.unit,
+            "start": slot["start"],
+            "end": slot["end"],
+            "reason": "Unidade QA",
+        }
+        self.assertEqual(f.client.request("/schedule-blocks", "POST", block)[0], 201)
+        self.assertNotIn(slot, f.availability()[1]["slots"])
+        self.assertEqual(self.request_for(f, other)[1], slot)
+
+
+def across_units_case(offset, buffer, successes):
+    def exercise(self):
+        f = ClinicFixture()
+        second_unit = self.second_unit(f, buffer)
+        first, _ = self.request_for(f, f.unit)
+        second, _ = self.request_for(f, second_unit, offset=offset)
+        responses = self.race(f, ("/appointments", first), ("/appointments", second))
+        self.assertEqual(
+            sorted(status for status, _ in responses),
+            [201] * successes + [409] * (2 - successes),
+            responses,
+        )
+        for status, item in responses:
+            if status == 409:
+                self.assertEqual(item["code"], "slot_unavailable")
+            else:
+                history = f.client.request(f"/appointments/{item['id']}/history")[1]
+                self.assertEqual([entry["action"] for entry in history], ["created"])
+        count = postgres(
+            f"SELECT count(*) FROM odonto.appointments WHERE clinic_id='{f.clinic}';"
+        )
+        self.assertEqual(int(count), successes)
+
+    return exercise
+
+
+for suffix, offset, buffer, successes in (
+    ("same_start", 0, 0, 1),
+    ("partial_overlap", 1, 0, 1),
+    ("exactly_adjacent", 2, 0, 2),
+    ("adjacent_with_buffers", 2, 5, 1),
+):
+    setattr(
+        ScheduleContentionContract,
+        f"test_AG_06_across_units_{suffix}",
+        across_units_case(offset, buffer, successes),
+    )
