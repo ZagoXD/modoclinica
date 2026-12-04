@@ -80,6 +80,9 @@ jobs:
       - run: npm run lint
         if: needs.changes.outputs.frontend == 'true'
         working-directory: frontend
+      - run: npm audit --audit-level=high
+        if: needs.changes.outputs.frontend == 'true'
+        working-directory: frontend
 
   build:
     name: Docker build
@@ -92,7 +95,7 @@ jobs:
         if: needs.changes.outputs.dotnet == 'true'
         run: |
           docker compose config --quiet
-          docker compose build
+          docker compose build api
       - name: Validate and build the legacy stack
         if: needs.changes.outputs.legacy == 'true'
         run: |
@@ -207,7 +210,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Start isolated backend
-        run: docker compose up --build -d
+        run: docker compose up --build -d api
       - name: Verify readiness and HTTP contracts
         run: |
           curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 --max-time 5 http://localhost:8080/health/ready
@@ -219,9 +222,37 @@ jobs:
         if: always()
         run: docker compose down --volumes
 
+  browser:
+    name: Browser acceptance
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.dotnet == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: docker compose up --build -d
+      - name: Wait for the full local stack
+        run: |
+          curl --fail --silent --show-error --retry 25 --retry-all-errors --retry-delay 1 --max-time 5 http://localhost:8080/health/ready
+          curl --fail --silent --show-error --retry 25 --retry-all-errors --retry-delay 1 --max-time 5 http://localhost:3000/api/v1/version
+      - run: npm run test:e2e
+        working-directory: frontend
+      - if: failure()
+        run: docker compose ps --all
+      - if: always()
+        run: docker compose down --volumes
+
   required:
     name: CI required
-    needs: [changes, formatting, build, unit, integration, dotnet, dotnet_http]
+    needs: [changes, formatting, build, unit, integration, dotnet, dotnet_http, browser]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -231,12 +262,14 @@ jobs:
           EXPECT_COMMON: ${{ needs.changes.outputs.frontend == 'true' || needs.changes.outputs.legacy == 'true' || needs.changes.outputs.dotnet == 'true' }}
           EXPECT_LEGACY: ${{ needs.changes.outputs.legacy }}
           EXPECT_DOTNET: ${{ needs.changes.outputs.dotnet }}
+          EXPECT_BROWSER: ${{ needs.changes.outputs.frontend == 'true' || needs.changes.outputs.dotnet == 'true' }}
           FORMAT_RESULT: ${{ needs.formatting.result }}
           BUILD_RESULT: ${{ needs.build.result }}
           UNIT_RESULT: ${{ needs.unit.result }}
           INTEGRATION_RESULT: ${{ needs.integration.result }}
           DOTNET_RESULT: ${{ needs.dotnet.result }}
           DOTNET_HTTP_RESULT: ${{ needs.dotnet_http.result }}
+          BROWSER_RESULT: ${{ needs.browser.result }}
         shell: bash
         run: |
           set -euo pipefail
@@ -263,3 +296,4 @@ jobs:
           verify integration "$EXPECT_LEGACY" "$INTEGRATION_RESULT"
           verify dotnet "$EXPECT_DOTNET" "$DOTNET_RESULT"
           verify dotnet_http "$EXPECT_DOTNET" "$DOTNET_HTTP_RESULT"
+          verify browser "$EXPECT_BROWSER" "$BROWSER_RESULT"
