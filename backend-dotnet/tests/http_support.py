@@ -43,6 +43,7 @@ class Client:
     def __init__(self):
         self.cookies = CookieJar()
         self.opener = build_opener(HTTPCookieProcessor(self.cookies))
+        self.session_token = None
 
     def copy_session(self):
         other = Client()
@@ -52,6 +53,8 @@ class Client:
 
     def request(self, path, method="GET", body=None, request_header=True):
         headers = {"Accept": "application/json"}
+        if self.session_token is not None:
+            headers["Cookie"] = f"odonto_session={self.session_token}"
         if request_header:
             headers["X-Odonto-Request"] = "1"
         if body is not None:
