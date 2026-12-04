@@ -80,6 +80,9 @@ export default defineConfig({
           browser: {
             enabled: true,
             headless: true,
+            api: process.env.VITEST_BROWSER_PORT
+              ? { port: Number(process.env.VITEST_BROWSER_PORT) }
+              : undefined,
             provider: playwright({}),
             instances: [{ browser: "chromium" }],
           },

@@ -43,7 +43,7 @@ for (const width of [360, 768, 1440]) {
   ]) {
     test(`UI-05 preserva navegação e escopo de ${profile.role} a ${width}px`, async ({
       page,
-    }) => {
+    }, testInfo) => {
       await page.setViewportSize({ width, height: 850 });
       const login = await page.request.post("/api/v1/auth/login", {
         data: { email: profile.email, password },
@@ -51,10 +51,25 @@ for (const width of [360, 768, 1440]) {
       });
       expect(login.status()).toBe(204);
       await page.goto(patientArea);
+      const menu = page.getByRole("button", { name: "Menu do painel" });
+      if (width === 360) {
+        await menu.focus();
+        await page.keyboard.press("Enter");
+        await expect(
+          page.getByRole("dialog", { name: "Menu do painel" }),
+        ).toBeVisible();
+      }
       const nav = page.getByRole("navigation", { name: "Painel" });
       await expect(
         nav.getByRole("link", { name: "Pacientes" }),
       ).toHaveAttribute("aria-current", "page");
+      if (width === 360) {
+        await page.keyboard.press("Escape");
+        await expect(
+          page.getByRole("dialog", { name: "Menu do painel" }),
+        ).toHaveCount(0);
+        await expect(menu).toBeFocused();
+      }
       await expect(
         page.getByRole("heading", { name: "Pacientes", level: 1 }),
       ).toBeVisible();
@@ -68,6 +83,15 @@ for (const width of [360, 768, 1440]) {
       await expect
         .poll(() => page.locator("body").evaluate((body) => body.scrollWidth))
         .toBeLessThanOrEqual(width);
+      if (profile.canRegister && width !== 768) {
+        for (const colorScheme of ["light", "dark"] as const) {
+          await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+          await page.screenshot({
+            path: testInfo.outputPath(`painel-${width}-${colorScheme}.png`),
+          });
+        }
+        await page.emulateMedia({ colorScheme: null, reducedMotion: null });
+      }
       await page.goto(profile.restricted);
       await expect(page.getByRole("main").getByRole("alert")).toContainText(
         "outro perfil",

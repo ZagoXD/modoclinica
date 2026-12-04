@@ -74,34 +74,6 @@ nav {
   min-width: 0;
   padding-block: 1.6rem 2.4rem;
 }
-.portal {
-  display: grid;
-  grid-template-columns: 11rem minmax(0, 1fr);
-  gap: 1.5rem;
-}
-.navigation {
-  flex-direction: column;
-  align-content: flex-start;
-  align-items: stretch;
-  gap: 0.2rem;
-  padding-top: 1.6rem;
-}
-.navigation a {
-  padding: 0.45rem 0.8rem;
-  border-radius: var(--r-control);
-  color: var(--text-2);
-  font-weight: var(--fw-label);
-  text-decoration: none;
-}
-.navigation a:hover {
-  background: var(--sunken);
-  color: var(--text);
-}
-.navigation a[aria-current="page"] {
-  background: var(--primary-soft);
-  color: var(--primary-text);
-  font-weight: 700;
-}
 .action-form {
   margin-block: 0.9rem;
 }
@@ -164,14 +136,5 @@ nav {
 @media (max-width: 710px) {
   .frame {
     width: calc(100% - 1rem);
-  }
-  .portal {
-    display: block;
-  }
-  .navigation {
-    flex-direction: row;
-    align-items: center;
-    gap: 0.2rem 0.4rem;
-    padding-top: 0.75rem;
   }
 }

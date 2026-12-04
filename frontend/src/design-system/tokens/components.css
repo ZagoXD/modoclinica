@@ -542,3 +542,94 @@ dialog.modal::backdrop {
     animation: none;
   }
 }
+.app-shell {
+  display: grid;
+  grid-template-columns: 14.25rem minmax(0, 1fr);
+  min-height: 100dvh;
+}
+.app-shell-sidebar {
+  background: var(--sidebar);
+  color: var(--sidebar-text);
+  padding: 1.25rem 0.8rem;
+}
+.app-shell-brand {
+  display: block;
+  padding: 0.75rem;
+  color: inherit;
+  font-size: 1.25rem;
+  font-weight: var(--fw-brand);
+  text-decoration: none;
+}
+.app-shell-brand::before {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-inline-end: 0.45em;
+  border-radius: 50%;
+  background: var(--signal);
+}
+.app-shell-links {
+  display: grid;
+  gap: 0.25rem;
+  margin-block: 0.7rem;
+}
+.app-shell-links a {
+  display: block;
+  min-height: var(--h-control);
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--r-control);
+  color: inherit;
+  font-weight: var(--fw-label);
+  text-decoration: none;
+}
+.app-shell-sidebar a:focus-visible {
+  outline-color: var(--sidebar-text);
+}
+.app-shell-sidebar .app-shell-links a:is(:hover, [aria-current="page"]) {
+  background: var(--sidebar-active);
+}
+.app-shell-drawer a:is(:hover, [aria-current="page"]) {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+.app-shell-content {
+  min-width: 0;
+}
+.app-shell-bar,
+.app-shell-account {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.app-shell-bar {
+  justify-content: flex-end;
+  min-height: 4rem;
+  padding: 0.5rem clamp(0.75rem, 3vw, 2rem);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.app-shell-main {
+  width: min(100%, 76rem);
+  margin-inline: auto;
+  padding: clamp(0.75rem, 3vw, 2rem);
+  overflow-wrap: anywhere;
+}
+.app-shell-toggle {
+  display: none;
+}
+@media (max-width: 710px) {
+  .app-shell {
+    display: block;
+  }
+  .app-shell-sidebar {
+    display: none;
+  }
+  .app-shell-toggle {
+    display: block;
+  }
+  .app-shell-bar {
+    justify-content: space-between;
+  }
+}
