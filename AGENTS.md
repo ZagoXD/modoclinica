@@ -2,10 +2,13 @@
 
 Use o [plano de qualidade](docs/plano-testes-modoclinica.md) e o [aceite local](docs/aceite-local-modoclinica-1.0.md) para alinhar a implementação aos requisitos. A stack do produto usa Next.js, C#, PostgreSQL e Mailpit.
 
-## Mudanças de comportamento
+## Contrato obrigatório de testes
 
-- Identifique na issue o comportamento que muda, os casos críticos afetados e as permissões relevantes. Use os IDs da matriz quando disponíveis.
+Este contrato vale para toda mudança, incluindo as feitas por agentes de IA. Antes de editar código, leia a issue e os requisitos aplicáveis. Antes de declarar a tarefa concluída, execute as verificações pertinentes e registre as evidências.
+
+- Identifique o comportamento que muda, os casos críticos afetados e as permissões relevantes. Use os IDs da matriz quando disponíveis.
 - Inclua ou atualize testes para sucesso, rejeições e limites aplicáveis. Em correção, prove o cenário que falha antes e passa depois. Em regras de agenda, preço, isolamento e privacidade, verifique o efeito persistido e o escopo pertinente.
 - Escolha a camada mais direta. Use xUnit para regras puras, PostgreSQL real para integridade e concorrência, contrato HTTP para a API e Playwright para jornadas no navegador.
-- Execute as suítes afetadas com dados sintéticos. No PR, registre o comando, o resultado e a ligação com os critérios. Explique exceções com evidência equivalente e condições para encerrá-las.
-- Preserve asserções, isolamento, gates e limiares durante refatorações. Toda alteração deliberada no comportamento esperado precisa estar respaldada pelo requisito e pela revisão.
+- Execute as suítes afetadas com dados sintéticos. Use os comandos e o escopo de CI do plano de qualidade. Em mudanças que cruzam o contrato C#/Next.js, valide a API e o cliente. Em mudanças exclusivamente documentais, revise o diff e confirme o check agregado quando houver PR.
+- No PR, registre a regra verificada, os testes, os comandos, os resultados e o check do CI. Registre verificações bloqueadas ou dispensadas com motivo, evidência equivalente quando disponível e condição para concluí-las. Uma validação obrigatória pendente impede merge.
+- Preserve asserções, isolamento, gates e limiares. Mudanças em snapshots, expectativas, exclusões de cobertura, testes ignorados ou limiares exigem justificativa baseada no requisito e revisão explícita.

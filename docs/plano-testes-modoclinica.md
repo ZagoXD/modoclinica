@@ -38,7 +38,7 @@ Cada entrada da matriz deve registrar ID do caso, requisito, módulo, prioridade
 1. Na issue, declarar o comportamento novo ou alterado e listar os casos de aceite. Associar a regra original em correções e refatorações.
 2. No PR, apontar os testes adicionados ou atualizados, o comando reproduzível e o resultado. Para correção, demonstrar a regressão antes da mudança e a correção depois. Em refatorações, evidenciar a preservação do comportamento.
 3. Durante a revisão, verificar que as asserções cobrem o comportamento, a persistência e o escopo relevantes. Tratar exceção como decisão explícita, com motivo, evidência equivalente e responsável. Caso crítico quebrado impede merge.
-4. Para agentes de IA, fornecer a issue e os IDs da matriz, exigir evidência de execução e revisar os testes como código de produto. Snapshots e alterações de limites exigem justificação baseada no contrato.
+4. Agentes de IA devem ler e seguir o [contrato obrigatório de testes](../AGENTS.md) antes de alterar código. Use a issue e os IDs da matriz para selecionar casos. Registre no PR as mesmas evidências exigidas para mudanças humanas e revise os testes como código de produto.
 5. Manter o CI seletivo. Arquivos de documentação seguem o fluxo leve. Mudanças no código executam as suítes pertinentes e a regressão integrada quando afetarem o contrato C#/Next.js. Suíte completa disponível sob demanda e em execução periódica. O check agregado falha quando um job exigido não entrega evidência válida.
 
 A política de issue e PR é verificada na revisão. O check obrigatório de .NET já exige que o relatório xUnit exista e que todos os casos tenham passado. O primeiro gate de cobertura protege `Actor`, `Authenticator`, `BillingRules` e `PatientRules` com 85% de linhas novas ou alteradas e 90% de ramificações alteradas. O piso total por arquivo impede regressão fora do diff. Os relatórios xUnit e Cobertura ficam disponíveis como artefatos do CI.
@@ -48,6 +48,12 @@ O job de cobertura da API combina as execuções xUnit e HTTP para medir linhas 
 O relatório deve separar casos aprovados, falhas, dispensas por escopo, instabilidades e casos em quarentena. Toda quarentena tem issue, responsável e prazo. Verificações P0 continuam obrigatórias. Os relatórios de cobertura do diff excluem apenas código gerado ou declarativo com justificativa versionada.
 
 O workflow **Extended quality** roda sob demanda e semanalmente. Ele repete três vezes a aceitação em stacks limpas, alterna a ordem dos contratos HTTP, mede carga e recuperação com dados sintéticos e valida mutações específicas em uma cópia descartável do commit. A execução verifica primeiro os testes contra o código original. Falhas de build ou de infraestrutura são erros de execução, com tratamento distinto de uma mutação detectada por uma asserção.
+
+## Próxima meta de cobertura da API
+
+A [medição consolidada](evidencias-testes-modoclinica-1.0.md#resultados-medidos) registrou 96,2% das linhas e 81,2% das ramificações. A meta de evolução é chegar a pelo menos **95% de ramificações**, preservando ou elevando a cobertura de linhas. Com o denominador atual, isso significa exercitar mais 158 das 215 ramificações descobertas. Os módulos `Clinics` e `Identity` concentram 203 delas. [Artefatos da medição](https://github.com/ZagoXD/modoclinica/actions/runs/47379604601)
+
+Comece pelos casos descobertos de ciclo de consultas, dentistas, pacientes, preços e identidade. Para cada cenário alcançável, vincule a decisão a um requisito e verifique o resultado e os efeitos persistidos quando aplicável. Registre separadamente casos que exigem simulação de uma falha externa e caminhos que a análise demonstrar serem inalcançáveis. Compare os resultados com o mesmo escopo de instrumentação. Eleve os pisos por módulo após ganhos reproduzíveis no CI.
 
 ## Etapas do milestone
 
