@@ -182,6 +182,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-15 — Catálogo clínico e convênios
 
+- **Status:** Backend validado. Operadora, plano, procedimento, elegibilidade, inativação e isolamento aprovados no contrato HTTP. O catálogo visual fica na frente de frontend.
+
 - **Branch** `feature/od1-15-catalogo-convenios` · **Depende de** OD1-13, OD1-14.
 - **Definição.** Entregar o catálogo configurável de cada clínica.
 - **Objetivo.** Definir o que a clínica oferece e quem pode executar cada procedimento.

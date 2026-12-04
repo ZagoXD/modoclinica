@@ -389,6 +389,50 @@ class BillingContract(unittest.TestCase):
             )[0],
             409,
         )
+        self.configure_catalog(
+            admin, other_clinic, unit_id, dentist_id, specialty["id"]
+        )
+
+    def configure_catalog(self, admin, other_clinic, unit_id, dentist_id, specialty_id):
+        insurer_input = {"name": "Operadora Sintética", "active": True}
+        status, insurer = admin.request("/insurers", "POST", insurer_input)
+        self.assertEqual(status, 201, insurer)
+        plan_input = {
+            "name": "Plano de Testes",
+            "insurerId": insurer["id"],
+            "active": True,
+        }
+        status, plan = admin.request("/insurance-plans", "POST", plan_input)
+        self.assertEqual(status, 201, plan)
+        procedure_input = {
+            "name": "Avaliação",
+            "code": "AV01",
+            "duration": 30,
+            "basePrice": 150,
+            "active": True,
+            "specialtyId": specialty_id,
+            "dentistIds": [dentist_id],
+        }
+        status, procedure = admin.request("/procedures", "POST", procedure_input)
+        self.assertEqual(status, 201, procedure)
+        self.assertEqual(
+            admin.request(
+                "/procedures", "POST", dict(procedure_input, code="X", basePrice=-1)
+            )[0],
+            400,
+        )
+        self.assertEqual(other_clinic.request("/insurance-plans")[1], [])
+        self.assertEqual(admin.request("/procedures")[1][0]["dentistIds"], [dentist_id])
+        self.assertEqual(
+            admin.request(
+                "/insurers/" + insurer["id"], "PUT", dict(insurer_input, active=False)
+            )[0],
+            204,
+        )
+        self.assertFalse(admin.request("/insurance-plans")[1][0]["available"])
+        self.assertEqual(
+            admin.request("/insurers/" + insurer["id"], "PUT", insurer_input)[0], 204
+        )
 
 
 if __name__ == "__main__":
