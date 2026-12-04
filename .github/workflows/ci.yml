@@ -59,7 +59,8 @@ jobs:
           git diff --no-renames --name-only -z --diff-filter=AM "$BASE_SHA" HEAD -- \
             '.github/scripts/*.py' 'backend-dotnet/*.py' 'frontend/*.ts' 'frontend/*.tsx' \
             'frontend/*.js' 'frontend/*.jsx' 'frontend/*.mjs' \
-            ':(exclude)frontend/.storybook/public' > "$changed"
+            ':(exclude)frontend/.storybook/public' \
+            ':(exclude)frontend/src/shared/api/openapi.generated.ts' > "$changed"
           python_files=()
           frontend_files=()
           while IFS= read -r -d '' file; do
@@ -204,6 +205,8 @@ jobs:
       - run: npm ci
         working-directory: frontend
       - run: npm run test:unit
+        working-directory: frontend
+      - run: npm run openapi:check && npx tsc --noEmit
         working-directory: frontend
       - run: npx playwright install --with-deps chromium
         working-directory: frontend

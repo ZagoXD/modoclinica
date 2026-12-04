@@ -1,86 +1,36 @@
-export type Id = string;
+import type { components } from "./openapi.generated";
+
+// The C# JSON reader accepts numeric strings. The API writes JSON numbers.
+type Response<T> = number extends T
+  ? Exclude<T, string>
+  : T extends object
+    ? { [Key in keyof T]: Response<T[Key]> }
+    : T;
+
+export type ApiSchema<Name extends keyof components["schemas"]> = Response<
+  components["schemas"][Name]
+>;
+
 export type Role = "admin" | "reception" | "dentist" | "operator";
-export type Actor = {
-  id: Id;
-  role: Role;
-  clinicId: Id | null;
-  dentistId: Id | null;
-  notesAccess: boolean;
+export type Actor = Omit<ApiSchema<"Actor">, "role"> & { role: Role };
+export type Id = Actor["id"];
+export type Entity = Pick<ApiSchema<"Dentist">, "id" | "name"> &
+  Partial<
+    Pick<ApiSchema<"Dentist">, "state"> & Pick<ApiSchema<"Insurer">, "active">
+  >;
+export type Plan = ApiSchema<"Plan">;
+export type Billing = ApiSchema<"BillingState">;
+export type Dashboard = ApiSchema<"Dashboard">;
+export type Slot = ApiSchema<"Slot">;
+export type Quote = ApiSchema<"Quote">;
+export type VisitContext = Omit<ApiSchema<"QuoteInput">, "mode"> & {
+  mode: NonNullable<ApiSchema<"QuoteInput">["mode"]>;
 };
-export type Entity = { id: Id; name: string; active?: boolean; state?: string };
-export type Plan = {
-  code: string;
-  name: string;
-  monthlyBrl: number;
-  dentists: number;
-  units: number;
-  logins: number;
-};
-export type Billing = {
-  code: string;
-  daysOverdue: number;
-  canOperate: boolean;
-  showNotice: boolean;
-};
-export type Dashboard = {
-  clinic: string;
-  timeZone: string;
-  billing: Billing;
-  metrics: {
-    patients: number;
-    dentists: number;
-    procedures: number;
-    today: number;
-    pending: number;
-  };
-  setup: {
-    units: boolean;
-    unitHours: boolean;
-    dentists: boolean;
-    procedures: boolean;
-  } | null;
-  appointments: {
-    id: Id;
-    patient: string;
-    dentist: string;
-    unit: string;
-    start: string;
-    status: string;
-  }[];
-};
-export type Slot = { start: string; end: string };
-export type Quote = {
-  key: string;
-  amount: number;
-  duration: number;
-  source: string;
-  planName: string | null;
-  tableName: string | null;
-};
-export type VisitContext = {
-  patientId: Id;
-  dentistId: Id;
-  unitId: Id;
-  procedureId: Id;
-  mode: string;
-};
-export type Visit = VisitContext &
-  Slot & {
-    id: Id;
-    patientName: string;
-    dentistName: string;
-    procedureName: string;
-    unitName: string;
-    amount: number;
-    status: string;
-    source: string;
-    notes: string | null;
-  };
-export type Contact = {
-  address?: string;
-  city?: string;
-  uf?: string;
-  postalCode?: string;
-  phone?: string;
-};
-export type Unit = Entity & Contact & { code: string; active: boolean };
+export type Visit = ApiSchema<"Appointment">;
+export type Contact = Partial<
+  Pick<
+    ApiSchema<"ClinicSettingsView">,
+    "address" | "city" | "uf" | "postalCode" | "phone"
+  >
+>;
+export type Unit = ApiSchema<"UnitView">;

@@ -4,3 +4,4 @@ coverage/
 storybook-static/
 # Markdown segue o estilo dos documentos do repositório, com tabelas compactas.
 *.md
+src/shared/api/openapi.generated.ts

@@ -1,11 +1,3 @@
-import type { Entity } from "@/shared/api";
+import type { ApiSchema } from "@/shared/api";
 
-export type Patient = Entity & {
-  dentistId: string;
-  ageGroup: string;
-  cpfMasked?: string;
-  planId?: string;
-  phone?: string;
-  email?: string;
-  whatsApp: boolean;
-};
+export type Patient = ApiSchema<"PatientSummary">;

@@ -22,7 +22,7 @@ internal static class GovernanceEndpoints
         api.MapGet("/clinic/support-grants", Grants);
         api.MapPost("/clinic/support-grants", Grant);
         api.MapPost("/clinic/support-grants/{id:guid}/revoke", Revoke);
-        api.MapGet("/operations/support/{clinicId:guid}/diagnostics", Diagnostics);
+        api.MapGet("/operations/support/{clinicId:guid}/diagnostics", Diagnostics).Produces<ClinicDiagnostics>();
     }
 
     private static Task<IEnumerable<AuditItem>> AuditTrail(HttpContext http, ClinicData data, int? offset) =>

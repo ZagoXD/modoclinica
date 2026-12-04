@@ -1,5 +1,7 @@
 "use client";
 
+import type { ApiSchema } from "@/shared/api";
+
 import { useState } from "react";
 import { Card, Fault, Items, Wait } from "@/design-system";
 import {
@@ -22,27 +24,10 @@ import {
 import { dateTime, dayAt, instantAt, statuses } from "@/shared/lib";
 import type { Patient } from "../model/types";
 
-type Detail = {
-  patient: Patient;
-  cpf?: string;
-  dateOfBirth?: string;
-  card?: string;
-};
-type Responsible = Entity & {
-  relation: string;
-  phone?: string;
-  email?: string;
-  legal: boolean;
-  primaryContact: boolean;
-};
-type Note = {
-  id: string;
-  body: string;
-  authorId?: string;
-  authorName?: string;
-  parentId?: string;
-  createdAt: string;
-};
+type Detail = ApiSchema<"PatientDetail">;
+type Responsible = ApiSchema<"Responsible">;
+type Note = ApiSchema<"PatientNote">;
+
 const ageGroups = choices({
   adult: "Adulto",
   minor: "Menor de idade",

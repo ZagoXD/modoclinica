@@ -1,5 +1,7 @@
 "use client";
 
+import type { ApiSchema } from "@/shared/api";
+
 import { useState } from "react";
 import { Card, Fault, Items, Wait } from "@/design-system";
 import { api, type Role, useResource } from "@/shared/api";
@@ -13,15 +15,8 @@ import {
   text,
 } from "@/shared/forms";
 
-type User = {
-  id: string;
-  displayName: string;
-  email: string;
-  role: Role;
-  active: boolean;
-  notesAccess: boolean;
-  pendingInvite: boolean;
-};
+type User = Omit<ApiSchema<"UserItem">, "role"> & { role: Role };
+
 export function Access({ writable }: { writable: boolean }) {
   const users = useResource<User[]>("/clinic/users");
   const [id, setId] = useState("");

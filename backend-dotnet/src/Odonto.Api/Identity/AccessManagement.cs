@@ -16,11 +16,11 @@ internal static class AccessManagement
     {
         if (provisioningEnabled)
         {
-            api.MapGet("/operations/clinics", Clinics);
+            api.MapGet("/operations/clinics", Clinics).Produces<IEnumerable<ClinicItem>>();
             api.MapPost("/operations/clinics", Provision);
         }
 
-        api.MapGet("/clinic/users", Users);
+        api.MapGet("/clinic/users", Users).Produces<IEnumerable<UserItem>>();
         api.MapPost("/clinic/users/invite", Invite);
         api.MapPost("/clinic/users/{id:guid}/reissue", Reissue);
         api.MapPut("/clinic/users/{id:guid}/active", SetActive);

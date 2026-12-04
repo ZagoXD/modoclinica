@@ -1,18 +1,15 @@
 "use client";
 
+import type { ApiSchema } from "@/shared/api";
+
 import Link from "next/link";
 import { Card, Fault, Items, Wait } from "@/design-system";
 import { api, type Dashboard, useResource } from "@/shared/api";
 import { ActionForm } from "@/shared/forms";
 import { dateTime, statuses } from "@/shared/lib";
 
-type Notice = {
-  id: number;
-  appointmentId: string | null;
-  kind: string;
-  createdAt: string;
-  readAt: string | null;
-};
+type Notice = ApiSchema<"Notification">;
+
 const noticeLabels: Record<string, string> = {
   created: "Consulta agendada",
   edited: "Consulta atualizada",

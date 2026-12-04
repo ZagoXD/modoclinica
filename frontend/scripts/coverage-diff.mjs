@@ -1,5 +1,4 @@
-// Cobertura das linhas alteradas: compara o diff com a base do PR e exige 95% das linhas
-// executáveis alteradas em arquivos sob o gate (docs/plano-frontend-modoclinica.md).
+// Cobertura de linhas e caminhos de decisão alterados desde a base do PR.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -51,6 +50,40 @@ export function measure(coverage, changed, root) {
   return result;
 }
 
+/** Uma decisão alterada exige evidência para cada caminho associado. */
+export function measureBranches(coverage, changed, root) {
+  const result = { covered: 0, total: 0, missed: [] };
+  for (const [file, data] of Object.entries(coverage)) {
+    const relative = path.relative(root, file).split(path.sep).join("/");
+    const lines = changed.get(relative);
+    if (!lines) continue;
+    for (const [id, branch] of Object.entries(data.branchMap ?? {})) {
+      const decisionChanged = lines.has(branch.loc.start.line);
+      branch.locations.forEach((location, index) => {
+        const line = location.start.line;
+        if (!decisionChanged && !lines.has(line)) return;
+        result.total++;
+        if (data.b[id][index] > 0) result.covered++;
+        else result.missed.push(`${relative}:${line} (ramo ${index + 1})`);
+      });
+    }
+  }
+  return result;
+}
+
+function check(metric, { covered, total, missed }, base) {
+  if (total === 0) {
+    console.log(`Sem ${metric} executáveis sob o gate desde ${base}.`);
+    return;
+  }
+  const percent = (covered / total) * 100;
+  console.log(
+    `${metric} sob o gate: ${covered}/${total} cobertos (${percent.toFixed(2)}%), mínimo ${threshold}%.`,
+  );
+  for (const item of missed) console.log("  sem cobertura: " + item);
+  if (covered * 100 < total * threshold) process.exitCode = 1;
+}
+
 function git(...args) {
   return execFileSync("git", args, { encoding: "utf8" }).trim();
 }
@@ -76,21 +109,13 @@ function main() {
       "utf8",
     ),
   );
-  const { covered, total, missed } = measure(
-    coverage,
-    changedLines(diff),
-    root,
+  const changed = changedLines(diff);
+  check("Linhas alteradas", measure(coverage, changed, root), base);
+  check(
+    "Ramificações alteradas",
+    measureBranches(coverage, changed, root),
+    base,
   );
-  if (total === 0) {
-    console.log(`Nenhuma linha executável alterada sob o gate desde ${base}.`);
-    return;
-  }
-  const percent = (covered / total) * 100;
-  console.log(
-    `Linhas alteradas sob o gate: ${covered}/${total} cobertas (${percent.toFixed(2)}%), mínimo ${threshold}%.`,
-  );
-  for (const item of missed) console.log("  sem cobertura: " + item);
-  if (percent < threshold) process.exitCode = 1;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) main();

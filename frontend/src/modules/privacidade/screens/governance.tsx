@@ -1,5 +1,7 @@
 "use client";
 
+import type { ApiSchema } from "@/shared/api";
+
 import { useState } from "react";
 import { Card, Fault, Items, Wait } from "@/design-system";
 import { api, type Entity, useResource } from "@/shared/api";
@@ -16,27 +18,9 @@ import {
 } from "@/shared/forms";
 import { dateTime } from "@/shared/lib";
 
-type Audit = {
-  id: number;
-  actorId: string | null;
-  action: string;
-  objectId: string | null;
-  createdAt: string;
-};
-type Protocol = {
-  id: string;
-  kind: string;
-  status: string;
-  resolution: string | null;
-  createdAt: string;
-};
-type Grant = {
-  id: string;
-  ticket: string;
-  purpose: string;
-  expiresAt: string;
-  revokedAt: string | null;
-};
+type Audit = ApiSchema<"AuditItem">;
+type Protocol = ApiSchema<"PrivacyRequest">;
+type Grant = ApiSchema<"SupportGrant">;
 
 const requestKinds = {
   access: "Acesso aos dados",

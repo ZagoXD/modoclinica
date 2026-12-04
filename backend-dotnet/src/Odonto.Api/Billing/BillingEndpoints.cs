@@ -13,7 +13,7 @@ internal static class BillingEndpoints
         api.MapGet("/clinic/subscription", Read);
         if (simulationEnabled)
         {
-            api.MapPut("/operations/clinics/{clinicId:guid}/subscription", Simulate);
+            api.MapPut("/operations/clinics/{clinicId:guid}/subscription", Simulate).Produces<SubscriptionView>();
         }
     }
 
