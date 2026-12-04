@@ -96,7 +96,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-07 — Convites e recuperação por e-mail
 
-- **Status:** Backend em andamento. Redefinição com sessão revogada e uso único validada pelo Mailpit. A emissão administrativa de convites entra em OD1-10. As telas ficam na frente de frontend.
+- **Status:** Backend validado. Convite administrativo e redefinição com sessão revogada e uso único passaram pelo Mailpit. As telas ficam na frente de frontend.
 
 - **Branch** `feature/od1-07-convite-recuperacao` · **Depende de** OD1-04, OD1-06.
 - **Definição.** Entregar os fluxos de ativação e redefinição por link.
@@ -128,6 +128,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 - **Critérios de aceite.** Contagens consideram registros ativos; testes cobrem limite de dentista, unidade e login, avisos nos dias acordados, leitura a partir do 8º dia, exportação autorizada e reativação. Eventos repetidos ou antigos não revertem estado. Nenhuma rota ou CTA inicia checkout.
 
 ### OD1-10 — Provisionamento e gestão de acessos
+
+- **Status:** Backend em andamento. Provisionamento de clínica e convite do primeiro administrador testados em banco limpo. Gestão de usuários e concessão de notas disponíveis na API. Vincular o convite a um dentista é parte de OD1-14. As telas ficam na frente de frontend.
 
 - **Branch** `feature/od1-10-provisionamento-acessos` · **Depende de** OD1-07, OD1-08, OD1-09.
 - **Definição.** Implementar a operação de clínicas de teste e os convites da equipe.
