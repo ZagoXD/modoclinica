@@ -1,119 +1,74 @@
 "use client";
 
-import type { ApiSchema } from "@/shared/api";
-
 import Link from "next/link";
-import { Card, Fault, Items, Wait } from "@/design-system";
-import { api, type Dashboard, useResource } from "@/shared/api";
-import { ActionForm } from "@/shared/forms";
-import { dateTime, statuses } from "@/shared/lib";
-
-type Notice = ApiSchema<"Notification">;
-
-const noticeLabels: Record<string, string> = {
-  created: "Consulta agendada",
-  edited: "Consulta atualizada",
-  confirm: "Consulta confirmada",
-  rescheduled: "Consulta remarcada",
-  cancel: "Consulta cancelada",
-  complete: "Consulta concluída",
-  absent: "Falta registrada",
-  restore: "Consulta restaurada",
-};
+import { Badge, EmptyState, Section, StatusBadge } from "@/design-system";
+import type { Dashboard } from "@/shared/api";
+import { dateTime } from "@/shared/lib";
+import { checklist } from "../model/overview";
+import { Notifications } from "../ui/notifications";
 
 export function Overview({ summary }: { summary: Dashboard }) {
-  const notifications = useResource<Notice[]>("/notifications");
-  const stats: [string, number][] = [
-    ["Consultas de hoje", summary.metrics.today],
-    ["Pendentes", summary.metrics.pending],
-    ["Pacientes", summary.metrics.patients],
-    ["Dentistas", summary.metrics.dentists],
-    ["Procedimentos", summary.metrics.procedures],
+  const { appointments, metrics, setup, timeZone } = summary;
+  const stats = [
+    ["Consultas de hoje", metrics.today],
+    ["Pendentes", metrics.pending],
+    ["Pacientes", metrics.patients],
+    ["Dentistas", metrics.dentists],
+    ["Procedimentos", metrics.procedures],
   ];
   return (
     <>
-      <div className="metrics">
+      <dl className="overview-metrics" aria-label="Indicadores da clínica">
         {stats.map(([label, value]) => (
-          <Card key={label} title={label}>
-            <strong>{value}</strong>
-          </Card>
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
         ))}
-      </div>
-      {summary.setup ? (
-        <Card title="Configuração inicial">
-          <ul>
-            <li>
-              <Link href="/configuracoes">Unidades</Link> ·{" "}
-              {summary.setup.units ? "Concluído" : "Pendente"}
-            </li>
-            <li>
-              <Link href="/configuracoes">Expediente</Link> ·{" "}
-              {summary.setup.unitHours ? "Concluído" : "Pendente"}
-            </li>
-            <li>
-              <Link href="/equipe">Equipe</Link> ·{" "}
-              {summary.setup.dentists ? "Concluído" : "Pendente"}
-            </li>
-            <li>
-              <Link href="/catalogo">Procedimentos</Link> ·{" "}
-              {summary.setup.procedures ? "Concluído" : "Pendente"}
-            </li>
+      </dl>
+      {setup ? (
+        <Section title="Configuração inicial">
+          <ul className="records">
+            {checklist.map(({ key, href, label }) => (
+              <li key={key}>
+                <Link href={href}>{label}</Link>
+                {setup[key] ? (
+                  <Badge tone="success">Concluído</Badge>
+                ) : (
+                  <Badge>Pendente</Badge>
+                )}
+              </li>
+            ))}
           </ul>
-        </Card>
+        </Section>
       ) : null}
-      <Card title="Consultas de hoje">
-        <Items items={summary.appointments}>
-          {(appointments) => (
-            <ul className="records">
-              {appointments.map((visit) => (
-                <li key={visit.id}>
-                  <span>
-                    {visit.patient} · {visit.dentist}
-                  </span>
-                  <small>
-                    {dateTime(visit.start, summary.timeZone)} · {visit.unit} ·{" "}
-                    {statuses[visit.status]}
-                  </small>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Items>
-        <Link href="/agenda">Abrir agenda</Link>
-      </Card>
-      <Card title="Notificações">
-        {notifications.pending ? <Wait /> : null}
-        <Fault error={notifications.error} />
-        <Items items={notifications.data}>
-          {(rows) => (
-            <ul className="records">
-              {rows.map((notice) => (
-                <li key={notice.id}>
-                  <span>
-                    {noticeLabels[notice.kind] ?? notice.kind} ·{" "}
-                    {dateTime(notice.createdAt, summary.timeZone)}
-                  </span>
-                  {notice.readAt ? (
-                    <small>Lida</small>
-                  ) : (
-                    <ActionForm
-                      fields={[]}
-                      label="Marcar como lida"
-                      onSubmit={async () => {
-                        await api(
-                          "/notifications/" + notice.id + "/read",
-                          "PUT",
-                        );
-                        notifications.reload();
-                      }}
-                    />
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Items>
-      </Card>
+      <Section
+        title="Consultas de hoje"
+        actions={
+          <Link className="btn btn-secondary" href="/agenda">
+            Abrir agenda
+          </Link>
+        }
+      >
+        {appointments.length ? (
+          <ul className="records">
+            {appointments.map((visit) => (
+              <li key={visit.id}>
+                <span>
+                  {visit.patient} · {visit.dentist}
+                </span>
+                <small>
+                  {dateTime(visit.start, timeZone)} · {visit.unit}
+                </small>
+                <StatusBadge status={visit.status} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState title="Nenhuma consulta hoje." />
+        )}
+      </Section>
+      <Notifications zone={timeZone} />
     </>
   );
 }

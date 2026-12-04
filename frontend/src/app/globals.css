@@ -2,6 +2,28 @@
 @import "../design-system/tokens/base.css";
 @import "../design-system/tokens/components.css";
 
+.overview-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--gap);
+  margin-block: var(--gap);
+}
+.overview-metrics > div {
+  padding: var(--pad-card);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+.overview-metrics dt {
+  color: var(--text-2);
+}
+.overview-metrics dd {
+  margin-inline-start: 0;
+  font-size: var(--fs-page);
+  font-weight: var(--fw-display);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Classes de layout das telas atuais. O AppShell de FE-07 e as telas de FE-09 a FE-14 as substituem. */
 .secondary,
 .link-button {

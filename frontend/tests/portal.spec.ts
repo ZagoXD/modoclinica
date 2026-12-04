@@ -87,6 +87,19 @@ for (const width of [360, 768, 1440]) {
         for (const colorScheme of ["light", "dark"] as const) {
           await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
           await page.screenshot({
+            path: testInfo.outputPath(`pacientes-${width}-${colorScheme}.png`),
+          });
+        }
+        await page.goto("/painel");
+        await expect(
+          page.getByRole("heading", { level: 1, name: "Visão geral" }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole("region", { name: "Consultas de hoje" }),
+        ).toBeVisible();
+        for (const colorScheme of ["light", "dark"] as const) {
+          await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+          await page.screenshot({
             path: testInfo.outputPath(`painel-${width}-${colorScheme}.png`),
           });
         }
