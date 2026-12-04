@@ -338,6 +338,57 @@ class BillingContract(unittest.TestCase):
         self.assertEqual(status, 200, calendar)
         self.assertEqual(calendar["weekly"][0]["opens"], 480)
         self.assertIsNone(calendar["exceptions"][0]["opens"])
+        self.configure_dentist(admin, other_clinic, unit_id)
+
+    def configure_dentist(self, admin, other_clinic, unit_id):
+        specialty_status, specialty = admin.request(
+            "/specialties", "POST", {"name": "Clínica Geral", "active": True}
+        )
+        self.assertEqual(specialty_status, 201, specialty)
+        name = "Dentista Sintético"
+        contact = f"dentista-{uuid.uuid4().hex[:8]}@example.test"
+        draft = {"name": name, "state": "draft", "email": contact}
+        status, created = admin.request("/dentists", "POST", draft)
+        self.assertEqual(status, 201, created)
+        dentist_id = created["id"]
+        dentist = f"/dentists/{dentist_id}"
+        self.assertEqual(other_clinic.request(dentist)[0], 404)
+        self.assertEqual(
+            admin.request(dentist, "PUT", dict(draft, state="active"))[0], 400
+        )
+        self.assertEqual(
+            admin.request(f"{dentist}/units/{unit_id}", "PUT", {"room": "Sala 1"})[0],
+            204,
+        )
+        active = dict(
+            draft,
+            state="active",
+            cro="00123",
+            croUf="SP",
+            specialties=[specialty["id"]],
+        )
+        self.assertEqual(admin.request(dentist, "PUT", active)[0], 204)
+        self.assertEqual(
+            admin.request(
+                f"{dentist}/units/{unit_id}/hours/1",
+                "PUT",
+                {"opens": 480, "closes": 1080, "step": 30},
+            )[0],
+            204,
+        )
+        status, detail = admin.request(dentist)
+        self.assertEqual(status, 200, detail)
+        self.assertEqual(detail["dentist"]["cro"], "00123")
+        self.assertEqual(detail["hours"][0]["step"], 30)
+        self.assertEqual(admin.request(dentist + "/invite", "POST")[0], 201)
+        self.assertEqual(
+            admin.request(
+                "/clinic/users/invite",
+                "POST",
+                {"name": "Recepção", "email": f"limit-{contact}", "role": "reception"},
+            )[0],
+            409,
+        )
 
 
 if __name__ == "__main__":

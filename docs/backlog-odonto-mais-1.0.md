@@ -171,6 +171,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-14 — Equipe, especialidades e login opcional
 
+- **Status:** Backend validado. Rascunho, ativação com CRO e unidade, agenda semanal, limite de login e convite vinculado passaram no contrato HTTP. Interface e verificação ponta a ponta da sessão do dentista compõem a entrega compartilhada.
+
 - **Branch** `feature/od1-14-equipe-dentistas` · **Depende de** OD1-10, OD1-13.
 - **Definição.** Cadastrar profissionais e organizar sua agenda de trabalho.
 - **Objetivo.** Permitir que a recepção agende para dentistas que não usam o painel.
