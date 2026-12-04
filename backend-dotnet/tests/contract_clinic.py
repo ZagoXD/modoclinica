@@ -492,3 +492,213 @@ for label, changes, expected in CATALOG_CASES:
     setattr(
         ClinicRulesContract, f"test_PC_06_{label}", procedure_case(changes, expected)
     )
+
+
+class LifecycleContract(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.clinic = ClinicFixture()
+        f = cls.clinic
+        cls.actors = {
+            "admin": (f.client, f.actor),
+            "reception": f.actor_client("reception")[:2],
+            "dentist": f.actor_client("dentist", dentist_id=f.dentist)[:2],
+        }
+
+    def appointment(self, index, initial, future):
+        f = self.clinic
+        identifier = str(uuid4())
+        day = f.day + timedelta(weeks=index if future else -(index + 6))
+        postgres(f"""
+            INSERT INTO odonto.appointments
+                (id,clinic_id,dentist_id,unit_id,patient_id,procedure_id,mode,starts_at,ends_at,
+                 busy_start,busy_end,duration,amount,currency,price_source,status,source)
+            VALUES ('{identifier}','{f.clinic}','{f.dentist}','{f.unit}','{f.patient}',
+                    '{f.procedure}','private','{day} 11:00Z','{day} 11:30Z',
+                    '{day} 11:00Z','{day} 11:30Z',30,100,'BRL','base','{initial}','manual');
+        """)
+        return f"/appointments/{identifier}"
+
+    def test_AT_04_notification_stays_private_and_read_is_idempotent(self):
+        f = self.clinic
+        visit = self.appointment(200, "scheduled", True)
+        visit_id = visit.rsplit("/", 1)[1]
+        status, _ = f.client.request(visit + "/status", "POST", {"action": "confirm"})
+        self.assertEqual(status, 200)
+        reception, _ = self.actors["reception"]
+        dentist, _ = self.actors["dentist"]
+        inbox = reception.request("/notifications")[1]
+        notice = next(item for item in inbox if item["appointmentId"] == visit_id)
+        mark = f"/notifications/{notice['id']}/read"
+        self.assertEqual(dentist.request(mark, "PUT")[0], 404)
+        self.assertEqual(reception.request(mark, "PUT")[0], 204)
+        first = next(
+            item
+            for item in reception.request("/notifications")[1]
+            if item["id"] == notice["id"]
+        )
+        self.assertIsNotNone(first["readAt"])
+        self.assertEqual(reception.request(mark, "PUT")[0], 204)
+        second = next(
+            item
+            for item in reception.request("/notifications")[1]
+            if item["id"] == notice["id"]
+        )
+        self.assertEqual(second["readAt"], first["readAt"])
+
+
+# Each row defines outcomes in the order confirm, cancel, complete, absent, restore.
+LIFECYCLE_CASES = (
+    (
+        "scheduled",
+        True,
+        ("confirmed", "cancelled", "not_started", "not_started", "same"),
+    ),
+    ("confirmed", True, ("same", "cancelled", "not_started", "not_started", "invalid")),
+    ("cancelled", True, ("invalid", "same", "invalid", "invalid", "scheduled")),
+    ("scheduled", False, ("confirmed", "cancelled", "completed", "absent", "same")),
+    ("confirmed", False, ("same", "cancelled", "completed", "absent", "invalid")),
+    ("completed", False, ("invalid", "invalid", "same", "invalid", "unavailable")),
+    ("absent", False, ("invalid", "invalid", "invalid", "same", "unavailable")),
+    ("cancelled", False, ("invalid", "same", "invalid", "invalid", "unavailable")),
+)
+ACTION_ROLES = {
+    "confirm": {"admin", "reception"},
+    "cancel": {"admin", "reception"},
+    "complete": {"admin", "reception", "dentist"},
+    "absent": {"admin", "reception", "dentist"},
+    "restore": {"admin"},
+}
+LIFECYCLE_ERRORS = {
+    "invalid": (409, "invalid_transition"),
+    "not_started": (409, "appointment_not_started"),
+    "unavailable": (409, "slot_unavailable"),
+    "forbidden": (403, "forbidden"),
+}
+
+
+def lifecycle_case(index, initial, future, action, role, outcome):
+    def exercise(self):
+        f = self.clinic
+        actor, actor_id = self.actors[role]
+        path = self.appointment(index, initial, future)
+        reason = "Correção sintética" if action in {"cancel", "restore"} else None
+        status, result = actor.request(
+            path + "/status", "POST", {"action": action, "reason": reason}
+        )
+        final_state = (
+            initial if outcome in LIFECYCLE_ERRORS or outcome == "same" else outcome
+        )
+        if outcome in LIFECYCLE_ERRORS:
+            self.assertEqual((status, result["code"]), LIFECYCLE_ERRORS[outcome])
+        else:
+            self.assertEqual((status, result["status"]), (200, final_state))
+        read_status, saved = f.client.request(path)
+        self.assertEqual(read_status, 200)
+        self.assertEqual(saved["status"], final_state)
+        history_status, events = f.client.request(path + "/history")
+        self.assertEqual(history_status, 200)
+        if final_state == initial:
+            self.assertEqual(events, [])
+        else:
+            self.assertEqual(len(events), 1)
+            event = events[0]
+            self.assertEqual(
+                (
+                    event["previousStatus"],
+                    event["status"],
+                    event["actorId"],
+                    event["action"],
+                    event["reason"],
+                ),
+                (initial, final_state, actor_id, action, reason),
+            )
+
+    return exercise
+
+
+for row, (initial, future, outcomes) in enumerate(LIFECYCLE_CASES):
+    for action_index, (action, outcome) in enumerate(
+        zip(ACTION_ROLES, outcomes, strict=True)
+    ):
+        for role_index, role in enumerate(("admin", "reception", "dentist")):
+            boundary = "future" if future else "past"
+            expected = outcome if role in ACTION_ROLES[action] else "forbidden"
+            index = row * 15 + action_index * 3 + role_index + 1
+            setattr(
+                LifecycleContract,
+                f"test_AT_02_{initial}_{boundary}_{action}_{role}",
+                lifecycle_case(index, initial, future, action, role, expected),
+            )
+
+
+class QuotePrecedenceContract(unittest.TestCase):
+    def quote(self, fixture):
+        status, quote = fixture.client.request("/quotes", "POST", fixture.context())
+        self.assertEqual(status, 200, quote)
+        return quote
+
+    def price_line(self, fixture, scope, amount, duration, active=True):
+        scopes = {
+            "clinic": {},
+            "dentist": {"dentistId": fixture.dentist},
+            "unit": {"unitId": fixture.unit},
+        }
+        status, table = fixture.client.request(
+            "/price-tables",
+            "POST",
+            {
+                "name": f"Tabela {scope}",
+                "scope": scope,
+                "active": True,
+                **scopes[scope],
+            },
+        )
+        self.assertEqual(status, 201, table)
+        path = f"/price-tables/{table['id']}/lines/{fixture.procedure}"
+        status, problem = fixture.client.request(
+            path,
+            "PUT",
+            {"amount": amount, "duration": duration, "active": active},
+        )
+        self.assertEqual(status, 204, problem)
+        return table["id"]
+
+
+PRICE_ROWS = (
+    ((), ("base", 100, 30)),
+    (("clinic",), ("clinic", 91, 35)),
+    (("unit",), ("unit", 78, 40)),
+    (("dentist",), ("dentist", 65, 45)),
+    (("clinic", "unit"), ("unit", 78, 40)),
+    (("clinic", "dentist"), ("dentist", 65, 45)),
+    (("unit", "dentist"), ("dentist", 65, 45)),
+    (("clinic", "unit", "dentist"), ("dentist", 65, 45)),
+)
+
+
+def quote_case(scopes, expected):
+    def exercise(self):
+        fixture = ClinicFixture()
+        prices = {"clinic": (91, 35), "unit": (78, 40), "dentist": (65, 45)}
+        table_ids = {
+            scope: self.price_line(fixture, scope, *prices[scope])
+            for scope in reversed(scopes)
+        }
+        quote = self.quote(fixture)
+        self.assertEqual(
+            (quote["source"], quote["amount"], quote["duration"]), expected
+        )
+        self.assertEqual(quote["tableId"], table_ids.get(expected[0]))
+        self.assertEqual(self.quote(fixture)["key"], quote["key"])
+
+    return exercise
+
+
+for scopes, expected in PRICE_ROWS:
+    identifier = "_".join(scopes) or "base_only"
+    setattr(
+        QuotePrecedenceContract,
+        f"test_PC_15_{identifier}",
+        quote_case(scopes, expected),
+    )
