@@ -95,7 +95,24 @@ Estas condições valem para todas as tarefas. Alterar uma delas exige issue pr�
 - As jornadas UI-01 a UI-07, os perfis de recepção e dentista e as larguras de 360, 768 e 1440 px continuam obrigatórias. Nenhuma asserção é removida e a quantidade de testes não diminui.
 - Mudança de seletor só em FE-01, com justificativa no PR: o código não muda e o resultado precisa ser o mesmo antes e depois.
 - A nova camada de componentes entra no job de navegador e no **CI required** pela seleção de frontend que já existe.
+- Cobertura mínima de 95% no frontend, conforme a seção seguinte.
 - Cada PR visual inclui capturas em desktop e celular, conforme o [backlog](backlog-modoclinica-1.0.md#organização-das-entregas), e segue o [modelo de PR](pull_request_template.md).
+
+## Cobertura mínima de 95%
+
+Hoje o frontend só mede a cobertura dos testes de unidade, e não há gate. A medição de referência com `node --test --experimental-test-coverage` registra 95,95% das linhas no proxy (`route.ts`) e 55,19% no cliente (`modo-api.ts`). As telas não têm teste de unidade nem de componente; só o Playwright as exercita.
+
+| Regra | Meta |
+|---|---|
+| Cobertura acumulada do código sob o gate | Pelo menos 95% de linhas, ramificações, funções e instruções |
+| Linhas e ramificações novas ou alteradas no PR | Pelo menos 95% |
+| Código sob o gate | `src/proxy.ts`, `src/app/api/`, `shared/`, `design-system/` e, em cada módulo, `api/`, `model/`, `ui/` e `screens/` |
+| Fora da medição, com justificativa versionada | Stories, fixtures sintéticas, tipos gerados do OpenAPI, arquivos só de tipos e os `page.tsx`/`layout.tsx` que apenas montam telas; as jornadas Playwright verificam esses arquivos |
+
+- **Medição única.** Os testes de unidade e os de componente rodam no Vitest com cobertura V8, em dois projetos: `unit`, em Node, e `storybook`, no Chromium. Um relatório combinado alimenta o gate. Os testes atuais de `unit-tests/` migram para o Vitest com os mesmos IDs, nomes e asserções, e a quantidade de casos não diminui.
+- **Onde cada camada se cobre.** Regras de `model/`, `shared/` e do proxy em `unit`. Átomos, moléculas, organismos, `ui/` e `screens/` pelas stories, com interações e a API simulada pelo MSW, em `storybook`. As jornadas Playwright continuam como verificação integrada, sem entrar na conta.
+- **Entrada progressiva.** FE-05 liga a medição e o gate. As telas antigas movidas em FE-03 ficam numa lista de exclusão temporária, versionada junto à configuração. Cada tarefa de FE-09 a FE-14 remove o seu módulo da lista ao entregá-lo com 95%. Ao fim de FE-14 a lista fica vazia. Código novo nunca entra na lista.
+- **CI.** O gate roda no job `Browser acceptance`, que já integra o **CI required** para mudanças no frontend. Os relatórios ficam como artefato do CI, como os da API.
 
 ## Tarefas
 
@@ -167,9 +184,13 @@ FE-01 e FE-02 podem correr em paralelo. Depois de FE-07 e FE-08, as tarefas de t
   - MSW com o worker em `.storybook/public`.
   - Scripts `storybook`, `build-storybook` e `test:components`. O `test:components` entra no job `Browser acceptance`, depois da instalação do Chromium.
   - Família de IDs `CP-` no [inventário de testes](inventario-testes-modoclinica.md) para os casos de componente.
+  - Vitest com os projetos `unit` e `storybook`, migração de `unit-tests/` com os mesmos casos, cobertura V8 combinada e gate de 95% com a lista de exclusão temporária.
+  - Testes para levar o cliente `shared/api` e o proxy a 95% em todas as métricas.
   - Se a versão estável do Storybook não suportar o Next 16.5, registrar a limitação e usar `@storybook/react-vite` para `design-system/` e `modules/*/ui`, que não dependem do Next.
 - **Critérios de aceite.**
   - Violação de acessibilidade falha o teste.
+  - Cobertura abaixo de 95% no código sob o gate, ou nas linhas alteradas, falha o CI.
+  - A migração de `unit-tests/` preserva IDs, nomes, asserções e a quantidade de casos.
   - `npm audit --audit-level=high` verde.
   - O build do Next e a imagem Docker não incluem Storybook, MSW nem stories.
   - Tempo adicional do CI registrado no PR.
@@ -188,6 +209,7 @@ FE-01 e FE-02 podem correr em paralelo. Depois de FE-07 e FE-08, as tarefas de t
   - Os critérios da OD1-11 aplicados por componente.
   - Cada componente tem stories de carregamento, envio, sucesso, vazio, erro, desabilitado e texto longo, nas três larguras e nos dois temas.
   - Teclado e foco verificados em teste de interação.
+  - `design-system/` com pelo menos 95% em todas as métricas.
   - Jornadas existentes passam.
 
 ### FE-07 — Estrutura do painel e rotas por área
@@ -239,6 +261,7 @@ Cada tarefa divide os arquivos grandes do módulo em `api/`, `model/`, `ui/` e `
 - Regras puras de interface em `model/` com teste em `test:unit`.
 - Componentes de `ui/` com stories e verificação de acessibilidade.
 - Arquivos de tela com menos de 300 linhas.
+- O módulo sai da lista de exclusão e fica com pelo menos 95% em todas as métricas.
 - Capturas em desktop e celular, nos temas claro e escuro.
 
 ## Fora deste plano
