@@ -1,0 +1,205 @@
+{
+  "Actor": {
+    "properties": {
+      "clinicId": {"format": "uuid", "type": ["null", "string"]},
+      "dentistId": {"format": "uuid", "type": ["null", "string"]},
+      "id": {"format": "uuid", "type": "string"},
+      "notesAccess": {"type": "boolean"},
+      "role": {"type": "string"}
+    },
+    "required": ["clinicId", "dentistId", "id", "notesAccess", "role"],
+    "type": "object"
+  },
+  "Appointment": {
+    "properties": {
+      "amount": {"format": "double", "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$", "type": ["number", "string"]},
+      "busyEnd": {"format": "date-time", "type": "string"},
+      "busyStart": {"format": "date-time", "type": "string"},
+      "currency": {"type": "string"},
+      "dentistId": {"format": "uuid", "type": "string"},
+      "dentistName": {"type": "string"},
+      "duration": {"format": "int32", "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"]},
+      "end": {"format": "date-time", "type": "string"},
+      "id": {"format": "uuid", "type": "string"},
+      "mode": {"type": "string"},
+      "notes": {"type": ["null", "string"]},
+      "patientId": {"format": "uuid", "type": "string"},
+      "patientName": {"type": "string"},
+      "planId": {"format": "uuid", "type": ["null", "string"]},
+      "planName": {"type": ["null", "string"]},
+      "priceSource": {"type": "string"},
+      "priceTableId": {"format": "uuid", "type": ["null", "string"]},
+      "priceTableName": {"type": ["null", "string"]},
+      "procedureId": {"format": "uuid", "type": "string"},
+      "procedureName": {"type": "string"},
+      "source": {"type": "string"},
+      "start": {"format": "date-time", "type": "string"},
+      "status": {"type": "string"},
+      "unitId": {"format": "uuid", "type": "string"},
+      "unitName": {"type": "string"}
+    },
+    "required": ["amount", "busyEnd", "busyStart", "currency", "dentistId", "dentistName", "duration", "end", "id", "mode", "notes", "patientId", "patientName", "planId", "planName", "priceSource", "priceTableId", "priceTableName", "procedureId", "procedureName", "source", "start", "status", "unitId", "unitName"],
+    "type": "object"
+  },
+  "AppointmentHistory": {
+    "properties": {
+      "action": {"type": "string"},
+      "actorId": {"format": "uuid", "type": ["null", "string"]},
+      "actorName": {"type": ["null", "string"]},
+      "createdAt": {"format": "date-time", "type": "string"},
+      "id": {"format": "int64", "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"]},
+      "previousStatus": {"type": ["null", "string"]},
+      "prior": {"type": ["null", "string"]},
+      "reason": {"type": ["null", "string"]},
+      "status": {"type": "string"},
+      "updated": {"type": ["null", "string"]}
+    },
+    "required": ["action", "actorId", "actorName", "createdAt", "id", "previousStatus", "prior", "reason", "status", "updated"],
+    "type": "object"
+  },
+  "AvailabilityView": {
+    "properties": {
+      "quote": {"$ref": "#/components/schemas/Quote"},
+      "slots": {"items": {"$ref": "#/components/schemas/Slot"}, "type": "array"}
+    },
+    "required": ["quote", "slots"],
+    "type": "object"
+  },
+  "BillingState": {
+    "properties": {
+      "canOperate": {"type": "boolean"},
+      "code": {"type": "string"},
+      "daysOverdue": {"format": "int32", "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"]},
+      "showNotice": {"type": "boolean"}
+    },
+    "required": ["canOperate", "code", "daysOverdue", "showNotice"],
+    "type": "object"
+  },
+  "BookInput": {
+    "properties": {
+      "context": {"$ref": "#/components/schemas/QuoteInput"},
+      "notes": {"type": ["null", "string"]},
+      "quoteKey": {"type": ["null", "string"]},
+      "source": {"type": ["null", "string"]},
+      "start": {"format": "date-time", "type": "string"}
+    },
+    "required": ["context", "notes", "quoteKey", "source", "start"],
+    "type": "object"
+  },
+  "Dashboard": {
+    "properties": {
+      "appointments": {"items": {"$ref": "#/components/schemas/TodayItem"}, "type": "array"},
+      "billing": {"$ref": "#/components/schemas/BillingState"},
+      "clinic": {"type": "string"},
+      "metrics": {"$ref": "#/components/schemas/Metrics"},
+      "setup": {"oneOf": [{"type": "null"}, {"$ref": "#/components/schemas/Setup"}]},
+      "timeZone": {"type": "string"}
+    },
+    "required": ["appointments", "billing", "clinic", "metrics", "setup", "timeZone"],
+    "type": "object"
+  },
+  "MfaChallenge": {
+    "properties": {
+      "challenge": {"type": "string"},
+      "enrollment": {"type": "boolean"},
+      "secret": {"type": ["null", "string"]},
+      "uri": {"type": ["null", "string"]}
+    },
+    "required": ["challenge", "enrollment", "secret", "uri"],
+    "type": "object"
+  },
+  "PatientDetail": {
+    "properties": {
+      "card": {"type": ["null", "string"]},
+      "cpf": {"type": ["null", "string"]},
+      "dateOfBirth": {"type": ["null", "string"]},
+      "patient": {"$ref": "#/components/schemas/PatientSummary"}
+    },
+    "required": ["card", "cpf", "dateOfBirth", "patient"],
+    "type": "object"
+  },
+  "PatientSummary": {
+    "properties": {
+      "ageGroup": {"type": "string"},
+      "cpfMasked": {"type": ["null", "string"]},
+      "dentistId": {"format": "uuid", "type": "string"},
+      "email": {"type": ["null", "string"]},
+      "id": {"format": "uuid", "type": "string"},
+      "name": {"type": "string"},
+      "phone": {"type": ["null", "string"]},
+      "planId": {"format": "uuid", "type": ["null", "string"]},
+      "state": {"type": "string"},
+      "whatsApp": {"type": "boolean"}
+    },
+    "required": ["ageGroup", "cpfMasked", "dentistId", "email", "id", "name", "phone", "planId", "state", "whatsApp"],
+    "type": "object"
+  },
+  "Plan": {
+    "properties": {
+      "code": {"type": "string"},
+      "dentists": {"format": "int32", "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"]},
+      "logins": {"format": "int32", "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"]},
+      "monthlyBrl": {"format": "double", "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$", "type": ["number", "string"]},
+      "name": {"type": "string"},
+      "units": {"format": "int32", "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"]}
+    },
+    "required": ["code", "dentists", "logins", "monthlyBrl", "name", "units"],
+    "type": "object"
+  },
+  "ProblemDetails": {
+    "properties": {
+      "detail": {"type": ["null", "string"]},
+      "instance": {"type": ["null", "string"]},
+      "status": {"format": "int32", "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["null", "integer", "string"]},
+      "title": {"type": ["null", "string"]},
+      "type": {"type": ["null", "string"]}
+    },
+    "type": "object"
+  },
+  "Quote": {
+    "properties": {
+      "amount": {"format": "double", "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$", "type": ["number", "string"]},
+      "currency": {"type": "string"},
+      "duration": {"format": "int32", "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"]},
+      "key": {"type": "string"},
+      "mode": {"type": "string"},
+      "planId": {"format": "uuid", "type": ["null", "string"]},
+      "planName": {"type": ["null", "string"]},
+      "source": {"type": "string"},
+      "tableId": {"format": "uuid", "type": ["null", "string"]},
+      "tableName": {"type": ["null", "string"]}
+    },
+    "required": ["amount", "currency", "duration", "key", "mode", "planId", "planName", "source", "tableId", "tableName"],
+    "type": "object"
+  },
+  "QuoteInput": {
+    "properties": {
+      "dentistId": {"format": "uuid", "type": "string"},
+      "mode": {"type": ["null", "string"]},
+      "patientId": {"format": "uuid", "type": "string"},
+      "procedureId": {"format": "uuid", "type": "string"},
+      "unitId": {"format": "uuid", "type": "string"}
+    },
+    "required": ["dentistId", "mode", "patientId", "procedureId", "unitId"],
+    "type": "object"
+  },
+  "SetPasswordInput": {
+    "properties": {
+      "confirmation": {"type": ["null", "string"]},
+      "password": {"type": ["null", "string"]},
+      "token": {"type": ["null", "string"]}
+    },
+    "required": ["confirmation", "password", "token"],
+    "type": "object"
+  },
+  "Slot": {
+    "properties": {
+      "busyEnd": {"format": "date-time", "type": "string"},
+      "busyStart": {"format": "date-time", "type": "string"},
+      "end": {"format": "date-time", "type": "string"},
+      "start": {"format": "date-time", "type": "string"}
+    },
+    "required": ["busyEnd", "busyStart", "end", "start"],
+    "type": "object"
+  }
+}

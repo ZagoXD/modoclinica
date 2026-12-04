@@ -117,6 +117,16 @@ Para cada operação, registrar sucesso, rejeições de autenticação e papel, 
 
 Os testes HTTP de autorização usam os IDs da tabela com os sufixos `requires_session`, `requires_write_header` e `rejects_reception` ou `rejects_dentist` para ações administrativas e da plataforma. Execute `python backend-dotnet/tests/run_stack.py http -v contract_access` para verificar esses casos. As consultas de pacientes e agenda com filtros de outra clínica verificam o mesmo 404 usado pelos detalhes.
 
+| Casos | Evidência automatizada | Comando na raiz |
+|---|---|---|
+| CL-01, EQ-04, EQ-16 | Capacidade de unidades, estado de rascunho e ativação do dentista após vínculo | `python backend-dotnet/tests/run_stack.py http -v contract_clinic` |
+| CL-02, CL-03, PA-02, PA-09 | Ativação, entrada inválida, corrida de CPF por dentista e concessão de notas na sessão existente | `python backend-dotnet/tests/run_stack.py http -v contract_clinic` |
+| CL-07, PC-06, AG-01 | Limites de preço e duração, recotação, permanência do valor na reserva e fechamento excepcional | `python backend-dotnet/tests/run_stack.py http -v contract_clinic` |
+| GV-07, GV-11 | Expiração de exportação, mínimo de dados no suporte e revogação | `python backend-dotnet/tests/run_stack.py http -v contract_clinic` |
+| OP-01 | Inventário de migrações, atualização de um banco anterior, rollback e reexecução | `python backend-dotnet/tests/run_stack.py http -v contract_operation` |
+| CM-03, CM-04, CM-07, CL-04 | Fronteiras da carência, rollback do provisionamento, interesse protegido e histórico do convênio preservado | `python backend-dotnet/tests/run_stack.py http -v contract_pilot` |
+| CT-01 | Tipos, propriedades obrigatórias, formatos e nulabilidade dos esquemas da API usados nos fluxos críticos | `python backend-dotnet/tests/run_stack.py http -v SessionContract.test_CT_01_critical_openapi_schemas_preserve_client_contract` |
+
 ## Medição inicial
 
 A base reproduzível é o commit de implantação local [`771277e`](https://github.com/ZagoXD/modoclinica/commit/771277e60ea7a11eb8d877cc079df021280b91d6). A [execução de referência](https://github.com/ZagoXD/modoclinica/actions/runs/47320887084) cobre 15 casos xUnit, oito casos HTTP, cinco jornadas de navegador e seis casos do seletor. Cada caso HTTP pode conter várias asserções. Os resultados desta base registram contagem, sucesso e duração por suíte. A medição de linhas e ramificações e o histórico de flakiness ainda precisam de instrumentação.

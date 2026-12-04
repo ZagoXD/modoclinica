@@ -23,6 +23,7 @@ jobs:
           fetch-depth: 0
       - run: python3 .github/scripts/test_ci_scope.py
       - run: python3 .github/scripts/test_unit_quality.py
+      - run: python3 .github/scripts/test_api_coverage.py
       - id: scope
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -135,6 +136,7 @@ jobs:
           path: |
             ${{ runner.temp }}/unit-quality/*.trx
             ${{ runner.temp }}/unit-quality/*/coverage.cobertura.xml
+            ${{ runner.temp }}/unit-quality/*/coverage.json
           retention-days: 7
       - name: Scan C# workspace for secrets
         run: |
@@ -150,7 +152,39 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Verify HTTP contracts in an isolated stack
-        run: python3 backend-dotnet/tests/run_stack.py http -v
+        run: python3 backend-dotnet/tests/run_stack.py --coverage "${{ runner.temp }}/http-coverage.json" http -v
+      - uses: actions/upload-artifact@v4
+        with:
+          name: csharp-http-coverage
+          path: ${{ runner.temp }}/http-coverage.json
+          if-no-files-found: error
+          retention-days: 7
+
+  api_coverage:
+    name: .NET combined coverage
+    needs: [changes, dotnet, dotnet_http]
+    if: needs.changes.outputs.dotnet == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: csharp-unit-tests
+          path: ${{ runner.temp }}/unit-quality
+      - uses: actions/download-artifact@v4
+        with:
+          name: csharp-http-coverage
+          path: ${{ runner.temp }}/http-quality
+      - name: Verify coverage on the combined API diff
+        env:
+          QUALITY_BASE: ${{ needs.changes.outputs.base }}
+        shell: bash
+        run: |
+          python3 .github/scripts/api_coverage.py \
+            "${{ runner.temp }}/unit-quality" "${{ runner.temp }}/http-quality/http-coverage.json" \
+            --base "$QUALITY_BASE" | tee -a "$GITHUB_STEP_SUMMARY"
 
   browser:
     name: Browser acceptance
@@ -166,14 +200,18 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
         working-directory: frontend
+      - run: npm run test:unit
+        working-directory: frontend
       - run: npx playwright install --with-deps chromium
         working-directory: frontend
       - name: Run Playwright in an isolated stack
+        env:
+          MODO_BROWSER_REPORT: ${{ runner.temp }}/modo-playwright.json
         run: python3 backend-dotnet/tests/run_stack.py browser
 
   required:
     name: CI required
-    needs: [changes, formatting, build, dotnet, dotnet_http, browser]
+    needs: [changes, formatting, build, dotnet, dotnet_http, browser, api_coverage]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -187,6 +225,7 @@ jobs:
           BUILD_RESULT: ${{ needs.build.result }}
           DOTNET_RESULT: ${{ needs.dotnet.result }}
           DOTNET_HTTP_RESULT: ${{ needs.dotnet_http.result }}
+          COVERAGE_RESULT: ${{ needs.api_coverage.result }}
           BROWSER_RESULT: ${{ needs.browser.result }}
         shell: bash
         run: |
@@ -212,4 +251,5 @@ jobs:
           verify build "$EXPECT_COMMON" "$BUILD_RESULT"
           verify dotnet "$EXPECT_DOTNET" "$DOTNET_RESULT"
           verify dotnet_http "$EXPECT_DOTNET" "$DOTNET_HTTP_RESULT"
+          verify api_coverage "$EXPECT_DOTNET" "$COVERAGE_RESULT"
           verify browser "$EXPECT_BROWSER" "$BROWSER_RESULT"

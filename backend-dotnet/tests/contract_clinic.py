@@ -3,47 +3,13 @@
 from datetime import date, timedelta
 import concurrent.futures
 import hashlib
-import os
-import re
-import subprocess
 import threading
 import unittest
 from urllib.parse import urlencode
 from uuid import uuid4
 
 from http_support import Client
-
-
-def postgres(sql):
-    project = os.environ.get("MODO_TEST_PROJECT", "")
-    if not re.fullmatch(r"modo-test-[0-9a-f]{12}", project):
-        raise RuntimeError("Use run_stack.py for disposable PostgreSQL fixtures")
-    result = subprocess.run(
-        [
-            "docker",
-            "compose",
-            "-p",
-            project,
-            "exec",
-            "-T",
-            "postgres",
-            "psql",
-            "-XqAt",
-            "-v",
-            "ON_ERROR_STOP=1",
-            "-U",
-            "odonto_local",
-            "-d",
-            "odonto_v1",
-        ],
-        input=sql,
-        encoding="utf-8",
-        capture_output=True,
-        timeout=20,
-    )
-    if result.returncode:
-        raise AssertionError(result.stderr)
-    return result.stdout.strip()
+from stack_sql import postgres
 
 
 class ClinicFixture:
@@ -110,6 +76,32 @@ class ClinicFixture:
             "POST",
             {"context": self.context(), "day": self.day.isoformat()},
         )
+
+    def actor_client(self, role, dentist_id=None):
+        self.assert_valid_actor(role, dentist_id)
+        actor_id = str(uuid4())
+        email = f"{role}-{actor_id}@example.test"
+        token = uuid4().hex.upper() + uuid4().hex.upper()
+        digest = hashlib.sha256(token.encode()).hexdigest().upper()
+        clinic = "NULL" if role == "operator" else f"'{self.clinic}'"
+        dentist = "NULL" if dentist_id is None else f"'{dentist_id}'"
+        postgres(f"""
+            BEGIN;
+            INSERT INTO odonto.users (id,clinic_id,dentist_id,email,display_name,role)
+                VALUES ('{actor_id}',{clinic},{dentist},'{email}','Operador QA','{role}');
+            INSERT INTO odonto.sessions (token_hash,user_id,expires_at)
+                VALUES ('{digest}','{actor_id}',now()+interval '1 hour');
+            COMMIT;
+        """)
+        client = Client()
+        client.session_token = token
+        return client, actor_id, email
+
+    def assert_valid_actor(self, role, dentist_id):
+        if role not in {"operator", "admin", "reception", "dentist"}:
+            raise ValueError("Unknown fixture role")
+        if (role == "dentist") != (dentist_id in (self.dentist, self.other_dentist)):
+            raise ValueError("Fixture must link a dentist in this clinic")
 
 
 class ClinicRulesContract(unittest.TestCase):
@@ -244,6 +236,98 @@ class ClinicRulesContract(unittest.TestCase):
         actions = {entry["action"] for entry in audit if entry["objectId"] == protocol}
         self.assertIn("privacy.export.prepared", actions)
         self.assertNotIn("privacy.export.downloaded", actions)
+
+    def test_EQ_16_dentist_activation_requires_complete_registration_and_unit(self):
+        f = ClinicFixture()
+        client = f.client
+        draft = {"name": "Dentista QA para ativar"}
+        status, dentist = client.request("/dentists", "POST", draft)
+        self.assertEqual(status, 201, dentist)
+        path = "/dentists/" + dentist["id"]
+        self.assertEqual(client.request(path)[1]["dentist"]["state"], "draft")
+        activation = dict(draft, state="active", cro="1234", croUf="SP")
+        for body in (dict(draft, state="active"), activation):
+            status, problem = client.request(path, "PUT", body)
+            self.assertEqual((status, problem["code"]), (400, "dentist_not_ready"))
+        self.assertEqual(client.request(path + "/units/" + f.unit, "PUT", {})[0], 204)
+        self.assertEqual(client.request(path, "PUT", activation)[0], 204)
+        self.assertEqual(client.request(path)[1]["dentist"]["state"], "active")
+
+    def test_EQ_04_active_unit_capacity_preserves_previous_units(self):
+        f = ClinicFixture()
+        client = f.client
+        body = {
+            "code": "QA-2",
+            "name": "Segunda unidade",
+            "address": "Rua de Teste",
+            "city": "São Paulo",
+            "uf": "SP",
+            "active": True,
+        }
+        status, added = client.request("/units", "POST", body)
+        self.assertEqual(status, 201, added)
+        status, problem = client.request(
+            "/units", "POST", dict(body, name="Excesso", code="QA-3")
+        )
+        self.assertEqual((status, problem["code"]), (409, "plan_limit"))
+        self.assertEqual(
+            {item["id"] for item in client.request("/units")[1] if item["active"]},
+            {f.unit, added["id"]},
+        )
+
+    def test_PA_09_notes_access_grant_and_revocation_apply_to_existing_session(self):
+        f = self.clinic
+        reception, actor_id, _ = f.actor_client("reception")
+        admin = f.client
+        patient_notes = f"/patients/{f.patient}/notes"
+        grant = f"/clinic/users/{actor_id}/notes-access"
+        self.assertEqual(reception.request(patient_notes)[0], 403)
+        self.assertEqual(reception.request(grant, "PUT", {"value": True})[0], 403)
+        self.assertEqual(admin.request(grant, "PUT", {"value": True})[0], 204)
+        body = {"body": "Registro visível durante a concessão."}
+        status, note = reception.request(patient_notes, "POST", body)
+        self.assertEqual(status, 201, note)
+        self.assertEqual(admin.request(grant, "PUT", {"value": False})[0], 204)
+        self.assertEqual(reception.request(patient_notes)[0], 403)
+        self.assertEqual(reception.request(patient_notes, "POST", body)[0], 403)
+        persisted = admin.request(patient_notes)[1]
+        self.assertEqual(
+            [item["id"] for item in persisted if item["body"] == body["body"]],
+            [note["id"]],
+        )
+
+    def test_GV_11_support_is_scoped_and_revocation_applies_to_existing_session(self):
+        f = self.clinic
+        operator, _, email = f.actor_client("operator")
+        another = ClinicFixture()
+        path = f"/operations/support/{f.clinic}/diagnostics"
+        self.assertEqual(operator.request(path)[0], 404)
+        status, granted = f.client.request(
+            "/clinic/support-grants",
+            "POST",
+            {
+                "operatorEmail": email,
+                "ticket": "QA-123",
+                "purpose": "Validar expiração e revogação",
+                "minutes": 10,
+            },
+        )
+        self.assertEqual(status, 201, granted)
+        status, result = operator.request(path)
+        self.assertEqual(status, 200, result)
+        self.assertEqual(result["id"], f.clinic)
+        self.assertEqual(set(result), {"id", "name", "state", "timeZone", "plan"})
+        self.assertEqual(
+            operator.request(f"/operations/support/{another.clinic}/diagnostics")[0],
+            404,
+        )
+        self.assertEqual(operator.request(f"/patients/{f.patient}/notes")[0], 403)
+        grant_id = granted["id"]
+        self.assertEqual(
+            f.client.request(f"/clinic/support-grants/{grant_id}/revoke", "POST")[0],
+            204,
+        )
+        self.assertEqual(operator.request(path)[0], 404)
 
 
 PATIENT_CASES = (
@@ -407,4 +491,342 @@ for label, changes, expected, error in PATIENT_CASES:
 for label, changes, expected in CATALOG_CASES:
     setattr(
         ClinicRulesContract, f"test_PC_06_{label}", procedure_case(changes, expected)
+    )
+
+
+class LifecycleContract(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.clinic = ClinicFixture()
+        f = cls.clinic
+        cls.actors = {
+            "admin": (f.client, f.actor),
+            "reception": f.actor_client("reception")[:2],
+            "dentist": f.actor_client("dentist", dentist_id=f.dentist)[:2],
+        }
+
+    def appointment(self, index, initial, future):
+        f = self.clinic
+        identifier = str(uuid4())
+        day = f.day + timedelta(weeks=index if future else -(index + 6))
+        postgres(f"""
+            INSERT INTO odonto.appointments
+                (id,clinic_id,dentist_id,unit_id,patient_id,procedure_id,mode,starts_at,ends_at,
+                 busy_start,busy_end,duration,amount,currency,price_source,status,source)
+            VALUES ('{identifier}','{f.clinic}','{f.dentist}','{f.unit}','{f.patient}',
+                    '{f.procedure}','private','{day} 11:00Z','{day} 11:30Z',
+                    '{day} 11:00Z','{day} 11:30Z',30,100,'BRL','base','{initial}','manual');
+        """)
+        return f"/appointments/{identifier}"
+
+    def test_AT_04_notification_stays_private_and_read_is_idempotent(self):
+        f = self.clinic
+        visit = self.appointment(200, "scheduled", True)
+        visit_id = visit.rsplit("/", 1)[1]
+        status, _ = f.client.request(visit + "/status", "POST", {"action": "confirm"})
+        self.assertEqual(status, 200)
+        reception, _ = self.actors["reception"]
+        dentist, _ = self.actors["dentist"]
+        inbox = reception.request("/notifications")[1]
+        notice = next(item for item in inbox if item["appointmentId"] == visit_id)
+        mark = f"/notifications/{notice['id']}/read"
+        self.assertEqual(dentist.request(mark, "PUT")[0], 404)
+        self.assertEqual(reception.request(mark, "PUT")[0], 204)
+        first = next(
+            item
+            for item in reception.request("/notifications")[1]
+            if item["id"] == notice["id"]
+        )
+        self.assertIsNotNone(first["readAt"])
+        self.assertEqual(reception.request(mark, "PUT")[0], 204)
+        second = next(
+            item
+            for item in reception.request("/notifications")[1]
+            if item["id"] == notice["id"]
+        )
+        self.assertEqual(second["readAt"], first["readAt"])
+
+
+# Each row defines outcomes in the order confirm, cancel, complete, absent, restore.
+LIFECYCLE_CASES = (
+    (
+        "scheduled",
+        True,
+        ("confirmed", "cancelled", "not_started", "not_started", "same"),
+    ),
+    ("confirmed", True, ("same", "cancelled", "not_started", "not_started", "invalid")),
+    ("cancelled", True, ("invalid", "same", "invalid", "invalid", "scheduled")),
+    ("scheduled", False, ("confirmed", "cancelled", "completed", "absent", "same")),
+    ("confirmed", False, ("same", "cancelled", "completed", "absent", "invalid")),
+    ("completed", False, ("invalid", "invalid", "same", "invalid", "unavailable")),
+    ("absent", False, ("invalid", "invalid", "invalid", "same", "unavailable")),
+    ("cancelled", False, ("invalid", "same", "invalid", "invalid", "unavailable")),
+)
+ACTION_ROLES = {
+    "confirm": {"admin", "reception"},
+    "cancel": {"admin", "reception"},
+    "complete": {"admin", "reception", "dentist"},
+    "absent": {"admin", "reception", "dentist"},
+    "restore": {"admin"},
+}
+LIFECYCLE_ERRORS = {
+    "invalid": (409, "invalid_transition"),
+    "not_started": (409, "appointment_not_started"),
+    "unavailable": (409, "slot_unavailable"),
+    "forbidden": (403, "forbidden"),
+}
+
+
+def lifecycle_case(index, initial, future, action, role, outcome):
+    def exercise(self):
+        f = self.clinic
+        actor, actor_id = self.actors[role]
+        path = self.appointment(index, initial, future)
+        reason = "Correção sintética" if action in {"cancel", "restore"} else None
+        status, result = actor.request(
+            path + "/status", "POST", {"action": action, "reason": reason}
+        )
+        final_state = (
+            initial if outcome in LIFECYCLE_ERRORS or outcome == "same" else outcome
+        )
+        if outcome in LIFECYCLE_ERRORS:
+            self.assertEqual((status, result["code"]), LIFECYCLE_ERRORS[outcome])
+        else:
+            self.assertEqual((status, result["status"]), (200, final_state))
+        read_status, saved = f.client.request(path)
+        self.assertEqual(read_status, 200)
+        self.assertEqual(saved["status"], final_state)
+        history_status, events = f.client.request(path + "/history")
+        self.assertEqual(history_status, 200)
+        if final_state == initial:
+            self.assertEqual(events, [])
+        else:
+            self.assertEqual(len(events), 1)
+            event = events[0]
+            self.assertEqual(
+                (
+                    event["previousStatus"],
+                    event["status"],
+                    event["actorId"],
+                    event["action"],
+                    event["reason"],
+                ),
+                (initial, final_state, actor_id, action, reason),
+            )
+
+    return exercise
+
+
+for row, (initial, future, outcomes) in enumerate(LIFECYCLE_CASES):
+    for action_index, (action, outcome) in enumerate(
+        zip(ACTION_ROLES, outcomes, strict=True)
+    ):
+        for role_index, role in enumerate(("admin", "reception", "dentist")):
+            boundary = "future" if future else "past"
+            expected = outcome if role in ACTION_ROLES[action] else "forbidden"
+            index = row * 15 + action_index * 3 + role_index + 1
+            setattr(
+                LifecycleContract,
+                f"test_AT_02_{initial}_{boundary}_{action}_{role}",
+                lifecycle_case(index, initial, future, action, role, expected),
+            )
+
+
+class QuotePrecedenceContract(unittest.TestCase):
+    def quote(self, fixture):
+        status, quote = fixture.client.request("/quotes", "POST", fixture.context())
+        self.assertEqual(status, 200, quote)
+        return quote
+
+    def price_line(self, fixture, scope, amount, duration, active=True):
+        scopes = {
+            "clinic": {},
+            "dentist": {"dentistId": fixture.dentist},
+            "unit": {"unitId": fixture.unit},
+        }
+        status, table = fixture.client.request(
+            "/price-tables",
+            "POST",
+            {
+                "name": f"Tabela {scope}",
+                "scope": scope,
+                "active": True,
+                **scopes[scope],
+            },
+        )
+        self.assertEqual(status, 201, table)
+        path = f"/price-tables/{table['id']}/lines/{fixture.procedure}"
+        status, problem = fixture.client.request(
+            path,
+            "PUT",
+            {"amount": amount, "duration": duration, "active": active},
+        )
+        self.assertEqual(status, 204, problem)
+        return table["id"]
+
+
+PRICE_ROWS = (
+    ((), ("base", 100, 30)),
+    (("clinic",), ("clinic", 91, 35)),
+    (("unit",), ("unit", 78, 40)),
+    (("dentist",), ("dentist", 65, 45)),
+    (("clinic", "unit"), ("unit", 78, 40)),
+    (("clinic", "dentist"), ("dentist", 65, 45)),
+    (("unit", "dentist"), ("dentist", 65, 45)),
+    (("clinic", "unit", "dentist"), ("dentist", 65, 45)),
+)
+
+
+def quote_case(scopes, expected):
+    def exercise(self):
+        fixture = ClinicFixture()
+        prices = {"clinic": (91, 35), "unit": (78, 40), "dentist": (65, 45)}
+        table_ids = {
+            scope: self.price_line(fixture, scope, *prices[scope])
+            for scope in reversed(scopes)
+        }
+        quote = self.quote(fixture)
+        self.assertEqual(
+            (quote["source"], quote["amount"], quote["duration"]), expected
+        )
+        self.assertEqual(quote["tableId"], table_ids.get(expected[0]))
+        self.assertEqual(self.quote(fixture)["key"], quote["key"])
+
+    return exercise
+
+
+for scopes, expected in PRICE_ROWS:
+    identifier = "_".join(scopes) or "base_only"
+    setattr(
+        QuotePrecedenceContract,
+        f"test_PC_15_{identifier}",
+        quote_case(scopes, expected),
+    )
+
+
+class ScheduleContentionContract(unittest.TestCase):
+    def race(self, fixture, *requests):
+        barrier = threading.Barrier(len(requests), timeout=6)
+
+        def send(request):
+            caller = Client()
+            caller.session_token = fixture.client.session_token
+            barrier.wait()
+            return caller.request(request[0], "POST", request[1])
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=len(requests)) as pool:
+            return list(pool.map(send, requests))
+
+    def request_for(self, fixture, unit, offset=0):
+        context = fixture.context(unitId=unit)
+        response, schedule = fixture.client.request(
+            "/availability",
+            "POST",
+            {"context": context, "day": fixture.day.isoformat()},
+        )
+        self.assertEqual(response, 200, schedule)
+        slot = schedule["slots"][offset]
+        return {
+            "context": context,
+            "start": slot["start"],
+            "quoteKey": schedule["quote"]["key"],
+        }, slot
+
+    def second_unit(self, f, buffer):
+        unit = str(uuid4())
+        weekday = f.day.isoweekday()
+        postgres(f"""
+            INSERT INTO odonto.units (id,clinic_id,code,name,address,city,uf,active)
+                VALUES ('{unit}','{f.clinic}','QA-2','Outra unidade','Rua B','São Paulo','SP',true);
+            INSERT INTO odonto.unit_hours (clinic_id,unit_id,weekday,opens,closes)
+                VALUES ('{f.clinic}','{unit}',{weekday},480,720);
+            INSERT INTO odonto.dentist_units (clinic_id,dentist_id,unit_id)
+                VALUES ('{f.clinic}','{f.dentist}','{unit}');
+            INSERT INTO odonto.dentist_hours (clinic_id,dentist_id,unit_id,weekday,opens,closes,step)
+                VALUES ('{f.clinic}','{f.dentist}','{unit}',{weekday},480,720,15);
+            UPDATE odonto.dentist_hours SET step=15 WHERE clinic_id='{f.clinic}';
+            UPDATE odonto.dentists SET buffer_before={buffer},buffer_after={buffer}
+                WHERE id='{f.dentist}';
+        """)
+        return unit
+
+    def test_AG_06_global_block_and_booking_cannot_both_win(self):
+        f = ClinicFixture()
+        request, slot = self.request_for(f, f.unit)
+        block = {
+            "dentistId": f.dentist,
+            "start": slot["start"],
+            "end": slot["end"],
+            "reason": "Bloqueio QA",
+        }
+        booked, blocked = self.race(
+            f, ("/appointments", request), ("/schedule-blocks", block)
+        )
+        self.assertEqual(sorted((booked[0], blocked[0])), [201, 409])
+        if booked[0] == 201:
+            self.assertEqual(blocked[1]["code"], "occupied_block")
+            history = f.client.request(f"/appointments/{booked[1]['id']}/history")[1]
+            self.assertEqual([entry["action"] for entry in history], ["created"])
+        else:
+            self.assertEqual(booked[1]["code"], "slot_unavailable")
+        count = postgres(f"""
+            SELECT count(*) FROM odonto.appointments WHERE clinic_id='{f.clinic}';
+            SELECT count(*) FROM odonto.schedule_blocks WHERE clinic_id='{f.clinic}';
+        """).splitlines()
+        self.assertEqual(
+            list(map(int, count)), [int(booked[0] == 201), int(blocked[0] == 201)]
+        )
+
+    def test_AG_03_unit_block_only_removes_availability_in_that_unit(self):
+        f = ClinicFixture()
+        other = self.second_unit(f, 0)
+        _, slot = self.request_for(f, f.unit)
+        block = {
+            "dentistId": f.dentist,
+            "unitId": f.unit,
+            "start": slot["start"],
+            "end": slot["end"],
+            "reason": "Unidade QA",
+        }
+        self.assertEqual(f.client.request("/schedule-blocks", "POST", block)[0], 201)
+        self.assertNotIn(slot, f.availability()[1]["slots"])
+        self.assertEqual(self.request_for(f, other)[1], slot)
+
+
+def across_units_case(offset, buffer, successes):
+    def exercise(self):
+        f = ClinicFixture()
+        second_unit = self.second_unit(f, buffer)
+        first, _ = self.request_for(f, f.unit)
+        second, _ = self.request_for(f, second_unit, offset=offset)
+        responses = self.race(f, ("/appointments", first), ("/appointments", second))
+        self.assertEqual(
+            sorted(status for status, _ in responses),
+            [201] * successes + [409] * (2 - successes),
+            responses,
+        )
+        for status, item in responses:
+            if status == 409:
+                self.assertEqual(item["code"], "slot_unavailable")
+            else:
+                history = f.client.request(f"/appointments/{item['id']}/history")[1]
+                self.assertEqual([entry["action"] for entry in history], ["created"])
+        count = postgres(
+            f"SELECT count(*) FROM odonto.appointments WHERE clinic_id='{f.clinic}';"
+        )
+        self.assertEqual(int(count), successes)
+
+    return exercise
+
+
+for suffix, offset, buffer, successes in (
+    ("same_start", 0, 0, 1),
+    ("partial_overlap", 1, 0, 1),
+    ("exactly_adjacent", 2, 0, 2),
+    ("adjacent_with_buffers", 2, 5, 1),
+):
+    setattr(
+        ScheduleContentionContract,
+        f"test_AG_06_across_units_{suffix}",
+        across_units_case(offset, buffer, successes),
     )

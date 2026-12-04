@@ -8,17 +8,37 @@ import hmac
 import json
 import os
 import re
+import sys
 import time
 import unittest
 import uuid
 from urllib.request import urlopen
+from pathlib import Path
 
 import contract_access
+import contract_boundaries
 import contract_clinic
+import contract_identity
+import contract_operation
+import contract_pilot
 from http_support import BASE, MAILPIT, Client, documented_operations, totp
 
 
 class SessionContract(unittest.TestCase):
+    def test_CT_01_critical_openapi_schemas_preserve_client_contract(self):
+        server = BASE.removesuffix("/api/v1")
+        with urlopen(server + "/openapi/v1.json", timeout=8) as response:
+            schemas = json.load(response)["components"]["schemas"]
+        contract = Path(__file__).with_name("critical-openapi.json")
+        expected = json.loads(contract.read_text(encoding="utf-8"))
+        for name, schema in expected.items():
+            with self.subTest(schema=name):
+                self.assertIn(name, schemas)
+                published = schemas[name]
+                if "required" in published:
+                    published["required"].sort()
+                self.assertEqual(published, schema)
+
     def test_ID_08_refresh_rotates_cookie_and_revokes_the_old_session(self):
         current = Client()
         self.assertEqual(current.login("recepcao@clinica.example.test")[0], 204)
@@ -224,8 +244,22 @@ class MfaContract(unittest.TestCase):
             )[0],
             200,
         )
+        user_id = client.request("/auth/me")[1]["id"]
+        token, _ = contract_identity.link(user_id, "reset", 60)
+        password = "Administrador-redefinido-QA!"
+        self.assertEqual(
+            client.request(
+                "/auth/reset",
+                "POST",
+                {"token": token, "password": password, "confirmation": password},
+            ),
+            (204, None),
+        )
+        self.assertEqual(other.request("/auth/me")[0], 401)
         another = Client()
-        _, third = another.login(email)
+        status, third = another.login(email, password)
+        self.assertEqual(status, 202)
+        self.assertFalse(third["enrollment"])
         self.assertEqual(
             another.request(
                 "/auth/mfa/verify",
@@ -879,7 +913,11 @@ class BillingContract(unittest.TestCase):
 
 def load_tests(loader, tests, pattern):
     tests.addTests(loader.loadTestsFromModule(contract_access))
+    tests.addTests(loader.loadTestsFromModule(contract_boundaries))
     tests.addTests(loader.loadTestsFromModule(contract_clinic))
+    tests.addTests(loader.loadTestsFromModule(contract_identity))
+    tests.addTests(loader.loadTestsFromModule(contract_operation))
+    tests.addTests(loader.loadTestsFromModule(contract_pilot))
     return reverse_suite(tests) if os.environ.get("MODO_HTTP_REVERSE") == "1" else tests
 
 
@@ -891,4 +929,11 @@ def reverse_suite(suite):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    result = unittest.main(exit=False).result
+    if result.skipped or result.testsRun == 0:
+        print(
+            "A suíte de contrato exige execução de todos os casos selecionados.",
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
+    raise SystemExit(0 if result.wasSuccessful() else 1)
