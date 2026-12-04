@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import test from "node:test";
+import { test } from "./support.mjs";
 
 const css = readFileSync(
   new URL("../src/design-system/tokens/tokens.css", import.meta.url),
@@ -21,7 +21,7 @@ const dark = {
   ...light,
   ...declarations(
     css.match(
-      /@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{([\s\S]*?)\}/,
+      /@media \(prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-theme="light"\]\)\s*\{([\s\S]*?)\}/,
     )[1],
   ),
 };
@@ -106,13 +106,25 @@ test("o tema escuro redefine todas as cores do tema claro", () => {
   );
   const overridden = declarations(
     css.match(
-      /@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{([\s\S]*?)\}/,
+      /@media \(prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-theme="light"\]\)\s*\{([\s\S]*?)\}/,
     )[1],
   );
   assert.deepEqual(
     colors.filter((name) => !(name in overridden)),
     [],
   );
+});
+
+test("o tema escuro por data-theme repete o tema escuro do sistema", () => {
+  const explicit = declarations(
+    css.match(/^:root\[data-theme="dark"\]\s*\{([\s\S]*?)^\}/m)[1],
+  );
+  const system = declarations(
+    css.match(
+      /@media \(prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-theme="light"\]\)\s*\{([\s\S]*?)\}/,
+    )[1],
+  );
+  assert.deepEqual(explicit, system);
 });
 
 test("os tokens não dependem de recursos externos", () => {

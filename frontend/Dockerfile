@@ -8,7 +8,8 @@ RUN npm ci
 
 COPY . .
 
-RUN npm run build
+# As dependências de desenvolvimento (Storybook, Vitest, MSW) saem depois do build.
+RUN npm run build && npm prune --omit=dev
 
 EXPOSE 3000
 

@@ -70,6 +70,7 @@ python backend-dotnet/tests/run_stack.py --coverage ./http-coverage.json http -v
 python backend-dotnet/tests/run_stack.py browser --grep "dentistas"
 python backend-dotnet/tests/run_stack.py all
 npm --prefix frontend run test:unit
+npm --prefix frontend run test:coverage
 ```
 
 Cada suíte inicia um projeto Compose exclusivo, com PostgreSQL e Mailpit descartáveis. A bateria completa recria a stack entre HTTP e navegador, pois os dois exercitam redefinição de senha da mesma conta sintética. Para executar em paralelo, passe `--port` antes da suíte com uma faixa diferente, como `--port 18180`. Cada execução usa três portas consecutivas. O CI executa cada suíte em um job isolado com esse mesmo script.

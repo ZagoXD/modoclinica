@@ -107,13 +107,19 @@ Este inventário fixa o escopo da API do piloto a partir do OpenAPI do commit `3
 | UI-05 | W05 busca, perfil, notas e responsáveis | QT-07, QT-13 / Playwright | Cadastro e listas de dentistas |
 | UI-06 | W06 equipe, catálogo e unidades | QT-06, QT-08, QT-13 / Playwright | Configuração de unidade, dentista e procedimento |
 | UI-07 | W07 configuração, privacidade e operação | QT-11, QT-13 / Playwright | Provisionamento, exportação, suspensão |
+| CP-01 | Estados de carregamento, erro e lista vazia | FE-05 / Storybook | Anúncio por `status` e `alert`, mensagem padrão e própria |
+| CP-02 | Seções nomeadas e moldura pública | FE-05 / Storybook | Região pelo título, navegação, rodapé e título longo sem rolagem |
+| CP-03 | Formulário de ação | FE-05 / Storybook | Rótulo de cada tipo de campo, envio, limpeza, erro, bloqueio durante o envio |
+| CP-04 | Editor de cadastro e consulta à API | FE-05 / Storybook com MSW | Lista, vazio, falha, criação com POST, edição com PUT, detalhe próprio e troca de consulta |
+| CP-05 | Proxy de páginas | FE-05 / Vitest | CSP com nonce por requisição, `no-store`, eval só em desenvolvimento e rotas fora do proxy |
+| CP-06 | Regras puras de formulário | FE-05 / Vitest | Campos, leitura do `FormData`, expediente, contato e rótulos |
 | OP-01 | Readiness, liveness, migrations 0001–0015 e reexecução | QT-14 / PostgreSQL | Readiness usada na CI |
 | OP-02 | Restrições de FK, tenant, unicidade de CPF e tarifa, exclusão de agenda | QT-04, QT-07, QT-08, QT-09, QT-14 / PostgreSQL | Cobertura parcial nos fluxos integrados |
 | OP-03 | Fila de e-mail, reentrega, atraso e mensagens | QT-03, QT-11 / PostgreSQL e Mailpit | Entrega na recuperação de acesso |
 | OP-04 | Restauração local, volume de chaves, latência e logs | QT-14 / Compose e PostgreSQL | [Aceite local](aceite-local-modoclinica-1.0.md) |
-| OP-05 | Seleção por escopo e gate obrigatório | QT-15, QT-16 / CI | Seis testes do seletor de CI |
+| OP-05 | Seleção por escopo e gate obrigatório | QT-15, QT-16, FE-05 / CI | Seis testes do seletor de CI e três da cobertura das linhas alteradas do frontend |
 
-Para cada operação, registrar sucesso, rejeições de autenticação e papel, recursos fora do escopo, limites relevantes e efeito durável esperado. Para mutações compartilhadas, cobrir repetição e disputa. Para jornadas, registrar carregamento, erro recuperável, sucesso e navegação por teclado e viewport quando aplicáveis.
+Para cada operação, registrar sucesso, rejeições de autenticação e papel, recursos fora do escopo, limites relevantes e efeito durável esperado. Para mutações compartilhadas, cobrir repetição e disputa. Para jornadas, registrar carregamento, erro recuperável, sucesso e navegação por teclado e viewport quando aplicáveis. Os casos `CP-` verificam componentes e o código do cliente isoladamente, e uma violação de acessibilidade apontada pelo axe falha o caso.
 
 Os testes HTTP de autorização usam os IDs da tabela com os sufixos `requires_session`, `requires_write_header` e `rejects_reception` ou `rejects_dentist` para ações administrativas e da plataforma. Execute `python backend-dotnet/tests/run_stack.py http -v contract_access` para verificar esses casos. As consultas de pacientes e agenda com filtros de outra clínica verificam o mesmo 404 usado pelos detalhes.
 
@@ -125,6 +131,7 @@ Os testes HTTP de autorização usam os IDs da tabela com os sufixos `requires_s
 | GV-07, GV-11 | Expiração de exportação, mínimo de dados no suporte e revogação | `python backend-dotnet/tests/run_stack.py http -v contract_clinic` |
 | OP-01 | Inventário de migrações, atualização de um banco anterior, rollback e reexecução | `python backend-dotnet/tests/run_stack.py http -v contract_operation` |
 | CM-03, CM-04, CM-07, CL-04 | Fronteiras da carência, rollback do provisionamento, interesse protegido e histórico do convênio preservado | `python backend-dotnet/tests/run_stack.py http -v contract_pilot` |
+| CP-01–CP-06, OP-05 | Componentes no Chromium com axe, regras do cliente e gate de 95% do frontend, total e nas linhas alteradas | `npm --prefix frontend run test:coverage` |
 | CT-01 | Tipos, propriedades obrigatórias, formatos e nulabilidade dos esquemas da API usados nos fluxos críticos | `python backend-dotnet/tests/run_stack.py http -v SessionContract.test_CT_01_critical_openapi_schemas_preserve_client_contract` |
 
 ## Medição inicial

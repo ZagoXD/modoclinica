@@ -4,3 +4,12 @@ playwright-report
 test-results
 *.log
 .env*
+# Storybook, testes de componente e cobertura ficam fora da imagem.
+.storybook
+storybook-static
+coverage
+unit-tests
+scripts
+**/*.stories.tsx
+vitest.config.mts
+vitest.shims.d.ts
