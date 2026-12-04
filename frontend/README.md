@@ -18,3 +18,10 @@ O Storybook documenta os componentes nos temas claro e escuro, nas três densida
 | `npm run test:coverage` | Roda os dois projetos com cobertura V8 combinada e exige 95% no código sob o gate e nas linhas alteradas desde `origin/main`. |
 
 Antes de `test:components` e `test:coverage`, instale o Chromium com `npx playwright install chromium`. O gate de cobertura e a lista de exclusão temporária estão em `vitest.config.mts`, e as regras estão no [plano do frontend](../docs/plano-frontend-modoclinica.md#cobertura-mínima-de-95).
+### Contrato da API
+
+Com a API C# local em execução, use `npm run openapi:update` para sincronizar o
+snapshot e gerar os tipos. Passe a URL por argumento quando a porta for diferente.
+`npm run openapi:check` compara os tipos com o snapshot. A suíte HTTP compara o
+snapshot com o documento publicado pelo backend e ignora o endereço temporário
+da instância que o publicou.

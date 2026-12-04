@@ -27,6 +27,19 @@ from http_support import BASE, MAILPIT, Client, documented_operations, totp
 
 
 class SessionContract(unittest.TestCase):
+    def test_CT_01_published_openapi_matches_frontend_snapshot(self):
+        server = BASE.removesuffix("/api/v1")
+        with urlopen(server + "/openapi/v1.json", timeout=8) as response:
+            published = json.load(response)
+        published.pop("servers", None)
+        snapshot = (
+            Path(__file__).resolve().parents[2] / "frontend/src/shared/api/openapi.json"
+        )
+        expected = json.loads(snapshot.read_text(encoding="utf-8"))
+        self.assertEqual(
+            published, expected, "Atualize o snapshot com npm run openapi:update."
+        )
+
     def test_CT_01_critical_openapi_schemas_preserve_client_contract(self):
         server = BASE.removesuffix("/api/v1")
         with urlopen(server + "/openapi/v1.json", timeout=8) as response:

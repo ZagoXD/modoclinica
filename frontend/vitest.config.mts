@@ -19,6 +19,8 @@ const foraDaMedicao = [
   "**/fixtures/**", // dados sintéticos
   "**/index.ts", // só reexportam a API pública de cada pasta
   "src/shared/api/types.ts", // só tipos
+  "src/shared/api/openapi.generated.ts", // tipos gerados do contrato C#
+  "src/shared/api/openapi.json", // snapshot do contrato, verificado pela suíte HTTP
   "src/modules/*/model/types.ts", // só tipos
   "src/design-system/tokens/font.ts", // declaração processada pelo compilador do Next
 ];

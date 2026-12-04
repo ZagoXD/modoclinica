@@ -1,5 +1,7 @@
 "use client";
 
+import type { ApiSchema } from "@/shared/api";
+
 import { Fault, Items, Wait } from "@/design-system";
 import { api, type Entity, type Unit, useResource } from "@/shared/api";
 import {
@@ -8,7 +10,6 @@ import {
   Editor,
   field,
   formatTime,
-  type Hours,
   nullable,
   number,
   numeric,
@@ -20,20 +21,8 @@ import {
   weekdays,
 } from "@/shared/forms";
 
-type Dentist = Entity & {
-  cro?: string;
-  croUf?: string;
-  email?: string;
-  phone?: string;
-  bufferBefore: number;
-  bufferAfter: number;
-};
-type DentistDetail = {
-  dentist: Dentist;
-  specialties: string[];
-  units: { unitId: string; room: string | null }[];
-  hours: (Hours & { unitId: string; weekday: number; step: number })[];
-};
+type Dentist = ApiSchema<"Dentist">;
+type DentistDetail = ApiSchema<"DentistDetail">;
 
 const dentistFields = (dentist?: Dentist) => [
   field("name", "Nome do dentista", { initial: dentist?.name, required: true }),

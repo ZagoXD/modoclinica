@@ -10,6 +10,8 @@ SUITES = frozenset({"frontend", "dotnet"})
 def select(paths):
     suites = set()
     for path in paths:
+        if path == "frontend/src/shared/api/openapi.json":
+            return SUITES
         if path == "docs/inventario-testes-modoclinica.md":
             suites.add("dotnet")
             continue

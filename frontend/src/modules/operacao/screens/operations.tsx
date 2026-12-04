@@ -1,8 +1,10 @@
 "use client";
 
+import type { ApiSchema } from "@/shared/api";
+
 import { useState } from "react";
 import { Card, Fault, Items, Wait } from "@/design-system";
-import { api, type Entity, useResource } from "@/shared/api";
+import { api, useResource } from "@/shared/api";
 import {
   ActionForm,
   choices,
@@ -15,18 +17,15 @@ import {
 } from "@/shared/forms";
 import { statuses } from "@/shared/lib";
 
-type Clinic = Entity & { slug: string; state: string; plan: string };
-type Interest = Entity & { clinic: string; email: string; createdAt: string };
+type Clinic = ApiSchema<"ClinicItem">;
+type Interest = ApiSchema<"InterestView">;
+
 const planChoices = choices({ solo: "Solo", clinic: "Clínica" });
 export function Operations() {
   const clinics = useResource<Clinic[]>("/operations/clinics");
   const interests = useResource<Interest[]>("/operations/interests");
-  const [diagnostic, setDiagnostic] = useState<{
-    name: string;
-    plan: string;
-    state: string;
-    timeZone: string;
-  }>();
+  const [diagnostic, setDiagnostic] =
+    useState<ApiSchema<"ClinicDiagnostics">>();
   return (
     <>
       <Card title="Clínicas do piloto">

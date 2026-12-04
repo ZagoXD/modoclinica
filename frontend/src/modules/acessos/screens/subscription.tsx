@@ -1,15 +1,13 @@
 "use client";
 
 import { Card, Fault, Wait } from "@/design-system";
-import { type Billing, type Plan, useResource } from "@/shared/api";
+import { type ApiSchema, useResource } from "@/shared/api";
 import { money, statuses } from "@/shared/lib";
 
 export function Subscription({ allowed }: { allowed: boolean }) {
-  const subscription = useResource<{
-    plan: Plan;
-    state: Billing;
-    overdueSince: string | null;
-  }>(allowed ? "/clinic/subscription" : null);
+  const subscription = useResource<ApiSchema<"SubscriptionView">>(
+    allowed ? "/clinic/subscription" : null,
+  );
   return (
     <Card title="Plano e assinatura simulada">
       {subscription.pending ? <Wait /> : null}

@@ -1,5 +1,7 @@
 "use client";
 
+import type { ApiSchema } from "@/shared/api";
+
 import { useState } from "react";
 import { Card, Fault, Items, Wait } from "@/design-system";
 import type { Patient } from "@/modules/pacientes";
@@ -8,8 +10,6 @@ import {
   api,
   ApiError,
   type Entity,
-  type Quote,
-  type Slot,
   useResource,
   type Visit,
   type VisitContext,
@@ -38,23 +38,14 @@ const origins = choices({
   in_person: "Presencial",
   whatsapp: "WhatsApp",
 });
-type HistoryEvent = {
-  id: number;
-  action: string;
-  status: string;
-  reason: string | null;
-  createdAt: string;
-  actorName: string | null;
-  prior: string | null;
-  updated: string | null;
-};
-type Block = Slot & { id: string; unitId: string | null; reason: string };
+type HistoryEvent = ApiSchema<"AppointmentHistory">;
+type Block = ApiSchema<"ScheduleBlock">;
 type VisitDraft = {
   context: VisitContext;
   source: string;
   notes: string | null;
 };
-type Availability = { quote: Quote; slots: Slot[] };
+type Availability = ApiSchema<"AvailabilityView">;
 
 const transitions: Record<string, Option[]> = {
   scheduled: [

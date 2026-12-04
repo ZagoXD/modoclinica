@@ -1,6 +1,3 @@
-import type { Hours } from "@/shared/forms";
+import type { ApiSchema } from "@/shared/api";
 
-export type Calendar = {
-  weekly: (Hours & { weekday: number })[];
-  exceptions: (Hours & { day: string })[];
-};
+export type Calendar = ApiSchema<"UnitCalendarView">;

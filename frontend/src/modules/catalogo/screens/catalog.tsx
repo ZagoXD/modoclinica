@@ -1,5 +1,7 @@
 "use client";
 
+import type { ApiSchema } from "@/shared/api";
+
 import { Fault, Items, Wait } from "@/design-system";
 import { api, type Entity, useResource } from "@/shared/api";
 import {
@@ -16,29 +18,12 @@ import {
 } from "@/shared/forms";
 import { money } from "@/shared/lib";
 
-type Coded = Entity & { code: string | null };
-type Coverage = Coded & { insurerId: string };
-type Procedure = Coded & {
-  specialtyId: string | null;
-  duration: number;
-  basePrice: number;
-  bufferBefore: number;
-  bufferAfter: number;
-  instructions: string | null;
-  dentistIds: string[];
-};
-type PriceTable = Entity & {
-  scope: string;
-  unitId: string | null;
-  dentistId: string | null;
-  planId: string | null;
-};
-type Line = {
-  procedureId: string;
-  amount: number;
-  duration: number | null;
-  active: boolean;
-};
+type Coded = ApiSchema<"Insurer">;
+type Coverage = ApiSchema<"InsurancePlan">;
+type Procedure = ApiSchema<"Procedure">;
+type PriceTable = ApiSchema<"PriceTable">;
+type Line = ApiSchema<"PriceLine">;
+
 const scopeNames = {
   clinic: "Clínica",
   unit: "Unidade",

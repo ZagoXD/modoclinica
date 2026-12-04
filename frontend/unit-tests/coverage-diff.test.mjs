@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import path from "node:path";
-import { changedLines, measure, threshold } from "../scripts/coverage-diff.mjs";
+import {
+  changedLines,
+  measure,
+  measureBranches,
+  threshold,
+} from "../scripts/coverage-diff.mjs";
 import { test } from "./support.mjs";
 
 const diff = [
@@ -43,6 +48,25 @@ const coverage = (counts) => ({
     statementMap: { 0: { start: { line: 4 }, end: { line: 4 } } },
     s: { 0: 0 },
   },
+});
+
+test("OP-05 exige todos os ramos de decisão editada e só ramos tocados nas demais", () => {
+  const at = (line) => ({ start: { line }, end: { line } });
+  const report = {
+    [file]: {
+      branchMap: {
+        0: { loc: at(4), locations: [at(4), at(8)] },
+        1: { loc: at(20), locations: [at(21), at(23)] },
+        2: { loc: at(30), locations: [at(30), at(31)] },
+      },
+      b: { 0: [2, 0], 1: [0, 2], 2: [0, 0] },
+    },
+  };
+  assert.deepEqual(measureBranches(report, changedLines(diff), root), {
+    covered: 2,
+    total: 3,
+    missed: ["frontend/src/shared/api/client.ts:8 (ramo 2)"],
+  });
 });
 
 test("OP-05 mede só linhas executáveis alteradas em arquivos medidos", () => {

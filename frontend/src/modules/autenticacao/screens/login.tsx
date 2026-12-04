@@ -1,5 +1,7 @@
 "use client";
 
+import type { ApiSchema } from "@/shared/api";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -8,12 +10,7 @@ import { api } from "@/shared/api";
 import { ActionForm, field, text } from "@/shared/forms";
 import { email, password } from "../model/fields";
 
-type Challenge = {
-  challenge: string;
-  enrollment: boolean;
-  secret: string | null;
-  uri: string | null;
-};
+type Challenge = ApiSchema<"MfaChallenge">;
 
 export function Login() {
   const router = useRouter();
@@ -63,7 +60,7 @@ export function Login() {
             ]}
             label="Verificar"
             onSubmit={async (data) => {
-              const result = await api<{ recoveryCodes: string[] }>(
+              const result = await api<ApiSchema<"MfaCompleted">>(
                 "/auth/mfa/verify",
                 "POST",
                 { challenge: challenge.challenge, code: text(data, "code") },

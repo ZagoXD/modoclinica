@@ -1,6 +1,7 @@
 export { ApiError, api } from "./client";
 export type {
   Actor,
+  ApiSchema,
   Billing,
   Contact,
   Dashboard,

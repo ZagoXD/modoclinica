@@ -1,12 +1,3 @@
-import type { Contact, Entity } from "@/shared/api";
+import type { ApiSchema } from "@/shared/api";
 
-export type Settings = Entity &
-  Contact & {
-    description?: string;
-    bookingInstructions?: string;
-    cancellationPolicy?: string;
-    timeZone: string;
-    slotMinutes: number;
-    bufferBefore: number;
-    bufferAfter: number;
-  };
+export type Settings = ApiSchema<"ClinicSettingsView">;

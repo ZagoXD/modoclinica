@@ -27,6 +27,9 @@ class ScopeTests(unittest.TestCase):
     def test_openapi_inventory_is_a_backend_test_input(self):
         self.assertEqual(select(["docs/inventario-testes-modoclinica.md"]), {"dotnet"})
 
+    def test_openapi_snapshot_requires_published_backend_and_frontend_types(self):
+        self.assertEqual(select(["frontend/src/shared/api/openapi.json"]), SUITES)
+
     def test_unknown_paths_and_workflow_changes_run_all_suites(self):
         for path in (".github/workflows/ci.yml", "tests/unknown.py", ".gitattributes"):
             with self.subTest(path=path):
