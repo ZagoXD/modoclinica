@@ -35,12 +35,12 @@ def document(path, chosen_branch):
 class APIQualityTests(unittest.TestCase):
     def test_combined_gate_applies_exact_threshold_before_rounding(self):
         files = {
-            "Clinics/A.cs": {1: Line(hit=True, covered_branches=960, branches=1000)},
+            "Clinics/A.cs": {1: Line(hit=True, covered_branches=980, branches=1000)},
             "Identity/B.cs": {1: Line(hit=True, covered_branches=979, branches=1000)},
         }
         self.assertEqual(
             check_total(files),
-            ["xUnit + HTTP API ramificações: 1939/2000, minimum 97%"],
+            ["xUnit + HTTP API ramificações: 1959/2000, minimum 98%"],
         )
         files["Identity/B.cs"][1].covered_branches = 980
         self.assertEqual(check_total(files), [])
@@ -49,7 +49,7 @@ class APIQualityTests(unittest.TestCase):
         self.assertEqual(len(check_total({})), 2)
         files = {"Clinics/A.cs": {1: Line(hit=True)}}
         self.assertEqual(
-            check_total(files), ["xUnit + HTTP API ramificações: 0/0, minimum 97%"]
+            check_total(files), ["xUnit + HTTP API ramificações: 0/0, minimum 98%"]
         )
 
     def test_merges_hits_on_branch_identity_across_runner_paths(self):

@@ -10,10 +10,10 @@ from unit_quality import SOURCE, Line, changed_lines, metrics, only_report
 
 
 # Integer percentages rounded down from the combined xUnit and HTTP baseline.
-API_FLOORS = (98, 97)
+API_FLOORS = (99, 98)
 MODULE_FLOORS = {
     "Billing": (100, 98),
-    "Clinics": (98, 97),
+    "Clinics": (99, 98),
     "Identity": (97, 97),
     "Infrastructure": (97, 97),
     "Messaging": (95, 93),
