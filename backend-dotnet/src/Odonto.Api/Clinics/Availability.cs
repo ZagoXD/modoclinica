@@ -13,8 +13,9 @@ internal static class Availability
         api.MapPost("/availability", (AvailabilityInput input, HttpContext http, ClinicData data, TimeProvider clock) =>
             data.Read(http, async (db, actor, clinic) =>
             {
-                var quote = await PriceEndpoints.Resolve(db, null, actor, clinic, input.Context);
-                var slots = await Slots(db, null, actor, clinic, input.Context, input.Day, quote.Duration,
+                var context = input.Context ?? throw ApiException.Invalid("invalid_quote_context", "Informe o contexto da consulta.");
+                var quote = await PriceEndpoints.Resolve(db, null, actor, clinic, context);
+                var slots = await Slots(db, null, actor, clinic, context, input.Day, quote.Duration,
                     clock.GetUtcNow());
                 return new AvailabilityView(quote, slots);
             }));
@@ -111,7 +112,8 @@ internal static class Availability
         var localDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(start, TimeZoneInfo.FindSystemTimeZoneById(zone)).DateTime);
         var slots = await Slots(db, tx, actor, clinic, context, localDate, duration, now, exclude);
         return slots.SingleOrDefault(slot => slot.Start == start.UtcDateTime)
-            ?? throw ApiException.Conflict("slot_unavailable", "O horário não está disponível. Consulte os horários alternativos.");
+            ?? throw new ApiException(409, "slot_unavailable", "O horário não está disponível.",
+                new Dictionary<string, object?> { ["alternatives"] = slots });
     }
 
     private static DateTime LocalToUtc(DateTime date, TimeZoneInfo zone)

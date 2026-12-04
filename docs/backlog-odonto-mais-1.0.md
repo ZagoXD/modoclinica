@@ -228,6 +228,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-19 — Agenda e criação transacional
 
+- **Status:** Backend validado. A criação revalida a cotação, guarda as condições, aplica isolamento e devolve alternativas ao detectar conflito. Duas requisições HTTP simultâneas produziram uma reserva e um conflito. O calendário visual fica na frente de frontend.
+
 - **Branch** `feature/od1-19-agenda-reserva` · **Depende de** OD1-16, OD1-17, OD1-18.
 - **Definição.** Entregar calendário e criação de consulta ponta a ponta.
 - **Objetivo.** Reservar um horário com preço, duração e segurança em concorrência.

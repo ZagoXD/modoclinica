@@ -1,6 +1,7 @@
 """Exercise the C# API against the isolated Compose stack."""
 
 import base64
+import concurrent.futures
 import datetime
 import hashlib
 import hmac
@@ -601,6 +602,37 @@ class BillingContract(unittest.TestCase):
         )
         self.assertIn(
             first, admin.request("/availability", "POST", request)[1]["slots"]
+        )
+        self.book_once(admin, request["context"], first, response["quote"])
+
+    def book_once(self, admin, context, slot, quote):
+        body = {
+            "context": context,
+            "start": slot["start"],
+            "quoteKey": "invalid",
+            "source": "phone",
+        }
+        status, changed = admin.request("/appointments", "POST", body)
+        self.assertEqual(status, 409, changed)
+        self.assertEqual(changed["code"], "quote_changed")
+        body["quoteKey"] = quote["key"]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
+            responses = list(
+                executor.map(
+                    lambda _: admin.request("/appointments", "POST", body), range(2)
+                )
+            )
+        self.assertEqual(
+            sorted(status for status, _ in responses), [201, 409], responses
+        )
+        saved = next(payload for status, payload in responses if status == 201)
+        conflict = next(payload for status, payload in responses if status == 409)
+        self.assertEqual(conflict["code"], "slot_unavailable")
+        self.assertTrue(conflict["alternatives"])
+        self.assertEqual(saved["amount"], quote["amount"])
+        self.assertEqual(saved["duration"], quote["duration"])
+        self.assertEqual(
+            admin.request(f"/appointments/{saved['id']}")[1]["source"], "phone"
         )
 
 

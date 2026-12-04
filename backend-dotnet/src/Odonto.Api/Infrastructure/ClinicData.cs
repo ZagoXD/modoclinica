@@ -35,6 +35,10 @@ internal sealed class ClinicData(SessionAccess sessions, NpgsqlDataSource databa
         {
             throw ApiException.Conflict("duplicate", "Já existe um registro com esses dados.");
         }
+        catch (PostgresException error) when (error.SqlState == PostgresErrorCodes.ExclusionViolation)
+        {
+            throw ApiException.Conflict("slot_unavailable", "O horário não está disponível.");
+        }
     }
 
     internal static async Task RequireUnit(
