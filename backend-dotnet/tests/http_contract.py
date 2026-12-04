@@ -59,6 +59,33 @@ class Client:
 
 
 class SessionContract(unittest.TestCase):
+    def test_openapi_publishes_the_frontend_integration_points(self):
+        server = BASE.removesuffix("/api/v1")
+        with urlopen(server + "/openapi/v1.json", timeout=8) as response:
+            paths = json.load(response)["paths"]
+        entry_points = (
+            ("get", "/plans"),
+            ("post", "/interests"),
+            ("post", "/auth/login"),
+            ("post", "/auth/recover"),
+            ("post", "/auth/reset"),
+            ("get", "/dashboard/summary"),
+            ("get", "/clinic/settings"),
+            ("get", "/units"),
+            ("get", "/dentists"),
+            ("get", "/procedures"),
+            ("get", "/patients"),
+            ("post", "/quotes"),
+            ("post", "/availability"),
+            ("get", "/appointments"),
+            ("post", "/appointments"),
+            ("get", "/appointments/{id}/history"),
+            ("post", "/privacy/requests"),
+        )
+        for method, route in entry_points:
+            with self.subTest(method=method, route=route):
+                self.assertIn(method, paths["/api/v1" + route])
+
     def test_private_responses_are_not_cacheable(self):
         client = Client()
         for route, status in (("/version", 200), ("/auth/me", 401)):

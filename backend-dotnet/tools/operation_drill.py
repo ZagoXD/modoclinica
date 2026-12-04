@@ -34,7 +34,7 @@ def compose(project, *args, **options):
             "-p",
             project,
             "-f",
-            "compose.dotnet.yml",
+            "compose.yaml",
             *args,
         ],
         **options,
