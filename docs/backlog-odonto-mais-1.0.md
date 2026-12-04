@@ -152,36 +152,36 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 - **Branch** `feature/od1-14-equipe-dentistas` · **Depende de** OD1-10, OD1-13.
 - **Definição.** Cadastrar profissionais e organizar sua agenda de trabalho.
 - **Objetivo.** Permitir que a recepção agende para dentistas que não usam o painel.
-- **Escopo.** Dentistas, registro e especialidades, unidade/sala, agenda semanal, grade de horários, inativação e convite opcional ligado ao dentista certo.
-- **Arquitetura.** Cadastro profissional separado da identidade de login, com vínculo único de conta clínica e validação de vínculo e escopo. Limites de plano verificados na API.
-- **Critérios de aceite.** Criar dentista sem usuário; opcionalmente convidá-lo e provar que vê só os próprios pacientes e agenda; horários e unidades inválidos falham; inativação restringe novos usos sem apagar histórico.
+- **Escopo.** Dentista em rascunho, ativo ou inativo, CRO principal com número e UF, especialidades, contato, unidade/sala, agenda semanal, grade e convite opcional.
+- **Arquitetura.** Cadastro separado da identidade de login, com unicidade de CRO normalizado por clínica e UF. Validação local de cadastro e consulta CFO disponível para conferência manual. A API aplica vínculos, estados e limites.
+- **Critérios de aceite.** CL-01. Ativação exige CRO completo e unidade ativa. Dentista sem expediente não oferece horários. Criar sem login, convidar opcionalmente, testar isolamento e preservar histórico ao inativar.
 
 ### OD1-15 — Catálogo clínico e convênios
 
 - **Branch** `feature/od1-15-catalogo-convenios` · **Depende de** OD1-13, OD1-14.
 - **Definição.** Entregar o catálogo configurável de cada clínica.
 - **Objetivo.** Definir o que a clínica oferece e quem pode executar cada procedimento.
-- **Escopo.** Operadoras, planos, procedimentos, duração, preço-base, margens, orientações, especialidade, elegibilidade e desativação; W06.
-- **Arquitetura.** Módulo de catálogo com consultas paginadas, integridade de vínculos por tenant e políticas distintas de leitura e escrita.
-- **Critérios de aceite.** Administrador gerencia e recepção consulta; requisitos de elegibilidade são verificáveis; consultas que já referenciam itens desativados permanecem legíveis; clínica B não acessa o catálogo A.
+- **Escopo.** Operadoras e planos da clínica com nome, código interno opcional e estado. Procedimentos com preço-base, duração, margens, orientações, especialidade e lista de profissionais elegíveis.
+- **Arquitetura.** Catálogo paginado com vínculos por tenant e políticas distintas de leitura e escrita. Inativação de operadora torna o plano indisponível para novas operações. Código de procedimento é único por clínica.
+- **Critérios de aceite.** CL-04 e CL-05 na parte de catálogo. Administrador gerencia e recepção consulta. Testar estado do plano e da operadora, profissional dentro e fora da lista de elegibilidade, histórico e isolamento.
 
 ### OD1-16 — Paciente, responsável e notas
 
 - **Branch** `feature/od1-16-pacientes-responsaveis-notas` · **Depende de** OD1-14, OD1-15.
 - **Definição.** Criar o cadastro de pacientes no escopo do dentista.
 - **Objetivo.** Organizar dados e responsáveis sem misturar atendimentos de profissionais diferentes.
-- **Escopo.** Busca por nome, CPF ou telefone, cadastro, convênio, edição, inativação, responsáveis, notas e adendos no W05. O histórico real de consultas é conectado em OD1-20.
-- **Arquitetura.** CPF normalizado e unicidade em clínica+dentista; telefone gera alerta. Regras de autoria e visibilidade de notas validadas na API; busca paginada por escopo.
-- **Critérios de aceite.** Mesmo CPF em dois dentistas é permitido em históricos independentes; duplicação no mesmo dentista é barrada inclusive em concorrência; telefone familiar pode continuar; recepção sem concessão não visualiza nem inclui notas.
+- **Escopo.** Busca e cadastro por dentista, rascunho, ativação e inativação, faixa etária, nascimento quando aplicável, contato, responsável legal, CPF opcional, plano habitual, carteirinha opcional, notas e adendos no W05. Conectar histórico em OD1-20.
+- **Arquitetura.** CPF normalizado e unicidade no par clínica/dentista. Telefone compartilhado gera alerta. A API valida a prontidão do cadastro, o escopo de busca, o acesso a notas e a exposição dos identificadores.
+- **Critérios de aceite.** CL-02, CL-03 e CL-04. Cobrir adulto sem CPF, menor com e sem responsável, faixa pendente, CPF duplicado e telefone familiar. Testar recepção sem concessão de notas, carteirinha mascarada e seleção somente de paciente ativo do dentista.
 
 ### OD1-17 — Tabelas e cálculo de preço
 
 - **Branch** `feature/od1-17-tabelas-precos` · **Depende de** OD1-15.
 - **Definição.** Implementar tabelas e uma cotação determinística por procedimento.
 - **Objetivo.** Exibir preço e duração aplicáveis antes da confirmação da reserva.
-- **Escopo.** Tabelas de clínica, unidade, profissional e convênio, valores por procedimento, duração opcional e regra de precedência.
-- **Arquitetura.** Resolver por convênio, profissional, unidade, clínica e preço-base. Rejeitar valores ativos ambíguos; calcular com decimal em BRL e registrar metadados suficientes para comparar a cotação.
-- **Critérios de aceite.** Testes unitários cobrem todas as precedências, desempate vedado, fallback de duração e preço, desativação e escopos inválidos; tela mostra origem. Congelamento da cotação entra em OD1-19.
+- **Escopo.** Tabelas de clínica, unidade, dentista e plano, com valor em BRL, duração opcional e cotação segundo a modalidade da consulta.
+- **Arquitetura.** Particular usa dentista → unidade → clínica → preço-base. Convênio exige linha ativa do plano. Validar tipos de escopo, unicidade de tarifa ativa e valores com decimal e duas casas. Cálculo de duração compartilhado com a disponibilidade.
+- **Critérios de aceite.** CL-05 e CL-06. Exercitar precedência, tarifa inativa, plano ausente, zero explícito, escopo inválido, duração alternativa e bloqueio de Convênio sem tarifa. Exibir valor e origem. Congelamento da cotação entra em OD1-19.
 
 ## Atendimento
 
@@ -199,9 +199,9 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 - **Branch** `feature/od1-19-agenda-reserva` · **Depende de** OD1-16, OD1-17, OD1-18.
 - **Definição.** Entregar calendário e criação de consulta ponta a ponta.
 - **Objetivo.** Reservar um horário com preço, duração e segurança em concorrência.
-- **Escopo.** W04 com semana, mês, lista, filtros, seleção de paciente do dentista, unidade, procedimento, origem, orçamento antes do envio e retorno acionável em conflito.
-- **Arquitetura.** Garantia de exclusividade dos intervalos ativos no PostgreSQL por clínica e profissional, inclusive entre unidades. Validar reserva e cotação na transação, persistindo preço, duração e origem.
-- **Critérios de aceite.** Duas requisições simultâneas que disputam horário produzem uma reserva. Alteração de preço ou duração devolve valor atualizado para reconfirmação; erro preserva os campos e oferece horários alternativos; filtros respeitam o escopo.
+- **Escopo.** W04 com calendário, filtros, paciente ativo do dentista, unidade, procedimento, origem, seleção explícita Particular/Convênio, preço e duração antes do envio e retorno acionável em conflito.
+- **Arquitetura.** Exclusividade dos intervalos ativos no PostgreSQL por clínica e profissional, inclusive entre unidades. Validar reserva e cotação na transação. Persistir modalidade, referência e nome histórico do plano, moeda, valor, duração e origem, sem carteirinha.
+- **Critérios de aceite.** CL-04 a CL-07 no agendamento. Duas requisições simultâneas produzem uma reserva. Cotação alterada exige reconfirmação. Convênio sem tarifa exige ajuste ou seleção explícita de Particular. Erro conserva formulário e filtros.
 
 ### OD1-20 — Ciclo da consulta e histórico
 
@@ -210,7 +210,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 - **Objetivo.** Preservar estado e histórico em uma operação previsível e auditável.
 - **Escopo.** Detalhe, edição, confirmação, cancelamento, remarcação, conclusão, falta e correção auditada, com linha do tempo no W04 e histórico no W05.
 - **Arquitetura.** Máquina de estados de domínio, autorização por ação e atualização transacional. Remarcação revalida horário e troca a reserva em uma única operação.
-- **Critérios de aceite.** Fluxos seguem a matriz: dentista atua só nas próprias consultas e somente nas ações concedidas; falta/conclusão exigem início previsto; cancelamento e correção exigem motivo; remarcação com falha mantém reserva anterior e o histórico mostra autor e transição.
+- **Critérios de aceite.** CL-07 no ciclo e histórico. Remarcar data/hora mantém preço e duração registrados quando o contexto segue elegível. Mudar contexto exige nova cotação e confirmação. Falha preserva a reserva original. Falta/conclusão exigem início previsto. Cancelamento e correção exigem motivo. O histórico registra autor, transição e condições anteriores/novas quando houver mudança.
 
 ### OD1-21 — Visão geral, onboarding e notificações
 
@@ -255,7 +255,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 - **Branch** `test/od1-25-aceite-ci-1-0` · **Depende de** OD1-02, OD1-12, OD1-21, OD1-23, OD1-24.
 - **Definição.** Executar a validação final integrada da 1.0.
 - **Objetivo.** Tornar o fechamento reproduzível no ambiente local e impedir merges com regressão.
-- **Escopo.** F01–F10, W01–W07, contrato Django/C#, casos de concorrência, testes de browser, acessibilidade e viewport, instalação limpa, workflow final e proteção de main.
+- **Escopo.** F01–F10, W01–W07, CL-01–CL-07, contrato Django/C#, casos de concorrência, testes de browser, acessibilidade e viewport, instalação limpa, workflow final e proteção de main.
 - **Arquitetura.** Camadas de testes unitários, integração PostgreSQL, contrato e navegador no GitHub Actions. Status obrigatórios no GitHub sem credenciais externas; validar proteção com tentativa controlada de falha.
 - **Critérios de aceite.** Todos os checks do alvo passam: formatação, lint, build, unitários, integração, E2E e segurança. PR controlado com check vermelho não pode integrar. Compose limpo reproduz o roteiro, e a matriz liga requisitos, testes e evidências.
 
@@ -268,6 +268,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 | F03 configuração, W06 | OD1-13 a OD1-15, OD1-17, OD1-21 |
 | F05 pacientes, W05 | OD1-16, OD1-20 |
 | F06 reserva, F07 atendimento, W04 | OD1-17 a OD1-20 |
+| CL-01 a CL-07, regras de dentista, paciente, convênio e tarifa | OD1-14 a OD1-20, OD1-24, OD1-25 |
 | F08 plano e operação, W07 | OD1-09, OD1-10 |
 | F09 privacidade e suporte, W07 | OD1-05, OD1-22 a OD1-24 |
 | W03 visão geral e padrões comuns dos wireframes | OD1-11, OD1-21, OD1-25 |

@@ -22,8 +22,8 @@ A 1.0 fecha a operação local do site principal e do painel clínico, com API A
 | F02 Ativar e entrar | Operador de plataforma provisiona clínica e administrador fictícios no fluxo local. Administrador aceita convite por caixa de e-mail local. Usuário entra em /login e segue para /app. | Convite expira e pode ser reemitido. Recuperação usa o mesmo ambiente local. Erro de login ou de recuperação evita revelar se a conta existe. |
 | F03 Configurar clínica | Administrador abre Configurações, inclui unidade e expediente; em Equipe cria dentista, vincula a unidade e atribui horários; em Catálogo cria procedimento e elegibilidade. | Checklist do painel mostra a próxima configuração faltante. Uma clínica ativa sem expediente ou profissional válido continua acessível sem oferecer horários. |
 | F04 Equipe e acesso | Administrador decide se um dentista recém-cadastrado terá login. Quando necessário, envia convite com vínculo do dentista. Operadores de recepção são convidados separadamente. | API valida limite de logins, vínculo e clínica. Papel incompatível ou vínculo inválido impede o convite. Desativação revoga as sessões. |
-| F05 Cadastrar paciente | Recepção escolhe dentista e busca pelo nome, CPF ou telefone. Se necessário, cadastra e associa responsável e convênio. | Mesmo CPF no dentista leva ao cadastro existente, quando autorizado. Telefone compartilhado gera alerta e permite sim confirmar. Cadastros independentes de dentistas diferentes não compartilham notas. |
-| F06 Agendar | Em Agenda, informa dentista, unidade, procedimento, paciente e horário. Preço e duração efetivos aparecem antes do envio. API valida permissão, disponibilidade e condições da consulta em transação. | Cria consulta e atualiza calendário. Conflito devolve erro de domínio e opções disponíveis, com dados do formulário preservados. Alteração de regra de preço ou duração exige confirmação atualizada. |
+| F05 Cadastrar paciente | Recepção escolhe dentista, busca por nome, CPF ou telefone e completa dados, responsável e plano habitual, quando aplicáveis. | Duplicidade de CPF aponta ao cadastro autorizado. Telefone compartilhado gera alerta. Pendências de ativação ficam visíveis no rascunho. |
+| F06 Agendar | Em Agenda, escolhe dentista, unidade, procedimento, paciente, modalidade e horário. Confere preço, duração e regra aplicada. API revalida condições em transação. | Conflito preserva o formulário. Alteração da cotação exige nova confirmação. Convênio sem tarifa exige resolver a pendência ou escolher Particular explicitamente. |
 | F07 Operar atendimento | No detalhe, operador autorizado confirma, remarca, cancela, conclui ou marca falta. O dentista pode concluir e marcar falta nas próprias consultas conforme matriz. | Alteração de estado registra autor, instante e motivo quando exigido. Remarcação com conflito mantém a consulta anterior. |
 | F08 Simular assinatura | Operador acessa /operacao/clinicas e simula troca de plano, carência, suspensão ou reativação. O administrador vê o resumo em /app/configuracoes/plano. | Plano e estado são auditados. Suspensão bloqueia mutações operacionais na API, mantém leitura autorizada e exportação administrativa. Não há link ou sessão de checkout. |
 | F09 Privacidade e suporte | Administrador trata protocolo em /app/configuracoes/privacidade, verifica escopo do paciente, executa ação autorizada e registra resultado. | Exportação é temporária e auditada. Operador da plataforma atua em metadados e só recebe acesso diagnóstico limitado sob autorização temporária registrada. |
@@ -57,7 +57,11 @@ flowchart TD
     I -->|"Ativa ou em carência"| K["Painel com navegação por papel"]
     K --> L["Configurar unidade, dentista, expediente e procedimento"]
     L --> M["Selecionar ou cadastrar paciente do dentista"]
-    M --> N["Consultar horário, duração e preço"]
+    M --> V["Escolher Particular ou Convênio"]
+    V --> W{"Modalidade disponível?"}
+    W -->|"Não"| Y["Corrigir plano ou tarifa, ou escolher Particular"]
+    Y --> V
+    W -->|"Sim"| N["Consultar horário, duração e preço"]
     N --> O{"Reserva revalidada no PostgreSQL?"}
     O -->|"Não"| P["Manter formulário e mostrar novo horário ou preço"]
     P --> N
@@ -86,6 +90,72 @@ flowchart LR
 ```
 
 Conclusão e falta só ficam disponíveis a partir do início previsto. Cancelamento exige motivo. Restaurar por correção excepcional exige validar conflito e voltar a Agendada. Origem, autor, motivo e transição ficam no histórico.
+
+### 2.1 Cadastro do dentista
+
+| Campo | Obrigatoriedade e comportamento |
+|---|---|
+| Nome completo | Obrigatório para salvar. |
+| CRO principal | Número de inscrição e UF em campos separados. Ambos são obrigatórios para ativar o dentista e oferecê-lo em novas consultas. O número é texto e preserva zeros iniciais e eventual sufixo. |
+| Contato e especialidades | Telefone, e-mail e especialidades conforme a operação. E-mail é exigido se o administrador emitir convite de acesso. A seleção de especialidade usa o catálogo da clínica. |
+| Unidade e agenda | Vincular pelo menos uma unidade ativa, com sala opcional. Horários e grade por unidade habilitam a oferta de horários. |
+| Estado | Rascunho, ativo ou inativo. Rascunho pode ser complementado sem CRO. Histórico de consultas permanece consultável após desativação. |
+
+O cadastro mantém um CRO principal na 1.0. Unicidade de **UF + inscrição normalizada** dentro da clínica, sem vincular nem pesquisar cadastros de outras clínicas. Validação automática confere preenchimento, formato e duplicidade. A conferência da situação profissional é manual, pelo link de consulta do CFO, sem dependência externa para execução local. Apenas administrador edita registro, especialidades, vínculo e estado. Login próprio continua opcional. A ativação exige CRO completo e vínculo com unidade ativa. Sem horário configurado, o profissional ativo aparece sem disponibilidade. [Consulta de profissionais do CFO](https://website.cfo.org.br/busca-profissionais/)
+
+### 2.2 Cadastro do paciente e responsável
+
+| Campo | Obrigatoriedade e comportamento |
+|---|---|
+| Dentista e nome completo | Obrigatórios desde o primeiro salvamento. A escolha de dentista define a fronteira do cadastro, das notas e do histórico. Para outro dentista, criar um cadastro próprio sem copiar notas ou consultas. |
+| Faixa etária e nascimento | Informar adulto, menor de 18 anos ou a confirmar. Nascimento é opcional para adulto e obrigatório para concluir cadastro de menor. Quando informado, validar data não futura e calcular a faixa no fuso da clínica. Faixa a confirmar permite salvar em rascunho e deve ser resolvida para ativar o cadastro. |
+| Contato operacional | Exigir telefone ou e-mail do paciente ou de um responsável ativo para ativar. Identificar se um telefone também é WhatsApp é opcional e não dispara comunicação na 1.0. |
+| CPF | Opcional. Se informado, normalizar para dígitos, validar antes de salvar e garantir unicidade no par clínica e dentista. Telefone normalizado compartilhado gera aviso e pode ser mantido. |
+| Responsável | Exigir para ativar o cadastro de menor. Registrar nome, vínculo, contato e se atua como responsável legal, com identificação do contato principal. O operador autorizado confirma a representação conforme o processo de privacidade da clínica. Para adulto, cadastro de responsável é opcional. |
+| Convênio habitual | Opcional. Vincular um plano ativo de uma operadora da clínica. O número da carteirinha, quando realmente necessário à rotina, é texto opcional e fica restrito a perfis autorizados no detalhe. Mudança de plano atualiza o perfil sem sobrescrever consultas anteriores. |
+
+O fluxo é **Dentista → busca → dados → responsável quando aplicável → convênio opcional → revisão**. Rascunho pode ser salvo sem completar dados necessários à ativação. Consultas novas usam cadastro ativo. Administrador ou recepção autorizada preenchem os dados; notas internas mantêm as permissões da matriz. CPF e carteirinha aparecem mascarados em listas e ficam fora dos logs operacionais. Busca exata normalizada por CPF respeita o escopo do dentista e só aponta ao cadastro existente quando autorizado. Inativar paciente preserva histórico. Reativar exige os mesmos campos e as mesmas verificações da ativação.
+
+### 2.3 Convênios, procedimentos e tabelas
+
+| Cadastro | Regras da 1.0 |
+|---|---|
+| Operadora | Nome obrigatório, código interno opcional, estado ativo/inativo. É configurada pela clínica. |
+| Plano | Operadora ativa, nome obrigatório, código interno opcional e estado ativo/inativo. Plano não é elegível para novos vínculos e novas consultas quando ele ou sua operadora estiverem inativos. |
+| Procedimento | Código interno único na clínica, nome, duração em minutos inteiros positivos e preço-base em BRL são obrigatórios. Especialidade, orientações e margens são configuráveis. Lista de elegibilidade vazia permite profissionais ativos com vínculo à unidade. Se preenchida, limita a oferta aos profissionais selecionados. |
+| Tabela | Nome, escopo, estado e linhas por procedimento. Escopos permitidos: convênio por plano, dentista, unidade ou clínica inteira. Exigir apenas o vínculo do escopo escolhido e validar que pertence à clínica. |
+| Linha da tabela | Procedimento e valor em BRL obrigatórios. Duração opcional, inteira e positiva. O banco impede duas tarifas ativas para o mesmo procedimento e mesmo alvo de escopo. Valores são exatos, com duas casas decimais e sem negativos. Valor zero só vale quando explicitamente cadastrado. |
+
+O administrador altera catálogo, operadoras, planos e tabelas. Recepção consulta os itens da clínica e escolhe a modalidade da consulta. Dentista vê os itens aplicáveis à própria operação. Desativação mantém referências históricas e impede uso novo. As tabelas são conteúdo interno. O preço operacional registrado independe do preço das assinaturas do SaaS.
+
+### 2.4 Modalidade e cotação do agendamento
+
+Antes de consultar horários, a recepção seleciona dentista, unidade, procedimento, paciente e **Particular** ou **Convênio**. O plano habitual do paciente é sugerido se estiver ativo. Selecionar outra modalidade exige ação explícita. Para usar outro plano, atualizar o vínculo no cadastro antes da cotação. O painel indica duração, valor em BRL, modalidade e origem da tarifa.
+
+| Cenário | Resultado esperado |
+|---|---|
+| Particular, inclusive para paciente com plano cadastrado | Aplicar dentista → unidade → clínica → preço-base. Ignorar tarifas de convênio. |
+| Convênio com plano ativo e tarifa ativa para o procedimento | Aplicar a tarifa do plano. Mostrar o valor operacional registrado e indicar que a cobertura é confirmada fora do sistema. |
+| Convênio sem plano ativo ou sem tarifa ativa para o procedimento | Bloquear a reserva nessa modalidade. Mostrar o motivo e permitir corrigir o cadastro, solicitar ao administrador a tarifa adequada ou escolher explicitamente Particular e recalcular. |
+| A linha escolhida não define duração | Usar duração do procedimento. As mesmas regras são usadas para oferecer horários e efetivar a reserva. |
+| Tarifa, modalidade ou duração muda entre a prévia e a confirmação | A API refaz a cotação sem confiar no preço enviado pelo navegador. Se as condições apresentadas mudarem, devolver conflito acionável com a nova cotação. Confirmar novamente antes de gravar. |
+| Reabrir consulta depois de alterar plano, preço ou catálogo | Exibir modalidade, identificação histórica do plano quando aplicável, valor, duração e origem da tarifa gravados na consulta. |
+| Remarcar só data ou hora | Manter as condições gravadas e revalidar elegibilidade e disponibilidade com a duração registrada. Se a modalidade já não estiver disponível, exigir correção explícita antes de remarcar. |
+| Mudar paciente, dentista, unidade, procedimento, modalidade ou plano | Recalcular e mostrar as novas condições antes de aplicar. Trocar de dentista exige selecionar o cadastro de paciente correspondente. Em caso de falha, preservar a consulta e o horário originais. |
+
+A reserva registra modalidade, plano quando aplicável, seu identificador e nome histórico, moeda, valor, duração e origem da cotação. Alterações posteriores registram autor e condições anteriores e novas no histórico, sem armazenar carteirinha na consulta. O valor é calculado pelas regras publicadas no catálogo, sem campo de desconto ou alteração manual no agendamento. O sistema registra o valor operacional e a escolha da recepção. Cobertura, elegibilidade do beneficiário perante a operadora, guias, coparticipação, faturamento, reembolso e integração com operadoras ficam fora da 1.0. [ANS sobre cobertura do plano](https://www.gov.br/ans/pt-br/assuntos/consumidor/o-que-o-seu-plano-de-saude-deve-cobrir-1)
+
+### 2.5 Cenários de aceite dos cadastros e da cotação
+
+| ID | Resultado verificável |
+|---|---|
+| CL-01 | Dentista sem CRO completo salva como rascunho. Ativação exige registro completo e unidade ativa. Inscrição duplicada na mesma UF é recusada dentro da clínica. Dentista não aparece em horários de outro usuário que tenha acesso restrito. |
+| CL-02 | Adulto com contato e sem CPF pode ser ativado. Menor exige nascimento coerente e responsável legal com contato. Perfil com faixa a confirmar só fica em rascunho. |
+| CL-03 | CPF igual no mesmo dentista é recusado inclusive em corrida. Mesmo CPF em outro dentista ou clínica é possível com notas e histórico distintos. Telefone familiar gera alerta e permite continuar. |
+| CL-04 | Plano de operadora inativa fica indisponível para novo atendimento. Cadastro histórico e consulta anterior permanecem legíveis. Carteirinha permanece mascarada onde se aplica e ausente dos logs, auditoria genérica e cópia de agendamento. |
+| CL-05 | Recepção não altera tabela, registro profissional ou preço manualmente. Particular respeita a precedência ainda que o paciente possua convênio. Convênio válido tem seu próprio valor e duração. Sem tarifa, não existe conversão automática para Particular. |
+| CL-06 | Linha de tarifa ausente e valor zero têm resultados distintos; preço de outro tenant ou de escopo diferente não é usado. Mesmo alvo e procedimento não admitem duas tarifas ativas. |
+| CL-07 | Preço alterado entre prévia e confirmação pede nova confirmação. Alterar tabela após reservar preserva o histórico. Remarcação sem mudança de contexto congela preço e duração. Mudança de contexto recalcula e, se falhar, preserva a reserva original. |
 
 ## 3. Navegação e critérios de UX
 
@@ -164,7 +234,7 @@ Enquanto o C# é construído, a CI verifica a base Django/Next.js. Cada módulo 
 ## 7. Definição de pronto da 1.0
 
 1. Uma instalação limpa sobe via Compose e o guia local leva da criação da clínica à consulta concluída usando apenas dados sintéticos.
-2. Os fluxos F01 a F10 e a matriz de permissões estão cobertos por testes. Calcular disponibilidade e reservar usam as mesmas regras e uma garantia concorrente persistida.
+2. Os fluxos F01 a F10, os casos CL-01 a CL-07 e a matriz de permissões estão cobertos por testes. Disponibilidade e reserva usam as mesmas regras e uma garantia concorrente persistida.
 3. O painel e o site principal correspondem aos wireframes aprovados com os estados de UX e comportamento responsivo descritos. Pacientes, responsáveis e equipe têm navegação explícita.
 4. Plano simulado funciona com estados e limites verificados. Checkout, pagamentos e webhooks externos permanecem desabilitados na 1.0.
 5. PRs exigem as verificações da seção 6 e a matriz de testes está vinculada às evidências. Controles aplicáveis de LGPD e ASVS foram verificados para o ambiente, com pendências de uso de dados reais explicitadas.

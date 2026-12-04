@@ -31,6 +31,8 @@ Referências para papéis e responsabilidade. [LGPD, arts. 5º, 37–39 e 42–4
 
 Referência para princípios, bases, direitos e governança. [Lei nº 13.709/2018, texto compilado](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm)
 
+Na 1.0, revisar CPF opcional, nascimento de menor, contato do responsável e carteirinha opcional na matriz de dados. Validar listagens, detalhes e exportações com permissões diferentes. CPF, carteirinha e contatos completos ficam fora dos logs operacionais. A carteirinha permanece no perfil autorizado e não é copiada para a consulta. O cenário de menor inclui verificação de representação pelo fluxo definido pela clínica. [Regras de cadastro e cenários CL-02 a CL-04](especificacao-odonto-mais-1.0.md#22-cadastro-do-paciente-e-responsável)
+
 ## 3. Condições por versão
 
 - **1.0.** Antes do primeiro dado real, aprovar LGPD-01 a LGPD-09 conforme aplicabilidade. Simular direitos, incidente e restauração. Usar dados sintéticos em desenvolvimento e homologação. Validar com a assessoria de privacidade o contrato, os avisos, as bases, a retenção e o tratamento de menores.
