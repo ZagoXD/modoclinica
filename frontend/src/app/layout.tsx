@@ -16,23 +16,31 @@ const serif = Libre_Baskerville({
 export const metadata: Metadata = {
   metadataBase: new URL("http://localhost:3000"),
   title: {
-    default: "Odonto SaaS",
-    template: "%s | Odonto SaaS",
+    default: "Modo Clínica",
+    template: "%s | Modo Clínica",
   },
-  description: "Plataforma de gestão para clínicas odontológicas com agenda, pacientes, equipe e operação da recepção.",
-  applicationName: "Odonto SaaS",
-  keywords: ["odontologia", "saas odontológico", "agenda odontológica", "gestão de clínica", "recepção odontológica"],
+  description:
+    "Plataforma de gestão para clínicas odontológicas com agenda, pacientes, equipe e operação da recepção.",
+  applicationName: "Modo Clínica",
+  keywords: [
+    "odontologia",
+    "saas odontológico",
+    "agenda odontológica",
+    "gestão de clínica",
+    "recepção odontológica",
+  ],
   openGraph: {
-    title: "Odonto SaaS",
-    description: "Plataforma de gestão para clínicas odontológicas com agenda, pacientes e operação interna.",
+    title: "Modo Clínica",
+    description:
+      "Plataforma de gestão para clínicas odontológicas com agenda, pacientes e operação interna.",
     url: "/",
-    siteName: "Odonto SaaS",
+    siteName: "Modo Clínica",
     locale: "pt_BR",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Odonto SaaS",
+    title: "Modo Clínica",
     description: "Plataforma de gestão para clínicas odontológicas.",
   },
   alternates: {

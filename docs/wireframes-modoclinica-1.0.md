@@ -1,12 +1,12 @@
-# OdontoMais 1.0 — wireframes
+# Modo Clínica 1.0 — wireframes
 
-Wireframes de baixa fidelidade. Colchetes representam ações ou campos. Cada quadro define hierarquia e navegação da [especificação 1.0](especificacao-odonto-mais-1.0.md). Componentes e identidade visual serão materializados na implementação.
+Wireframes de baixa fidelidade. Colchetes representam ações ou campos. Cada quadro define hierarquia e navegação da [especificação 1.0](especificacao-modoclinica-1.0.md). Componentes e identidade visual serão materializados na implementação.
 
 ## W01 — Site principal e planos
 
 ```text
 ┌──────────────────────────────────────────────────────────────────┐
-│ OdontoMais       Recursos      Planos      FAQ       [Acessar] │
+│ Modo Clínica       Recursos      Planos      FAQ       [Acessar] │
 ├──────────────────────────────────────────────────────────────────┤
 │ Agenda e operação para clínicas odontológicas                   │
 │ Gerencie consultas, pacientes e equipe em um painel.             │
@@ -31,7 +31,7 @@ Em celular, cabeçalho compacto, CTA principal perto da apresentação e planos 
 
 ```text
 ┌─────────────────────────────────────────────┐
-│ OdontoMais                 [Voltar ao site] │
+│ Modo Clínica                 [Voltar ao site] │
 │ Acesse sua clínica                          │
 │ E-mail   [________________________]        │
 │ Senha    [________________________] [Ver]  │

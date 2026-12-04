@@ -1,4 +1,4 @@
-# Backend ASP.NET Core do OdontoMais
+# Backend ASP.NET Core da Modo Clínica
 
 A API da 1.0 usa um PostgreSQL próprio. A configuração do Django continua disponível para referência de contrato.
 
@@ -29,4 +29,4 @@ As rotas abaixo usam o prefixo `/api/v1`, identificadores UUID e campos JSON em 
 | Agenda | `POST /quotes`, `POST /availability`, `GET /appointments?from=…&until=…`, `POST /appointments`, `PUT /appointments/{id}`, `POST /appointments/{id}/status`, `GET /appointments/{id}/history`. Datas da API usam ISO 8601. Em conflito, a resposta pode incluir horários alternativos. |
 | Privacidade e administração | `/clinic/users`, `/clinic/audit`, `/clinic/support-grants`, `/privacy/requests`, `/operations/interests`. |
 
-O [contrato legado](../docs/contrato-http-legado.md) descreve a correspondência de domínios durante a integração. Os fluxos e permissões estão na [especificação 1.0](../docs/especificacao-odonto-mais-1.0.md).
+O [contrato legado](../docs/contrato-http-legado.md) descreve a correspondência de domínios durante a integração. Os fluxos e permissões estão na [especificação 1.0](../docs/especificacao-modoclinica-1.0.md).

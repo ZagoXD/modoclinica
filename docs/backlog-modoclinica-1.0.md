@@ -1,6 +1,6 @@
-# OdontoMais 1.0 — backlog de implementação
+# Modo Clínica 1.0 — backlog de implementação
 
-**Status:** backend C# 1.0 disponível para integração local. As fontes de escopo são a [especificação 1.0](especificacao-odonto-mais-1.0.md), os [wireframes](wireframes-odonto-mais-1.0.md), o [levantamento](levantamento-odonto-mais.md) e os critérios aprovados de [LGPD](lgpd-odonto-mais.md) e [ASVS](asvs-5-odonto-mais.md).
+**Status:** backend C# 1.0 disponível para integração local. As fontes de escopo são a [especificação 1.0](especificacao-modoclinica-1.0.md), os [wireframes](wireframes-modoclinica-1.0.md), o [levantamento](levantamento-modoclinica.md) e os critérios aprovados de [LGPD](lgpd-modoclinica.md) e [ASVS](asvs-5-modoclinica.md).
 
 ## Organização das entregas
 
@@ -26,7 +26,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ## Situação do aceite
 
-O [PR de fechamento do backend](https://github.com/ZagoXD/odonto/pull/23) colocou o C# como entrada padrão do Compose. O [CI após o merge](https://github.com/ZagoXD/odonto/actions/runs/47252250191) passou com 15 testes unitários C#, oito cenários HTTP C# e três cenários do contrato Django, além de build, lint e análise de dependências e segredos.
+O [PR de fechamento do backend](https://github.com/ZagoXD/modoclinica/pull/23) colocou o C# como entrada padrão do Compose. O [CI após o merge](https://github.com/ZagoXD/modoclinica/actions/runs/47252250191) passou com 15 testes unitários C#, oito cenários HTTP C# e três cenários do contrato Django, além de build, lint e análise de dependências e segredos.
 
 | Tarefas | Aceite registrado | Para fechar |
 |---|---|---|
@@ -43,9 +43,7 @@ O [guia da API](../backend-dotnet/README.md) registra a integração do Next.js.
 
 ### Proteção da main
 
-O repositório privado retornou HTTP 403 para proteção de branch e rulesets no plano atual. Mantendo a visibilidade privada, é preciso um plano do GitHub que ofereça proteção nesse repositório. Até lá, a equipe confere a base e os checks antes do merge. [Disponibilidade e opções de proteção](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
-
-Em **Settings → Branches**, criar uma regra para `main`. Exigir PR, uma aprovação de outra pessoa, resolução de conversas, checks obrigatórios e branch atualizada antes do merge. Aplicar a regra aos administradores e manter desabilitados force push e exclusão da `main`. O CI atual publica estes checks no GitHub Actions:
+O [ruleset da main](https://github.com/ZagoXD/modoclinica/rules/28717021) deve mirar `refs/heads/main` e exigir PR, branch atualizada e os checks do GitHub Actions. O check **CI required** sempre roda e exige sucesso nos jobs selecionados e dispensa apenas os jobs fora do escopo. Os checks por área continuam visíveis:
 
 - `Formatting and lint`
 - `Docker build`
@@ -54,24 +52,24 @@ Em **Settings → Branches**, criar uma regra para `main`. Exigir PR, uma aprova
 - `.NET build and tests`
 - `.NET HTTP contracts with PostgreSQL`
 
-Quando o CI publicar o check de navegador, torná-lo obrigatório também. Validar a regra com um PR de teste que falhe e depois passe. A opção **Automatically delete head branches**, em **Settings → General → Pull Requests**, é separada da proteção e permite repetir a limpeza após próximos merges. [Configurar proteção](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/managing-a-branch-protection-rule)
+Quando o CI publicar o check de navegador, incluir esse resultado na decisão de **CI required**. A opção **Automatically delete head branches**, em **Settings → General → Pull Requests**, permite limpar branches após os merges. [Checks obrigatórios e jobs dispensados](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
 
 ## Fundamento
 
 ### OD1-01 — Base revisável e CI inicial
 
-- **Status:** Done. Documentação e CI inicial já estão em main, com [execução verde](https://github.com/ZagoXD/odonto/actions/runs/47234983111).
+- **Status:** Done. Documentação e CI inicial já estão em main, com [execução verde](https://github.com/ZagoXD/modoclinica/actions/runs/47234983111).
 
 - **Branch** `chore/od1-01-ci-base` · **Depende de** —.
 - **Definição.** Integrar a documentação aprovada e a CI já preparada para Django/Next.js.
 - **Objetivo.** Estabelecer PRs verificáveis desde a primeira mudança.
 - **Escopo.** Levantamento, especificação, wireframes, backlog, LGPD/ASVS, workflow existente e testes unitários locais.
-- **Arquitetura.** GitHub Actions para PR em main com formatação de arquivos fonte alterados, lint, build Docker e testes separados; serviços PostgreSQL na integração.
-- **Critérios de aceite.** O PR executa os quatro checks do legado, com dados sintéticos; formato, build e testes ficam visíveis no GitHub. Bases de versões e aprovação dos documentos ficam rastreáveis.
+- **Arquitetura.** GitHub Actions para PR e push na `main`, com formatação de arquivos alterados, lint, build Docker e testes separados. A detecção do diff seleciona frontend, C# e Django. Documentação pura dispensa os jobs de produto. Mudanças no workflow ou caminhos sem classificação executam todas as áreas.
+- **Critérios de aceite.** PR exclusivo do frontend dispensa testes dos backends. PR exclusivo do C# dispensa a suíte Django e o build do frontend. PR exclusivo de documentação dispensa as três áreas. Mudanças mistas executam as áreas afetadas. O check **CI required** é publicado sempre e falha se um job necessário falhar, for cancelado ou for dispensado.
 
 ### OD1-02 — Referência de comportamento Django
 
-- **Status:** Done. Suíte HTTP aprovada em PostgreSQL isolado, com duas clínicas sintéticas. [PR #2](https://github.com/ZagoXD/odonto/pull/2).
+- **Status:** Done. Suíte HTTP aprovada em PostgreSQL isolado, com duas clínicas sintéticas. [PR #2](https://github.com/ZagoXD/modoclinica/pull/2).
 
 - **Branch** `test/od1-02-contrato-legado` · **Depende de** OD1-01.
 - **Definição.** Capturar os contratos operacionais do backend existente.
@@ -82,7 +80,7 @@ Quando o CI publicar o check de navegador, torná-lo obrigatório também. Valid
 
 ### OD1-03 — Fundação ASP.NET Core
 
-- **Status:** Done. Build, teste, imagem, OpenAPI e health verificados localmente. [PR #1](https://github.com/ZagoXD/odonto/pull/1).
+- **Status:** Done. Build, teste, imagem, OpenAPI e health verificados localmente. [PR #1](https://github.com/ZagoXD/modoclinica/pull/1).
 
 - **Branch** `chore/od1-03-fundacao-dotnet` · **Depende de** OD1-01.
 - **Definição.** Criar a solução C# e seus pontos de entrada.
@@ -104,7 +102,7 @@ Quando o CI publicar o check de navegador, torná-lo obrigatório também. Valid
 
 ### OD1-05 — Modelo da clínica, autorização e trilha básica
 
-- **Status:** Done no backend. O contrato HTTP verifica duas clínicas e dois dentistas da mesma clínica, incluindo listagens e acesso por identificador a agenda, paciente e notas. A base de autorização está no [PR #4](https://github.com/ZagoXD/odonto/pull/4).
+- **Status:** Done no backend. O contrato HTTP verifica duas clínicas e dois dentistas da mesma clínica, incluindo listagens e acesso por identificador a agenda, paciente e notas. A base de autorização está no [PR #4](https://github.com/ZagoXD/modoclinica/pull/4).
 
 - **Branch** `feature/od1-05-tenant-autorizacao` · **Depende de** OD1-03.
 - **Definição.** Criar o modelo inicial de organizações, usuários e políticas.
@@ -330,7 +328,7 @@ Quando o CI publicar o check de navegador, torná-lo obrigatório também. Valid
 
 ### OD1-25 — Regressão ponta a ponta e gate da 1.0
 
-- **Status:** Backend local validado. A inicialização padrão usa ASP.NET Core, e o CI executa os contratos HTTP C# e Django em PostgreSQL. O aceite no navegador e a proteção obrigatória da branch principal continuam pendentes. A API do GitHub recusou a configuração da proteção para o plano atual do repositório privado. Os merges desta entrega usam verificação dos checks e do commit do PR.
+- **Status:** Backend local validado. A inicialização padrão usa ASP.NET Core, e o CI executa os contratos HTTP C# e Django em PostgreSQL quando a mudança afeta a área correspondente. O aceite no navegador continua pendente.
 
 - **Branch** `test/od1-25-aceite-ci-1-0` · **Depende de** OD1-02, OD1-12, OD1-21, OD1-23, OD1-24.
 - **Definição.** Executar a validação final integrada da 1.0.

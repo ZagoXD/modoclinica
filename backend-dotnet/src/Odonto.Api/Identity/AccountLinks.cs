@@ -26,7 +26,7 @@ internal sealed class AccountLinks(MailOutbox mail, IConfiguration config)
         var route = isReset ? "/redefinir-senha" : "/aceitar-convite";
         var link = new Uri(new Uri(origin), $"{route}?token={token}");
         await mail.Enqueue(connection, transaction, email,
-            isReset ? "Redefina sua senha" : "Convite para o OdontoMais",
+            isReset ? "Modo Clínica: redefina sua senha" : "Convite para a Modo Clínica",
             $"Acesse {link} para continuar. Se não solicitou esta ação, ignore esta mensagem.",
             now, expires);
     }

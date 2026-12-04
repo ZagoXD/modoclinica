@@ -30,8 +30,9 @@ internal sealed class Mfa(IDataProtectionProvider protection)
             secret = key is null ? null : protector.Protect(Convert.ToHexString(key))
         }, transaction);
         var base32 = key is null ? null : Authenticator.Base32(key);
+        var issuer = Uri.EscapeDataString("Modo Clínica");
         return new MfaChallenge(token, key is not null, base32, base32 is null ? null
-            : $"otpauth://totp/OdontoMais:{Uri.EscapeDataString(email)}?secret={base32}&issuer=OdontoMais");
+            : $"otpauth://totp/{issuer}:{Uri.EscapeDataString(email)}?secret={base32}&issuer={issuer}");
     }
 
     internal static void Map(RouteGroupBuilder api)

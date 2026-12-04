@@ -4,13 +4,34 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Detect affected areas
+    runs-on: ubuntu-latest
+    outputs:
+      frontend: ${{ steps.scope.outputs.frontend }}
+      legacy: ${{ steps.scope.outputs.legacy }}
+      dotnet: ${{ steps.scope.outputs.dotnet }}
+      base: ${{ steps.scope.outputs.base }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - run: python3 .github/scripts/test_ci_scope.py
+      - id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 .github/scripts/ci_scope.py
+
   formatting:
     name: Formatting and lint
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.legacy == 'true' || needs.changes.outputs.dotnet == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -20,25 +41,22 @@ jobs:
         with:
           python-version: "3.12"
       - uses: actions/setup-node@v6
+        if: needs.changes.outputs.frontend == 'true'
         with:
           node-version: "20"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Check formatting of changed source files
+        if: needs.changes.outputs.base != ''
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE_SHA: ${{ needs.changes.outputs.base }}
         shell: bash
         run: |
           set -euo pipefail
-          base="$BASE_SHA"
-          if ! git cat-file -e "$base^{commit}" 2>/dev/null; then
-            base="$(git hash-object -t tree /dev/null)"
-          fi
-
           changed="$(mktemp)"
           trap 'rm -f -- "$changed"' EXIT
-          git diff --name-only -z --diff-filter=ACMR "$base" HEAD -- \
-            'backend/*.py' 'backend-dotnet/*.py' 'tests/*.py' 'frontend/*.ts' 'frontend/*.tsx' \
+          git diff --no-renames --name-only -z --diff-filter=AM "$BASE_SHA" HEAD -- \
+            '.github/scripts/*.py' 'backend/*.py' 'backend-dotnet/*.py' 'tests/*.py' 'frontend/*.ts' 'frontend/*.tsx' \
             'frontend/*.js' 'frontend/*.jsx' 'frontend/*.mjs' > "$changed"
           python_files=()
           frontend_files=()
@@ -57,27 +75,38 @@ jobs:
             npm exec --yes --package=prettier@3.7.4 -- prettier --check -- "${frontend_files[@]}"
           fi
       - run: npm ci
+        if: needs.changes.outputs.frontend == 'true'
         working-directory: frontend
       - run: npm run lint
+        if: needs.changes.outputs.frontend == 'true'
         working-directory: frontend
 
   build:
     name: Docker build
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.legacy == 'true' || needs.changes.outputs.dotnet == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - name: Validate and build the default C# stack
+        if: needs.changes.outputs.dotnet == 'true'
         run: |
           docker compose config --quiet
           docker compose build
       - name: Validate and build the legacy stack
+        if: needs.changes.outputs.legacy == 'true'
         run: |
           cp .env.example .env
           docker compose -f compose.legacy.yml config --quiet
-          docker compose -f compose.legacy.yml build
+          docker compose -f compose.legacy.yml build backend worker
+      - name: Build the frontend
+        if: needs.changes.outputs.frontend == 'true'
+        run: docker build frontend
 
   unit:
     name: Backend unit tests
+    needs: changes
+    if: needs.changes.outputs.legacy == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -94,6 +123,8 @@ jobs:
 
   integration:
     name: Backend PostgreSQL integration tests
+    needs: changes
+    if: needs.changes.outputs.legacy == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -147,6 +178,8 @@ jobs:
 
   dotnet:
     name: .NET build and tests
+    needs: changes
+    if: needs.changes.outputs.dotnet == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -160,7 +193,6 @@ jobs:
       - run: dotnet format Odonto.slnx --verify-no-changes --no-restore
       - run: dotnet build Odonto.slnx -c Release --no-restore
       - run: dotnet test Odonto.slnx -c Release --no-build
-      - run: docker build .
       - name: Scan C# workspace for secrets
         run: |
           docker run --rm --volume "$PWD:/source:ro" \
@@ -169,6 +201,8 @@ jobs:
 
   dotnet_http:
     name: .NET HTTP contracts with PostgreSQL
+    needs: changes
+    if: needs.changes.outputs.dotnet == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -184,3 +218,48 @@ jobs:
       - name: Remove test services
         if: always()
         run: docker compose down --volumes
+
+  required:
+    name: CI required
+    needs: [changes, formatting, build, unit, integration, dotnet, dotnet_http]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require success for every affected check
+        env:
+          CHANGE_RESULT: ${{ needs.changes.result }}
+          EXPECT_COMMON: ${{ needs.changes.outputs.frontend == 'true' || needs.changes.outputs.legacy == 'true' || needs.changes.outputs.dotnet == 'true' }}
+          EXPECT_LEGACY: ${{ needs.changes.outputs.legacy }}
+          EXPECT_DOTNET: ${{ needs.changes.outputs.dotnet }}
+          FORMAT_RESULT: ${{ needs.formatting.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          UNIT_RESULT: ${{ needs.unit.result }}
+          INTEGRATION_RESULT: ${{ needs.integration.result }}
+          DOTNET_RESULT: ${{ needs.dotnet.result }}
+          DOTNET_HTTP_RESULT: ${{ needs.dotnet_http.result }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$CHANGE_RESULT" != success ]]; then
+            echo "::error::Change detection did not succeed ($CHANGE_RESULT)."
+            exit 1
+          fi
+          verify() {
+            local name="$1" selected="$2" result="$3" expected
+            case "$selected" in
+              true) expected=success ;;
+              false) expected=skipped ;;
+              *) echo "::error::Missing selection for $name."; return 1 ;;
+            esac
+            if [[ "$result" != "$expected" ]]; then
+              echo "::error::$name reported $result, expected $expected."
+              return 1
+            fi
+            printf '%s: %s\n' "$name" "$result"
+          }
+          verify formatting "$EXPECT_COMMON" "$FORMAT_RESULT"
+          verify build "$EXPECT_COMMON" "$BUILD_RESULT"
+          verify unit "$EXPECT_LEGACY" "$UNIT_RESULT"
+          verify integration "$EXPECT_LEGACY" "$INTEGRATION_RESULT"
+          verify dotnet "$EXPECT_DOTNET" "$DOTNET_RESULT"
+          verify dotnet_http "$EXPECT_DOTNET" "$DOTNET_HTTP_RESULT"

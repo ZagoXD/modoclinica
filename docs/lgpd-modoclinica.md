@@ -1,4 +1,4 @@
-# LGPD — critérios de lançamento do OdontoMais
+# LGPD — critérios de lançamento da Modo Clínica
 
 Base de trabalho de 3 de dezembro de 2026. Aplicável à plataforma, às clínicas e aos fornecedores conforme o papel de cada parte. A escolha da base legal, do prazo de guarda e do mecanismo de transferência deve ser registrada por finalidade e validada antes do uso real.
 
@@ -6,8 +6,8 @@ Base de trabalho de 3 de dezembro de 2026. Aplicável à plataforma, às clínic
 
 | Fluxo | Enquadramento inicial a confirmar | Evidência |
 |---|---|---|
-| Agenda, pacientes, responsáveis, histórico e notas da clínica | A clínica tende a atuar como controladora. OdontoMais tende a atuar como operador quando trata os dados conforme instruções da clínica. | Contrato de tratamento, instruções registradas, limites de acesso do suporte e lista de suboperadores. |
-| Conta do contratante, cobrança, segurança e operação própria | OdontoMais tende a ser controlador das suas próprias finalidades. A condição depende de quem decide efetivamente as finalidades e os elementos essenciais do tratamento. | Inventário separado por finalidade, aviso de privacidade e base legal registrada. |
+| Agenda, pacientes, responsáveis, histórico e notas da clínica | A clínica tende a atuar como controladora. Modo Clínica tende a atuar como operador quando trata os dados conforme instruções da clínica. | Contrato de tratamento, instruções registradas, limites de acesso do suporte e lista de suboperadores. |
+| Conta do contratante, cobrança, segurança e operação própria | Modo Clínica tende a ser controlador das suas próprias finalidades. A condição depende de quem decide efetivamente as finalidades e os elementos essenciais do tratamento. | Inventário separado por finalidade, aviso de privacidade e base legal registrada. |
 | Site público da clínica | Mapear quem decide a publicação e o tratamento de métricas. A versão 2.0 publica conteúdo autorizado e direciona o público ao canal da clínica. | Lista de campos públicos, aprovação de publicação, aviso e inventário de cookies/rastreadores, quando usados. |
 | Twilio, Meta, OpenAI, nuvem e suporte | Classificar o papel e os acessos por fornecedor, inclusive eventual tratamento para finalidade própria. | Contratos, suboperadores, países, retenção, controles, transferência, trilha de acesso e plano de saída. |
 
@@ -31,7 +31,7 @@ Referências para papéis e responsabilidade. [LGPD, arts. 5º, 37–39 e 42–4
 
 Referência para princípios, bases, direitos e governança. [Lei nº 13.709/2018, texto compilado](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm)
 
-Na 1.0, revisar CPF opcional, nascimento de menor, contato do responsável e carteirinha opcional na matriz de dados. Validar listagens, detalhes e exportações com permissões diferentes. CPF, carteirinha e contatos completos ficam fora dos logs operacionais. A carteirinha permanece no perfil autorizado e não é copiada para a consulta. O cenário de menor inclui verificação de representação pelo fluxo definido pela clínica. [Regras de cadastro e cenários CL-02 a CL-04](especificacao-odonto-mais-1.0.md#22-cadastro-do-paciente-e-responsável)
+Na 1.0, revisar CPF opcional, nascimento de menor, contato do responsável e carteirinha opcional na matriz de dados. Validar listagens, detalhes e exportações com permissões diferentes. CPF, carteirinha e contatos completos ficam fora dos logs operacionais. A carteirinha permanece no perfil autorizado e não é copiada para a consulta. O cenário de menor inclui verificação de representação pelo fluxo definido pela clínica. [Regras de cadastro e cenários CL-02 a CL-04](especificacao-modoclinica-1.0.md#22-cadastro-do-paciente-e-responsável)
 
 ## 3. Condições por versão
 
