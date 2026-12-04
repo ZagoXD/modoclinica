@@ -124,6 +124,8 @@ Os testes HTTP de autorização usam os IDs da tabela com os sufixos `requires_s
 | CL-07, PC-06, AG-01 | Limites de preço e duração, recotação, permanência do valor na reserva e fechamento excepcional | `python backend-dotnet/tests/run_stack.py http -v contract_clinic` |
 | GV-07, GV-11 | Expiração de exportação, mínimo de dados no suporte e revogação | `python backend-dotnet/tests/run_stack.py http -v contract_clinic` |
 | OP-01 | Inventário de migrações, atualização de um banco anterior, rollback e reexecução | `python backend-dotnet/tests/run_stack.py http -v contract_operation` |
+| CM-03, CM-04, CM-07, CL-04 | Fronteiras da carência, rollback do provisionamento, interesse protegido e histórico do convênio preservado | `python backend-dotnet/tests/run_stack.py http -v contract_pilot` |
+| CT-01 | Tipos, propriedades obrigatórias, formatos e nulabilidade dos esquemas da API usados nos fluxos críticos | `python backend-dotnet/tests/run_stack.py http -v SessionContract.test_CT_01_critical_openapi_schemas_preserve_client_contract` |
 
 ## Medição inicial
 
