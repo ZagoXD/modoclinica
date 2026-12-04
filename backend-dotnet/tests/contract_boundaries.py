@@ -11,6 +11,115 @@ from stack_sql import postgres
 
 
 class ClinicBoundaryContract(unittest.TestCase):
+    def test_ID_03_simultaneous_invitations_respect_login_limit(self):
+        f = ClinicFixture()
+        postgres(
+            f"UPDATE odonto.subscriptions SET plan='solo' WHERE clinic_id='{f.clinic}';"
+        )
+        barrier = threading.Barrier(2, timeout=5)
+
+        def invite():
+            caller = Client()
+            caller.session_token = f.client.session_token
+            barrier.wait()
+            return caller.request(
+                "/clinic/users/invite",
+                "POST",
+                {
+                    "role": "reception",
+                    "name": "Recepção QA",
+                    "email": f"convite-{uuid4().hex}@example.test",
+                },
+            )
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            pending = [pool.submit(invite), pool.submit(invite)]
+            responses = [result.result() for result in pending]
+        self.assertEqual(
+            sorted(status for status, _ in responses), [201, 409], responses
+        )
+        rejected = next(body for status, body in responses if status == 409)
+        self.assertEqual(rejected["code"], "plan_limit")
+        users = f.client.request("/clinic/users")[1]
+        self.assertEqual(sum(user["active"] for user in users), 2)
+        self.assertEqual(sum(user["role"] == "reception" for user in users), 1)
+
+    def test_EQ_12_admin_edits_specialty_and_clinic_can_read_it(self):
+        f = ClinicFixture()
+        status, specialty = f.client.request(
+            "/specialties", "POST", {"name": "Especialidade QA", "active": True}
+        )
+        self.assertEqual(status, 201, specialty)
+        name = "Especialidade atualizada"
+        self.assertEqual(
+            f.client.request(
+                f"/specialties/{specialty['id']}", "PUT", {"name": name, "active": True}
+            )[0],
+            204,
+        )
+        reception, _, _ = f.actor_client("reception")
+        status, records = reception.request("/specialties")
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            [item["id"] for item in records if item["name"] == name], [specialty["id"]]
+        )
+
+    def test_PC_08_admin_edits_insurance_plan_and_reception_can_read_it(self):
+        f = ClinicFixture()
+        status, insurer = f.client.request(
+            "/insurers", "POST", {"name": "Operadora QA", "active": True}
+        )
+        self.assertEqual(status, 201, insurer)
+        body = {"name": "Plano QA", "insurerId": insurer["id"], "active": True}
+        status, plan = f.client.request("/insurance-plans", "POST", body)
+        self.assertEqual(status, 201, plan)
+        body["name"] = "Plano atualizado"
+        self.assertEqual(
+            f.client.request(f"/insurance-plans/{plan['id']}", "PUT", body)[0], 204
+        )
+        reception, _, _ = f.actor_client("reception")
+        status, insurers = reception.request("/insurers")
+        self.assertEqual(status, 200)
+        self.assertEqual([item["id"] for item in insurers], [insurer["id"]])
+        status, plans = reception.request("/insurance-plans")
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            [(item["id"], item["name"]) for item in plans], [(plan["id"], body["name"])]
+        )
+
+    def test_PC_13_dentists_only_read_their_active_price_tables(self):
+        f = ClinicFixture()
+        body = {
+            "name": "Tabela QA",
+            "scope": "dentist",
+            "dentistId": f.dentist,
+            "active": True,
+        }
+        status, table = f.client.request("/price-tables", "POST", body)
+        self.assertEqual(status, 201, table)
+        path = f"/price-tables/{table['id']}"
+        self.assertEqual(
+            f.client.request(
+                path + f"/lines/{f.procedure}",
+                "PUT",
+                {"amount": 75, "duration": 30, "active": True},
+            )[0],
+            204,
+        )
+        owner, _, _ = f.actor_client("dentist", f.dentist)
+        outsider, _, _ = f.actor_client("dentist", f.other_dentist)
+        self.assertEqual(
+            [item["id"] for item in owner.request("/price-tables")[1]], [table["id"]]
+        )
+        self.assertEqual(outsider.request("/price-tables"), (200, []))
+        self.assertEqual(outsider.request(path + "/lines")[0], 404)
+        self.assertEqual(owner.request(path + "/lines")[1][0]["amount"], 75)
+        self.assertEqual(
+            f.client.request(path, "PUT", dict(body, active=False))[0], 204
+        )
+        self.assertEqual(owner.request(path + "/lines")[0], 404)
+        self.assertEqual(f.client.request(path + "/lines")[1][0]["amount"], 75)
+
     def test_ID_05_last_administrator_is_retained_and_revocation_applies_to_staff(self):
         f = ClinicFixture()
         client = f.client
