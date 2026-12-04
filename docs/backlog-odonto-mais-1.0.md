@@ -1,13 +1,13 @@
 # OdontoMais 1.0 — backlog de implementação
 
-**Status:** para revisão. A implementação, criação de branches e abertura de PRs começam após o sinal verde do responsável pelo produto. As fontes de escopo são a [especificação 1.0](especificacao-odonto-mais-1.0.md), os [wireframes](wireframes-odonto-mais-1.0.md), o [levantamento](levantamento-odonto-mais.md) e os critérios aprovados de [LGPD](lgpd-odonto-mais.md) e [ASVS](asvs-5-odonto-mais.md).
+**Status:** backend em implementação. As fontes de escopo são a [especificação 1.0](especificacao-odonto-mais-1.0.md), os [wireframes](wireframes-odonto-mais-1.0.md), o [levantamento](levantamento-odonto-mais.md) e os critérios aprovados de [LGPD](lgpd-odonto-mais.md) e [ASVS](asvs-5-odonto-mais.md).
 
 ## Organização das entregas
 
 - Uma branch por tarefa, com o nome proposto abaixo, e um PR para o repositório existente. O título começa com o ID da tarefa. Use prefixo pelo tipo de mudança, como `feature/` para funcionalidade, `fix/` para correção, `chore/` para manutenção e `test/` para testes. Criar a branch a partir de main quando suas dependências estiverem integradas. Se for preciso revisar trabalho dependente antes disso, marcar o PR como rascunho e explicitar a base.
 - Cada PR descreve o comportamento, os critérios testados, os comandos executados e as evidências. Mudança visual inclui captura em desktop e celular. Mudança de API inclui atualização de contrato e testes. Mudança no banco inclui migração versionada e validação em banco vazio.
 - A cada tarefa, executar as verificações aplicáveis e conservar a aplicação local funcional. Defeitos encontrados no legado são registrados como diferenças intencionais quando a especificação os corrige. O Django é referência temporária, e o banco C# começa limpo, com dados sintéticos.
-- Estado inicial de todas as tarefas: **planejada**. A CI Django/Next.js e os dois testes unitários já preparados localmente serão reaproveitados em OD1-01. Não há PR aberto nem verificação remota registrada nesta etapa.
+- As tarefas sem estado indicado continuam planejadas. Em tarefas compartilhadas, marcar a entrega de backend separadamente quando a tela ou a validação ponta a ponta depender do frontend. **Done** indica implementação e aceite daquela tarefa, com integração registrada separadamente.
 - A 1.0 é local. Assinaturas, pagamentos e eventos usam simulador, com checkout indisponível. Mercado Pago real, hospedagem, domínio próprio por clínica, WhatsApp e IA ficam nas versões posteriores. Resend é a decisão para produção; na 1.0 a entrega de e-mail é verificada no Mailpit.
 
 ## Ordem e dependências
@@ -28,6 +28,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-01 — Base revisável e CI inicial
 
+- **Status:** Done. Documentação e CI inicial já estão em main, com [execução verde](https://github.com/ZagoXD/odonto/actions/runs/47234983111).
+
 - **Branch** `chore/od1-01-ci-base` · **Depende de** —.
 - **Definição.** Integrar a documentação aprovada e a CI já preparada para Django/Next.js.
 - **Objetivo.** Estabelecer PRs verificáveis desde a primeira mudança.
@@ -36,6 +38,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 - **Critérios de aceite.** O PR executa os quatro checks do legado, com dados sintéticos; formato, build e testes ficam visíveis no GitHub. Bases de versões e aprovação dos documentos ficam rastreáveis.
 
 ### OD1-02 — Referência de comportamento Django
+
+- **Status:** Done. Suíte HTTP aprovada em PostgreSQL isolado, com duas clínicas sintéticas. [PR #2](https://github.com/ZagoXD/odonto/pull/2).
 
 - **Branch** `test/od1-02-contrato-legado` · **Depende de** OD1-01.
 - **Definição.** Capturar os contratos operacionais do backend existente.
@@ -46,6 +50,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-03 — Fundação ASP.NET Core
 
+- **Status:** Done. Build, teste, imagem, OpenAPI e health verificados localmente. [PR #1](https://github.com/ZagoXD/odonto/pull/1).
+
 - **Branch** `chore/od1-03-fundacao-dotnet` · **Depende de** OD1-01.
 - **Definição.** Criar a solução C# e seus pontos de entrada.
 - **Objetivo.** Viabilizar migração por módulo com execução e validação repetíveis.
@@ -54,6 +60,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 - **Critérios de aceite.** A API sobe e responde ao health check; o contrato inicial é gerado; migrações funcionam em PostgreSQL vazio; CI roda build Release, formatação C# e testes disponíveis.
 
 ### OD1-04 — Compose local, fixtures e e-mail de teste
+
+- **Status:** Done. Compose C# em PostgreSQL limpo, Mailpit local e duas clínicas idempotentes, verificados após reinício.
 
 - **Branch** `chore/od1-04-ambiente-local` · **Depende de** OD1-03.
 - **Definição.** Montar o ambiente local integrado e reproduzível.
