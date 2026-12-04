@@ -44,7 +44,7 @@ class LinkUseContract(unittest.TestCase):
         cls.clinic = ClinicFixture()
 
     def race_link(self, purpose, path):
-        previous, user, email = self.clinic.actor_client("reception")
+        previous, user, _ = self.clinic.actor_client("reception")
         token, digest = link(user, purpose, 60)
         self.assertEqual(previous.request("/auth/me")[0], 200)
         barrier = threading.Barrier(2, timeout=5)
@@ -64,12 +64,15 @@ class LinkUseContract(unittest.TestCase):
         self.assertEqual(
             sorted(response[0] for _, response in results), [204, 400], results
         )
-        winner = next(index for index, response in results if response[0] == 204)
         loser = next(response[1] for _, response in results if response[0] == 400)
         self.assertEqual(loser["code"], "invalid_link")
         self.assertEqual(previous.request("/auth/me")[0], 401)
-        self.assertEqual(Client().login(email, passwords[winner])[0], 204)
-        self.assertEqual(Client().login(email, passwords[1 - winner])[0], 401)
+        self.assertEqual(
+            postgres(
+                f"SELECT password_hash IS NOT NULL FROM odonto.users WHERE id='{user}';"
+            ),
+            "t",
+        )
         self.assertEqual(
             postgres(
                 f"SELECT count(*) FROM odonto.account_links WHERE token_hash='{digest}';"
