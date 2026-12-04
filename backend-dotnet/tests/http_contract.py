@@ -496,6 +496,82 @@ class BillingContract(unittest.TestCase):
         self.assertEqual(
             admin.request(route + "/notes")[1][0]["body"], "Retorno agendado."
         )
+        self.configure_prices(
+            admin, unit_id, dentist_id, plan_id, procedure_id, patient_id
+        )
+
+    def configure_prices(
+        self, admin, unit_id, dentist_id, plan_id, procedure_id, patient_id
+    ):
+        context = {
+            "patientId": patient_id,
+            "dentistId": dentist_id,
+            "unitId": unit_id,
+            "procedureId": procedure_id,
+        }
+        status, base = admin.request("/quotes", "POST", dict(context, mode="private"))
+        self.assertEqual(status, 200, base)
+        self.assertEqual(base["amount"], 150)
+        self.assertEqual(
+            admin.request("/quotes", "POST", dict(context, mode="insurance"))[0], 409
+        )
+        table = {
+            "name": "Tabela particular",
+            "scope": "unit",
+            "unitId": unit_id,
+            "active": True,
+        }
+        status, private = admin.request("/price-tables", "POST", table)
+        self.assertEqual(status, 201, private)
+        status, duplicate = admin.request(
+            "/price-tables", "POST", dict(table, name="Outra tabela")
+        )
+        self.assertEqual(status, 201, duplicate)
+        price = {"amount": 130, "duration": 45, "active": True}
+        self.assertEqual(
+            admin.request(
+                f"/price-tables/{private['id']}/lines/{procedure_id}", "PUT", price
+            )[0],
+            204,
+        )
+        self.assertEqual(
+            admin.request(
+                f"/price-tables/{duplicate['id']}/lines/{procedure_id}", "PUT", price
+            )[0],
+            409,
+        )
+        status, coverage = admin.request(
+            "/price-tables",
+            "POST",
+            {
+                "name": "Tabela do plano",
+                "scope": "insurance",
+                "planId": plan_id,
+                "active": True,
+            },
+        )
+        self.assertEqual(status, 201, coverage)
+        self.assertEqual(
+            admin.request(
+                f"/price-tables/{coverage['id']}/lines/{procedure_id}",
+                "PUT",
+                {"amount": 0, "active": True},
+            )[0],
+            204,
+        )
+        private_quote = admin.request("/quotes", "POST", dict(context, mode="private"))[
+            1
+        ]
+        self.assertEqual(
+            (private_quote["amount"], private_quote["duration"]), (130, 45)
+        )
+        plan_quote = admin.request("/quotes", "POST", dict(context, mode="insurance"))[
+            1
+        ]
+        self.assertEqual(
+            (plan_quote["amount"], plan_quote["duration"], plan_quote["source"]),
+            (0, 30, "insurance"),
+        )
 
 
 if __name__ == "__main__":
