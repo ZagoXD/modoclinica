@@ -199,6 +199,7 @@ function UnitHours({ unit, editable }: { unit: Unit; editable: boolean }) {
               }),
               ...range,
             ]}
+            title="Expediente semanal"
             label="Salvar expediente"
             onSubmit={async (data) => {
               await api(
@@ -439,6 +440,7 @@ function DentistDetails({
                       ...range.map((item) => ({ ...item, required: true })),
                       numeric("step", "Intervalo em minutos", 30, 5),
                     ]}
+                    title="Horário do dentista"
                     label="Salvar horário do dentista"
                     onSubmit={async (data) => {
                       await api(

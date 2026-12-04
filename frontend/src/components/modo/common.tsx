@@ -64,9 +64,10 @@ export function Card({
   title: string;
   children: ReactNode;
 }) {
+  const heading = useId();
   return (
-    <section className="card">
-      <h2>{title}</h2>
+    <section className="card" aria-labelledby={heading}>
+      <h2 id={heading}>{title}</h2>
       {children}
     </section>
   );
@@ -187,6 +188,7 @@ function InputField({ config }: { config: Field }) {
 }
 
 export function ActionForm({
+  title,
   fields,
   label = "Salvar",
   onSubmit,
@@ -194,6 +196,7 @@ export function ActionForm({
   reset = false,
   disabled = false,
 }: {
+  title?: string;
   fields: Field[];
   label?: string;
   onSubmit: (form: FormData) => Promise<void>;
@@ -225,7 +228,12 @@ export function ActionForm({
     }
   }
   return (
-    <form onSubmit={submit} aria-busy={pending} className="action-form">
+    <form
+      onSubmit={submit}
+      aria-busy={pending}
+      aria-label={title}
+      className="action-form"
+    >
       <fieldset disabled={pending || disabled}>
         <div className="form-grid">
           {fields.map((item) => (

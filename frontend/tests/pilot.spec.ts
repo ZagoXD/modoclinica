@@ -137,7 +137,9 @@ test("site apresenta planos, recebe interesse e mantém navegação acessível",
   }
 
   await page.getByLabel("Seu nome").fill("Recepção do Piloto");
-  await page.getByLabel("Clínica", { exact: true }).fill("Clínica de Aceite");
+  await page
+    .getByRole("textbox", { name: "Clínica", exact: true })
+    .fill("Clínica de Aceite");
   await page
     .getByLabel("E-mail", { exact: true })
     .fill("interesse@aceite.example.test");
@@ -213,7 +215,10 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
     .getByRole("button", { name: "Criar clínica e convidar administrador" })
     .click();
   await expect(
-    page.locator(".records li span").getByText(clinic, { exact: true }),
+    page
+      .getByRole("region", { name: "Clínicas do piloto" })
+      .getByRole("listitem")
+      .getByText(clinic, { exact: true }),
   ).toBeVisible();
   const invite = await mailLink(request, email, "aceitar-convite");
   const adminContext = await browser.newContext();
@@ -227,9 +232,7 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
 
   await admin.getByRole("link", { name: "Configurações" }).click();
   await admin.getByRole("button", { name: "Adicionar unidade" }).click();
-  const unit = admin
-    .getByRole("heading", { name: "Unidades", exact: true })
-    .locator("..");
+  const unit = admin.getByRole("region", { name: "Unidades", exact: true });
   await unit.getByLabel("Código da unidade").fill("CENTRO");
   await unit.getByLabel("Nome da unidade").fill("Unidade Centro");
   await unit.getByLabel("Endereço", { exact: true }).fill("Rua de Aceite 10");
@@ -239,9 +242,7 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   await expect(
     unit.getByRole("heading", { name: "Expediente de Unidade Centro" }),
   ).toBeVisible();
-  const weekly = unit
-    .getByRole("button", { name: "Salvar expediente" })
-    .locator("..");
+  const weekly = unit.getByRole("form", { name: "Expediente semanal" });
   await weekly.getByLabel("Dia da semana").selectOption("1");
   await weekly.getByLabel("Abre").fill("08:00");
   await weekly.getByLabel("Fecha").fill("17:00");
@@ -263,9 +264,9 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
     .getByLabel("Unidade do dentista")
     .selectOption({ label: "Unidade Centro" });
   await admin.getByRole("button", { name: "Vincular unidade" }).click();
-  const dentistHours = admin
-    .getByRole("button", { name: "Salvar horário do dentista" })
-    .locator("..");
+  const dentistHours = admin.getByRole("form", {
+    name: "Horário do dentista",
+  });
   await dentistHours
     .getByLabel("Unidade do horário")
     .selectOption({ label: "Unidade Centro" });
@@ -287,9 +288,10 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
 
   await admin.getByRole("link", { name: "Catálogo" }).click();
   await admin.getByRole("button", { name: "Adicionar procedimento" }).click();
-  const procedures = admin
-    .getByRole("heading", { name: "Procedimentos", exact: true })
-    .locator("..");
+  const procedures = admin.getByRole("region", {
+    name: "Procedimentos",
+    exact: true,
+  });
   await procedures
     .getByLabel("Nome", { exact: true })
     .fill("Consulta de Aceite");
@@ -314,9 +316,7 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   await admin.getByRole("link", { name: "Agenda", exact: true }).click();
   const day = futureWeekday(1);
   await admin.getByLabel("Dia da agenda").fill(day);
-  const booking = admin
-    .getByRole("heading", { name: "Nova consulta" })
-    .locator("..");
+  const booking = admin.getByRole("region", { name: "Nova consulta" });
   await booking
     .getByLabel("Dentista da consulta")
     .selectOption({ label: "Dentista sem Login" });
@@ -340,9 +340,9 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
     admin.getByRole("heading", { name: "Consulta de Paciente Navegador" }),
   ).toBeVisible();
   await admin.getByRole("button", { name: "Editar ou remarcar" }).click();
-  const detail = admin
-    .getByRole("heading", { name: "Consulta de Paciente Navegador" })
-    .locator("..");
+  const detail = admin.getByRole("region", {
+    name: "Consulta de Paciente Navegador",
+  });
   await detail
     .getByRole("button", { name: "Consultar horários e preço" })
     .click();
@@ -354,9 +354,7 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   await expect(detail.getByText(/· Confirmada ·/).first()).toBeVisible();
 
   await admin.getByRole("link", { name: "Visão geral", exact: true }).click();
-  const notifications = admin
-    .getByRole("heading", { name: "Notificações" })
-    .locator("..");
+  const notifications = admin.getByRole("region", { name: "Notificações" });
   await expect(notifications.getByText(/^Consulta confirmada ·/)).toBeVisible();
   await expect(notifications.getByText(/^Consulta agendada ·/)).toBeVisible();
 
@@ -390,9 +388,7 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
     .getByLabel("Em atraso desde (vazio para regularizar)")
     .fill("2020-01-01");
   await page.getByRole("button", { name: "Aplicar simulação" }).click();
-  const simulation = page
-    .getByRole("heading", { name: "Simular cobrança" })
-    .locator("..");
+  const simulation = page.getByRole("region", { name: "Simular cobrança" });
   await expect(simulation.getByText("Operação concluída.")).toBeVisible();
   await admin.goto("/agenda");
   await expect(admin.getByText(/Clínica suspensa/)).toBeVisible();
