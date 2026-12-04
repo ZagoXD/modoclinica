@@ -1,4 +1,5 @@
 FROM node:20-alpine
+RUN false # controlled failure for the temporary CI check
 
 WORKDIR /app
 
