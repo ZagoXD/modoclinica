@@ -612,11 +612,19 @@ class ScheduleDecisionContract(unittest.TestCase):
                 context = f.context()
                 candidate = f.context()
                 if dimension == "patient":
-                    postgres(f"""
-                        INSERT INTO odonto.patients (id,clinic_id,dentist_id,name,age_group,phone,state)
-                        VALUES ('{changed}','{f.clinic}','{f.dentist}','Outro paciente','adult','11922223333','active');
-                    """)
-                    candidate["patientId"] = changed
+                    status, patient = f.client.request(
+                        "/patients",
+                        "POST",
+                        {
+                            "name": "Outro paciente",
+                            "dentistId": f.dentist,
+                            "ageGroup": "adult",
+                            "phone": "11922223333",
+                            "state": "active",
+                        },
+                    )
+                    self.assertEqual(status, 201, patient)
+                    candidate["patientId"] = patient["id"]
                 elif dimension == "unit":
                     postgres(f"""
                         INSERT INTO odonto.units (id,clinic_id,code,name,address,city,uf,active)
@@ -632,11 +640,19 @@ class ScheduleDecisionContract(unittest.TestCase):
                 elif dimension == "dentist":
                     candidate["dentistId"] = f.other_dentist
                 elif dimension == "procedure":
-                    postgres(f"""
-                        INSERT INTO odonto.procedures (id,clinic_id,code,name,duration,base_price,active)
-                        VALUES ('{changed}','{f.clinic}','QB','Procedimento alternativo',45,160,true);
-                    """)
-                    candidate["procedureId"] = changed
+                    status, procedure = f.client.request(
+                        "/procedures",
+                        "POST",
+                        {
+                            "code": "QB",
+                            "name": "Procedimento alternativo",
+                            "duration": 45,
+                            "basePrice": 160,
+                            "active": True,
+                        },
+                    )
+                    self.assertEqual(status, 201, procedure)
+                    candidate["procedureId"] = procedure["id"]
                 else:
                     self.insured_patient(f, changed)
                     candidate["mode"] = "insurance"
@@ -694,7 +710,7 @@ class ScheduleDecisionContract(unittest.TestCase):
     def insured_patient(self, f, plan_id):
         client = f.client
         status, insurer = client.request(
-            "/insurers", "POST", {"name": "Operadora", "active": True}
+            "/insurers", "POST", {"name": f"Operadora {plan_id}", "active": True}
         )
         self.assertEqual(status, 201, insurer)
         postgres(f"""

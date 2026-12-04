@@ -4,5 +4,6 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
     <PackageReference Include="Npgsql" Version="10.0.4" />
     <EmbeddedResource Include="Migrations/*.sql" />
+    <InternalsVisibleTo Include="Odonto.Tests" />
   </ItemGroup>
 </Project>

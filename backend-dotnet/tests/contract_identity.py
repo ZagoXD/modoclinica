@@ -13,7 +13,7 @@ from uuid import uuid4
 
 from contract_clinic import ClinicFixture
 from http_support import Client, MAILPIT
-from stack_sql import compose_command, docker, postgres
+from stack_sql import compose_command, db_tool, docker, postgres
 
 
 def await_condition(description, check, seconds=18):
@@ -236,26 +236,45 @@ class MailDeliveryContract(unittest.TestCase):
 
 class IdentityDecisionContract(unittest.TestCase):
     def test_ID_01_login_bounds_share_the_same_response(self):
-        client = Client()
         credentials = {
             "email": "recepcao@clinica.example.test",
             "password": "Demo-local-only-2026!",
         }
-        expected = client.login("unknown@example.test", "invalid")
-        self.assertEqual(expected[0], 401)
+
+        # The synthetic database container has its own source address and rate-limit bucket.
+        # The other HTTP tests can exercise the public login route with the default transport.
+        def request(body):
+            payload = json.dumps(body)
+            headers = [
+                "POST /api/v1/auth/login HTTP/1.1",
+                "Host: api:8080",
+                "Connection: close",
+                "X-Odonto-Request: 1",
+                "Content-Type: application/json",
+                f"Content-Length: {len(payload.encode())}",
+            ]
+            return db_tool(
+                "busybox",
+                "nc",
+                "-w",
+                "5",
+                "api",
+                "8080",
+                content="\r\n".join([*headers, "", payload]),
+            ).stdout
+
         for changes in (
+            {"email": "unknown@example.test"},
             {"email": None},
             {"email": "a" * 255},
             {"password": None},
             {"password": "x" * 257},
         ):
             with self.subTest(changes=changes):
-                status, problem = client.request(
-                    "/auth/login", "POST", dict(credentials, **changes)
-                )
-                self.assertEqual(status, expected[0])
-                self.assertEqual(problem["code"], expected[1]["code"])
-                self.assertIsNone(client.response_headers.get("Set-Cookie"))
+                response = request(dict(credentials, **changes))
+                self.assertTrue(response.startswith("HTTP/1.1 401 "), response)
+                self.assertIn('"code":"invalid_credentials"', response)
+                self.assertNotIn("set-cookie:", response.partition("\n\n")[0].lower())
 
     def test_ID_11_recovery_hides_missing_short_and_oversized_addresses(self):
         client = Client()
