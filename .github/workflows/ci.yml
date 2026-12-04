@@ -22,6 +22,7 @@ jobs:
         with:
           fetch-depth: 0
       - run: python3 .github/scripts/test_ci_scope.py
+      - run: python3 .github/scripts/test_unit_quality.py
       - id: scope
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -109,13 +110,32 @@ jobs:
         working-directory: backend-dotnet
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
       - uses: actions/setup-dotnet@v5
         with:
           global-json-file: backend-dotnet/global.json
       - run: dotnet restore Odonto.slnx --locked-mode -p:NuGetAuditMode=all -warnaserror:NU1903,NU1904
       - run: dotnet format Odonto.slnx --verify-no-changes --no-restore
       - run: dotnet build Odonto.slnx -c Release --no-restore
-      - run: dotnet test Odonto.slnx -c Release --no-build
+      - name: Run xUnit and capture code coverage
+        run: >-
+          dotnet test Odonto.slnx -c Release --no-build
+          --collect "XPlat Code Coverage" --settings tests/coverage.runsettings
+          --logger trx --results-directory "${{ runner.temp }}/unit-quality"
+      - name: Require test and coverage evidence
+        working-directory: .
+        env:
+          QUALITY_BASE: ${{ needs.changes.outputs.base }}
+        run: python3 .github/scripts/unit_quality.py "${{ runner.temp }}/unit-quality" --base "$QUALITY_BASE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: csharp-unit-tests
+          path: |
+            ${{ runner.temp }}/unit-quality/*.trx
+            ${{ runner.temp }}/unit-quality/*/coverage.cobertura.xml
+          retention-days: 7
       - name: Scan C# workspace for secrets
         run: |
           docker run --rm --volume "$PWD:/source:ro" \
