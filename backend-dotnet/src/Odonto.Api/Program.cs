@@ -23,6 +23,7 @@ if (!string.IsNullOrEmpty(keyStorage))
 
 builder.Services.AddSingleton<MailOutbox>();
 builder.Services.AddSingleton<AccountLinks>();
+builder.Services.AddSingleton<Mfa>();
 if (builder.Environment.IsDevelopment() && !string.IsNullOrEmpty(builder.Configuration["Mail:Host"]))
 {
     builder.Services.AddHostedService<MailWorker>();
@@ -31,7 +32,7 @@ builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy("identity", context => RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress,
+        (context.Connection.RemoteIpAddress, context.Request.Path),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 12, Window = TimeSpan.FromMinutes(1) }));
 });
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(
@@ -82,6 +83,7 @@ var api = app.MapGroup("/api/v1");
 api.MapGet("/version", () => TypedResults.Ok(new ApiVersion("v1"))).WithName("GetApiVersion");
 api.MapIdentity();
 api.MapAccountLinks();
+Mfa.Map(api);
 
 await app.RunAsync();
 

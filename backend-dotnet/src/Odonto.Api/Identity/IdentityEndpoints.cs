@@ -10,7 +10,7 @@ internal static class IdentityEndpoints
     internal static void MapIdentity(this RouteGroupBuilder api)
     {
         var auth = api.MapGroup("/auth");
-        auth.MapPost("/login", Login).Produces(StatusCodes.Status204NoContent)
+        auth.MapPost("/login", Login).Produces(StatusCodes.Status204NoContent).Produces<MfaChallenge>(202)
             .ProducesProblem(StatusCodes.Status401Unauthorized).RequireRateLimiting("identity");
         auth.MapPost("/refresh", Refresh).Produces(StatusCodes.Status204NoContent);
         auth.MapPost("/logout", Logout).Produces(StatusCodes.Status204NoContent);
@@ -23,7 +23,7 @@ internal static class IdentityEndpoints
 
     private static async Task<IResult> Login(
         LoginInput input, HttpContext http, NpgsqlDataSource dataSource, TimeProvider clock,
-        IPasswordHasher<string> hasher, IWebHostEnvironment environment)
+        IPasswordHasher<string> hasher, IWebHostEnvironment environment, Mfa mfa)
     {
         var email = input.Email?.Trim().ToLowerInvariant() ?? "";
         var password = input.Password ?? "";
@@ -36,6 +36,7 @@ internal static class IdentityEndpoints
         await using var transaction = await connection.BeginTransactionAsync(http.RequestAborted);
         var account = await connection.QuerySingleOrDefaultAsync<LoginAccount>("""
             SELECT u.id, u.clinic_id AS "ClinicId", u.role, u.password_hash AS "PasswordHash",
+                   u.totp_secret IS NOT NULL AS "HasMfa",
                    u.active AND (u.clinic_id IS NULL OR c.state = 'active') AS active
             FROM odonto.users u
             LEFT JOIN odonto.clinics c ON c.id = u.clinic_id
@@ -51,7 +52,11 @@ internal static class IdentityEndpoints
 
         if (account.Role is "admin" or "operator")
         {
-            throw ApiException.Conflict("mfa_required", "A conta requer autenticação de dois fatores.");
+            var challenge = await mfa.Begin(connection, transaction, account.Id, email, account.HasMfa,
+                clock.GetUtcNow());
+            await transaction.CommitAsync(http.RequestAborted);
+            http.Response.Headers.CacheControl = "no-store";
+            return TypedResults.Json(challenge, statusCode: StatusCodes.Status202Accepted);
         }
 
         await IssueSession(http, connection, transaction, account.Id, clock.GetUtcNow(), environment);
@@ -137,7 +142,8 @@ internal static class IdentityEndpoints
     private static readonly string DummyHash =
         new PasswordHasher<string>().HashPassword("missing", SessionAccess.NewToken());
 
-    private sealed record LoginAccount(Guid Id, Guid? ClinicId, string Role, string? PasswordHash, bool Active);
+    private sealed record LoginAccount(Guid Id, Guid? ClinicId, string Role, string? PasswordHash,
+        bool HasMfa, bool Active);
 }
 
 internal sealed record LoginInput(string? Email, string? Password);

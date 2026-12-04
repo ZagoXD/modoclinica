@@ -37,5 +37,23 @@ internal static class DemoSeed
             user.Name,
             Hash = hasher.HashPassword(user.Email, password)
         }));
+        var privileged = new[]
+        {
+            (Id: Guid.Parse("20000000-0000-4000-8000-000000000004"), ClinicId: (Guid?)Guid.Parse("10000000-0000-4000-8000-000000000001"), Email: "admin@clinica.example.test", Name: "Administração Clínica", Role: "admin"),
+            (Id: Guid.Parse("20000000-0000-4000-8000-000000000005"), ClinicId: (Guid?)null, Email: "operacao@odonto.example.test", Name: "Operação OdontoMais", Role: "operator")
+        };
+        await connection.ExecuteAsync("""
+            INSERT INTO odonto.users (id, clinic_id, email, display_name, role, password_hash)
+            VALUES (@Id, @ClinicId, @Email, @Name, @Role, @Hash)
+            ON CONFLICT (id) DO NOTHING;
+            """, privileged.Select(user => new
+        {
+            user.Id,
+            user.ClinicId,
+            user.Email,
+            user.Name,
+            user.Role,
+            Hash = hasher.HashPassword(user.Email, password)
+        }));
     }
 }
