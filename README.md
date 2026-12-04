@@ -20,3 +20,5 @@ docker compose up -d --build
 A recepção de demonstração usa `recepcao@clinica.example.test` e `Demo-local-only-2026!`. As demais contas e as instruções de integração estão no [guia do backend](backend-dotnet/README.md). O Compose inicializa uma base sintética própria para a 1.0.
 
 O [guia de aceite local](docs/aceite-local-modoclinica-1.0.md) mostra como executar a regressão com dados sintéticos e reúne as pendências de hospedagem. O [backlog da 1.0](docs/backlog-modoclinica-1.0.md) rastreia os critérios por tarefa.
+
+O [plano de qualidade](docs/plano-testes-modoclinica.md) descreve a cobertura esperada e as evidências de teste exigidas em cada PR.

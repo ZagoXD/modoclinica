@@ -335,6 +335,8 @@ O check de navegador integra a decisão de **CI required** para mudanças no fro
 
 ## Rastreabilidade
 
+A expansão de cobertura após o aceite local está no [plano de testes](plano-testes-modoclinica.md) e no [milestone de qualidade](https://github.com/ZagoXD/modoclinica/milestone/1).
+
 | Origem | Tarefas |
 |---|---|
 | F01 comercial, W01 | OD1-09, OD1-12 |
