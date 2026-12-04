@@ -2,10 +2,12 @@ using Microsoft.AspNetCore.Diagnostics;
 
 namespace Odonto.Api.Infrastructure;
 
-public sealed class ApiException(int status, string code, string title) : Exception(title)
+public sealed class ApiException(int status, string code, string title,
+    IReadOnlyDictionary<string, object?>? details = null) : Exception(title)
 {
     public int Status { get; } = status;
     public string Code { get; } = code;
+    public IReadOnlyDictionary<string, object?>? Details { get; } = details;
 
     public static ApiException Invalid(string code, string title) => new(400, code, title);
     public static ApiException Unauthorized() => new(401, "unauthenticated", "Sessão não autenticada.");
@@ -24,8 +26,9 @@ internal sealed class ApiExceptionHandler : IExceptionHandler
             return false;
         }
 
-        await Results.Problem(statusCode: problem.Status, title: problem.Message,
-            extensions: new Dictionary<string, object?> { ["code"] = problem.Code })
+        Dictionary<string, object?> extensions = problem.Details is null ? [] : new(problem.Details);
+        extensions["code"] = problem.Code;
+        await Results.Problem(statusCode: problem.Status, title: problem.Message, extensions: extensions)
             .ExecuteAsync(context);
         return true;
     }

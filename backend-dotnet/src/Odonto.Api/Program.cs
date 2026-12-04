@@ -95,6 +95,7 @@ api.MapCatalog();
 api.MapPatients();
 api.MapPrices();
 api.MapAvailability();
+api.MapAppointments();
 
 await app.RunAsync();
 
