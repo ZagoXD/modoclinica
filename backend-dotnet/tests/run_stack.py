@@ -47,7 +47,9 @@ def run_stack(suite, port, arguments):
     compose = ["docker", "compose", "-p", project]
 
     def run(command, *, cwd=ROOT, check=True):
-        return subprocess.run(command, cwd=cwd, env=env, check=check)
+        return subprocess.run(
+            command, cwd=cwd, env=env, check=check, timeout=600, stdin=subprocess.DEVNULL
+        )
 
     try:
         services = ["api"] if suite == "http" else ["frontend"]
@@ -62,7 +64,7 @@ def run_stack(suite, port, arguments):
                 raise RuntimeError("npm is required for browser acceptance")
             extra = ["--", *arguments] if arguments else []
             run([npm, "run", "test:e2e", *extra], cwd=ROOT / "frontend")
-    except (subprocess.CalledProcessError, RuntimeError):
+    except (subprocess.SubprocessError, RuntimeError):
         run([*compose, "ps", "--all"], check=False)
         raise
     finally:

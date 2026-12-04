@@ -14,7 +14,7 @@ O Compose usa credenciais sintéticas e rotas locais. Database__ApplyMigrations 
 - Contas sintéticas iniciais incluem `recepcao@clinica.example.test`, `recepcao@consultorio.example.test`, `admin@clinica.example.test` e `operacao@odonto.example.test`, com senha inicial de demonstração `Demo-local-only-2026!`.
 - Login administrativo responde 202 com desafio. No primeiro acesso, configurar TOTP com os dados do desafio. Enviar o código em `POST /api/v1/auth/mfa/verify` para receber a sessão. Os códigos de recuperação são exibidos apenas na inscrição.
 - Recuperação é solicitada em `POST /api/v1/auth/recover`. Mailpit captura o endereço e o link. A origem do link é configurada por `ODONTO_PUBLIC_ORIGIN`. A entrega real é uma configuração de produção posterior.
-- Com a stack local iniciada, rodar `python backend-dotnet/tests/http_contract.py -v` da raiz para validar HTTP e Mailpit.
+- Na raiz, rodar `python backend-dotnet/tests/run_stack.py http -v` para validar HTTP e Mailpit em uma stack descartável.
 
 ## Integração com o painel 1.0
 

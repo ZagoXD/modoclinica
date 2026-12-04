@@ -1,0 +1,114 @@
+import { expect, test } from "@playwright/test";
+
+const patientArea = "/cadastros";
+const loginHeader = { "X-Odonto-Request": "1" };
+const password = "Demo-local-only-2026!";
+
+for (const area of [
+  "painel",
+  "agenda",
+  "cadastros",
+  "equipe",
+  "catalogo",
+  "configuracoes",
+  "acessos",
+  "governanca",
+  "operacao",
+]) {
+  test(`UI-02 redireciona visitante de /${area} para o login`, async ({
+    page,
+  }) => {
+    await page.goto("/" + area);
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(
+      page.getByRole("button", { name: "Entrar", exact: true }),
+    ).toBeVisible();
+  });
+}
+
+for (const width of [360, 768, 1440]) {
+  for (const profile of [
+    {
+      role: "recepção",
+      email: "recepcao@clinica.example.test",
+      canRegister: true,
+      restricted: "/acessos",
+    },
+    {
+      role: "dentista",
+      email: "dentista1@clinica.example.test",
+      canRegister: false,
+      restricted: "/equipe",
+    },
+  ]) {
+    test(`UI-05 preserva navegação e escopo de ${profile.role} a ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 850 });
+      const login = await page.request.post("/api/v1/auth/login", {
+        data: { email: profile.email, password },
+        headers: loginHeader,
+      });
+      expect(login.status()).toBe(204);
+      await page.goto(patientArea);
+      const nav = page.getByRole("navigation", { name: "Painel" });
+      await expect(
+        nav.getByRole("link", { name: "Pacientes" }),
+      ).toHaveAttribute("aria-current", "page");
+      await expect(
+        page.getByRole("heading", { name: "Pacientes", level: 1 }),
+      ).toBeVisible();
+      const record = page.getByRole("button", {
+        name: /Paciente de Demonstração 1/,
+      });
+      await expect(record).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Adicionar paciente" }),
+      ).toHaveCount(profile.canRegister ? 1 : 0);
+      await expect
+        .poll(() => page.locator("body").evaluate((body) => body.scrollWidth))
+        .toBeLessThanOrEqual(width);
+      await page.goto(profile.restricted);
+      await expect(page.getByRole("alert")).toContainText("outro perfil");
+    });
+  }
+}
+
+test("UI-03 recupera a tela após falha temporária ao ler a sessão", async ({
+  page,
+}) => {
+  const login = await page.request.post("/api/v1/auth/login", {
+    data: { email: "recepcao@consultorio.example.test", password },
+    headers: loginHeader,
+  });
+  expect(login.status()).toBe(204);
+  let release = () => {};
+  const proceed = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    "**/api/v1/auth/me",
+    async (route) => {
+      await proceed;
+      await route.fulfill({
+        status: 502,
+        json: { title: "Serviço indisponível" },
+      });
+    },
+    { times: 1 },
+  );
+  await page.goto("/painel");
+  try {
+    await expect(page.getByRole("status")).toHaveText("Carregando…");
+  } finally {
+    release();
+  }
+  await expect(page.getByRole("alert")).toHaveText("Serviço indisponível");
+  await page.getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Visão geral" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Consultório Demo", { exact: true }),
+  ).toBeVisible();
+});
