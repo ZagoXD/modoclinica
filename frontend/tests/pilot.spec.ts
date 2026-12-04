@@ -6,12 +6,31 @@ import {
   test,
   type APIRequestContext,
   type Page,
+  type TestInfo,
 } from "@playwright/test";
 
 const mail = process.env.MODO_MAILPIT_URL ?? "http://localhost:8025";
 const demoPassword = "Demo-local-only-2026!";
 const testPassword = "Aceite-local-2026-seguro!";
 const brazil = "America/Sao_Paulo";
+
+async function captureThemes(page: Page, testInfo: TestInfo, screen: string) {
+  const viewport = page.viewportSize();
+  for (const width of [360, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await expect
+        .poll(() => page.locator("body").evaluate((body) => body.scrollWidth))
+        .toBeLessThanOrEqual(width);
+      await page.screenshot({
+        path: testInfo.outputPath(`${screen}-${width}-${colorScheme}.png`),
+      });
+    }
+  }
+  if (viewport) await page.setViewportSize(viewport);
+  await page.emulateMedia({ colorScheme: null, reducedMotion: null });
+}
 
 function totp(secret: string) {
   const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -213,7 +232,7 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   page,
   browser,
   request,
-}) => {
+}, testInfo) => {
   test.setTimeout(120000);
   await signIn(page, "operacao@odonto.example.test", demoPassword, true);
   await expect(
@@ -369,7 +388,8 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   await expect(detail.getByText("Dados anteriores e novos")).toHaveCount(2);
   await detail.getByLabel("Ação da consulta").selectOption("confirm");
   await detail.getByRole("button", { name: "Aplicar ação" }).click();
-  await expect(detail.getByText(/· Confirmada ·/).first()).toBeVisible();
+  await expect(detail.getByText("Confirmada", { exact: true })).toBeVisible();
+  await captureThemes(admin, testInfo, "agenda");
 
   await admin.getByRole("link", { name: "Visão geral", exact: true }).click();
   const notifications = admin.getByRole("region", { name: "Notificações" });
