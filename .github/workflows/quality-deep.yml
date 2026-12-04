@@ -75,9 +75,11 @@ jobs:
           dotnet build backend-dotnet/Odonto.slnx -c Release --no-restore
           python3 .github/scripts/test_ci_scope.py
           python3 .github/scripts/test_unit_quality.py
+          python3 .github/scripts/test_api_coverage.py
           for trial in 1 2 3; do
             echo "::group::Quality trial $trial"
             dotnet test backend-dotnet/Odonto.slnx -c Release --no-build
+            npm --prefix frontend run test:unit
             MODO_HTTP_REVERSE=$((trial % 2)) python3 backend-dotnet/tests/run_stack.py http -q
             python3 backend-dotnet/tests/run_stack.py browser
             echo "::endgroup::"

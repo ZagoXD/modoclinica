@@ -275,7 +275,7 @@ def main():
         with (Path(__file__).parent / "fixtures/benchmark.sql").open(
             "rb"
         ) as source_sql:
-            psql(source, stdin=source_sql)
+            psql(source, stdin=source_sql, stdout=subprocess.DEVNULL)
         load = test_load(base)
         restore = restore_drill(source, target)
         incident = simulate_incident(source, base)
