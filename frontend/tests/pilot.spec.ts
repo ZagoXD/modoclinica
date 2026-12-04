@@ -285,6 +285,7 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   await weekly.getByLabel("Fecha").fill("17:00");
   await weekly.getByRole("button", { name: "Salvar expediente" }).click();
   await expect(unit.getByText(/Segunda · 08:00/)).toBeVisible();
+  await captureThemes(admin, testInfo, "clinica");
 
   await admin.getByRole("link", { name: "Equipe", exact: true }).click();
   await admin.getByRole("button", { name: "Adicionar dentista" }).click();
@@ -322,6 +323,7 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
     has: admin.getByRole("button", { name: "Dentista sem Login", exact: true }),
   });
   await expect(dentistRow.getByText("Ativo", { exact: true })).toBeVisible();
+  await captureThemes(admin, testInfo, "equipe");
 
   await admin.getByRole("link", { name: "Catálogo" }).click();
   await admin.getByRole("button", { name: "Adicionar procedimento" }).click();
@@ -338,6 +340,7 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   await expect(
     procedures.getByRole("button", { name: "Consulta de Aceite" }),
   ).toBeVisible();
+  await captureThemes(admin, testInfo, "catalogo");
 
   await admin.getByRole("link", { name: "Pacientes" }).click();
   await admin.getByRole("button", { name: "Adicionar paciente" }).click();

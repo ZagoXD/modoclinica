@@ -1,12 +1,7 @@
 "use client";
 
-import type { ApiSchema } from "@/shared/api";
-
-import { Fault, Items, Wait } from "@/design-system";
-import { api, type Entity, useResource } from "@/shared/api";
+import { Button, Fault } from "@/design-system";
 import {
-  ActionForm,
-  checked,
   choices,
   Editor,
   field,
@@ -16,118 +11,26 @@ import {
   selected,
   text,
 } from "@/shared/forms";
-import { money } from "@/shared/lib";
-
-type Coded = ApiSchema<"Insurer">;
-type Coverage = ApiSchema<"InsurancePlan">;
-type Procedure = ApiSchema<"Procedure">;
-type PriceTable = ApiSchema<"PriceTable">;
-type Line = ApiSchema<"PriceLine">;
-
-const scopeNames = {
-  clinic: "Clínica",
-  unit: "Unidade",
-  dentist: "Dentista",
-  insurance: "Plano de convênio",
-};
-const active = (row?: Entity) =>
-  field("active", "Ativo", { type: "checkbox", initial: row?.active ?? true });
-const name = (row?: Entity) =>
-  field("name", "Nome", { initial: row?.name, required: true });
-const code = (row?: Coded, required = false) =>
-  field("code", "Código", { initial: row?.code, required });
-const numeric = (
-  key: string,
-  label: string,
-  initial: number | null,
-  step = 1,
-  required = true,
-) => field(key, label, { type: "number", initial, min: 0, step, required });
-const basic = (data: FormData) => ({
-  name: text(data, "name"),
-  active: checked(data, "active"),
-});
-const coded = (data: FormData) => ({
-  ...basic(data),
-  code: nullable(data, "code"),
-});
-
-function Lines({
-  table,
-  procedures,
-  editable,
-}: {
-  table: PriceTable;
-  procedures?: Procedure[];
-  editable: boolean;
-}) {
-  const path = "/price-tables/" + table.id + "/lines";
-  const lines = useResource<Line[]>(path);
-  return (
-    <>
-      <h3>Tarifas de {table.name}</h3>
-      {lines.pending ? <Wait /> : null}
-      <Fault error={lines.error} />
-      <Items items={lines.data} empty="Sem tarifas nesta tabela.">
-        {(rows) => (
-          <ul>
-            {rows.map((line) => (
-              <li key={line.procedureId}>
-                {procedures?.find(
-                  (procedure) => procedure.id === line.procedureId,
-                )?.name ?? "Procedimento"}{" "}
-                · {money(line.amount)}
-                {line.duration ? " · " + line.duration + " min" : ""} ·{" "}
-                {line.active ? "Ativa" : "Inativa"}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Items>
-      {editable ? (
-        <ActionForm
-          fields={[
-            field("procedure", "Procedimento da tarifa", {
-              options: options(procedures),
-              required: true,
-            }),
-            numeric("amount", "Valor em reais", null, 0.01),
-            numeric("duration", "Duração alternativa (min)", null, 1, false),
-            field("active", "Tarifa ativa", {
-              type: "checkbox",
-              initial: true,
-            }),
-          ]}
-          label="Salvar tarifa"
-          onSubmit={async (data) => {
-            await api(path + "/" + text(data, "procedure"), "PUT", {
-              amount: number(data, "amount"),
-              duration: text(data, "duration")
-                ? number(data, "duration")
-                : null,
-              active: checked(data, "active"),
-            });
-            lines.reload();
-          }}
-        />
-      ) : null}
-    </>
-  );
-}
+import { useCatalogOptions } from "../api/catalog";
+import {
+  active,
+  basic,
+  code,
+  coded,
+  name,
+  numeric,
+  scopeNames,
+  tablePayload,
+  type Coded,
+  type Coverage,
+  type PriceTable,
+  type Procedure,
+} from "../model/catalog";
+import { Lines } from "../ui/price-lines";
 
 export function Catalog({ editable }: { editable: boolean }) {
-  const specialties = useResource<Entity[]>("/specialties");
-  const dentists = useResource<Entity[]>("/dentists");
-  const insurers = useResource<Coded[]>("/insurers");
-  const plans = useResource<Coverage[]>("/insurance-plans");
-  const procedures = useResource<Procedure[]>("/procedures");
-  const units = useResource<Entity[]>("/units");
-  const refresh = () => {
-    specialties.reload();
-    insurers.reload();
-    plans.reload();
-    procedures.reload();
-  };
+  const { specialties, dentists, insurers, plans, procedures, units, refresh } =
+    useCatalogOptions();
   return (
     <>
       <Fault
@@ -140,9 +43,9 @@ export function Catalog({ editable }: { editable: boolean }) {
           units.error
         }
       />
-      <button className="secondary" onClick={refresh}>
+      <Button variant="secondary" onClick={refresh}>
         Atualizar opções do catálogo
-      </button>
+      </Button>
       <div className="grid">
         <Editor
           title="Especialidades"
@@ -252,17 +155,7 @@ export function Catalog({ editable }: { editable: boolean }) {
               initial: row?.planId,
             }),
           ]}
-          payload={(data) => {
-            const scope = text(data, "scope");
-            return {
-              ...basic(data),
-              scope,
-              unitId: scope === "unit" ? nullable(data, "unitId") : null,
-              dentistId:
-                scope === "dentist" ? nullable(data, "dentistId") : null,
-              planId: scope === "insurance" ? nullable(data, "planId") : null,
-            };
-          }}
+          payload={tablePayload}
           renderDetail={(row) => (
             <Lines
               table={row}
