@@ -116,7 +116,7 @@ internal static class Availability
                 new Dictionary<string, object?> { ["alternatives"] = slots });
     }
 
-    private static DateTime LocalToUtc(DateTime date, TimeZoneInfo zone)
+    internal static DateTime LocalToUtc(DateTime date, TimeZoneInfo zone)
     {
         while (zone.IsInvalidTime(date))
         {

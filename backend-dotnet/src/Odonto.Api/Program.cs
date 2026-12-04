@@ -97,6 +97,7 @@ api.MapPrices();
 api.MapAvailability();
 api.MapAppointments();
 api.MapLifecycle();
+api.MapDashboard();
 
 await app.RunAsync();
 
