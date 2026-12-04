@@ -26,7 +26,7 @@ Arquivos desta pasta:
 - **Cor de sinal com parcimônia.** A menta marca o que está acontecendo agora (linha do horário, progresso, item ativo) e não substitui o verde de sucesso.
 - **Relatórios:** selo de variação em que a seta indica direção e a cor indica se foi bom ou ruim; tabela com cabeçalho fixo e linha de totais.
 - **Densidade** compacta, padrão e confortável (linhas de 36, 44 e 54 px).
-- **Página da marca dentro do app**, só para administrador, quando o front for reescrito.
+- **Catálogo vivo no Storybook**, com os componentes reais do app. A página da marca continua nesta pasta.
 
 ## Referências externas
 
@@ -69,6 +69,4 @@ As cores de estado (sucesso, alerta, erro, info) são separadas das cores de sé
 
 ## Próximos passos
 
-1. Fonte única de tokens em JSON gerando `tokens.css` e o `@theme` do Tailwind 4.
-2. Página de design system e da marca dentro do app, só para administrador, usando os componentes reais do Next.
-3. Os componentes base da tarefa OD1-11 do backlog.
+A aplicação no app segue o [plano do frontend](../plano-frontend-modoclinica.md): tokens em CSS, componentes do design system com Storybook e telas reorganizadas por módulo.
