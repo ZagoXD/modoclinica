@@ -29,6 +29,8 @@ services:
       ConnectionStrings__Odonto: "Host=postgres;Database=odonto_v1;Username=odonto_local;Password=odonto_local"
       Mail__Host: mailpit
       Mail__Port: "1025"
+      App__PublicOrigin: "${ODONTO_PUBLIC_ORIGIN:-http://localhost:3000}"
+      App__KeyPath: /keys
     depends_on:
       postgres:
         condition: service_healthy
@@ -36,6 +38,8 @@ services:
         condition: service_started
     ports:
       - "127.0.0.1:${ODONTO_DOTNET_PORT:-8080}:8080"
+    volumes:
+      - keys:/keys
 
   frontend:
     profiles: ["frontend"]
@@ -45,3 +49,4 @@ services:
 
 volumes:
   data:
+  keys:

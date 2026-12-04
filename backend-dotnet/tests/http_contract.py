@@ -2,12 +2,15 @@
 
 import json
 import os
+import re
+import time
 import unittest
 from http.cookiejar import CookieJar
 from urllib.error import HTTPError
-from urllib.request import HTTPCookieProcessor, Request, build_opener
+from urllib.request import HTTPCookieProcessor, Request, build_opener, urlopen
 
 BASE = os.environ.get("ODONTO_API_URL", "http://localhost:8080/api/v1")
+MAILPIT = os.environ.get("ODONTO_MAILPIT_URL", "http://localhost:8025")
 
 
 class Client:
@@ -23,7 +26,8 @@ class Client:
             body = json.dumps(body).encode()
         try:
             response = self.opener.open(
-                Request(BASE + path, data=body, headers=headers, method=method), timeout=8
+                Request(BASE + path, data=body, headers=headers, method=method),
+                timeout=8,
             )
         except HTTPError as error:
             response = error
@@ -32,7 +36,9 @@ class Client:
             return response.status, json.loads(payload) if payload else None
 
     def login(self, email, password="Demo-local-only-2026!"):
-        return self.request("/auth/login", "POST", {"email": email, "password": password})
+        return self.request(
+            "/auth/login", "POST", {"email": email, "password": password}
+        )
 
 
 class SessionContract(unittest.TestCase):
@@ -59,6 +65,53 @@ class SessionContract(unittest.TestCase):
         self.assertEqual(
             client.request("/auth/logout", "POST", request_header=False)[0], 403
         )
+
+
+class RecoveryContract(unittest.TestCase):
+    @staticmethod
+    def mailbox(path):
+        with urlopen(MAILPIT + "/api/v1/" + path, timeout=8) as message:
+            return json.load(message)
+
+    def test_real_local_email_single_use_and_session_revocation(self):
+        email = "recuperacao@clinica.example.test"
+        passwords = ("Demo-local-only-2026!", "Demo-local-reset-2026!")
+        original = Client()
+        current = passwords[0]
+        if original.login(email, current)[0] != 204:
+            current = passwords[1]
+            self.assertEqual(original.login(email, current)[0], 204)
+        updated = passwords[passwords.index(current) ^ 1]
+        known_ids = {item["ID"] for item in self.mailbox("messages")["messages"]}
+        client = Client()
+        self.assertEqual(
+            client.request("/auth/recover", "POST", {"email": email}), (202, None)
+        )
+        token = None
+        deadline = time.monotonic() + 18
+        while time.monotonic() < deadline and token is None:
+            for item in self.mailbox("messages")["messages"]:
+                if item["ID"] in known_ids or item["Subject"] != "Redefina sua senha":
+                    continue
+                message = self.mailbox(f"message/{item['ID']}")
+                if not any(
+                    recipient["Address"] == email for recipient in message["To"]
+                ):
+                    continue
+                match = re.search(
+                    r"redefinir-senha\?token=([0-9A-F]{64})", message["Text"]
+                )
+                if match:
+                    token = match[1]
+                    break
+            if token is None:
+                time.sleep(0.5)
+        self.assertIsNotNone(token)
+        body = {"token": token, "password": updated, "confirmation": updated}
+        self.assertEqual(client.request("/auth/reset", "POST", body)[0], 204)
+        self.assertEqual(client.request("/auth/reset", "POST", body)[0], 400)
+        self.assertEqual(original.request("/auth/me")[0], 401)
+        self.assertEqual(client.login(email, updated)[0], 204)
 
 
 if __name__ == "__main__":

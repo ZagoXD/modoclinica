@@ -96,6 +96,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-07 — Convites e recuperação por e-mail
 
+- **Status:** Backend em andamento. Redefinição com sessão revogada e uso único validada pelo Mailpit. A emissão administrativa de convites entra em OD1-10. As telas ficam na frente de frontend.
+
 - **Branch** `feature/od1-07-convite-recuperacao` · **Depende de** OD1-04, OD1-06.
 - **Definição.** Entregar os fluxos de ativação e redefinição por link.
 - **Objetivo.** Permitir entrar com credencial própria e recuperar senha pelo endereço cadastrado.
