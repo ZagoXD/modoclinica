@@ -36,8 +36,6 @@ const exclusaoTemporaria = [
   "src/modules/acessos/screens/**", // FE-13
   "src/modules/privacidade/screens/**", // FE-13
   "src/modules/operacao/screens/**", // FE-13
-  "src/modules/comercial/screens/**", // FE-14
-  "src/modules/autenticacao/screens/**", // FE-14
 ];
 
 const dirname = import.meta.dirname;
@@ -57,6 +55,18 @@ export default defineConfig({
         functions: 95,
         statements: 95,
         "src/modules/painel/**": {
+          lines: 95,
+          branches: 95,
+          functions: 95,
+          statements: 95,
+        },
+        "src/modules/comercial/**": {
+          lines: 95,
+          branches: 95,
+          functions: 95,
+          statements: 95,
+        },
+        "src/modules/autenticacao/**": {
           lines: 95,
           branches: 95,
           functions: 95,

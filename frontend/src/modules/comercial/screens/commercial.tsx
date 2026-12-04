@@ -2,87 +2,73 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Card, Fault, Items, PublicShell, Wait } from "@/design-system";
-import { api, type Plan, useResource } from "@/shared/api";
+import { Card, PublicShell } from "@/design-system";
 import { ActionForm, field, text } from "@/shared/forms";
-import { money } from "@/shared/lib";
+import { registerInterest } from "../api/commercial";
+import { PlanList } from "../ui/plan-list";
 
 const email = field("email", "E-mail", { type: "email", required: true });
 
 export function Commercial() {
-  const plans = useResource<Plan[]>("/plans");
   const [protocol, setProtocol] = useState("");
   return (
     <PublicShell>
-      <section className="hero">
-        <h1>Gestão para clínicas odontológicas</h1>
+      <section className="site-hero" aria-labelledby="site-title">
+        <h1 id="site-title">Gestão para clínicas odontológicas</h1>
         <p>
           Organize agenda, equipe, pacientes, procedimentos e preços em um
           painel para a rotina da clínica.
         </p>
         <div className="actions">
-          <Link className="button" href="/login">
+          <Link className="btn btn-primary" href="/login">
             Acessar painel
           </Link>
-          <a href="#interesse">Tenho interesse</a>
+          <a className="btn btn-secondary" href="#interesse">
+            Tenho interesse
+          </a>
         </div>
       </section>
-      <section id="planos">
-        <h2>Planos do piloto</h2>
+      <section
+        id="planos"
+        className="site-section"
+        aria-labelledby="plans-title"
+      >
+        <h2 id="plans-title">Planos do piloto</h2>
         <p>Preços para referência. O piloto opera com assinatura simulada.</p>
-        {plans.pending ? <Wait /> : null}
-        <Fault error={plans.error} />
-        <Items items={plans.data}>
-          {(rows) => (
-            <div className="grid">
-              {rows.map((plan) => (
-                <Card key={plan.code} title={plan.name}>
-                  <p>
-                    <strong>{money(plan.monthlyBrl)}</strong> por mês
-                  </p>
-                  <p>
-                    {plan.dentists} dentistas · {plan.units} unidades ·{" "}
-                    {plan.logins} acessos
-                  </p>
-                </Card>
-              ))}
-            </div>
-          )}
-        </Items>
+        <PlanList />
       </section>
-      <section id="interesse">
+      <section id="interesse" className="site-section">
         <Card title="Registrar interesse">
           <ActionForm
             reset
             label="Enviar interesse"
+            successMessage={
+              <>
+                Interesse recebido. Protocolo <code>{protocol}</code>.
+              </>
+            }
             fields={[
               field("name", "Seu nome", { required: true }),
               field("clinic", "Clínica", { required: true }),
               email,
             ]}
             onSubmit={async (data) => {
-              setProtocol("");
-              const result = await api<{ protocol: string }>(
-                "/interests",
-                "POST",
-                {
-                  name: text(data, "name"),
-                  clinic: text(data, "clinic"),
-                  email: text(data, "email"),
-                },
-              );
+              const result = await registerInterest({
+                name: text(data, "name"),
+                clinic: text(data, "clinic"),
+                email: text(data, "email"),
+              });
               setProtocol(result.protocol);
             }}
           />
-          {protocol ? (
-            <p role="status">
-              Interesse recebido. Protocolo <code>{protocol}</code>.
-            </p>
-          ) : null}
         </Card>
       </section>
-      <section id="faq">
-        <h2>Perguntas frequentes</h2>
+      <section
+        id="faq"
+        className="site-section site-faq"
+        aria-labelledby="faq-title"
+      >
+        <h2 id="faq-title">Perguntas frequentes</h2>
         <details>
           <summary>Quem agenda a consulta?</summary>
           <p>

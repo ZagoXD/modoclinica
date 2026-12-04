@@ -1,99 +1,66 @@
 "use client";
 
-import type { ApiSchema } from "@/shared/api";
-
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Card, PublicShell } from "@/design-system";
-import { api } from "@/shared/api";
-import { ActionForm, field, text } from "@/shared/forms";
+import { Button, Card, PublicShell } from "@/design-system";
+import type { ApiSchema } from "@/shared/api";
+import { ActionForm, text } from "@/shared/forms";
+import { startSession } from "../api/account";
 import { email, password } from "../model/fields";
-
-type Challenge = ApiSchema<"MfaChallenge">;
+import { Verification } from "../ui/verification";
 
 export function Login() {
   const router = useRouter();
-  const [challenge, setChallenge] = useState<Challenge>();
+  const [challenge, setChallenge] = useState<ApiSchema<"MfaChallenge">>();
   const [codes, setCodes] = useState<string[]>([]);
+  const openPanel = () => router.replace("/painel");
   return (
     <PublicShell>
-      <h1>Acessar o painel</h1>
-      {codes.length ? (
-        <Card title="Códigos de recuperação">
-          <p>
-            Guarde estes códigos em local seguro. Cada código vale uma única
-            vez.
-          </p>
-          <ul>
-            {codes.map((code) => (
-              <li key={code}>
-                <code>{code}</code>
-              </li>
-            ))}
-          </ul>
-          <button onClick={() => router.replace("/painel")}>
-            Continuar para o painel
-          </button>
-        </Card>
-      ) : challenge ? (
-        <Card title="Verificação em duas etapas">
-          {challenge.enrollment ? (
-            <div className="notice">
-              <p>
-                Adicione esta chave ao seu aplicativo autenticador TOTP e
-                informe o código exibido.
-              </p>
-              <p>
-                <code>{challenge.secret}</code>
-              </p>
-              {challenge.uri ? (
-                <a href={challenge.uri}>Abrir aplicativo autenticador</a>
-              ) : null}
-            </div>
-          ) : (
-            <p>Informe o código do aplicativo ou um código de recuperação.</p>
-          )}
-          <ActionForm
-            fields={[
-              field("code", "Código de verificação", { required: true }),
-            ]}
-            label="Verificar"
-            onSubmit={async (data) => {
-              const result = await api<ApiSchema<"MfaCompleted">>(
-                "/auth/mfa/verify",
-                "POST",
-                { challenge: challenge.challenge, code: text(data, "code") },
-              );
-              if (result.recoveryCodes.length) setCodes(result.recoveryCodes);
-              else router.replace("/painel");
+      <div className="access-screen">
+        <h1>Acessar o painel</h1>
+        {codes.length ? (
+          <Card title="Códigos de recuperação">
+            <p>
+              Guarde estes códigos em local seguro. Cada código vale uma única
+              vez.
+            </p>
+            <ul>
+              {codes.map((code) => (
+                <li key={code}>
+                  <code>{code}</code>
+                </li>
+              ))}
+            </ul>
+            <Button onClick={openPanel}>Continuar para o painel</Button>
+          </Card>
+        ) : challenge ? (
+          <Verification
+            challenge={challenge}
+            onBack={() => setChallenge(undefined)}
+            onVerified={(codes) => {
+              if (codes.length) setCodes(codes);
+              else openPanel();
             }}
           />
-          <button className="secondary" onClick={() => setChallenge(undefined)}>
-            Voltar ao login
-          </button>
-        </Card>
-      ) : (
-        <Card title="Entrar">
-          <ActionForm
-            fields={[email, password]}
-            label="Entrar"
-            onSubmit={async (data) => {
-              const result = await api<Challenge | undefined>(
-                "/auth/login",
-                "POST",
-                {
-                  email: text(data, "email"),
-                  password: text(data, "password"),
-                },
-              );
-              if (result) setChallenge(result);
-              else router.replace("/painel");
-            }}
-          />
-          <Link href="/recuperar-acesso">Esqueci minha senha</Link>
-        </Card>
-      )}
+        ) : (
+          <Card title="Entrar">
+            <ActionForm
+              fields={[email, password]}
+              label="Entrar"
+              onSubmit={async (data) => {
+                const result = await startSession(
+                  text(data, "email"),
+                  text(data, "password"),
+                );
+                if (result) setChallenge(result);
+                else openPanel();
+              }}
+            />
+            <Link href="/recuperar-acesso">Esqueci minha senha</Link>
+          </Card>
+        )}
+      </div>
     </PublicShell>
   );
 }
