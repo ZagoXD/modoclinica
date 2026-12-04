@@ -9,6 +9,7 @@ import threading
 import time
 import unittest
 from urllib.request import urlopen
+from uuid import uuid4
 
 from contract_clinic import ClinicFixture
 from http_support import Client, MAILPIT
@@ -231,3 +232,161 @@ class MailDeliveryContract(unittest.TestCase):
         self.assertIn("unavailable", text)
         self.assertNotIn(match[1], text)
         self.assertNotIn(email, text)
+
+
+class IdentityDecisionContract(unittest.TestCase):
+    def test_ID_01_login_bounds_share_the_same_response(self):
+        client = Client()
+        credentials = {
+            "email": "recepcao@clinica.example.test",
+            "password": "Demo-local-only-2026!",
+        }
+        expected = client.login("unknown@example.test", "invalid")
+        self.assertEqual(expected[0], 401)
+        for changes in (
+            {"email": None},
+            {"email": "a" * 255},
+            {"password": None},
+            {"password": "x" * 257},
+        ):
+            with self.subTest(changes=changes):
+                status, problem = client.request(
+                    "/auth/login", "POST", dict(credentials, **changes)
+                )
+                self.assertEqual(status, expected[0])
+                self.assertEqual(problem["code"], expected[1]["code"])
+                self.assertIsNone(client.response_headers.get("Set-Cookie"))
+
+    def test_ID_11_recovery_hides_missing_short_and_oversized_addresses(self):
+        client = Client()
+        for body in ({}, {"email": "ab"}, {"email": "x" * 255}):
+            with self.subTest(body=body):
+                self.assertEqual(
+                    client.request("/auth/recover", "POST", body), (202, None)
+                )
+        self.assertEqual(
+            postgres("""
+            SELECT count(*) FROM odonto.recovery_requests
+             WHERE email IN ('','ab',repeat('x',255));
+        """),
+            "0",
+        )
+
+    def test_ID_12_malformed_reset_inputs_do_not_consume_valid_link(self):
+        f = ClinicFixture()
+        previous, user, _ = f.actor_client("reception")
+        token, digest = link(user, "reset", 120)
+        password = "Redefinicao-segura!"
+        body = {"token": token, "password": password, "confirmation": password}
+        cases = (
+            ({"token": None}, "invalid_link"),
+            ({"token": "A" * 63}, "invalid_link"),
+            ({"token": "Y" * 64}, "invalid_link"),
+            ({"password": None}, "invalid_password"),
+            ({"password": "x" * 11}, "invalid_password"),
+            ({"password": "x" * 129}, "invalid_password"),
+            ({"confirmation": password.lower()}, "invalid_password"),
+        )
+        for changes, code in cases:
+            with self.subTest(changes=changes):
+                status, problem = Client().request(
+                    "/auth/reset", "POST", dict(body, **changes)
+                )
+                self.assertEqual((status, problem.get("code")), (400, code))
+        self.assertEqual(previous.request("/auth/me")[0], 200)
+        self.assertEqual(
+            postgres(
+                f"SELECT count(*) FROM odonto.account_links WHERE token_hash='{digest}';"
+            ),
+            "1",
+        )
+        self.assertEqual(Client().request("/auth/reset", "POST", body), (204, None))
+        self.assertEqual(previous.request("/auth/me")[0], 401)
+
+    def test_ID_14_mfa_rejects_invalid_lengths_and_unknown_challenge_without_session(
+        self,
+    ):
+        client = Client()
+        challenge = "F" * 64
+        requests = (
+            {"challenge": None, "code": "123456"},
+            {"challenge": challenge[:-1], "code": "123456"},
+            {"challenge": challenge, "code": None},
+            {"challenge": challenge, "code": "12345"},
+            {"challenge": challenge, "code": "1" * 33},
+            {"challenge": challenge, "code": "123456"},
+        )
+        for body in requests:
+            with self.subTest(body=body):
+                status, problem = client.request("/auth/mfa/verify", "POST", body)
+                self.assertEqual((status, problem.get("code")), (401, "invalid_mfa"))
+                self.assertIsNone(client.response_headers.get("Set-Cookie"))
+
+    def test_ID_02_operator_rejects_malformed_slugs_before_provisioning(self):
+        f = ClinicFixture()
+        operator, _, _ = f.actor_client("operator")
+        identifier = uuid4().hex
+        body = {
+            "name": "Clínica QA",
+            "plan": "clinic",
+            "adminName": "Admin QA",
+            "adminEmail": f"{identifier}@example.test",
+        }
+        for slug in (f"-{identifier}", f"{identifier}-", f"{identifier}_"):
+            with self.subTest(slug=slug):
+                status, problem = operator.request(
+                    "/operations/clinics", "POST", dict(body, slug=slug)
+                )
+                self.assertEqual((status, problem.get("code")), (400, "invalid_slug"))
+        self.assertEqual(
+            postgres(
+                f"SELECT count(*) FROM odonto.users WHERE email='{body['adminEmail']}';"
+            ),
+            "0",
+        )
+
+    def test_ID_05_activation_is_idempotent_and_only_applies_to_staff_in_clinic(self):
+        f = ClinicFixture()
+        client = f.client
+        staff, user, _ = f.actor_client("reception")
+        route = f"/clinic/users/{user}/active"
+        self.assertEqual(client.request(route, "PUT", {"value": False}), (204, None))
+        self.assertEqual(staff.request("/auth/me")[0], 401)
+        status, problem = client.request(f"/clinic/users/{user}/reissue", "POST")
+        self.assertEqual((status, problem.get("code")), (409, "invite_unavailable"))
+        for _ in range(2):
+            self.assertEqual(client.request(route, "PUT", {"value": True}), (204, None))
+        self.assertEqual(staff.request("/auth/me")[0], 401)
+        foreign = ClinicFixture()
+        self.assertEqual(
+            client.request(
+                f"/clinic/users/{foreign.actor}/active", "PUT", {"value": False}
+            )[0],
+            404,
+        )
+        self.assertEqual(foreign.client.request("/auth/me")[0], 200)
+        status, problem = client.request(
+            f"/clinic/users/{f.actor}/notes-access", "PUT", {"value": True}
+        )
+        self.assertEqual((status, problem.get("code")), (400, "invalid_notes_role"))
+        relevant = [
+            event["action"]
+            for event in client.request("/clinic/audit")[1]
+            if event["objectId"] == user
+        ]
+        self.assertCountEqual(relevant, ["users.deactivated", "users.activated"])
+
+    def test_ID_03_general_invites_allow_admin_but_reject_dentist_role(self):
+        f = ClinicFixture()
+        route = "/clinic/users/invite"
+        body = {"email": f"{uuid4().hex}@example.test", "name": "Conta de teste"}
+        status, problem = f.client.request(route, "POST", dict(body, role="dentist"))
+        self.assertEqual((status, problem.get("code")), (400, "invalid_role"))
+        status, created = f.client.request(route, "POST", dict(body, role="admin"))
+        self.assertEqual(status, 201, created)
+        user = next(
+            item
+            for item in f.client.request("/clinic/users")[1]
+            if item["id"] == created["id"]
+        )
+        self.assertEqual((user["role"], user["pendingInvite"]), ("admin", True))
