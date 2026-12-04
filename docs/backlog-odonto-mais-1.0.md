@@ -24,6 +24,38 @@ Cada linha de tarefa indica seus predecessores obrigatórios. As faixas abaixo m
 
 Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e a base visual (OD1-11) podem avançar independentemente. A base visual entra antes de login e telas que dependem de seus componentes. O contrato legado fica disponível durante a reconstrução; sua comparação com a API nova é retomada no fechamento.
 
+## Situação do aceite
+
+O [PR de fechamento do backend](https://github.com/ZagoXD/odonto/pull/23) colocou o C# como entrada padrão do Compose. O [CI após o merge](https://github.com/ZagoXD/odonto/actions/runs/47252250191) passou com 15 testes unitários C#, oito cenários HTTP C# e três cenários do contrato Django, além de build, lint e análise de dependências e segredos.
+
+| Tarefas | Aceite registrado | Para fechar |
+|---|---|---|
+| OD1-01 a OD1-05 | Fundação e infraestrutura local concluídas. CI inicial, referência Django, base ASP.NET Core, Compose/Mailpit e matriz básica de autorização validados. | — |
+| OD1-06 a OD1-10 | APIs de acesso, recuperação, MFA, assinatura simulada e gestão de contas integradas. | Integrar as telas e validar no navegador, incluindo link vencido, conta desativada, revogação e suspensão. |
+| OD1-11 | Implementação da interface planejada. | Componentes, navegação, acessibilidade e estados de carregamento, envio, vazio, sucesso e erro nos tamanhos aprovados. |
+| OD1-12 a OD1-17 | APIs comercial, de unidades/equipe, catálogo, pacientes e cotação integradas. | Conectar site e painel, conferir permissões e critérios clínicos nos fluxos completos. |
+| OD1-18 a OD1-22 | Disponibilidade, agenda transacional, histórico, notificações e governança exercitados pela API. | Evidenciar os casos de aceite ainda sem cenário dedicado e validar o comportamento das telas que usam essas operações. |
+| OD1-23 | Ensaio local de carga e restauração concluído, com logs por rota. | Completar a evidência de sanitização dos alertas e demonstrar RPO, RTO e operação contínua no ambiente que será usado com dados reais. |
+| OD1-24 | Evidências locais de sessão, MFA, isolamento e direitos do titular registradas. | Completar a matriz por requisito ASVS aplicável ao alvo C#/Next.js e registrar o exercício de incidente. Antes do uso real, validar os itens dependentes de implantação e a política de retenção. |
+| OD1-25 | Contratos HTTP e instalação limpa do backend validados. | Automatizar E2E no navegador, mapear evidências dos fluxos F01–F10 e CL-01–CL-07, ativar proteção da `main` e verificar que um PR com falha controlada é bloqueado. |
+
+O [guia da API](../backend-dotnet/README.md) registra a integração do Next.js. O [ensaio de operação](../backend-dotnet/OPERACAO-LOCAL.md) e as [evidências de segurança](../backend-dotnet/SEGURANCA-LOCAL.md) descrevem o ambiente e os controles que foram exercitados.
+
+### Proteção da main
+
+O repositório privado retornou HTTP 403 para proteção de branch e rulesets no plano atual. Mantendo a visibilidade privada, é preciso um plano do GitHub que ofereça proteção nesse repositório. Até lá, a equipe confere a base e os checks antes do merge. [Disponibilidade e opções de proteção](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
+
+Em **Settings → Branches**, criar uma regra para `main`. Exigir PR, uma aprovação de outra pessoa, resolução de conversas, checks obrigatórios e branch atualizada antes do merge. Aplicar a regra aos administradores e manter desabilitados force push e exclusão da `main`. O CI atual publica estes checks no GitHub Actions:
+
+- `Formatting and lint`
+- `Docker build`
+- `Backend unit tests`
+- `Backend PostgreSQL integration tests`
+- `.NET build and tests`
+- `.NET HTTP contracts with PostgreSQL`
+
+Quando o CI publicar o check de navegador, torná-lo obrigatório também. Validar a regra com um PR de teste que falhe e depois passe. A opção **Automatically delete head branches**, em **Settings → General → Pull Requests**, é separada da proteção e permite repetir a limpeza após próximos merges. [Configurar proteção](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/managing-a-branch-protection-rule)
+
 ## Fundamento
 
 ### OD1-01 — Base revisável e CI inicial
@@ -276,7 +308,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-23 — Operação local, desempenho e recuperação
 
-- **Status:** Done no escopo local. Registro sanitizado por rota, carga de 30 usuários e restauração em instância limpa validados. Métricas e procedimento estão no [guia de operação local](../backend-dotnet/OPERACAO-LOCAL.md).
+- **Status:** Ensaio local concluído. Registro sanitizado por rota, carga de 30 usuários e restauração em instância limpa validados. A evidência de alertas e a validação de recuperação na infraestrutura de produção seguem pendentes. Métricas e procedimento estão no [guia de operação local](../backend-dotnet/OPERACAO-LOCAL.md).
 
 - **Branch** `chore/od1-23-operacao-instrumentacao` · **Depende de** OD1-20, OD1-22.
 - **Definição.** Preparar o ensaio de operação e recuperação do ambiente local.
