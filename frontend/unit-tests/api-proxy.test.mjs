@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "./support.mjs";
 import { GET, POST, PUT, DELETE } from "../src/app/api/v1/[...path]/route.ts";
 
 const origin = "http://clinic.example.test";
@@ -145,4 +145,16 @@ test("CT-01 proxy não segue redirecionamento da API", async (t) => {
   assert.equal(response.headers.has("location"), false);
   assert.equal(fetch.mock.callCount(), 1);
   assert.equal(fetch.mock.calls[0].arguments[1].redirect, "manual");
+});
+
+test("CT-01 proxy recusa segmento relativo sem contatar a API", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch");
+  for (const segment of [".", ".."]) {
+    const response = await GET(
+      request("GET", { path: "/api/v1/patients/" + segment + "/admin" }),
+      params(["patients", segment, "admin"]),
+    );
+    assert.equal(response.status, 404);
+  }
+  assert.equal(fetch.mock.callCount(), 0);
 });

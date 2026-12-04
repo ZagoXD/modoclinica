@@ -1,0 +1,87 @@
+import path from "node:path";
+import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
+import { playwright } from "@vitest/browser-playwright";
+import { defineConfig } from "vitest/config";
+
+// Gate de cobertura do plano do frontend (docs/plano-frontend-modoclinica.md#cobertura-mínima-de-95).
+const sobOGate = [
+  "src/proxy.ts",
+  "src/app/api/**",
+  "src/shared/**",
+  "src/design-system/**",
+  "src/modules/*/{api,model,ui,screens}/**",
+];
+
+// Fora da medição, com justificativa.
+const foraDaMedicao = [
+  "**/*.stories.tsx", // stories são a própria verificação dos componentes
+  "**/*.{css,txt,woff2}", // estilos, licença e fonte não são código executável
+  "**/fixtures/**", // dados sintéticos
+  "**/index.ts", // só reexportam a API pública de cada pasta
+  "src/shared/api/types.ts", // só tipos
+  "src/modules/*/model/types.ts", // só tipos
+  "src/design-system/tokens/font.ts", // declaração processada pelo compilador do Next
+];
+
+// Exclusão temporária: as telas movidas na FE-03. Cada tarefa de tela remove o seu módulo
+// ao entregá-lo com 95%; a lista termina vazia na FE-14. Código novo nunca entra aqui.
+const exclusaoTemporaria = [
+  "src/modules/painel/screens/**", // FE-09
+  "src/modules/agenda/screens/**", // FE-10
+  "src/modules/pacientes/screens/**", // FE-11
+  "src/modules/clinica/screens/**", // FE-12
+  "src/modules/equipe/screens/**", // FE-12
+  "src/modules/catalogo/screens/**", // FE-12
+  "src/modules/acessos/screens/**", // FE-13
+  "src/modules/privacidade/screens/**", // FE-13
+  "src/modules/operacao/screens/**", // FE-13
+  "src/modules/comercial/screens/**", // FE-14
+  "src/modules/autenticacao/screens/**", // FE-14
+];
+
+const dirname = import.meta.dirname;
+
+export default defineConfig({
+  resolve: { alias: { "@": path.join(dirname, "src") } },
+  test: {
+    coverage: {
+      provider: "v8",
+      include: sobOGate,
+      exclude: [...foraDaMedicao, ...exclusaoTemporaria],
+      reporter: ["text", "json", "json-summary", "lcov"],
+      reportsDirectory: path.join(dirname, "coverage"),
+      thresholds: { lines: 95, branches: 95, functions: 95, statements: 95 },
+    },
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "unit",
+          environment: "node",
+          include: ["unit-tests/**/*.test.mjs"],
+          alias: {
+            "next/font/local": path.join(
+              dirname,
+              "unit-tests/stubs/next-font-local.mjs",
+            ),
+          },
+        },
+      },
+      {
+        extends: true,
+        plugins: [
+          storybookTest({ configDir: path.join(dirname, ".storybook") }),
+        ],
+        test: {
+          name: "storybook",
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright({}),
+            instances: [{ browser: "chromium" }],
+          },
+        },
+      },
+    ],
+  },
+});

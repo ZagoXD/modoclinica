@@ -1,3 +1,4 @@
+import storybook from "eslint-plugin-storybook";
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
@@ -150,7 +151,12 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Gerados: worker do MSW, relatórios de cobertura e Storybook estático.
+    ".storybook/public/**",
+    "coverage/**",
+    "storybook-static/**",
   ]),
+  ...storybook.configs["flat/recommended"],
 ]);
 
 export default eslintConfig;

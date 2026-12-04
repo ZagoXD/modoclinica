@@ -30,6 +30,7 @@
   --btn-px: 20px;
   --pad-card: 24px;
   --gap: 18px;
+  --row-h: 44px;
 
   --dur-quick: 160ms;
   --dur-in: 380ms;
@@ -68,8 +69,10 @@
   --shadow-btn: 0 6px 16px -6px rgb(91 58 158 / 0.55);
 }
 
+/* Tema escuro: segue o sistema, ou data-theme na raiz (Storybook e uma futura escolha por cookie). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --bg: #100e15;
     --surface: #18151f;
     --sunken: #0c0a10;
@@ -101,6 +104,53 @@
       0 0 0 1px rgb(255 255 255 / 0.03), 0 12px 32px -12px rgb(0 0 0 / 0.6);
     --shadow-btn: none;
   }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #100e15;
+  --surface: #18151f;
+  --sunken: #0c0a10;
+  --input-bg: #141119;
+  --text: #ece9f3;
+  --text-2: #bdb7cf;
+  --muted: #928ba8;
+  --border: #2a2536;
+  --border-subtle: #211d2b;
+  --border-strong: #3a3349;
+  --border-input: #675f7c;
+  --primary: #a98bf0;
+  --primary-hover: #bca4f4;
+  --primary-soft: rgb(169 139 240 / 0.14);
+  --primary-text: #b69cf3;
+  --on-primary: #170d2c;
+  --primary-ring: rgb(169 139 240 / 0.3);
+  --signal: #3ee0aa;
+  --success: #52c98a;
+  --success-soft: rgb(82 201 138 / 0.13);
+  --warning: #e5a84f;
+  --warning-soft: rgb(229 168 79 / 0.13);
+  --danger: #f27a86;
+  --danger-soft: rgb(242 122 134 / 0.13);
+  --info: #6fa8ee;
+  --info-soft: rgb(111 168 238 / 0.13);
+  --focus: #b69cf3;
+  --shadow-card:
+    0 0 0 1px rgb(255 255 255 / 0.03), 0 12px 32px -12px rgb(0 0 0 / 0.6);
+  --shadow-btn: none;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+/* Densidade das listas e tabelas. */
+:root[data-density="compacta"] {
+  --row-h: 36px;
+}
+
+:root[data-density="confortavel"] {
+  --row-h: 54px;
 }
 
 @media (prefers-reduced-motion: reduce) {

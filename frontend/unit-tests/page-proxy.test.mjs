@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import { NextRequest } from "next/server";
+import { vi } from "vitest";
+import { config, proxy } from "../src/proxy.ts";
+import { test } from "./support.mjs";
+
+const page = () => new NextRequest("http://clinic.example.test/painel");
+const nonceOf = (policy) => policy.match(/'nonce-([^']+)'/)[1];
+const policyIn = (environment) => {
+  vi.stubEnv("NODE_ENV", environment);
+  try {
+    return proxy(page());
+  } finally {
+    vi.unstubAllEnvs();
+  }
+};
+
+test("CP-05 proxy de páginas aplica CSP com nonce e desativa o cache", () => {
+  const response = policyIn("production");
+  const policy = response.headers.get("content-security-policy");
+  const directives = policy.split("; ");
+  for (const directive of [
+    "default-src 'none'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "font-src 'self'",
+    "connect-src 'self'",
+    "frame-ancestors 'none'",
+    "base-uri 'none'",
+    "object-src 'none'",
+    "form-action 'self'",
+  ])
+    assert.ok(directives.includes(directive), directive);
+  assert.equal(
+    directives.find((item) => item.startsWith("script-src")),
+    `script-src 'self' 'nonce-${nonceOf(policy)}' 'strict-dynamic'`,
+  );
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(
+    response.headers.get("x-middleware-request-content-security-policy"),
+    policy,
+  );
+});
+
+test("CP-05 proxy de páginas gera um nonce novo a cada requisição", () => {
+  const first = proxy(page()).headers.get("content-security-policy");
+  const second = proxy(page()).headers.get("content-security-policy");
+  assert.notEqual(nonceOf(first), nonceOf(second));
+});
+
+test("CP-05 proxy de páginas só libera eval em desenvolvimento", () => {
+  assert.match(
+    policyIn("development").headers.get("content-security-policy"),
+    /'strict-dynamic' 'unsafe-eval'; /,
+  );
+  for (const environment of ["production", "test"])
+    assert.doesNotMatch(
+      policyIn(environment).headers.get("content-security-policy"),
+      /unsafe-eval/,
+      environment,
+    );
+});
+
+test("CP-05 proxy de páginas não intercepta a API nem os arquivos estáticos", () => {
+  const [pattern] = config.matcher;
+  const matches = (path) => new RegExp("^" + pattern + "$").test(path);
+  assert.ok(matches("/painel"));
+  assert.ok(matches("/"));
+  for (const path of [
+    "/api/v1/patients",
+    "/_next/static/chunks/app.js",
+    "/_next/image",
+    "/favicon.ico",
+  ])
+    assert.equal(matches(path), false, path);
+});

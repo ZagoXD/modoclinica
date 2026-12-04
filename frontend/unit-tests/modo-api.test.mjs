@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "./support.mjs";
 import { ApiError, api } from "../src/shared/api/client.ts";
-import { dayAt, instantAt, money } from "../src/shared/lib/format.ts";
+import { dateTime, dayAt, instantAt, money } from "../src/shared/lib/format.ts";
 
 test("CT-01 leitura usa o proxy, a sessão de mesma origem e o cache desabilitado", async (t) => {
   const result = { version: "v1" };
@@ -146,4 +146,15 @@ test("UI-04 rejeita horário que não existe durante avanço do relógio", () =>
 test("UI-04 exibe tarifa zero e precisão em BRL", () => {
   assert.equal(money(0).replace(/\s/g, " "), "R$ 0,00");
   assert.equal(money(1234.56).replace(/\s/g, " "), "R$ 1.234,56");
+});
+
+test("UI-04 exibe data e hora no fuso da clínica", () => {
+  assert.equal(
+    dateTime("2026-03-10T13:30:00Z", "America/Sao_Paulo"),
+    "10/03/2026, 10:30",
+  );
+  assert.equal(
+    dateTime("2026-03-10T13:30:00Z", "America/Manaus"),
+    "10/03/2026, 09:30",
+  );
 });
