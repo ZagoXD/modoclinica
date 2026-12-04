@@ -28,7 +28,6 @@ const foraDaMedicao = [
 // Exclusão temporária: as telas movidas na FE-03. Cada tarefa de tela remove o seu módulo
 // ao entregá-lo com 95%; a lista termina vazia na FE-14. Código novo nunca entra aqui.
 const exclusaoTemporaria = [
-  "src/modules/agenda/screens/**", // FE-10
   "src/modules/clinica/screens/**", // FE-12
   "src/modules/equipe/screens/**", // FE-12
   "src/modules/catalogo/screens/**", // FE-12
@@ -54,6 +53,12 @@ export default defineConfig({
         functions: 95,
         statements: 95,
         "src/modules/painel/**": {
+          lines: 95,
+          branches: 95,
+          functions: 95,
+          statements: 95,
+        },
+        "src/modules/agenda/**": {
           lines: 95,
           branches: 95,
           functions: 95,
