@@ -30,3 +30,5 @@ As rotas abaixo usam o prefixo `/api/v1`, identificadores UUID e campos JSON em 
 | Privacidade e administração | `/clinic/users`, `/clinic/audit`, `/clinic/support-grants`, `/privacy/requests`, `/operations/interests`. |
 
 O [contrato legado](../docs/contrato-http-legado.md) descreve a correspondência de domínios durante a integração. Os fluxos e permissões estão na [especificação 1.0](../docs/especificacao-modoclinica-1.0.md).
+
+Verificação temporária da seleção de CI.
