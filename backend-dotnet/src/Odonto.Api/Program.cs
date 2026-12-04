@@ -91,6 +91,7 @@ api.MapBilling(app.Environment.IsDevelopment());
 api.MapAccessManagement(app.Environment.IsDevelopment());
 api.MapClinics();
 api.MapDentists();
+api.MapCatalog();
 
 await app.RunAsync();
 
