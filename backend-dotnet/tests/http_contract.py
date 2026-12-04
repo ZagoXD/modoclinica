@@ -297,6 +297,25 @@ class BillingContract(unittest.TestCase):
         )
         self.configure_unit(admin, reception)
         self.check_support(admin, operator)
+        self.check_interest(reception, operator)
+
+    def check_interest(self, reception, operator):
+        visitor = Client()
+        interest = {
+            "name": "Pessoa de Teste",
+            "clinic": "Clínica Local",
+            "email": "interesse@example.test",
+        }
+        self.assertEqual(
+            visitor.request("/interests", "POST", dict(interest, email="bad"))[0], 400
+        )
+        status, reply = visitor.request("/interests", "POST", interest)
+        self.assertEqual(status, 201, reply)
+        self.assertEqual(set(reply), {"protocol"})
+        self.assertEqual(reception.request("/operations/interests")[0], 403)
+        self.assertEqual(
+            operator.request("/operations/interests")[1][0]["id"], reply["protocol"]
+        )
 
     def check_support(self, admin, operator):
         clinic_id = admin.request("/auth/me")[1]["clinicId"]

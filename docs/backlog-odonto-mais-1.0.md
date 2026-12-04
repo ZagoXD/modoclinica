@@ -149,6 +149,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-12 — Site comercial e captura de interesse
 
+- **Status:** Backend validado. Catálogo público de planos, protocolo opaco de interesse, contato protegido e lista restrita à operação. O site e o formulário visual ficam na frente de frontend.
+
 - **Branch** `feature/od1-12-site-comercial` · **Depende de** OD1-09, OD1-10, OD1-11.
 - **Definição.** Implementar o site principal e o fluxo local de interesse.
 - **Objetivo.** Permitir entender o produto, comparar os planos e acessar o painel.
