@@ -35,10 +35,17 @@ O [contrato HTTP C#](../backend-dotnet/tests/http_contract.py) e a [suíte Playw
 
 ## Pendências para hospedagem e uso de dados reais
 
-- Definir hospedagem e domínio, ativar TLS/HSTS, testar cookies Secure e cabeçalhos no proxy real e validar limitação de tráfego e alertas no perímetro.
-- Configurar segredos, persistência protegida das chaves de criptografia, backups cifrados com retenção, restauração de banco e chaves e medição real de RPO, RTO e disponibilidade.
-- Habilitar o envio pelo Resend no ambiente de hospedagem, configurar e verificar o remetente e validar entrega, devolução e recuperação com uma caixa de homologação.
-- Aprovar o aviso público, inventário e contratos de tratamento, canal de direitos e incidentes, fornecedores e política de retenção. Executar o ensaio de atendimento ao titular e comunicação com os responsáveis reais.
-- Verificar no ambiente implantado os controles ASVS/LGPD que dependem da infraestrutura, dos provedores e da governança. Os controles locais exercitados constam na [matriz de evidências](../backend-dotnet/SEGURANCA-LOCAL.md).
+O [milestone de produção](https://github.com/ZagoXD/modoclinica/milestone/2) reúne as pendências de implantação e homologação da 1.0. Cada issue descreve seu bloqueio, dependências e critérios de aceite.
+
+| Tarefa | Entrega | Evidência esperada |
+| --- | --- | --- |
+| [PRD-01](https://github.com/ZagoXD/modoclinica/issues/51) | Hospedagem e operação da stack | Escolha do ambiente, deploy, migrações, rollback, saúde e alertas. |
+| [PRD-02](https://github.com/ZagoXD/modoclinica/issues/52) | Domínio, TLS e perímetro | HTTPS, renovação, proxy externo, cookies Secure, cache e limites. |
+| [PRD-03](https://github.com/ZagoXD/modoclinica/issues/50) | Resend | Remetente e DNS verificados, entrega e falha de e-mails transacionais. |
+| [PRD-04](https://github.com/ZagoXD/modoclinica/issues/53) | Backups e chaves | Backup cifrado, restauro isolado de dados e chaves, RPO e RTO medidos. |
+| [PRD-05](https://github.com/ZagoXD/modoclinica/issues/54) | ASVS no ambiente implantado | Matriz dos controles aplicáveis, evidências e correção dos achados bloqueantes. |
+| [PRD-06](https://github.com/ZagoXD/modoclinica/issues/55) | LGPD e preparação para dados reais | Aprovações, fornecedores, retenção, teste de direitos e comunicação de incidentes. |
+
+A escolha da hospedagem começa em [PRD-01](https://github.com/ZagoXD/modoclinica/issues/51). O inventário de privacidade pode avançar em paralelo. Use dados sintéticos para homologar o ambiente implantado antes de liberar dados reais. A [matriz de segurança local](../backend-dotnet/SEGURANCA-LOCAL.md) registra as evidências existentes, e o [milestone de testes](https://github.com/ZagoXD/modoclinica/milestone/1) acompanha a expansão da regressão.
 
 A cobrança segue simulada. Domínio próprio de clínica, Mercado Pago, WhatsApp, IA e prontuário pertencem às versões previstas na [especificação](especificacao-modoclinica-1.0.md).
