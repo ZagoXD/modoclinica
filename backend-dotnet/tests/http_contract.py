@@ -13,6 +13,7 @@ import uuid
 from urllib.request import urlopen
 
 import contract_access
+import contract_boundaries
 import contract_clinic
 import contract_identity
 import contract_operation
@@ -880,6 +881,7 @@ class BillingContract(unittest.TestCase):
 
 def load_tests(loader, tests, pattern):
     tests.addTests(loader.loadTestsFromModule(contract_access))
+    tests.addTests(loader.loadTestsFromModule(contract_boundaries))
     tests.addTests(loader.loadTestsFromModule(contract_clinic))
     tests.addTests(loader.loadTestsFromModule(contract_identity))
     tests.addTests(loader.loadTestsFromModule(contract_operation))
