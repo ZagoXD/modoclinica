@@ -1,6 +1,7 @@
 """Run HTTP or browser acceptance in a disposable, synthetic Compose project."""
 
 import argparse
+import json
 import os
 from pathlib import Path
 import shutil
@@ -98,6 +99,14 @@ def run_stack(suite, port, arguments, coverage=None):
                 raise RuntimeError("npm is required for browser acceptance")
             extra = ["--", *arguments] if arguments else []
             run([npm, "run", "test:e2e", *extra], cwd=ROOT / "frontend")
+            if report := env.get("MODO_BROWSER_REPORT"):
+                stats = json.loads(Path(report).read_text(encoding="utf-8"))["stats"]
+                if not stats["expected"] or any(
+                    stats[k] for k in ("skipped", "flaky", "unexpected")
+                ):
+                    raise RuntimeError(
+                        f"Browser acceptance lacks passing evidence for every case: {stats}"
+                    )
     except (subprocess.SubprocessError, RuntimeError):
         run([*compose, "ps", "--all"], check=False)
         raise

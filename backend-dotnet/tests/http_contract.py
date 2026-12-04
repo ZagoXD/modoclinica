@@ -7,6 +7,7 @@ import hashlib
 import hmac
 import json
 import re
+import sys
 import time
 import unittest
 import uuid
@@ -226,8 +227,22 @@ class MfaContract(unittest.TestCase):
             )[0],
             200,
         )
+        user_id = client.request("/auth/me")[1]["id"]
+        token, _ = contract_identity.link(user_id, "reset", 60)
+        password = "Administrador-redefinido-QA!"
+        self.assertEqual(
+            client.request(
+                "/auth/reset",
+                "POST",
+                {"token": token, "password": password, "confirmation": password},
+            ),
+            (204, None),
+        )
+        self.assertEqual(other.request("/auth/me")[0], 401)
         another = Client()
-        _, third = another.login(email)
+        status, third = another.login(email, password)
+        self.assertEqual(status, 202)
+        self.assertFalse(third["enrollment"])
         self.assertEqual(
             another.request(
                 "/auth/mfa/verify",
@@ -889,4 +904,11 @@ def load_tests(loader, tests, pattern):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    result = unittest.main(exit=False).result
+    if result.skipped or result.testsRun == 0:
+        print(
+            "A suíte de contrato exige execução de todos os casos selecionados.",
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
+    raise SystemExit(0 if result.wasSuccessful() else 1)
