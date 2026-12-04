@@ -116,3 +116,57 @@ test("UI-03 recupera a tela após falha temporária ao ler a sessão", async ({
     page.getByText("Consultório Demo", { exact: true }),
   ).toBeVisible();
 });
+
+test("UI-01 preserva o formulário após falha e permite reenviar pelo teclado", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 850 });
+  await page.route(
+    "**/api/v1/interests",
+    (route) =>
+      route.fulfill({ status: 503, json: { title: "Tente enviar novamente" } }),
+    { times: 1 },
+  );
+  await page.goto("/#interesse");
+  const name = "Equipe odontológica de teste com nome longo";
+  const email = "formulario-reenvio@aceite.example.test";
+  await page.getByLabel("Seu nome").fill(name);
+  await page
+    .getByLabel("Clínica", { exact: true })
+    .fill("Clínica longa para celular");
+  await page.getByLabel("E-mail", { exact: true }).fill(email);
+  const submit = page.getByRole("button", { name: "Enviar interesse" });
+  await submit.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+    "Tente enviar novamente",
+  );
+  await expect(page.getByLabel("Seu nome")).toHaveValue(name);
+  await expect(page.getByLabel("E-mail", { exact: true })).toHaveValue(email);
+  await expect(submit).toBeEnabled();
+  await submit.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/Interesse recebido/)).toBeVisible();
+  await expect(page.getByLabel("Seu nome")).toHaveValue("");
+});
+
+test("UI-02 encerra a navegação de uma tela aberta após revogação da sessão", async ({
+  page,
+}) => {
+  const result = await page.request.post("/api/v1/auth/login", {
+    data: { email: "recepcao@consultorio.example.test", password },
+    headers: loginHeader,
+  });
+  expect(result.status()).toBe(204);
+  await page.goto("/painel");
+  await expect(
+    page.getByRole("heading", { name: "Visão geral" }),
+  ).toBeVisible();
+  expect(
+    (
+      await page.request.post("/api/v1/auth/logout", { headers: loginHeader })
+    ).status(),
+  ).toBe(204);
+  await page.getByRole("button", { name: "Renovar sessão" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+});

@@ -15,6 +15,7 @@ from pathlib import Path
 
 import contract_access
 import contract_clinic
+import contract_identity
 import contract_operation
 import contract_pilot
 from http_support import BASE, MAILPIT, Client, documented_operations, totp
@@ -896,6 +897,7 @@ class BillingContract(unittest.TestCase):
 def load_tests(loader, tests, pattern):
     tests.addTests(loader.loadTestsFromModule(contract_access))
     tests.addTests(loader.loadTestsFromModule(contract_clinic))
+    tests.addTests(loader.loadTestsFromModule(contract_identity))
     tests.addTests(loader.loadTestsFromModule(contract_operation))
     tests.addTests(loader.loadTestsFromModule(contract_pilot))
     return tests
