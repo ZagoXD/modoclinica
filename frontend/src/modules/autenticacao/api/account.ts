@@ -1,0 +1,23 @@
+import { api, type ApiSchema } from "@/shared/api";
+
+export function startSession(email: string, password: string) {
+  return api<ApiSchema<"MfaChallenge"> | undefined>("/auth/login", "POST", {
+    email,
+    password,
+  });
+}
+
+export function verifySession(input: ApiSchema<"MfaInput">) {
+  return api<ApiSchema<"MfaCompleted">>("/auth/mfa/verify", "POST", input);
+}
+
+export function recoverAccount(email: string) {
+  return api("/auth/recover", "POST", { email });
+}
+
+export function setAccountPassword(
+  path: "/auth/reset" | "/auth/accept-invite",
+  input: ApiSchema<"SetPasswordInput">,
+) {
+  return api(path, "POST", input);
+}

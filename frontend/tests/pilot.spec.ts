@@ -110,7 +110,7 @@ function futureWeekday(weekday: number, weeks = 1) {
 test("site apresenta planos, recebe interesse e mantém navegação acessível", async ({
   page,
   request,
-}) => {
+}, testInfo) => {
   const response = await page.goto("/");
   expect(response?.headers()["x-frame-options"]).toBe("DENY");
   expect(response?.headers()["referrer-policy"]).toBe("no-referrer");
@@ -152,6 +152,24 @@ test("site apresenta planos, recebe interesse e mantém navegação acessível",
     },
   });
   expect(foreign.status()).toBe(403);
+  for (const area of [
+    { path: "/", name: "site", title: "Gestão para clínicas odontológicas" },
+    { path: "/login", name: "acesso", title: "Acessar o painel" },
+  ]) {
+    await page.goto(area.path);
+    await expect(
+      page.getByRole("heading", { level: 1, name: area.title }),
+    ).toBeVisible();
+    for (const width of [360, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const colorScheme of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        await page.screenshot({
+          path: testInfo.outputPath(`${area.name}-${width}-${colorScheme}.png`),
+        });
+      }
+    }
+  }
 });
 
 test("recupera senha pelo Mailpit e encerra a sessão anterior", async ({

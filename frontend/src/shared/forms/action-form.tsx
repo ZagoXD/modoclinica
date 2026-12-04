@@ -89,6 +89,7 @@ export function ActionForm({
   children,
   reset = false,
   disabled = false,
+  successMessage = "Operação concluída.",
 }: {
   title?: string;
   fields: FieldConfig[];
@@ -97,6 +98,7 @@ export function ActionForm({
   children?: ReactNode;
   reset?: boolean;
   disabled?: boolean;
+  successMessage?: ReactNode;
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<Error>();
@@ -137,7 +139,7 @@ export function ActionForm({
       feedback={
         <>
           <Fault error={error} />
-          {done ? <Alert tone="success">Operação concluída.</Alert> : null}
+          {done ? <Alert tone="success">{successMessage}</Alert> : null}
         </>
       }
     >
