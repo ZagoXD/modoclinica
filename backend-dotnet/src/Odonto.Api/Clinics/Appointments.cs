@@ -51,6 +51,11 @@ internal static partial class Appointments
             if (dentistId is { } requestedDentist)
             {
                 actor.RequireDentistScope(requestedDentist);
+                await DentistEndpoints.Find(db, null, clinic, requestedDentist);
+            }
+            if (unitId is { } requestedUnit)
+            {
+                await ClinicData.RequireUnit(db, null, clinic, requestedUnit);
             }
             if (patientId is { } patient)
             {

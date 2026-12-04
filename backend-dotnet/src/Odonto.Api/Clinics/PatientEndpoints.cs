@@ -43,15 +43,16 @@ internal static class PatientEndpoints
         var term = Input.Optional(search, "busca", 180);
         var digits = term is null ? "" : new string(term.Where(char.IsAsciiDigit).ToArray());
         var pattern = term is null ? null : "%" + term.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
-        return data.Read(http, (db, actor, clinic) =>
+        return data.Read(http, async (db, actor, clinic) =>
         {
             if (dentistId is { } requested)
             {
                 actor.RequireDentistScope(requested);
+                await DentistEndpoints.Find(db, null, clinic, requested);
             }
 
             var dentist = actor.Role == "dentist" ? actor.DentistId : dentistId;
-            return db.QueryAsync<PatientSummary>($"""
+            return await db.QueryAsync<PatientSummary>($"""
                 SELECT {Summary} FROM odonto.patients
                 WHERE clinic_id=@clinic AND (CAST(@dentist AS uuid) IS NULL OR dentist_id=@dentist)
                       AND (CAST(@state AS text) IS NULL OR state=@state)
