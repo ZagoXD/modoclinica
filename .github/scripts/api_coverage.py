@@ -9,6 +9,17 @@ import subprocess
 from unit_quality import SOURCE, Line, changed_lines, metrics, only_report
 
 
+# Integer percentages rounded down from the first combined CI report.
+MODULE_FLOORS = {
+    "Billing": (97, 77),
+    "Clinics": (92, 72),
+    "Identity": (80, 68),
+    "Infrastructure": (97, 94),
+    "Messaging": (85, 93),
+    "root": (99, 90),
+}
+
+
 def read_assembly(report):
     files = json.loads(report.read_text(encoding="utf-8"))["Odonto.Api.dll"]
     if not files:
@@ -91,6 +102,24 @@ def check_diff(files, changed):
     return failures
 
 
+def check_modules(files):
+    modules = defaultdict(list)
+    for path, lines in files.items():
+        module = path.split("/", 1)[0] if "/" in path else "root"
+        modules[module].extend(lines.values())
+    failures = []
+    for module, floors in MODULE_FLOORS.items():
+        if not modules[module]:
+            failures.append(f"Missing evidence for API module {module}")
+            continue
+        for (metric, count, total), floor in zip(
+            print_metrics(module, modules[module]), floors, strict=True
+        ):
+            if not total or count * 100 < total * floor:
+                failures.append(f"{module} {metric}: {count}/{total}, minimum {floor}%")
+    return failures
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("unit_folder", type=Path)
@@ -107,6 +136,7 @@ def main():
             "xUnit + HTTP API",
             (line for lines in files.values() for line in lines.values()),
         )
+        failures = check_modules(files)
         if options.base:
             arguments = [
                 "git",
@@ -129,11 +159,11 @@ def main():
                 if path.endswith(".cs")
             }
             diff = subprocess.check_output(arguments, encoding="utf-8")
-            failures = check_diff(files, changed_lines(diff, tracked))
-            if failures:
-                parser.exit(
-                    1, "API coverage below requirements:\n" + "\n".join(failures) + "\n"
-                )
+            failures.extend(check_diff(files, changed_lines(diff, tracked)))
+        if failures:
+            parser.exit(
+                1, "API coverage below requirements:\n" + "\n".join(failures) + "\n"
+            )
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"API coverage evidence failed: {error}\n")
 
