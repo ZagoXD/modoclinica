@@ -49,6 +49,7 @@ class Client:
             response = error
         with response:
             payload = response.read()
+            self.response_headers = response.headers
             return response.status, json.loads(payload) if payload else None
 
     def login(self, email, password="Demo-local-only-2026!"):
@@ -58,6 +59,49 @@ class Client:
 
 
 class SessionContract(unittest.TestCase):
+    def test_private_responses_are_not_cacheable(self):
+        client = Client()
+        for route, status in (("/version", 200), ("/auth/me", 401)):
+            self.assertEqual(client.request(route)[0], status)
+            self.assertEqual(client.response_headers["Cache-Control"], "no-store")
+            self.assertEqual(
+                client.response_headers["X-Content-Type-Options"], "nosniff"
+            )
+            self.assertEqual(client.response_headers["X-Frame-Options"], "DENY")
+            self.assertEqual(client.response_headers["Referrer-Policy"], "no-referrer")
+
+    def test_two_dentists_in_same_clinic_have_distinct_patients_and_agendas(self):
+        clients = [Client(), Client()]
+        for number, client in enumerate(clients, 1):
+            self.assertEqual(
+                client.login(f"dentista{number}@clinica.example.test")[0], 204
+            )
+        identities = [client.request("/auth/me")[1] for client in clients]
+        self.assertEqual(identities[0]["clinicId"], identities[1]["clinicId"])
+        self.assertNotEqual(identities[0]["dentistId"], identities[1]["dentistId"])
+        period = "?from=2026-01-10T00:00:00Z&until=2026-01-11T00:00:00Z"
+        for index, client in enumerate(clients):
+            own = identities[index]["dentistId"]
+            other = identities[1 - index]["dentistId"]
+            for route in ("/patients", "/appointments" + period):
+                status, records = client.request(route)
+                self.assertEqual(status, 200)
+                self.assertEqual([record["dentistId"] for record in records], [own])
+                separator = "&" if "?" in route else "?"
+                self.assertEqual(
+                    client.request(f"{route}{separator}dentistId={other}")[0], 404
+                )
+            other_patient = clients[1 - index].request("/patients")[1][0]["id"]
+            other_visit = clients[1 - index].request("/appointments" + period)[1][0][
+                "id"
+            ]
+            for route in (
+                f"/patients/{other_patient}",
+                f"/patients/{other_patient}/notes",
+                f"/appointments/{other_visit}",
+            ):
+                self.assertEqual(client.request(route)[0], 404)
+
     def test_two_clinics_get_distinct_scopes_and_rotated_sessions(self):
         clinic = Client()
         office = Client()
@@ -159,6 +203,7 @@ class MfaContract(unittest.TestCase):
         )
         self.assertEqual(status, 200)
         self.assertEqual(client.request("/auth/me")[1]["role"], "admin")
+        self.check_multi_record_export(client)
         code = result["recoveryCodes"][0]
         other = Client()
         status, second = other.login(email)
@@ -182,6 +227,35 @@ class MfaContract(unittest.TestCase):
             )[0],
             401,
         )
+
+    def check_multi_record_export(self, admin):
+        status, patients = admin.request("/patients?search=52998224725")
+        self.assertEqual(status, 200)
+        patient_ids = {patient["id"] for patient in patients}
+        self.assertEqual(len(patient_ids), 2)
+        self.assertEqual(len({patient["dentistId"] for patient in patients}), 2)
+        status, protocol = admin.request(
+            "/privacy/requests",
+            "POST",
+            {"kind": "access", "patientIds": sorted(patient_ids)},
+        )
+        self.assertEqual(status, 201)
+        path = f"/privacy/requests/{protocol['id']}"
+        self.assertEqual(
+            admin.request(path + "/verify", "POST", {"identityVerified": True})[0], 204
+        )
+        self.assertEqual(admin.request(path + "/export", "POST")[0], 200)
+        status, bundle = admin.request(path + "/download", "POST")
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            {subject["patientId"] for subject in bundle["subjects"]}, patient_ids
+        )
+        self.assertEqual(admin.request(path + "/download", "POST")[0], 404)
+        audit = admin.request("/clinic/audit")[1]
+        events = {
+            entry["action"] for entry in audit if entry["objectId"] == protocol["id"]
+        }
+        self.assertIn("privacy.export.downloaded", events)
 
 
 class BillingContract(unittest.TestCase):

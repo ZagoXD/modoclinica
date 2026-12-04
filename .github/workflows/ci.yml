@@ -137,11 +137,16 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           global-json-file: backend-dotnet/global.json
-      - run: dotnet restore Odonto.slnx --locked-mode
+      - run: dotnet restore Odonto.slnx --locked-mode -p:NuGetAuditMode=all -warnaserror:NU1903,NU1904
       - run: dotnet format Odonto.slnx --verify-no-changes --no-restore
       - run: dotnet build Odonto.slnx -c Release --no-restore
       - run: dotnet test Odonto.slnx -c Release --no-build
       - run: docker build .
+      - name: Scan C# workspace for secrets
+        run: |
+          docker run --rm --volume "$PWD:/source:ro" \
+            ghcr.io/gitleaks/gitleaks@sha256:691af3c7c5a48b16f187ce3446d5f194838f91238f27270ed36eef6359a574d9 \
+            dir --redact /source
 
   dotnet_http:
     name: .NET HTTP contracts with PostgreSQL

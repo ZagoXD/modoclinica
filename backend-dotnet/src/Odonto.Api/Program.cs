@@ -37,7 +37,11 @@ builder.Services.AddRateLimiter(options =>
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy("identity", context => RateLimitPartition.GetFixedWindowLimiter(
         (context.Connection.RemoteIpAddress, context.Request.Path),
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 12, Window = TimeSpan.FromMinutes(1) }));
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = builder.Environment.IsDevelopment() ? 20 : 12,
+            Window = TimeSpan.FromMinutes(1)
+        }));
 });
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(
     builder.Configuration.GetConnectionString("Odonto")
@@ -46,6 +50,23 @@ builder.Services.AddHealthChecks().AddCheck<PostgresReadiness>("postgres", tags:
 
 var app = builder.Build();
 app.UseMiddleware<RequestTelemetry>();
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api/v1"))
+    {
+        context.Response.OnStarting(() =>
+        {
+            var headers = context.Response.Headers;
+            headers.CacheControl = "no-store";
+            headers.XContentTypeOptions = "nosniff";
+            headers.XFrameOptions = "DENY";
+            headers["Referrer-Policy"] = "no-referrer";
+            return Task.CompletedTask;
+        });
+    }
+
+    await next(context);
+});
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseRateLimiter();
