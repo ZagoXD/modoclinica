@@ -83,6 +83,17 @@ for (const width of [360, 768, 1440]) {
       await expect
         .poll(() => page.locator("body").evaluate((body) => body.scrollWidth))
         .toBeLessThanOrEqual(width);
+      await record.click();
+      await expect(
+        page.getByRole("tablist", { name: "Ficha do paciente" }),
+      ).toBeVisible();
+      await expect(page.getByRole("tab", { name: "Dados" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      await expect(
+        page.getByRole("tab", { name: "Notas internas" }),
+      ).toHaveCount(profile.canRegister ? 0 : 1);
       if (profile.canRegister && width !== 768) {
         for (const colorScheme of ["light", "dark"] as const) {
           await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
