@@ -8,7 +8,7 @@
 - Cada PR descreve o comportamento, os critérios testados, os comandos executados e as evidências. Mudança visual inclui captura em desktop e celular. Mudança de API inclui atualização de contrato e testes. Mudança no banco inclui migração versionada e validação em banco vazio.
 - A cada tarefa, executar as verificações aplicáveis e conservar a aplicação local funcional. Defeitos encontrados no legado são registrados como diferenças intencionais quando a especificação os corrige. O Django foi preservado no histórico do Git. O banco C# começa limpo, com dados sintéticos.
 - As tarefas sem estado indicado continuam planejadas. Em tarefas compartilhadas, marcar a entrega de backend separadamente quando a tela ou a validação ponta a ponta depender do frontend. **Done** indica implementação e aceite daquela tarefa, com integração registrada separadamente.
-- A 1.0 é local. Assinaturas, pagamentos e eventos usam simulador, com checkout indisponível. Mercado Pago real, hospedagem, domínio próprio por clínica, WhatsApp e IA ficam nas versões posteriores. Resend é a decisão para produção; na 1.0 a entrega de e-mail é verificada no Mailpit.
+- O aceite atual da 1.0 é local. Assinaturas, pagamentos e eventos usam simulador, com checkout indisponível. A entrega local de e-mail é verificada no Mailpit. Hospedagem, TLS, Resend, recuperação e controles do ambiente estão no [milestone de produção](https://github.com/ZagoXD/modoclinica/milestone/2). Mercado Pago real, domínio próprio por clínica, WhatsApp e IA ficam nas versões previstas na especificação.
 
 ## Ordem e dependências
 
@@ -25,6 +25,8 @@ Cada linha de tarefa indica seus predecessores obrigatórios. As faixas abaixo m
 Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e a base visual (OD1-11) podem avançar independentemente. A base visual entra antes de login e telas que dependem de seus componentes. O contrato legado fica disponível durante a reconstrução; sua comparação com a API nova é retomada no fechamento.
 
 ## Situação do aceite
+
+O backend e a base funcional do frontend estão concluídos no escopo local. A personalização visual segue na frente de frontend. A expansão de regressão e a homologação para dados reais têm entregas próprias no [milestone de testes](https://github.com/ZagoXD/modoclinica/milestone/1) e no [milestone de produção](https://github.com/ZagoXD/modoclinica/milestone/2).
 
 A stack padrão roda Next.js, ASP.NET Core, PostgreSQL e Mailpit. A [matriz de aceite local](aceite-local-modoclinica-1.0.md) liga cada fluxo aos testes de navegador ou ao contrato HTTP. O código Django fica disponível no histórico do Git para consulta à entrega OD1-02.
 
