@@ -28,6 +28,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 O backend e a base funcional do frontend estão concluídos no escopo local. A personalização visual segue na frente de frontend. A expansão de regressão e a homologação para dados reais têm entregas próprias no [milestone de testes](https://github.com/ZagoXD/modoclinica/milestone/1) e no [milestone de produção](https://github.com/ZagoXD/modoclinica/milestone/2).
 
+O [relatório de qualidade](evidencias-testes-modoclinica-1.0.md) reúne a rastreabilidade dos cenários, a cobertura e as regressões corrigidas na milestone de testes.
+
 A stack padrão roda Next.js, ASP.NET Core, PostgreSQL e Mailpit. A [matriz de aceite local](aceite-local-modoclinica-1.0.md) liga cada fluxo aos testes de navegador ou ao contrato HTTP. O código Django fica disponível no histórico do Git para consulta à entrega OD1-02.
 
 | Tarefas | Evidência de aceite local |
