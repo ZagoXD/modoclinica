@@ -1,7 +1,7 @@
 "use client";
 
 import { Card, Fault, Wait } from "@/design-system";
-import { api, useResource } from "@/shared/api";
+import { useClinicSettings, saveSettings } from "../api/clinic";
 import {
   ActionForm,
   field,
@@ -11,10 +11,9 @@ import {
   text,
 } from "@/shared/forms";
 import { contactFields, contactPayload } from "../model/contact";
-import type { Settings } from "../model/types";
 
 export function ClinicSettings({ editable }: { editable: boolean }) {
-  const settings = useResource<Settings>("/clinic/settings");
+  const settings = useClinicSettings();
   return (
     <Card title="Dados da clínica">
       {settings.pending ? <Wait /> : null}
@@ -62,7 +61,7 @@ export function ClinicSettings({ editable }: { editable: boolean }) {
             }),
           ]}
           onSubmit={async (data) => {
-            await api("/clinic/settings", "PUT", {
+            await saveSettings({
               name: text(data, "name"),
               ...contactPayload(data),
               timeZone: text(data, "timeZone"),

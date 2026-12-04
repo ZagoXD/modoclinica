@@ -1,9 +1,15 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
-import { Card, Fault, Items, Wait } from "@/design-system";
+import {
+  Button,
+  Card,
+  Fault,
+  Items,
+  SkeletonText,
+  StatusBadge,
+} from "@/design-system";
 import { api, type Entity, useResource } from "@/shared/api";
-import { statuses } from "@/shared/lib";
 import { ActionForm } from "./action-form";
 import type { Field } from "./fields";
 
@@ -35,24 +41,24 @@ export function Editor<T extends Entity>({
   return (
     <Card title={title}>
       {editable && !creating ? (
-        <button
+        <Button
           onClick={() => {
             setSelected(null);
             setCreating(true);
           }}
         >
           Adicionar {singular}
-        </button>
+        </Button>
       ) : null}
-      {list.pending ? <Wait /> : null}
+      {list.pending ? <SkeletonText /> : null}
       <Fault error={list.error} />
       <Items items={list.data}>
         {(rows) => (
           <ul className="records">
             {rows.map((item) => (
               <li key={item.id}>
-                <button
-                  className="link-button"
+                <Button
+                  variant="ghost"
                   aria-pressed={selected === item.id}
                   onClick={() => {
                     setCreating(false);
@@ -60,11 +66,11 @@ export function Editor<T extends Entity>({
                   }}
                 >
                   {item.name}
-                </button>
+                </Button>
                 {item.state ? (
-                  <small>{statuses[item.state] ?? item.state}</small>
+                  <StatusBadge status={item.state} />
                 ) : item.active === false ? (
-                  <small>Inativo</small>
+                  <StatusBadge status="inactive" />
                 ) : null}
               </li>
             ))}

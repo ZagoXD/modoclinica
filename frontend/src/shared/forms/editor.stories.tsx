@@ -43,7 +43,9 @@ export const Lista = meta.story({
     msw.use(lista(() => unidades));
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("status")).toHaveTextContent("Carregando…");
+    await expect(
+      canvas.getByRole("status", { name: "Carregando…" }),
+    ).toBeVisible();
     const itens = await canvas.findAllByRole("listitem");
     await expect(itens.map((item) => item.textContent)).toEqual([
       "Unidade CentroAtivo",
