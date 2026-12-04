@@ -276,13 +276,17 @@ export function Operations() {
             }),
           ]}
           onSubmit={async (data) => {
+            const clinic = clinics.data?.find(
+              (item) => item.id === text(data, "clinic"),
+            );
+            if (!clinic) throw new Error("Selecione a clínica da simulação.");
             await api(
-              "/operations/clinics/" + text(data, "clinic") + "/subscription",
+              "/operations/clinics/" + clinic.id + "/subscription",
               "PUT",
               {
                 eventId: crypto.randomUUID(),
                 sequence: Date.now(),
-                plan: nullable(data, "plan"),
+                plan: nullable(data, "plan") ?? clinic.plan,
                 overdueSince: nullable(data, "overdueSince"),
               },
             );

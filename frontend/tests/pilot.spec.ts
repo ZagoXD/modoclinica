@@ -380,7 +380,8 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
     .getByLabel("Em atraso desde (vazio para regularizar)")
     .fill("2020-01-01");
   await page.getByRole("button", { name: "Aplicar simulação" }).click();
-  await expect(page.getByText("Operação concluída.")).toBeVisible();
+  const simulation = page.getByRole("heading", { name: "Simular cobrança" }).locator("..");
+  await expect(simulation.getByText("Operação concluída.")).toBeVisible();
   await admin.goto("/agenda");
   await expect(admin.getByText(/Clínica suspensa/)).toBeVisible();
   await expect(
