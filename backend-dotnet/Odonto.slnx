@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/Odonto.Api/Odonto.Api.csproj" />
+  <Project Path="tests/Odonto.Tests/Odonto.Tests.csproj" />
+</Solution>
