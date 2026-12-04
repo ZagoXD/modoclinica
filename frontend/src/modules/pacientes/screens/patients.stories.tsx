@@ -397,3 +397,96 @@ export const SessaoRevogada = meta.story({
     ).toBeVisible();
   },
 });
+
+export const NovoPacienteDaRecepcao = meta.story({
+  name: "PA-02 recepção corrige entrada rejeitada e salva sem mudar o escopo",
+  args: { ...ready, actor: { ...actor, role: "reception" } },
+  beforeEach: ({ msw }) => {
+    let attempt = 0;
+    msw.use(
+      ...references,
+      http.get(root + "/patients", () =>
+        HttpResponse.json(attempt < 2 ? [] : [patient]),
+      ),
+      http.get(root + record, () => HttpResponse.json(detail)),
+      http.post(root + "/patients", () => {
+        attempt++;
+        return attempt === 1
+          ? HttpResponse.json(
+              { title: "Confira o telefone", code: "invalid_phone" },
+              { status: 400 },
+            )
+          : HttpResponse.json(
+              { id: patient.id, repeatedPhone: false },
+              { status: 201 },
+            );
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Adicionar paciente" }),
+    );
+    const dentist = await canvas.findByLabelText("Dentista do paciente");
+    await within(dentist).findByRole("option", { name: "Dentista QA" });
+    await userEvent.selectOptions(dentist, patient.dentistId);
+    await expect(
+      within(canvas.getByLabelText("Situação do paciente")).queryByRole(
+        "option",
+        { name: "Inativo" },
+      ),
+    ).toBeNull();
+    await userEvent.type(
+      canvas.getByLabelText("Nome do paciente"),
+      patient.name,
+    );
+    await userEvent.type(canvas.getByLabelText("Telefone do paciente"), "1");
+    const submit = canvas.getByRole("button", { name: "Cadastrar paciente" });
+    await userEvent.click(submit);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Confira o telefone",
+    );
+    await expect(
+      canvas.queryByRole("button", { name: "Abrir cadastro existente" }),
+    ).toBeNull();
+    await userEvent.clear(canvas.getByLabelText("Telefone do paciente"));
+    await userEvent.type(
+      canvas.getByLabelText("Telefone do paciente"),
+      patient.phone!,
+    );
+    await userEvent.click(submit);
+    await expect(await canvas.findByText("Paciente salvo.")).toBeVisible();
+    await expect(
+      await canvas.findByRole("tab", { name: "Dados" }),
+    ).toBeVisible();
+  },
+});
+
+export const NotasSemEscrita = meta.story({
+  name: "PA-09 concessão permite ler nota com cobrança em modo somente leitura",
+  args: {
+    ...ready,
+    actor: { ...actor, role: "reception", notesAccess: true },
+    writable: false,
+  },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...references,
+      http.get(root + "/patients", () => HttpResponse.json([patient])),
+      http.get(root + record, () => HttpResponse.json(detail)),
+      http.get(root + record + "/notes", () => HttpResponse.json([note])),
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: patient.name }),
+    );
+    await userEvent.click(
+      await canvas.findByRole("tab", { name: "Notas internas" }),
+    );
+    await expect(await canvas.findByText(note.body)).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Salvar nota" }),
+    ).toBeNull();
+  },
+});

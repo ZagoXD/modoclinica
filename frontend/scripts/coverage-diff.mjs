@@ -60,7 +60,7 @@ export function measureBranches(coverage, changed, root) {
     for (const [id, branch] of Object.entries(data.branchMap ?? {})) {
       const decisionChanged = lines.has(branch.loc.start.line);
       branch.locations.forEach((location, index) => {
-        const line = location.start.line;
+        const line = location.start.line ?? branch.loc.start.line;
         if (!decisionChanged && !lines.has(line)) return;
         result.total++;
         if (data.b[id][index] > 0) result.covered++;
