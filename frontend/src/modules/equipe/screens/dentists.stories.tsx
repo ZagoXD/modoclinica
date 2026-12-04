@@ -104,6 +104,7 @@ export const Administracao = meta.story({
       await canvas.findByRole("button", { name: dentist.name }),
     );
     const assignment = await canvas.findByLabelText("Unidade do dentista");
+    await within(assignment).findByRole("option", { name: unit.name });
     await expect(assignment).not.toHaveTextContent("Unidade inativa");
     await userEvent.selectOptions(assignment, unit.id);
     await userEvent.type(canvas.getByLabelText("Sala"), "Sala 2");

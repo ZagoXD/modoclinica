@@ -43,6 +43,7 @@ export const Gestao = meta.story({
     </>
   ),
   beforeEach: ({ msw }) => {
+    let savedUnit = unit;
     let hours = { weekday: 1, opens: 480, closes: 720 };
     let exception: { day: string; opens: null; closes: null } | undefined;
     msw.use(
@@ -55,13 +56,15 @@ export const Gestao = meta.story({
         });
         return HttpResponse.json({ ...settings, name: "Clínica revisada" });
       }),
-      http.get("/api/v1/units", () => HttpResponse.json([unit])),
+      http.get("/api/v1/units", () => HttpResponse.json([savedUnit])),
       http.put(path, async ({ request }) => {
         await expect(await request.json()).toMatchObject({
           code: "QA",
           address: unit.address,
           active: true,
+          name: "Unidade revisada",
         });
+        savedUnit = { ...unit, name: "Unidade revisada" };
         return new HttpResponse(null, { status: 204 });
       }),
       http.get(path + "/hours", () =>
@@ -106,13 +109,24 @@ export const Gestao = meta.story({
     await userEvent.click(
       await units.findByRole("button", { name: unit.name }),
     );
+    const unitName = await units.findByLabelText("Nome da unidade");
+    await userEvent.clear(unitName);
+    await userEvent.type(unitName, "Unidade revisada");
     await userEvent.click(
       await units.findByRole("button", { name: /^Salvar$/ }),
     );
+    await expect(
+      await units.findByRole("heading", {
+        name: "Expediente de Unidade revisada",
+      }),
+    ).toBeVisible();
     const week = within(
       await units.findByRole("form", { name: "Expediente semanal" }),
     );
-    await userEvent.selectOptions(week.getByLabelText("Dia da semana"), "1");
+    await userEvent.selectOptions(
+      week.getByRole("combobox", { name: "Dia da semana" }),
+      "1",
+    );
     await userEvent.type(week.getByLabelText("Abre"), "09:00");
     await userEvent.type(week.getByLabelText("Fecha"), "13:00");
     await userEvent.click(

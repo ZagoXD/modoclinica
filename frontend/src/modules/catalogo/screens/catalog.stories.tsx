@@ -77,20 +77,29 @@ export const Edicao = meta.story({
       },
       { procedureId: "inexistente", amount: 70, duration: null, active: false },
     ];
-    const catalog = items.flatMap(({ path, row }) => [
-      http.get(root + "/" + path, () => HttpResponse.json([row])),
-      http.put(root + "/" + path + "/" + row.id, async ({ request }) => {
-        const update = await request.json();
-        await expect(update).toMatchObject({ name: row.name, active: true });
-        if (path === "price-tables")
+    const catalog = items.flatMap(({ path, row }) => {
+      let currentName: string = row.name;
+      return [
+        http.get(root + "/" + path, () =>
+          HttpResponse.json([{ ...row, name: currentName }]),
+        ),
+        http.put(root + "/" + path + "/" + row.id, async ({ request }) => {
+          const update = await request.json();
+          currentName = row.name + " revisado";
           await expect(update).toMatchObject({
-            scope: "insurance",
-            planId: "plano-qa",
-            unitId: null,
+            name: currentName,
+            active: true,
           });
-        return new HttpResponse(null, { status: 204 });
-      }),
-    ]);
+          if (path === "price-tables")
+            await expect(update).toMatchObject({
+              scope: "insurance",
+              planId: "plano-qa",
+              unitId: null,
+            });
+          return new HttpResponse(null, { status: 204 });
+        }),
+      ];
+    });
     msw.use(
       ...catalog,
       http.get(root + "/dentists", () =>
@@ -127,16 +136,28 @@ export const Edicao = meta.story({
         await region.findByRole("button", { name: row.name }),
       );
       await expect(region.getByLabelText(/^Nome$/)).toHaveValue(row.name);
+      if (title === "Convênios") {
+        await within(region.getByLabelText("Operadora")).findByRole("option", {
+          name: "Operadora QA revisado",
+        });
+      }
+      await userEvent.clear(region.getByLabelText(/^Nome$/));
+      await userEvent.type(
+        region.getByLabelText(/^Nome$/),
+        row.name + " revisado",
+      );
       await userEvent.click(region.getByRole("button", { name: /^Salvar$/ }));
       await expect(
-        await region.findByRole("button", { name: row.name }),
+        await region.findByRole("button", { name: row.name + " revisado" }),
       ).toBeVisible();
     }
     await userEvent.click(
-      await canvas.findByRole("button", { name: "Tabela QA" }),
+      await canvas.findByRole("button", { name: "Tabela QA revisado" }),
     );
     const lines = within(
-      await canvas.findByRole("region", { name: "Tarifas de Tabela QA" }),
+      await canvas.findByRole("region", {
+        name: "Tarifas de Tabela QA revisado",
+      }),
     );
     await expect(
       await lines.findByText(/Procedimento · .*70,00/),
@@ -148,7 +169,9 @@ export const Edicao = meta.story({
     );
     await userEvent.type(lines.getByLabelText("Valor em reais"), "0");
     await userEvent.click(lines.getByRole("button", { name: "Salvar tarifa" }));
-    await expect(await lines.findByText(/Avaliação QA · .*0,00/)).toBeVisible();
+    await expect(
+      await lines.findByText(/Avaliação QA revisado · .*0,00/),
+    ).toBeVisible();
     await userEvent.click(
       canvas.getByRole("button", { name: "Atualizar opções do catálogo" }),
     );
