@@ -48,7 +48,12 @@ def run_stack(suite, port, arguments):
 
     def run(command, *, cwd=ROOT, check=True):
         return subprocess.run(
-            command, cwd=cwd, env=env, check=check, timeout=600, stdin=subprocess.DEVNULL
+            command,
+            cwd=cwd,
+            env=env,
+            check=check,
+            timeout=600,
+            stdin=subprocess.DEVNULL,
         )
 
     try:
