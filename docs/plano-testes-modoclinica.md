@@ -41,7 +41,9 @@ Cada entrada da matriz deve registrar ID do caso, requisito, módulo, prioridade
 4. Para agentes de IA, fornecer a issue e os IDs da matriz, exigir evidência de execução e revisar os testes como código de produto. Snapshots e alterações de limites exigem justificação baseada no contrato.
 5. Manter o CI seletivo. Arquivos de documentação seguem o fluxo leve. Mudanças no código executam as suítes pertinentes e a regressão integrada quando afetarem o contrato C#/Next.js. Suíte completa disponível sob demanda e em execução periódica. O check agregado falha quando um job exigido não entrega evidência válida.
 
-Durante a implementação do milestone, a política de issue e PR entra em vigor pela revisão. O QT-15 adiciona a automação de cobertura, relatórios e rastreabilidade à proteção da `main`. O QT-16 verifica os gates com falha controlada, estabiliza a suíte e registra os resultados.
+A política de issue e PR é verificada na revisão. O check obrigatório de .NET já exige que o relatório xUnit exista e que todos os casos tenham passado. O primeiro gate de cobertura protege `Actor`, `Authenticator`, `BillingRules` e `PatientRules` com 85% de linhas novas ou alteradas e 90% de ramificações alteradas. O piso total por arquivo impede regressão fora do diff. Os relatórios xUnit e Cobertura ficam disponíveis como artefatos do CI.
+
+O QT-15 ainda inclui estender a cobertura ao código exercitado por HTTP e navegador. O QT-16 verifica os gates com falha controlada, estabiliza a suíte e registra os resultados.
 
 O relatório deve separar casos aprovados, falhas, dispensas por escopo, instabilidades e casos em quarentena. Toda quarentena tem issue, responsável e prazo. Verificações P0 continuam obrigatórias. Os relatórios de cobertura do diff excluem apenas código gerado ou declarativo com justificativa versionada.
 
