@@ -62,3 +62,16 @@ As novas verificações exercitam recotação e restauração de consultas, limi
 - Os contratos HTTP e o navegador agora usam bancos e caixas de e-mail independentes. A execução compartilhada alterava a senha e o registro de MFA usados pelos outros testes. [PR #57](https://github.com/ZagoXD/modoclinica/pull/57)
 
 As medições usam dados sintéticos. O aceite de hospedagem, TLS, Resend e controles no ambiente implantado segue no [milestone de produção](https://github.com/ZagoXD/modoclinica/milestone/2).
+
+## Reestruturação do frontend
+
+A entrega de FE-01 a FE-14 mantém as 23 jornadas Playwright em Chromium e combina 185 testes locais de unidade e de componente no Vitest. As stories usam MSW e verificações de acessibilidade com axe. As jornadas de aceitação usam Next.js, API C#, PostgreSQL e Mailpit, e publicam capturas para revisão em desktop e celular nos temas claro e escuro. [Plano do frontend](plano-frontend-modoclinica.md#tarefas) · [CI e artefatos da entrega](https://github.com/ZagoXD/modoclinica/pull/89/checks)
+
+| Cobertura V8 do frontend | Resultado medido localmente | Mínimo exigido |
+|---|---:|---:|
+| Linhas | 100% (803/803) | 95% |
+| Ramificações | 98,70% (761/771) | 95% |
+| Funções | 99,52% (416/418) | 95% |
+| Instruções | 99,77% (888/890) | 95% |
+
+O CI exige o piso no conjunto, em cada módulo e no design system. Também exige pelo menos 95% das linhas e ramificações alteradas no PR. A configuração final encerra as exclusões temporárias. O build independente do Storybook passa com `npm run build-storybook`.

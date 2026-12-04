@@ -8,16 +8,18 @@ Execute `npm ci` e `npm run dev` nesta pasta para trabalhar no layout. A [execu�
 
 Os componentes de `src/design-system` se dividem em átomos, moléculas, organismos e templates, e as telas os importam de `@/design-system`. Os estilos deles ficam em `src/design-system/tokens/components.css`, e todas as cores e sombras vêm dos tokens de `tokens.css`. A story `Catálogo/Matriz` reúne todos os componentes para revisão visual.
 
-O Storybook documenta os componentes nos temas claro e escuro, nas três densidades e nas larguras de 360, 768 e 1440 px. As stories ficam ao lado do componente, em arquivos `*.stories.tsx`, e simulam a API com o MSW. Nada disso entra no build do Next nem na imagem Docker.
+O Storybook documenta os componentes nos temas claro e escuro, nas três densidades e nas larguras de 360, 768 e 1440 px. As stories ficam ao lado do componente, em arquivos `*.stories.tsx`, e simulam a API com o MSW. Rode o Storybook separadamente do produto, pelo npm, fora do Docker Compose.
 
 | Comando | O que faz |
 |---|---|
 | `npm run storybook` | Abre o catálogo em `http://localhost:6006`. |
+| `npm run build-storybook` | Gera o catálogo estático em `storybook-static/`. |
 | `npm run test:unit` | Roda os testes de `unit-tests/` no Vitest, em Node. |
 | `npm run test:components` | Roda as stories como testes no Chromium, incluindo a verificação de acessibilidade do axe. |
-| `npm run test:coverage` | Roda os dois projetos com cobertura V8 combinada e exige 95% no código sob o gate e nas linhas alteradas desde `origin/main`. |
+| `npm run test:coverage` | Roda os dois projetos com cobertura V8. Exige 95% nas quatro métricas globalmente, por módulo e no design system, e 95% nas linhas e ramificações alteradas desde a base do PR. |
 
-Antes de `test:components` e `test:coverage`, instale o Chromium com `npx playwright install chromium`. O gate de cobertura e a lista de exclusão temporária estão em `vitest.config.mts`, e as regras estão no [plano do frontend](../docs/plano-frontend-modoclinica.md#cobertura-mínima-de-95).
+Antes de `test:components` e `test:coverage`, instale o Chromium com `npx playwright install chromium`. Se a porta do Vitest estiver indisponível, defina `VITEST_BROWSER_PORT` com uma porta livre. Consulte o [plano do frontend](../docs/plano-frontend-modoclinica.md#cobertura-mínima-de-95) para o escopo medido.
+
 ### Contrato da API
 
 Com a API C# local em execução, use `npm run openapi:update` para sincronizar o
