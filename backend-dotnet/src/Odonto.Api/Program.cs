@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Npgsql;
+using Odonto.Api.Identity;
 using Odonto.Api.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -7,6 +8,7 @@ builder.Services.AddOpenApi("v1");
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<SessionAccess>();
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(
     builder.Configuration.GetConnectionString("Odonto")
     ?? throw new InvalidOperationException("Configure ConnectionStrings:Odonto.")));
