@@ -1,0 +1,84 @@
+name: Extended quality
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 1"
+  pull_request:
+    paths:
+      - ".github/workflows/quality-deep.yml"
+      - "backend-dotnet/tools/check_mutations.py"
+      - "backend-dotnet/tools/operation_drill.py"
+
+permissions:
+  contents: read
+
+jobs:
+  mutations:
+    name: Targeted mutation evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: backend-dotnet/global.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Run isolated baseline and variants
+        run: python backend-dotnet/tools/check_mutations.py > "${{ runner.temp }}/mutations.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: targeted-mutations
+          path: ${{ runner.temp }}/mutations.json
+          retention-days: 7
+
+  operational:
+    name: Synthetic load, restore and readiness
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Exercise PostgreSQL backup, load and recovery
+        run: python3 backend-dotnet/tools/operation_drill.py > "${{ runner.temp }}/operation.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-operation
+          path: ${{ runner.temp }}/operation.json
+          retention-days: 7
+
+  repetitions:
+    name: Three clean acceptance runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: backend-dotnet/global.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Repeat independent suites in fresh stacks
+        run: |
+          set -euo pipefail
+          dotnet restore backend-dotnet/Odonto.slnx --locked-mode
+          dotnet build backend-dotnet/Odonto.slnx -c Release --no-restore
+          python3 .github/scripts/test_ci_scope.py
+          python3 .github/scripts/test_unit_quality.py
+          for trial in 1 2 3; do
+            echo "::group::Quality trial $trial"
+            dotnet test backend-dotnet/Odonto.slnx -c Release --no-build
+            MODO_HTTP_REVERSE=$((trial % 2)) python3 backend-dotnet/tests/run_stack.py http -q
+            python3 backend-dotnet/tests/run_stack.py browser
+            echo "::endgroup::"
+          done
