@@ -205,6 +205,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: frontend
       - name: Run Playwright in an isolated stack
+        env:
+          MODO_BROWSER_REPORT: ${{ runner.temp }}/modo-playwright.json
         run: python3 backend-dotnet/tests/run_stack.py browser
 
   required:

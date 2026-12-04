@@ -127,6 +127,35 @@ class LinkUseContract(unittest.TestCase):
             Client().request("/auth/accept-invite", "POST", body), (204, None)
         )
 
+    def test_ID_04_reissuing_invitation_invalidates_previous_link(self):
+        _, user, email = self.clinic.actor_client("reception")
+        previous, _ = link(user, "invite", 60)
+        admin = self.clinic.client
+        self.assertEqual(admin.request(f"/clinic/users/{user}/reissue", "POST")[0], 204)
+
+        def latest_mail():
+            for item in mailbox("messages")["messages"]:
+                if item["Subject"] == "Convite para a Modo Clínica" and any(
+                    recipient["Address"] == email for recipient in item["To"]
+                ):
+                    return mailbox("message/" + item["ID"])["Text"]
+            return None
+
+        message = await_condition(
+            "Replacement invitation was not delivered", latest_mail
+        )
+        token = re.search(r"aceitar-convite\?token=([A-F0-9]{64})", message)
+        self.assertIsNotNone(token)
+        self.assertNotEqual(token[1], previous)
+        password = "Convite-reemitido-QA!"
+        body = {"token": previous, "password": password, "confirmation": password}
+        status, problem = Client().request("/auth/accept-invite", "POST", body)
+        self.assertEqual((status, problem["code"]), (400, "invalid_link"))
+        self.assertEqual(
+            Client().request("/auth/accept-invite", "POST", dict(body, token=token[1])),
+            (204, None),
+        )
+
 
 def mailbox(path):
     with urlopen(MAILPIT + "/api/v1/" + path, timeout=5) as response:
