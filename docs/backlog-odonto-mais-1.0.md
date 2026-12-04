@@ -193,6 +193,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-16 — Paciente, responsável e notas
 
+- **Status:** Backend validado em PostgreSQL. CPF opcional/normalizado e duplicidade, telefone compartilhado, responsável de menor, notas, cartão de convênio protegido e isolamento entre clínicas foram exercitados. O histórico e a interface ficam nos módulos consumidores.
+
 - **Branch** `feature/od1-16-pacientes-responsaveis-notas` · **Depende de** OD1-14, OD1-15.
 - **Definição.** Criar o cadastro de pacientes no escopo do dentista.
 - **Objetivo.** Organizar dados e responsáveis sem misturar atendimentos de profissionais diferentes.

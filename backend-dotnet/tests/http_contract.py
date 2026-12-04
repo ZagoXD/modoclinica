@@ -433,6 +433,69 @@ class BillingContract(unittest.TestCase):
         self.assertEqual(
             admin.request("/insurers/" + insurer["id"], "PUT", insurer_input)[0], 204
         )
+        self.configure_patient(
+            admin, other_clinic, unit_id, dentist_id, plan["id"], procedure["id"]
+        )
+
+    def configure_patient(
+        self, admin, other_clinic, unit_id, dentist_id, plan_id, procedure_id
+    ):
+        patient = {
+            "dentistId": dentist_id,
+            "name": "Paciente Sintética",
+            "ageGroup": "adult",
+            "phone": "+55 (11) 98765-4321",
+            "planId": plan_id,
+            "card": "D00001",
+            "state": "active",
+        }
+        status, created = admin.request("/patients", "POST", patient)
+        self.assertEqual(status, 201, created)
+        patient_id = created["id"]
+        route = f"/patients/{patient_id}"
+        self.assertEqual(other_clinic.request(route)[0], 404)
+        self.assertEqual(admin.request(route)[1]["card"], "D00001")
+        self.assertNotIn("card", admin.request("/patients")[1][0])
+        status, with_cpf = admin.request(
+            "/patients",
+            "POST",
+            dict(patient, name="Pessoa Sintética", cpf="529.982.247-25"),
+        )
+        self.assertEqual(status, 201, with_cpf)
+        self.assertTrue(with_cpf["repeatedPhone"])
+        self.assertEqual(
+            admin.request("/patients", "POST", dict(patient, cpf="52998224725"))[0], 409
+        )
+        minor = dict(
+            patient, name="Menor Sintético", ageGroup="minor", dateOfBirth="2020-01-04"
+        )
+        self.assertEqual(admin.request("/patients", "POST", minor)[0], 400)
+        status, draft = admin.request("/patients", "POST", dict(minor, state="draft"))
+        self.assertEqual(status, 201, draft)
+        minor_route = f"/patients/{draft['id']}"
+        self.assertEqual(
+            admin.request(
+                minor_route + "/responsibles",
+                "POST",
+                {
+                    "name": "Responsável Sintético",
+                    "relation": "responsável",
+                    "phone": "11987654322",
+                    "legal": True,
+                    "primaryContact": True,
+                    "active": True,
+                },
+            )[0],
+            201,
+        )
+        self.assertEqual(admin.request(minor_route, "PUT", minor)[0], 200)
+        self.assertEqual(
+            admin.request(route + "/notes", "POST", {"body": "Retorno agendado."})[0],
+            201,
+        )
+        self.assertEqual(
+            admin.request(route + "/notes")[1][0]["body"], "Retorno agendado."
+        )
 
 
 if __name__ == "__main__":
