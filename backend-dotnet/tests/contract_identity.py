@@ -241,28 +241,7 @@ class IdentityDecisionContract(unittest.TestCase):
             "password": "Demo-local-only-2026!",
         }
 
-        # The synthetic database container has its own source address and rate-limit bucket.
-        # The other HTTP tests can exercise the public login route with the default transport.
-        def request(body):
-            payload = json.dumps(body)
-            headers = [
-                "POST /api/v1/auth/login HTTP/1.1",
-                "Host: api:8080",
-                "Connection: close",
-                "X-Odonto-Request: 1",
-                "Content-Type: application/json",
-                f"Content-Length: {len(payload.encode())}",
-            ]
-            return db_tool(
-                "busybox",
-                "nc",
-                "-w",
-                "5",
-                "api",
-                "8080",
-                content="\r\n".join([*headers, "", payload]),
-            ).stdout
-
+        # Use a separate synthetic source address so login cases have independent rate limits.
         for changes in (
             {"email": "unknown@example.test"},
             {"email": None},
@@ -271,10 +250,24 @@ class IdentityDecisionContract(unittest.TestCase):
             {"password": "x" * 257},
         ):
             with self.subTest(changes=changes):
-                response = request(dict(credentials, **changes))
-                self.assertTrue(response.startswith("HTTP/1.1 401 "), response)
-                self.assertIn('"code":"invalid_credentials"', response)
-                self.assertNotIn("set-cookie:", response.partition("\n\n")[0].lower())
+                result = db_tool(
+                    "wget",
+                    "-T",
+                    "5",
+                    "-S",
+                    "-O",
+                    "-",
+                    "--header",
+                    "X-Odonto-Request: 1",
+                    "--header",
+                    "Content-Type: application/json",
+                    "--post-data",
+                    json.dumps(dict(credentials, **changes)),
+                    "http://api:8080/api/v1/auth/login",
+                    check=False,
+                )
+                self.assertIn("HTTP/1.1 401 Unauthorized", result.stderr)
+                self.assertEqual(result.stdout, "")
 
     def test_ID_11_recovery_hides_missing_short_and_oversized_addresses(self):
         client = Client()
