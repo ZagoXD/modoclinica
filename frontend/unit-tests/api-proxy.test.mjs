@@ -1,0 +1,148 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { GET, POST, PUT, DELETE } from "../src/app/api/v1/[...path]/route.ts";
+
+const origin = "http://clinic.example.test";
+const params = (path) => ({ params: Promise.resolve({ path }) });
+
+function request(method, options = {}) {
+  const url = new URL(options.path ?? "/api/v1/items", origin);
+  return Object.assign(
+    new Request(url, {
+      method,
+      headers: { host: url.host, ...options.headers },
+      body: options.body,
+    }),
+    { nextUrl: url },
+  );
+}
+
+test("CT-01 proxy encaminha consulta e cookies com os cabeçalhos necessários", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json([{ id: "patient-qa" }], {
+      headers: {
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "x-demo-private": "server-only",
+      },
+    }),
+  );
+  const response = await GET(
+    request("GET", {
+      path: "/api/v1/patients?offset=50",
+      headers: {
+        cookie: "odonto_session=synthetic",
+        authorization: "unrelated",
+      },
+    }),
+    params(["patients"]),
+  );
+  const [url, upstream] = fetch.mock.calls[0].arguments;
+  assert.equal(url.pathname, "/api/v1/patients");
+  assert.equal(url.search, "?offset=50");
+  assert.equal(upstream.headers.get("cookie"), "odonto_session=synthetic");
+  assert.equal(upstream.headers.has("authorization"), false);
+  assert.equal(upstream.redirect, "manual");
+  assert.equal(upstream.body, undefined);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(response.headers.has("x-demo-private"), false);
+  assert.deepEqual(await response.json(), [{ id: "patient-qa" }]);
+});
+
+for (const [method, forward] of [
+  ["POST", POST],
+  ["PUT", PUT],
+  ["DELETE", DELETE],
+]) {
+  test(`CT-01 proxy de mesma origem preserva ${method}, JSON e sessão em 204`, async (t) => {
+    const cookies = [
+      "odonto_session=synthetic; path=/; httponly; samesite=strict",
+      "secondary=example; path=/",
+    ];
+    const headers = new Headers();
+    for (const cookie of cookies) headers.append("Set-Cookie", cookie);
+    const fetch = t.mock.method(
+      globalThis,
+      "fetch",
+      async () => new Response(null, { status: 204, headers }),
+    );
+    const body = method === "DELETE" ? undefined : '{"name":"Teste"}';
+    const response = await forward(
+      request(method, {
+        headers: {
+          origin,
+          "x-odonto-request": "1",
+          "content-type": "application/json",
+        },
+        body,
+      }),
+      params(["patients", "item-qa"]),
+    );
+    assert.equal(response.status, 204);
+    assert.equal(await response.text(), "");
+    assert.deepEqual(response.headers.getSetCookie(), cookies);
+    const [url, upstream] = fetch.mock.calls[0].arguments;
+    assert.equal(url.pathname, "/api/v1/patients/item-qa");
+    assert.equal(upstream.method, method);
+    assert.equal(upstream.headers.get("x-odonto-request"), "1");
+    assert.equal(
+      upstream.body === undefined
+        ? undefined
+        : new TextDecoder().decode(upstream.body),
+      body,
+    );
+  });
+}
+
+for (const [reason, headers] of [
+  ["outro host", { origin: "http://outside.example.test" }],
+  ["origem ausente no navegador", { origin: "null" }],
+  ["origem malformada", { origin: "clinic.example.test" }],
+  ["site distinto indicado pelo navegador", { "sec-fetch-site": "cross-site" }],
+]) {
+  test(`CT-01 proxy rejeita mutação com ${reason} antes de contatar a API`, async (t) => {
+    const fetch = t.mock.method(globalThis, "fetch");
+    const response = await POST(
+      request("POST", { headers }),
+      params(["interests"]),
+    );
+    assert.equal(response.status, 403);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(fetch.mock.callCount(), 0);
+  });
+}
+
+for (const error of [
+  new TypeError("Connection refused"),
+  new DOMException("Expired", "TimeoutError"),
+]) {
+  test(`CT-01 proxy devolve erro temporário por ${error.name}`, async (t) => {
+    t.mock.method(globalThis, "fetch", async () => {
+      throw error;
+    });
+    const response = await GET(request("GET"), params(["version"]));
+    assert.equal(response.status, 502);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.deepEqual(await response.json(), {
+      title: "API temporariamente indisponível.",
+    });
+  });
+}
+
+test("CT-01 proxy não segue redirecionamento da API", async (t) => {
+  const fetch = t.mock.method(
+    globalThis,
+    "fetch",
+    async () =>
+      new Response(null, {
+        status: 302,
+        headers: { Location: "http://outside.example.test" },
+      }),
+  );
+  const response = await GET(request("GET"), params(["version"]));
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.has("location"), false);
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.equal(fetch.mock.calls[0].arguments[1].redirect, "manual");
+});
