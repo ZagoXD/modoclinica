@@ -14,6 +14,7 @@ from urllib.request import urlopen
 
 import contract_access
 import contract_clinic
+import contract_identity
 import contract_operation
 from http_support import BASE, MAILPIT, Client, documented_operations, totp
 
@@ -880,6 +881,7 @@ class BillingContract(unittest.TestCase):
 def load_tests(loader, tests, pattern):
     tests.addTests(loader.loadTestsFromModule(contract_access))
     tests.addTests(loader.loadTestsFromModule(contract_clinic))
+    tests.addTests(loader.loadTestsFromModule(contract_identity))
     tests.addTests(loader.loadTestsFromModule(contract_operation))
     return tests
 
