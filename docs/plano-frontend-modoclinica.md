@@ -30,9 +30,10 @@ frontend/
         configuracoes/ acessos/ governanca/ operacao/
     design-system/
       tokens/                 tokens.css, base.css, fonte
-      primitives/             Button, Input, Select, Checkbox, Badge, Icon, Spinner
-      components/             Field, SearchBox, Tabs, Alert, Skeleton, EmptyState
-      patterns/               Section, DataTable, Dialog, PageHeader, FormLayout, AppShell
+      atoms/                  Button, Input, Select, Checkbox, Badge, Icon, Spinner
+      molecules/              Field, SearchBox, Tabs, Alert, Skeleton, EmptyState
+      organisms/              Section, DataTable, Dialog, PageHeader, AppShell
+      templates/              PageLayout, FormLayout
     modules/
       <modulo>/
         index.ts              API pública do módulo
@@ -66,7 +67,7 @@ frontend/
 
 ### Regras de dependência
 
-1. `design-system/` não importa `modules/`, `shared/api` nem `shared/auth`, e não usa vocabulário de domínio.
+1. O `design-system/` segue o Atomic Design: um átomo não importa outro nível; uma molécula usa átomos; um organismo usa moléculas e átomos; um template organiza organismos na página. O `design-system/` não importa `modules/`, `shared/api` nem `shared/auth`, e não usa vocabulário de domínio.
 2. Um módulo importa outro somente pelo `index.ts`. Os módulos de base são `pacientes`, `catalogo`, `clinica` e `equipe`. `agenda` e os futuros `anamnese` e `odontograma` podem usar a base, e a base não depende deles. Módulos do mesmo nível não se importam.
 3. Telas que reúnem vários domínios, como a ficha do paciente com abas, são compostas em `app/`.
 4. Somente `shared/api` chama `fetch`. Os demais usam o cliente, que mantém mesma origem, `credentials: "same-origin"`, `cache: "no-store"` e o cabeçalho `X-Odonto-Request` nas escritas.
@@ -137,7 +138,7 @@ FE-01 e FE-02 podem correr em paralelo. Depois de FE-07 e FE-08, as tarefas de t
 - **Objetivo.** Mover o código para a estrutura alvo sem alterar comportamento nem aparência.
 - **Escopo.**
   - Mover cada arquivo de `components/modo/` para `modules/<modulo>/screens/`.
-  - Dividir `common.tsx` entre `shared/api`, `shared/forms` e `design-system/patterns`.
+  - Dividir `common.tsx` entre `shared/api`, `shared/forms` e `design-system/organisms`.
   - Mover `lib/modo-api.ts` para `shared/api` e `shared/lib`, ajustando os imports de `unit-tests/modo-api.test.mjs`.
   - Unificar os tipos e rótulos duplicados no `model/` de cada módulo.
   - Configurar `eslint-plugin-boundaries`, a proibição de `fetch` fora de `shared/api` e a de `dangerouslySetInnerHTML`.
@@ -178,9 +179,10 @@ FE-01 e FE-02 podem correr em paralelo. Depois de FE-07 e FE-08, as tarefas de t
 - **Branch** `feature/fe-06-componentes`.
 - **Objetivo.** Concluir o escopo visual da OD1-11 com a direção Clareza.
 - **Escopo.**
-  - **Primitivos:** Button, IconButton, Input, Textarea, Select, Checkbox, Radio, Badge de status com ponto e palavra, Spinner.
-  - **Componentes:** Field com rótulo, ajuda e erro ligados por `aria-describedby`, Alert, Skeleton, EmptyState, Tabs.
-  - **Padrões:** Section com título nomeado, DataTable com cabeçalho fixo e estados, Dialog nativo com foco preso e devolvido, PageHeader, FormLayout.
+  - **Átomos:** Button, IconButton, Input, Textarea, Select, Checkbox, Radio, Badge de status com ponto e palavra, Spinner.
+  - **Moléculas:** Field com rótulo, ajuda e erro ligados por `aria-describedby`, Alert, Skeleton, EmptyState, Tabs.
+  - **Organismos:** Section com título nomeado, DataTable com cabeçalho fixo e estados, Dialog nativo com foco preso e devolvido, PageHeader.
+  - **Templates:** PageLayout e FormLayout.
   - **Integração:** `Card`, `Wait`, `Fault`, `Items` e `ActionForm` passam a usar esses componentes, mantendo papéis e nomes.
 - **Critérios de aceite.**
   - Os critérios da OD1-11 aplicados por componente.
