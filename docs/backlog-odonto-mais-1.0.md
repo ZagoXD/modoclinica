@@ -85,7 +85,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-06 — Login, sessão e encerramento
 
-- **Status:** Backend em andamento. Sessão de recepção com renovação, encerramento e escopo testados em dois tenants. Login administrativo depende do MFA de OD1-08; a interface permanece na frente de frontend.
+- **Status:** Backend validado com dois tenants. Login, renovação, encerramento e segundo fator administrativo testados. A interface permanece na frente de frontend.
 
 - **Branch** `feature/od1-06-login-sessao` · **Depende de** OD1-05, OD1-11.
 - **Definição.** Implementar o acesso autenticado para clínica e operação.
@@ -106,6 +106,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 - **Critérios de aceite.** Link aparece na caixa local do endereço correto; e-mail desconhecido tem resposta neutra; token expirado, usado ou substituído falha; abrir link não o consome; redefinir revoga sessões e preserva MFA.
 
 ### OD1-08 — MFA administrativo e recuperação protegida
+
+- **Status:** Backend validado. Desafio obrigatório, inscrição TOTP e código de recuperação de uso único foram testados por HTTP. A interface permanece na frente de frontend.
 
 - **Branch** `feature/od1-08-mfa-administrativo` · **Depende de** OD1-06, OD1-07.
 - **Definição.** Implementar o segundo fator dos papéis administrativos.

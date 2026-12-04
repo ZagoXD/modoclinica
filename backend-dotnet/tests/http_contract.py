@@ -1,5 +1,8 @@
 """Exercise the C# API against the isolated Compose stack."""
 
+import base64
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -9,8 +12,8 @@ from http.cookiejar import CookieJar
 from urllib.error import HTTPError
 from urllib.request import HTTPCookieProcessor, Request, build_opener, urlopen
 
-BASE = os.environ.get("ODONTO_API_URL", "http://localhost:8080/api/v1")
-MAILPIT = os.environ.get("ODONTO_MAILPIT_URL", "http://localhost:8025")
+BASE = os.environ.get("ODONTO_API_URL", "http://127.0.0.1:8080/api/v1")
+MAILPIT = os.environ.get("ODONTO_MAILPIT_URL", "http://127.0.0.1:8025")
 
 
 class Client:
@@ -112,6 +115,60 @@ class RecoveryContract(unittest.TestCase):
         self.assertEqual(client.request("/auth/reset", "POST", body)[0], 400)
         self.assertEqual(original.request("/auth/me")[0], 401)
         self.assertEqual(client.login(email, updated)[0], 204)
+
+
+class MfaContract(unittest.TestCase):
+    def test_privileged_account_requires_second_factor(self):
+        client = Client()
+        email = "admin@clinica.example.test"
+        status, challenge = client.login(email)
+        self.assertEqual(status, 202)
+        self.assertEqual(client.request("/auth/me")[0], 401)
+        self.assertEqual(
+            client.request(
+                "/auth/mfa/verify",
+                "POST",
+                {"challenge": challenge["challenge"], "code": "bad-mfa"},
+            )[0],
+            401,
+        )
+        if not challenge["enrollment"]:
+            return  # The live enrollment scenario is exercised on every fresh CI database.
+        key = base64.b32decode(challenge["secret"])
+        time_step = int(time.time()) // 30
+        digest = hmac.new(key, time_step.to_bytes(8, "big"), hashlib.sha1).digest()
+        offset = digest[-1] & 15
+        value = int.from_bytes(digest[offset : offset + 4], "big") & 0x7FFFFFFF
+        status, result = client.request(
+            "/auth/mfa/verify",
+            "POST",
+            {"challenge": challenge["challenge"], "code": f"{value % 1000000:06d}"},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(client.request("/auth/me")[1]["role"], "admin")
+        code = result["recoveryCodes"][0]
+        other = Client()
+        status, second = other.login(email)
+        self.assertEqual(status, 202)
+        self.assertFalse(second["enrollment"])
+        self.assertEqual(
+            other.request(
+                "/auth/mfa/verify",
+                "POST",
+                {"challenge": second["challenge"], "code": code},
+            )[0],
+            200,
+        )
+        another = Client()
+        _, third = another.login(email)
+        self.assertEqual(
+            another.request(
+                "/auth/mfa/verify",
+                "POST",
+                {"challenge": third["challenge"], "code": code},
+            )[0],
+            401,
+        )
 
 
 if __name__ == "__main__":

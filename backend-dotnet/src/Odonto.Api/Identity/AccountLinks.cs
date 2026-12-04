@@ -108,6 +108,7 @@ internal static class AccountLinkEndpoints
         await connection.ExecuteAsync("""
             UPDATE odonto.users SET password_hash = @passwordHash WHERE id = @id;
             DELETE FROM odonto.sessions WHERE user_id = @id;
+            DELETE FROM odonto.mfa_challenges WHERE user_id = @id;
             """, new { user.Id, passwordHash = hasher.HashPassword(user.Email, input.Password) }, transaction);
         await Audit.AddAsync(connection, transaction,
             new Actor(user.Id, user.ClinicId, null, user.Role, false), $"auth.{purpose}.completed");
