@@ -13,16 +13,13 @@ class ScopeTests(unittest.TestCase):
         self.assertEqual(
             select(["backend-dotnet/src/Example.cs", "compose.yaml"]), {"dotnet"}
         )
-        self.assertEqual(
-            select(["backend/apps/test.py", "tests/contracts/http.py"]), {"legacy"}
-        )
 
     def test_combined_changes_select_each_affected_suite(self):
         self.assertEqual(
             select(["frontend/package-lock.json", "backend-dotnet/global.json"]),
             {"frontend", "dotnet"},
         )
-        self.assertEqual(select(["compose.legacy.yml"]), {"frontend", "legacy"})
+        self.assertEqual(select([".env.example"]), SUITES)
 
     def test_documentation_only_can_skip_all_suites(self):
         self.assertEqual(select(["README.md", "docs/backlog.md"]), set())

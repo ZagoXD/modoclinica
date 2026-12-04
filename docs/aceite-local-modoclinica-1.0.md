@@ -2,13 +2,14 @@
 
 ## Como reproduzir
 
-Na raiz, `docker compose up -d --build` inicia frontend, API C#, PostgreSQL e Mailpit. O site usa a porta 3000, o contrato OpenAPI usa a 8080 e o Mailpit usa a 8025. O navegador fala com `/api/v1` na origem do frontend. O frontend encaminha cookies e o cabeçalho de escrita para a API privada da rede Docker.
+Na raiz, `docker compose up -d --build` inicia frontend, API C#, PostgreSQL e Mailpit. O site usa a porta 3000, o contrato OpenAPI usa a 8080 e o Mailpit usa a 8025. O navegador fala com `/api/v1` na origem do frontend. O frontend encaminha cookies e o cabeçalho de escrita para a API pela rede Docker.
 
 A jornada automatizada requer uma stack descartável com dados sintéticos. Use um projeto Compose exclusivo para o teste e, se as portas padrão estiverem ocupadas, ajuste `ODONTO_FRONTEND_PORT`, `ODONTO_DOTNET_PORT` e `ODONTO_MAILPIT_PORT`. Para apontar o Playwright para outras portas, ajuste `MODO_BROWSER_URL` e `MODO_MAILPIT_URL`. Informe o mesmo nome de projeto em `MODO_TEST_PROJECT` para a fixture de validade de links.
 
 ```powershell
 $env:MODO_TEST_PROJECT = 'modoclinica-aceite'
 docker compose -p modoclinica-aceite up -d --build
+curl.exe --fail --retry 25 --retry-all-errors --retry-delay 1 http://localhost:3000/api/v1/version
 npm ci --prefix frontend
 npm exec --prefix frontend -- playwright install chromium
 npm run test:e2e --prefix frontend
@@ -36,7 +37,7 @@ O [contrato HTTP C#](../backend-dotnet/tests/http_contract.py) e a [suíte Playw
 
 - Definir hospedagem e domínio, ativar TLS/HSTS, testar cookies Secure e cabeçalhos no proxy real e validar limitação de tráfego e alertas no perímetro.
 - Configurar segredos, persistência protegida das chaves de criptografia, backups cifrados com retenção, restauração de banco e chaves e medição real de RPO, RTO e disponibilidade.
-- Configurar o remetente do Resend, validar DNS e entrega, devolução e recuperação com um endereço de homologação.
+- Habilitar o envio pelo Resend no ambiente de hospedagem, configurar e verificar o remetente e validar entrega, devolução e recuperação com uma caixa de homologação.
 - Aprovar o aviso público, inventário e contratos de tratamento, canal de direitos e incidentes, fornecedores e política de retenção. Executar o ensaio de atendimento ao titular e comunicação com os responsáveis reais.
 - Verificar no ambiente implantado os controles ASVS/LGPD que dependem da infraestrutura, dos provedores e da governança. Os controles locais exercitados constam na [matriz de evidências](../backend-dotnet/SEGURANCA-LOCAL.md).
 

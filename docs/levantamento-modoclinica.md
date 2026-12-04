@@ -1,6 +1,6 @@
 # Modo Clínica — diagnóstico e requisitos para revisão
 
-Levantamento de 3 de dezembro de 2026. Base para revisar o escopo antes da especificação final. Os requisitos descrevem o produto pretendido. A [especificação final da 1.0](especificacao-modoclinica-1.0.md) estabelece os fluxos, as permissões e as validações que prevalecem no piloto local. A primeira seção registra o que o projeto entrega hoje e a evidência disponível.
+Levantamento de 3 de dezembro de 2026. Base para revisar o escopo antes da especificação final. Os requisitos descrevem o produto pretendido. A [especificação final da 1.0](especificacao-modoclinica-1.0.md) estabelece os fluxos, as permissões e as validações que prevalecem no piloto local. A primeira seção registra o estado da base Django na data do levantamento. O estado atual e as evidências estão no [aceite local da 1.0](aceite-local-modoclinica-1.0.md).
 
 ## 1. Diagnóstico do projeto atual
 

@@ -1,12 +1,12 @@
 # Modo Clínica 1.0 — backlog de implementação
 
-**Status:** backend C# 1.0 disponível para integração local. As fontes de escopo são a [especificação 1.0](especificacao-modoclinica-1.0.md), os [wireframes](wireframes-modoclinica-1.0.md), o [levantamento](levantamento-modoclinica.md) e os critérios aprovados de [LGPD](lgpd-modoclinica.md) e [ASVS](asvs-5-modoclinica.md).
+**Status:** 1.0 disponível na stack local com site e painel Next.js, API C# e dados sintéticos. O [guia de aceite](aceite-local-modoclinica-1.0.md) reúne os testes e as pendências de hospedagem. As fontes de escopo são a [especificação 1.0](especificacao-modoclinica-1.0.md), os [wireframes](wireframes-modoclinica-1.0.md), o [levantamento](levantamento-modoclinica.md) e os critérios aprovados de [LGPD](lgpd-modoclinica.md) e [ASVS](asvs-5-modoclinica.md).
 
 ## Organização das entregas
 
 - Uma branch por tarefa, com o nome proposto abaixo, e um PR para o repositório existente. O título começa com o ID da tarefa. Use prefixo pelo tipo de mudança, como `feature/` para funcionalidade, `fix/` para correção, `chore/` para manutenção e `test/` para testes. Criar a branch a partir de main quando suas dependências estiverem integradas. Se for preciso revisar trabalho dependente antes disso, marcar o PR como rascunho e explicitar a base.
 - Cada PR descreve o comportamento, os critérios testados, os comandos executados e as evidências. Mudança visual inclui captura em desktop e celular. Mudança de API inclui atualização de contrato e testes. Mudança no banco inclui migração versionada e validação em banco vazio.
-- A cada tarefa, executar as verificações aplicáveis e conservar a aplicação local funcional. Defeitos encontrados no legado são registrados como diferenças intencionais quando a especificação os corrige. O Django é referência temporária, e o banco C# começa limpo, com dados sintéticos.
+- A cada tarefa, executar as verificações aplicáveis e conservar a aplicação local funcional. Defeitos encontrados no legado são registrados como diferenças intencionais quando a especificação os corrige. O Django foi preservado no histórico do Git. O banco C# começa limpo, com dados sintéticos.
 - As tarefas sem estado indicado continuam planejadas. Em tarefas compartilhadas, marcar a entrega de backend separadamente quando a tela ou a validação ponta a ponta depender do frontend. **Done** indica implementação e aceite daquela tarefa, com integração registrada separadamente.
 - A 1.0 é local. Assinaturas, pagamentos e eventos usam simulador, com checkout indisponível. Mercado Pago real, hospedagem, domínio próprio por clínica, WhatsApp e IA ficam nas versões posteriores. Resend é a decisão para produção; na 1.0 a entrega de e-mail é verificada no Mailpit.
 
@@ -26,20 +26,15 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ## Situação do aceite
 
-O [PR de fechamento do backend](https://github.com/ZagoXD/modoclinica/pull/23) colocou o C# como entrada padrão do Compose. O [CI após o merge](https://github.com/ZagoXD/modoclinica/actions/runs/47252250191) passou com 15 testes unitários C#, oito cenários HTTP C# e três cenários do contrato Django, além de build, lint e análise de dependências e segredos.
+A stack padrão roda Next.js, ASP.NET Core, PostgreSQL e Mailpit. A [matriz de aceite local](aceite-local-modoclinica-1.0.md) liga cada fluxo aos testes de navegador ou ao contrato HTTP. O código Django fica disponível no histórico do Git para consulta à entrega OD1-02.
 
-| Tarefas | Aceite registrado | Para fechar |
-|---|---|---|
-| OD1-01 a OD1-05 | Fundação e infraestrutura local concluídas. CI inicial, referência Django, base ASP.NET Core, Compose/Mailpit e matriz básica de autorização validados. | — |
-| OD1-06 a OD1-10 | APIs de acesso, recuperação, MFA, assinatura simulada e gestão de contas integradas. | Integrar as telas e validar no navegador, incluindo link vencido, conta desativada, revogação e suspensão. |
-| OD1-11 | Implementação da interface planejada. | Componentes, navegação, acessibilidade e estados de carregamento, envio, vazio, sucesso e erro nos tamanhos aprovados. |
-| OD1-12 a OD1-17 | APIs comercial, de unidades/equipe, catálogo, pacientes e cotação integradas. | Conectar site e painel, conferir permissões e critérios clínicos nos fluxos completos. |
-| OD1-18 a OD1-22 | Disponibilidade, agenda transacional, histórico, notificações e governança exercitados pela API. | Evidenciar os casos de aceite ainda sem cenário dedicado e validar o comportamento das telas que usam essas operações. |
-| OD1-23 | Ensaio local de carga e restauração concluído, com logs por rota. | Completar a evidência de sanitização dos alertas e demonstrar RPO, RTO e operação contínua no ambiente que será usado com dados reais. |
-| OD1-24 | Evidências locais de sessão, MFA, isolamento e direitos do titular registradas. | Completar a matriz por requisito ASVS aplicável ao alvo C#/Next.js e registrar o exercício de incidente. Antes do uso real, validar os itens dependentes de implantação e a política de retenção. |
-| OD1-25 | Contratos HTTP e instalação limpa do backend validados. | Automatizar E2E no navegador, mapear evidências dos fluxos F01–F10 e CL-01–CL-07, ativar proteção da `main` e verificar que um PR com falha controlada é bloqueado. |
-
-O [guia da API](../backend-dotnet/README.md) registra a integração do Next.js. O [ensaio de operação](../backend-dotnet/OPERACAO-LOCAL.md) e as [evidências de segurança](../backend-dotnet/SEGURANCA-LOCAL.md) descrevem o ambiente e os controles que foram exercitados.
+| Tarefas | Evidência de aceite local |
+|---|---|
+| OD1-01 a OD1-05 | CI seletivo, referência histórica Django, API C#, Compose, Mailpit e autorização. |
+| OD1-06 a OD1-12 | Sessão, MFA, convites, recuperação, planos, gestão de acesso, base visual e site ligados à API. |
+| OD1-13 a OD1-17 | Configuração, equipe, catálogo, pacientes e cotação integrados. Contratos HTTP em PostgreSQL complementam o navegador. |
+| OD1-18 a OD1-22 | Bloqueios, agenda, remarcação, histórico, notificações, privacidade e suporte. |
+| OD1-23 a OD1-25 | Carga, restauração, incidente local, evidências de segurança e CI com navegador. O roteiro distingue as verificações da infraestrutura real. |
 
 ### Proteção da main
 
@@ -47,12 +42,11 @@ O [ruleset da main](https://github.com/ZagoXD/modoclinica/rules/28717021) deve m
 
 - `Formatting and lint`
 - `Docker build`
-- `Backend unit tests`
-- `Backend PostgreSQL integration tests`
 - `.NET build and tests`
 - `.NET HTTP contracts with PostgreSQL`
+- `Browser acceptance`
 
-Quando o CI publicar o check de navegador, incluir esse resultado na decisão de **CI required**. A opção **Automatically delete head branches**, em **Settings → General → Pull Requests**, permite limpar branches após os merges. [Checks obrigatórios e jobs dispensados](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
+O check de navegador integra a decisão de **CI required** para mudanças no frontend ou na API. A opção **Automatically delete head branches**, em **Settings → General → Pull Requests**, permite limpar branches após os merges. [Checks obrigatórios e jobs dispensados](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
 
 ## Fundamento
 
@@ -64,8 +58,8 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 - **Definição.** Integrar a documentação aprovada e a CI já preparada para Django/Next.js.
 - **Objetivo.** Estabelecer PRs verificáveis desde a primeira mudança.
 - **Escopo.** Levantamento, especificação, wireframes, backlog, LGPD/ASVS, workflow existente e testes unitários locais.
-- **Arquitetura.** GitHub Actions para PR e push na `main`, com formatação de arquivos alterados, lint, build Docker e testes separados. A detecção do diff seleciona frontend, C# e Django. Documentação pura dispensa os jobs de produto. Mudanças no workflow ou caminhos sem classificação executam todas as áreas.
-- **Critérios de aceite.** PR exclusivo do frontend dispensa testes dos backends. PR exclusivo do C# dispensa a suíte Django e o build do frontend. PR exclusivo de documentação dispensa as três áreas. Mudanças mistas executam as áreas afetadas. O check **CI required** é publicado sempre e falha se um job necessário falhar, for cancelado ou for dispensado.
+- **Arquitetura.** GitHub Actions para PR e push na `main`, com formatação de arquivos alterados, lint, build Docker e testes separados. A detecção do diff seleciona frontend e C#. As jornadas de navegador rodam quando uma dessas áreas muda. Documentação pura dispensa os jobs de produto. Mudanças no workflow ou caminhos sem classificação executam todas as áreas.
+- **Critérios de aceite.** PR exclusivo do frontend dispensa os unitários e o contrato HTTP C#. PR exclusivo do C# executa as verificações desse backend e a jornada integrada no navegador. PR exclusivo de documentação dispensa os jobs de produto. Mudanças mistas executam as áreas afetadas. O check **CI required** é publicado sempre e falha se um job necessário falhar, for cancelado ou for dispensado.
 
 ### OD1-02 — Referência de comportamento Django
 
@@ -115,7 +109,7 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 
 ### OD1-06 — Login, sessão e encerramento
 
-- **Status:** Done no backend com dois tenants. Login, renovação, encerramento e segundo fator administrativo testados. A interface permanece na frente de frontend.
+- **Status:** Done no escopo local. Login por cookie HttpOnly, renovação, logout e redirecionamento de sessão revogada integram o painel.
 
 - **Branch** `feature/od1-06-login-sessao` · **Depende de** OD1-05, OD1-11.
 - **Definição.** Implementar o acesso autenticado para clínica e operação.
@@ -126,7 +120,7 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 
 ### OD1-07 — Convites e recuperação por e-mail
 
-- **Status:** Done no backend. Convite administrativo e redefinição com sessão revogada e uso único passaram pelo Mailpit. As telas ficam na frente de frontend.
+- **Status:** Done no escopo local. Convite e recuperação pelo Mailpit, link vencido e reutilização exercitados no navegador.
 
 - **Branch** `feature/od1-07-convite-recuperacao` · **Depende de** OD1-04, OD1-06.
 - **Definição.** Entregar os fluxos de ativação e redefinição por link.
@@ -137,7 +131,7 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 
 ### OD1-08 — MFA administrativo e recuperação protegida
 
-- **Status:** Done no backend. Desafio obrigatório, inscrição TOTP e código de recuperação de uso único foram testados por HTTP. A interface permanece na frente de frontend.
+- **Status:** Done no escopo local. Inscrição e desafio TOTP no login, com códigos de recuperação validados pelo contrato HTTP.
 
 - **Branch** `feature/od1-08-mfa-administrativo` · **Depende de** OD1-06, OD1-07.
 - **Definição.** Implementar o segundo fator dos papéis administrativos.
@@ -148,7 +142,7 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 
 ### OD1-09 — Planos e assinatura simulada
 
-- **Status:** Done no backend. Catálogo, carência, suspensão, reativação, idempotência e limites nas mutações estão no contrato HTTP. A apresentação no painel fica na frente de frontend.
+- **Status:** Done no escopo local. Catálogo e assinatura simulada no site e no painel. Suspensão impede novas operações e preserva a leitura.
 
 - **Branch** `feature/od1-09-planos-simulados` · **Depende de** OD1-05, OD1-06, OD1-11.
 - **Definição.** Modelar plano, limites e ciclo de assinatura local.
@@ -159,7 +153,7 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 
 ### OD1-10 — Provisionamento e gestão de acessos
 
-- **Status:** Done no backend. Provisionamento, convite do primeiro administrador, gestão de acessos e concessão de notas validados. OD1-14 inclui o convite vinculado a um dentista. As telas ficam na frente de frontend.
+- **Status:** Done no escopo local. Operação provisiona a clínica e envia o convite. Gestão de acesso e concessão de notas integradas ao painel.
 
 - **Branch** `feature/od1-10-provisionamento-acessos` · **Depende de** OD1-07, OD1-08, OD1-09.
 - **Definição.** Implementar a operação de clínicas de teste e os convites da equipe.
@@ -170,6 +164,8 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 
 ### OD1-11 — Componentes visuais e navegação
 
+- **Status:** Done no escopo local. Site e painel Next.js usam o contrato C#. Layout simples com teclado, estados de interface e larguras verificadas.
+
 - **Branch** `feature/od1-11-componentes-navegacao` · **Depende de** OD1-01.
 - **Definição.** Criar a base visual e de navegação para o redesenho aprovado.
 - **Objetivo.** Garantir consistência e comportamento acessível de todas as telas novas.
@@ -179,7 +175,7 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 
 ### OD1-12 — Site comercial e captura de interesse
 
-- **Status:** Done no backend. Catálogo público de planos, protocolo opaco de interesse, contato protegido e lista restrita à operação. O site e o formulário visual ficam na frente de frontend.
+- **Status:** Done no escopo local. Site comercial, planos e protocolo de interesse ligados à operação. A jornada pública usa cobrança simulada.
 
 - **Branch** `feature/od1-12-site-comercial` · **Depende de** OD1-09, OD1-10, OD1-11.
 - **Definição.** Implementar o site principal e o fluxo local de interesse.
@@ -192,7 +188,7 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 
 ### OD1-13 — Configurações, unidades e expediente
 
-- **Status:** Backend validado em PostgreSQL limpo, incluindo limite de unidade, isolamento de clínica, validação do expediente e exceções. A tela W06 e o efeito das exceções na disponibilidade são validados nas entregas consumidoras.
+- **Status:** Done no escopo local. Configurações, unidades e expediente ligados à API. A jornada no navegador monta a unidade e sua semana.
 
 - **Branch** `feature/od1-13-clinica-unidades` · **Depende de** OD1-05, OD1-09, OD1-11.
 - **Definição.** Operacionalizar dados da organização e das unidades.
@@ -203,7 +199,7 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 
 ### OD1-14 — Equipe, especialidades e login opcional
 
-- **Status:** Done no backend. Rascunho, ativação com CRO e unidade, agenda semanal, limite de login e convite vinculado passaram no contrato HTTP. A sessão e o escopo do dentista também foram verificados em OD1-24. A interface fica na frente de frontend.
+- **Status:** Done no escopo local. Dentista sem login, CRO, vínculo e expediente exercitados no navegador. Convite opcional ligado à API.
 
 - **Branch** `feature/od1-14-equipe-dentistas` · **Depende de** OD1-10, OD1-13.
 - **Definição.** Cadastrar profissionais e organizar sua agenda de trabalho.
@@ -214,7 +210,7 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 
 ### OD1-15 — Catálogo clínico e convênios
 
-- **Status:** Done no backend. Operadora, plano, procedimento, elegibilidade, inativação e isolamento aprovados no contrato HTTP. O catálogo visual fica na frente de frontend.
+- **Status:** Done no escopo local. Operadoras, planos, procedimentos e elegibilidade no catálogo. Regras verificadas no contrato HTTP.
 
 - **Branch** `feature/od1-15-catalogo-convenios` · **Depende de** OD1-13, OD1-14.
 - **Definição.** Entregar o catálogo configurável de cada clínica.
@@ -225,7 +221,7 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 
 ### OD1-16 — Paciente, responsável e notas
 
-- **Status:** Done no backend. CPF opcional/normalizado e duplicidade, telefone compartilhado, responsável de menor, notas, cartão de convênio protegido e isolamento entre clínicas foram exercitados. O histórico e a interface ficam nos módulos consumidores.
+- **Status:** Done no escopo local. Cadastro, busca privada, responsáveis, convênio, notas e histórico. Isolamento de dentistas verificado no navegador.
 
 - **Branch** `feature/od1-16-pacientes-responsaveis-notas` · **Depende de** OD1-14, OD1-15.
 - **Definição.** Criar o cadastro de pacientes no escopo do dentista.
@@ -236,7 +232,7 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 
 ### OD1-17 — Tabelas e cálculo de preço
 
-- **Status:** Done no backend. Cotação particular, tarifa de convênio ausente, tarifa zero explícita, duração alternativa e unicidade concorrente da tarifa estão no contrato. A apresentação da cotação fica na frente de frontend.
+- **Status:** Done no escopo local. Tabelas, tarifa e cotação integradas. Valor e duração aparecem antes da reserva.
 
 - **Branch** `feature/od1-17-tabelas-precos` · **Depende de** OD1-15.
 - **Definição.** Implementar tabelas e uma cotação determinística por procedimento.
@@ -249,7 +245,7 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 
 ### OD1-18 — Disponibilidade e bloqueios
 
-- **Status:** Done no backend. A disponibilidade usa expediente semanal e exceções, elegibilidade, margens, grade do dentista e bloqueios. O teste HTTP verifica a remoção e a reabertura do horário. OD1-19 verifica a exclusão concorrente da reserva.
+- **Status:** Done no escopo local. Disponibilidade, filtros e bloqueios disponíveis na agenda. Contrato HTTP verifica remoção e reabertura de horário.
 
 - **Branch** `feature/od1-18-disponibilidade-bloqueios` · **Depende de** OD1-13, OD1-14, OD1-17.
 - **Definição.** Implementar as regras reutilizadas para sugerir e validar horários.
@@ -260,7 +256,7 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 
 ### OD1-19 — Agenda e criação transacional
 
-- **Status:** Done no backend. A criação revalida a cotação, guarda as condições, aplica isolamento e devolve alternativas ao detectar conflito. Duas requisições HTTP simultâneas produziram uma reserva e um conflito. O calendário visual fica na frente de frontend.
+- **Status:** Done no escopo local. Reserva transacional integrada ao calendário. Navegador confirma cotação e reserva, e o contrato HTTP cobre concorrência.
 
 - **Branch** `feature/od1-19-agenda-reserva` · **Depende de** OD1-16, OD1-17, OD1-18.
 - **Definição.** Entregar calendário e criação de consulta ponta a ponta.
@@ -271,7 +267,7 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 
 ### OD1-20 — Ciclo da consulta e histórico
 
-- **Status:** Done no backend. Confirmar, validar início para falta, cancelar com motivo, restaurar, preservar horário em conflito e manter a tarifa original ao mover somente o horário foram exercitados. A tela de histórico fica na frente de frontend.
+- **Status:** Done no escopo local. Remarcação, confirmação e histórico no navegador. O contrato HTTP complementa cancelamento, correção e validação de falta.
 
 - **Branch** `feature/od1-20-ciclo-consulta-historico` · **Depende de** OD1-19.
 - **Definição.** Entregar as ações após o primeiro agendamento.
@@ -282,7 +278,7 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 
 ### OD1-21 — Visão geral, onboarding e notificações
 
-- **Status:** Done no backend. Indicadores, checklist, estado de cobrança e notificações por destinatário estão disponíveis na API. O contrato HTTP cobre métricas, evento de consulta e confirmação de leitura. O painel visual fica na frente de frontend.
+- **Status:** Done no escopo local. Indicadores e notificações por destinatário integram a visão geral.
 
 - **Branch** `feature/od1-21-painel-notificacoes` · **Depende de** OD1-10, OD1-20.
 - **Definição.** Fechar a página inicial do painel e os alertas internos.
@@ -295,7 +291,7 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 
 ### OD1-22 — Auditoria, direitos e suporte limitado
 
-- **Status:** Done no backend. Protocolo, verificação, exportação temporária de uso único, trilha e concessão/revogação de suporte passaram no teste HTTP. A destinação efetiva de dados reais depende da política de retenção aprovada antes do uso real. As telas ficam na frente de frontend.
+- **Status:** Done no escopo local. Protocolo e exportação no painel, com escopo, uso único, concessão de suporte e auditoria no contrato HTTP.
 
 - **Branch** `feature/od1-22-auditoria-privacidade-suporte` · **Depende de** OD1-10, OD1-20.
 - **Definição.** Completar as áreas de auditoria, privacidade e suporte.
@@ -306,7 +302,7 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 
 ### OD1-23 — Operação local, desempenho e recuperação
 
-- **Status:** Ensaio local concluído. Registro sanitizado por rota, carga de 30 usuários e restauração em instância limpa validados. A evidência de alertas e a validação de recuperação na infraestrutura de produção seguem pendentes. Métricas e procedimento estão no [guia de operação local](../backend-dotnet/OPERACAO-LOCAL.md).
+- **Status:** Done no escopo local. Carga e restauração em PostgreSQL descartável. Falha e recuperação da prontidão exercitadas com alerta sanitizado.
 
 - **Branch** `chore/od1-23-operacao-instrumentacao` · **Depende de** OD1-20, OD1-22.
 - **Definição.** Preparar o ensaio de operação e recuperação do ambiente local.
@@ -317,7 +313,7 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 
 ### OD1-24 — Verificação ASVS e LGPD da 1.0
 
-- **Status:** Backend local validado nos cenários registrados na [evidência de segurança](../backend-dotnet/SEGURANCA-LOCAL.md). A verificação integral inclui o frontend e a configuração de hospedagem.
+- **Status:** Done no escopo local. Sessão, MFA, privacidade, proxy, dependências e resposta a incidente com evidências no [guia de segurança](../backend-dotnet/SEGURANCA-LOCAL.md). Controles de infraestrutura e uso real seguem no guia de aceite.
 
 - **Branch** `test/od1-24-verificacao-asvs-lgpd` · **Depende de** OD1-07, OD1-08, OD1-12, OD1-21, OD1-22, OD1-23.
 - **Definição.** Consolidar a verificação de segurança e privacidade do alvo C#/Next.js.
@@ -328,7 +324,7 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 
 ### OD1-25 — Regressão ponta a ponta e gate da 1.0
 
-- **Status:** Backend local validado. A inicialização padrão usa ASP.NET Core, e o CI executa os contratos HTTP C# e Django em PostgreSQL quando a mudança afeta a área correspondente. O aceite no navegador continua pendente.
+- **Status:** Done no escopo local. Stack C#/Next.js, contrato HTTP e Playwright em banco limpo. CI seletiva exige o resultado agregado na main.
 
 - **Branch** `test/od1-25-aceite-ci-1-0` · **Depende de** OD1-02, OD1-12, OD1-21, OD1-23, OD1-24.
 - **Definição.** Executar a validação final integrada da 1.0.

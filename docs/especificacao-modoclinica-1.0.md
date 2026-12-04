@@ -229,7 +229,7 @@ O workflow GitHub Actions roda em pull requests e no push de `main`. Os jobs sã
 | Ponta a ponta | Navegador automatizado para convite, acesso, recuperação pelo link do Mailpit, criação de dentista sem login, cadastro de paciente, agendamento, remarcação, suspensão simulada e ausência de checkout. Cobrir link vencido, já usado, e-mail desconhecido, conta inativa e revogação de sessão. Guardar relatórios e traces sanitizados quando falhar. |
 | Segurança | Verificar dependências e segredos conforme [ASVS](asvs-5-modoclinica.md). Evidência manual complementa os controles não automatizáveis. |
 
-A CI preserva a referência Django enquanto o painel atual depender dela. Para fechar a 1.0, o alvo C#/Next.js deve ter todos os checks da tabela, executados conforme as áreas afetadas. Validar a proteção do GitHub com PR de teste, uma execução verde e uma falha controlada que impeça o merge.
+A suíte de referência Django é histórica. O Compose e o CI do produto usam a API C#. Para fechar a 1.0, o alvo C#/Next.js deve ter todos os checks da tabela, executados conforme as áreas afetadas. Validar a proteção do GitHub com PR de teste, uma execução verde e uma falha controlada que impeça o merge.
 
 ## 7. Definição de pronto da 1.0
 
