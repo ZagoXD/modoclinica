@@ -8,6 +8,7 @@ import os
 import re
 import time
 import unittest
+import uuid
 from http.cookiejar import CookieJar
 from urllib.error import HTTPError
 from urllib.request import HTTPCookieProcessor, Request, build_opener, urlopen
@@ -168,6 +169,60 @@ class MfaContract(unittest.TestCase):
                 {"challenge": third["challenge"], "code": code},
             )[0],
             401,
+        )
+
+
+class BillingContract(unittest.TestCase):
+    def test_catalog_and_idempotent_simulator(self):
+        operator = Client()
+        plans = operator.request("/plans")[1]
+        self.assertEqual([plan["monthlyBrl"] for plan in plans], [79, 149])
+        status, challenge = operator.login("operacao@odonto.example.test")
+        self.assertEqual(status, 202)
+        if not challenge["enrollment"]:
+            return  # Use the clean CI database for mutation scenarios.
+        digest = hmac.new(
+            base64.b32decode(challenge["secret"]),
+            (int(time.time()) // 30).to_bytes(8, "big"),
+            hashlib.sha1,
+        ).digest()
+        offset = digest[-1] & 15
+        code = (
+            int.from_bytes(digest[offset : offset + 4], "big") & 0x7FFFFFFF
+        ) % 1000000
+        self.assertEqual(
+            operator.request(
+                "/auth/mfa/verify",
+                "POST",
+                {"challenge": challenge["challenge"], "code": f"{code:06d}"},
+            )[0],
+            200,
+        )
+        reception = Client()
+        self.assertEqual(reception.login("recepcao@consultorio.example.test")[0], 204)
+        clinic_id = reception.request("/auth/me")[1]["clinicId"]
+        route = f"/operations/clinics/{clinic_id}/subscription"
+        event = {
+            "eventId": str(uuid.uuid4()),
+            "sequence": 2,
+            "plan": "solo",
+            "overdueSince": "2020-01-01",
+        }
+        self.assertEqual(reception.request(route, "PUT", event)[0], 403)
+        self.assertEqual(
+            operator.request(route, "PUT", event)[1]["state"]["code"], "suspended"
+        )
+        self.assertEqual(
+            reception.request("/clinic/subscription")[1]["code"], "suspended"
+        )
+        self.assertEqual(operator.request(route, "PUT", event)[0], 200)
+        stale = dict(event, eventId=str(uuid.uuid4()), sequence=1, overdueSince=None)
+        self.assertEqual(
+            operator.request(route, "PUT", stale)[1]["state"]["code"], "suspended"
+        )
+        current = dict(stale, eventId=str(uuid.uuid4()), sequence=3)
+        self.assertEqual(
+            operator.request(route, "PUT", current)[1]["state"]["code"], "active"
         )
 
 

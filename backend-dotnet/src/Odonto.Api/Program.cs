@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
 using Npgsql;
+using Odonto.Api.Billing;
 using Odonto.Api.Identity;
 using Odonto.Api.Infrastructure;
 using Odonto.Api.Messaging;
@@ -84,6 +85,7 @@ api.MapGet("/version", () => TypedResults.Ok(new ApiVersion("v1"))).WithName("Ge
 api.MapIdentity();
 api.MapAccountLinks();
 Mfa.Map(api);
+api.MapBilling(app.Environment.IsDevelopment());
 
 await app.RunAsync();
 

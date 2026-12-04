@@ -118,6 +118,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-09 — Planos e assinatura simulada
 
+- **Status:** Backend em andamento. Catálogo, carência e suspensão, reativação e processamento idempotente do simulador validados. A aplicação dos limites nas mutações e a apresentação no painel dependem dos módulos consumidores.
+
 - **Branch** `feature/od1-09-planos-simulados` · **Depende de** OD1-05, OD1-06, OD1-11.
 - **Definição.** Modelar plano, limites e ciclo de assinatura local.
 - **Objetivo.** Testar direitos comerciais sem expor checkout ou depender de pagamentos.
