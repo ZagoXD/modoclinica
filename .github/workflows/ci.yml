@@ -66,11 +66,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Validate Compose and build application images
+      - name: Validate and build the default C# stack
         run: |
-          cp .env.example .env
           docker compose config --quiet
           docker compose build
+      - name: Validate and build the legacy stack
+        run: |
+          cp .env.example .env
+          docker compose -f compose.legacy.yml config --quiet
+          docker compose -f compose.legacy.yml build
 
   unit:
     name: Backend unit tests
@@ -125,6 +129,21 @@ jobs:
       - run: python manage.py check
       - run: python manage.py migrate --noinput
       - run: python -m pytest -q tests/test_core_api.py
+      - name: Verify the Django HTTP reference contract
+        env:
+          ODONTO_LEGACY_URL: http://127.0.0.1:8010
+        run: |
+          python manage.py seed_demo_data
+          python manage.py shell < ../tests/contracts/seed_legacy.py
+          server_log="$(mktemp)"
+          python manage.py runserver 127.0.0.1:8010 --noreload > "$server_log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; rm -f "$server_log"' EXIT
+          if ! curl --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 1 --max-time 3 "$ODONTO_LEGACY_URL/health/"; then
+            cat "$server_log"
+            exit 1
+          fi
+          python -m unittest discover -s ../tests/contracts -p 'test_legacy_http.py' -v
 
   dotnet:
     name: .NET build and tests
@@ -154,14 +173,14 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Start isolated backend
-        run: docker compose -f compose.dotnet.yml up --build -d
+        run: docker compose up --build -d
       - name: Verify readiness and HTTP contracts
         run: |
           curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 --max-time 5 http://localhost:8080/health/ready
           python3 backend-dotnet/tests/http_contract.py -v
       - name: Show service state
         if: failure()
-        run: docker compose -f compose.dotnet.yml ps --all
+        run: docker compose ps --all
       - name: Remove test services
         if: always()
-        run: docker compose -f compose.dotnet.yml down --volumes
+        run: docker compose down --volumes

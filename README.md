@@ -1,99 +1,30 @@
-# Odonto SaaS
+# OdontoMais
 
-SaaS odontologico multi-tenant com foco na operacao da recepcao, agenda transacional, cadastros completos e base pronta para as proximas etapas de MCP e integracao com WhatsApp.
+SaaS odontológico para cadastro, preços, agenda e operação de clínicas. O backend 1.0 usa ASP.NET Core e PostgreSQL. O painel existente usa Next.js e ainda acessa a API Django legada.
 
-## O que esta pronto na etapa 1
+## Backend 1.0 local
 
-- backend em `Django + DRF + PostgreSQL + Redis + Celery`;
-- frontend em `Next.js + TypeScript + Tailwind`;
-- autenticacao JWT;
-- multi-tenant por `tenant_id`;
-- usuarios internos com papeis;
-- unidades e horarios de funcionamento;
-- profissionais, especialidades, vinculo por unidade e agenda semanal;
-- pacientes, responsaveis e notas;
-- procedimentos, elegibilidade, convenio, tabela de preco e preco por procedimento;
-- agenda com disponibilidade real, confirmacao, cancelamento, remarcacao, falta e conclusao;
-- auditoria basica;
-- seed demo para teste manual;
-- dockerizacao completa da aplicacao.
-
-## Estrutura
-
-```text
-backend/   API principal e regras de negocio
-frontend/  Painel operacional
-docs/      Planejamento e arquitetura
-```
-
-## Como subir com Docker
-
-1. Crie o arquivo `.env` a partir de `.env.example`.
-2. Rode:
+Com Docker iniciado, rode na raiz:
 
 ```bash
-docker compose up --build
+docker compose up -d --build
+python backend-dotnet/tests/http_contract.py -v
 ```
 
-3. Acesse:
+- Prontidão da API em [localhost:8080/health/ready](http://localhost:8080/health/ready)
+- Contrato em [localhost:8080/openapi/v1.json](http://localhost:8080/openapi/v1.json)
+- Convites e links de recuperação no [Mailpit](http://localhost:8025)
 
-- frontend: [http://localhost:3000](http://localhost:3000)
-- backend: [http://localhost:8000/api/docs/](http://localhost:8000/api/docs/)
-- healthcheck: [http://localhost:8000/health/](http://localhost:8000/health/)
+A recepção de demonstração usa `recepcao@clinica.example.test` e `Demo-local-only-2026!`. As demais contas e as instruções de integração estão no [guia do backend](backend-dotnet/README.md). O Compose inicializa uma base sintética própria para a 1.0.
 
-## Credenciais demo
+## Painel legado
 
-- admin: `admin@sorrisoprime.com` / `Admin123!`
-- recepcao: `recepcao@sorrisoprime.com` / `Recepcao123!`
-
-## Execucao local sem Docker
-
-### Backend
+Para trabalhar no painel atual, copie `.env.example` para `.env` se o arquivo ainda não existir e rode:
 
 ```bash
-cd backend
-python -m pip install -r requirements.txt
-python manage.py migrate
-python manage.py seed_demo_data
-python manage.py runserver
+docker compose -f compose.legacy.yml up -d --build
 ```
 
-### Frontend
+O painel fica em [localhost:3000](http://localhost:3000) e a referência Django em [localhost:8000/api/docs](http://localhost:8000/api/docs/). As contas dessa base usam `admin@sorrisoprime.com` com `Admin123!` e `recepcao@sorrisoprime.com` com `Recepcao123!`. Os dados locais do Django ficam num volume separado.
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-## Testes executados
-
-### Backend
-
-```bash
-cd backend
-python -m pytest
-python manage.py check
-```
-
-### Frontend
-
-```bash
-cd frontend
-npm run lint
-npm run build
-```
-
-## Observacoes
-
-- o backend usa SQLite por fallback fora do Docker e PostgreSQL dentro do Docker;
-- o `worker` Celery ja sobe no Compose para preparar a base de jobs;
-- a seed demo popula tenant, usuarios, unidade, profissionais, pacientes, procedimentos, convenio, tabela de preco e um agendamento inicial.
-
-## Proximos passos
-
-Depois de validar manualmente a etapa 1, o projeto fica pronto para:
-
-1. expor o MCP multi-tenant sobre esse core;
-2. ligar automacao e workflows;
-3. integrar WhatsApp e agente de IA com segurança.
+O [backlog da 1.0](docs/backlog-odonto-mais-1.0.md) acompanha o aceite e as pendências de integração.

@@ -1,6 +1,6 @@
 # OdontoMais 1.0 — backlog de implementação
 
-**Status:** backend em implementação. As fontes de escopo são a [especificação 1.0](especificacao-odonto-mais-1.0.md), os [wireframes](wireframes-odonto-mais-1.0.md), o [levantamento](levantamento-odonto-mais.md) e os critérios aprovados de [LGPD](lgpd-odonto-mais.md) e [ASVS](asvs-5-odonto-mais.md).
+**Status:** backend C# 1.0 disponível para integração local. As fontes de escopo são a [especificação 1.0](especificacao-odonto-mais-1.0.md), os [wireframes](wireframes-odonto-mais-1.0.md), o [levantamento](levantamento-odonto-mais.md) e os critérios aprovados de [LGPD](lgpd-odonto-mais.md) e [ASVS](asvs-5-odonto-mais.md).
 
 ## Organização das entregas
 
@@ -85,7 +85,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-06 — Login, sessão e encerramento
 
-- **Status:** Backend validado com dois tenants. Login, renovação, encerramento e segundo fator administrativo testados. A interface permanece na frente de frontend.
+- **Status:** Done no backend com dois tenants. Login, renovação, encerramento e segundo fator administrativo testados. A interface permanece na frente de frontend.
 
 - **Branch** `feature/od1-06-login-sessao` · **Depende de** OD1-05, OD1-11.
 - **Definição.** Implementar o acesso autenticado para clínica e operação.
@@ -96,7 +96,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-07 — Convites e recuperação por e-mail
 
-- **Status:** Backend validado. Convite administrativo e redefinição com sessão revogada e uso único passaram pelo Mailpit. As telas ficam na frente de frontend.
+- **Status:** Done no backend. Convite administrativo e redefinição com sessão revogada e uso único passaram pelo Mailpit. As telas ficam na frente de frontend.
 
 - **Branch** `feature/od1-07-convite-recuperacao` · **Depende de** OD1-04, OD1-06.
 - **Definição.** Entregar os fluxos de ativação e redefinição por link.
@@ -107,7 +107,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-08 — MFA administrativo e recuperação protegida
 
-- **Status:** Backend validado. Desafio obrigatório, inscrição TOTP e código de recuperação de uso único foram testados por HTTP. A interface permanece na frente de frontend.
+- **Status:** Done no backend. Desafio obrigatório, inscrição TOTP e código de recuperação de uso único foram testados por HTTP. A interface permanece na frente de frontend.
 
 - **Branch** `feature/od1-08-mfa-administrativo` · **Depende de** OD1-06, OD1-07.
 - **Definição.** Implementar o segundo fator dos papéis administrativos.
@@ -149,7 +149,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-12 — Site comercial e captura de interesse
 
-- **Status:** Backend validado. Catálogo público de planos, protocolo opaco de interesse, contato protegido e lista restrita à operação. O site e o formulário visual ficam na frente de frontend.
+- **Status:** Done no backend. Catálogo público de planos, protocolo opaco de interesse, contato protegido e lista restrita à operação. O site e o formulário visual ficam na frente de frontend.
 
 - **Branch** `feature/od1-12-site-comercial` · **Depende de** OD1-09, OD1-10, OD1-11.
 - **Definição.** Implementar o site principal e o fluxo local de interesse.
@@ -173,7 +173,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-14 — Equipe, especialidades e login opcional
 
-- **Status:** Backend validado. Rascunho, ativação com CRO e unidade, agenda semanal, limite de login e convite vinculado passaram no contrato HTTP. Interface e verificação ponta a ponta da sessão do dentista compõem a entrega compartilhada.
+- **Status:** Done no backend. Rascunho, ativação com CRO e unidade, agenda semanal, limite de login e convite vinculado passaram no contrato HTTP. A sessão e o escopo do dentista também foram verificados em OD1-24. A interface fica na frente de frontend.
 
 - **Branch** `feature/od1-14-equipe-dentistas` · **Depende de** OD1-10, OD1-13.
 - **Definição.** Cadastrar profissionais e organizar sua agenda de trabalho.
@@ -184,7 +184,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-15 — Catálogo clínico e convênios
 
-- **Status:** Backend validado. Operadora, plano, procedimento, elegibilidade, inativação e isolamento aprovados no contrato HTTP. O catálogo visual fica na frente de frontend.
+- **Status:** Done no backend. Operadora, plano, procedimento, elegibilidade, inativação e isolamento aprovados no contrato HTTP. O catálogo visual fica na frente de frontend.
 
 - **Branch** `feature/od1-15-catalogo-convenios` · **Depende de** OD1-13, OD1-14.
 - **Definição.** Entregar o catálogo configurável de cada clínica.
@@ -195,7 +195,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-16 — Paciente, responsável e notas
 
-- **Status:** Backend validado em PostgreSQL. CPF opcional/normalizado e duplicidade, telefone compartilhado, responsável de menor, notas, cartão de convênio protegido e isolamento entre clínicas foram exercitados. O histórico e a interface ficam nos módulos consumidores.
+- **Status:** Done no backend. CPF opcional/normalizado e duplicidade, telefone compartilhado, responsável de menor, notas, cartão de convênio protegido e isolamento entre clínicas foram exercitados. O histórico e a interface ficam nos módulos consumidores.
 
 - **Branch** `feature/od1-16-pacientes-responsaveis-notas` · **Depende de** OD1-14, OD1-15.
 - **Definição.** Criar o cadastro de pacientes no escopo do dentista.
@@ -206,7 +206,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-17 — Tabelas e cálculo de preço
 
-- **Status:** Backend validado. Cotação particular, tarifa de convênio ausente, tarifa zero explícita, duração alternativa e unicidade concorrente da tarifa estão no contrato. A apresentação da cotação fica na frente de frontend.
+- **Status:** Done no backend. Cotação particular, tarifa de convênio ausente, tarifa zero explícita, duração alternativa e unicidade concorrente da tarifa estão no contrato. A apresentação da cotação fica na frente de frontend.
 
 - **Branch** `feature/od1-17-tabelas-precos` · **Depende de** OD1-15.
 - **Definição.** Implementar tabelas e uma cotação determinística por procedimento.
@@ -219,7 +219,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-18 — Disponibilidade e bloqueios
 
-- **Status:** Backend validado. A disponibilidade usa expediente semanal e exceções, elegibilidade, margens, grade do dentista e bloqueios. O teste HTTP verifica a remoção e a reabertura do horário. O teste da exclusão concorrente da reserva entra em OD1-19.
+- **Status:** Done no backend. A disponibilidade usa expediente semanal e exceções, elegibilidade, margens, grade do dentista e bloqueios. O teste HTTP verifica a remoção e a reabertura do horário. OD1-19 verifica a exclusão concorrente da reserva.
 
 - **Branch** `feature/od1-18-disponibilidade-bloqueios` · **Depende de** OD1-13, OD1-14, OD1-17.
 - **Definição.** Implementar as regras reutilizadas para sugerir e validar horários.
@@ -230,7 +230,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-19 — Agenda e criação transacional
 
-- **Status:** Backend validado. A criação revalida a cotação, guarda as condições, aplica isolamento e devolve alternativas ao detectar conflito. Duas requisições HTTP simultâneas produziram uma reserva e um conflito. O calendário visual fica na frente de frontend.
+- **Status:** Done no backend. A criação revalida a cotação, guarda as condições, aplica isolamento e devolve alternativas ao detectar conflito. Duas requisições HTTP simultâneas produziram uma reserva e um conflito. O calendário visual fica na frente de frontend.
 
 - **Branch** `feature/od1-19-agenda-reserva` · **Depende de** OD1-16, OD1-17, OD1-18.
 - **Definição.** Entregar calendário e criação de consulta ponta a ponta.
@@ -241,7 +241,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-20 — Ciclo da consulta e histórico
 
-- **Status:** Backend validado. Confirmar, validar início para falta, cancelar com motivo, restaurar, preservar horário em conflito e manter a tarifa original ao mover somente o horário foram exercitados. A tela de histórico fica na frente de frontend.
+- **Status:** Done no backend. Confirmar, validar início para falta, cancelar com motivo, restaurar, preservar horário em conflito e manter a tarifa original ao mover somente o horário foram exercitados. A tela de histórico fica na frente de frontend.
 
 - **Branch** `feature/od1-20-ciclo-consulta-historico` · **Depende de** OD1-19.
 - **Definição.** Entregar as ações após o primeiro agendamento.
@@ -252,7 +252,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-21 — Visão geral, onboarding e notificações
 
-- **Status:** Backend validado. Indicadores, checklist, estado de cobrança e notificações por destinatário estão disponíveis na API. O contrato HTTP cobre métricas, evento de consulta e confirmação de leitura. O painel visual fica na frente de frontend.
+- **Status:** Done no backend. Indicadores, checklist, estado de cobrança e notificações por destinatário estão disponíveis na API. O contrato HTTP cobre métricas, evento de consulta e confirmação de leitura. O painel visual fica na frente de frontend.
 
 - **Branch** `feature/od1-21-painel-notificacoes` · **Depende de** OD1-10, OD1-20.
 - **Definição.** Fechar a página inicial do painel e os alertas internos.
@@ -265,7 +265,7 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-22 — Auditoria, direitos e suporte limitado
 
-- **Status:** Backend validado. Protocolo, verificação, exportação temporária de uso único, trilha e concessão/revogação de suporte passaram no teste HTTP. A destinação efetiva de dados reais depende da política de retenção aprovada antes do uso real. As telas ficam na frente de frontend.
+- **Status:** Done no backend. Protocolo, verificação, exportação temporária de uso único, trilha e concessão/revogação de suporte passaram no teste HTTP. A destinação efetiva de dados reais depende da política de retenção aprovada antes do uso real. As telas ficam na frente de frontend.
 
 - **Branch** `feature/od1-22-auditoria-privacidade-suporte` · **Depende de** OD1-10, OD1-20.
 - **Definição.** Completar as áreas de auditoria, privacidade e suporte.
@@ -297,6 +297,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 - **Critérios de aceite.** Controles aplicáveis têm resultado e evidência; casos sem aplicação são justificados; falhas bloqueantes são resolvidas; exercício de incidente, pedido de titular, sessão revogada e segregação por escopo estão registrados.
 
 ### OD1-25 — Regressão ponta a ponta e gate da 1.0
+
+- **Status:** Backend local validado. A inicialização padrão usa ASP.NET Core, e o CI executa os contratos HTTP C# e Django em PostgreSQL. O aceite no navegador e a proteção obrigatória da branch principal continuam pendentes. A API do GitHub recusou a configuração da proteção para o plano atual do repositório privado. Os merges desta entrega usam verificação dos checks e do commit do PR.
 
 - **Branch** `test/od1-25-aceite-ci-1-0` · **Depende de** OD1-02, OD1-12, OD1-21, OD1-23, OD1-24.
 - **Definição.** Executar a validação final integrada da 1.0.

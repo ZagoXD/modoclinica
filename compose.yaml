@@ -41,12 +41,6 @@ services:
     volumes:
       - keys:/keys
 
-  frontend:
-    profiles: ["frontend"]
-    build: ./frontend
-    ports:
-      - "127.0.0.1:${ODONTO_FRONTEND_PORT:-3000}:3000"
-
 volumes:
   data:
   keys:
