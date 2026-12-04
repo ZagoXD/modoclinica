@@ -3,47 +3,13 @@
 from datetime import date, timedelta
 import concurrent.futures
 import hashlib
-import os
-import re
-import subprocess
 import threading
 import unittest
 from urllib.parse import urlencode
 from uuid import uuid4
 
 from http_support import Client
-
-
-def postgres(sql):
-    project = os.environ.get("MODO_TEST_PROJECT", "")
-    if not re.fullmatch(r"modo-test-[0-9a-f]{12}", project):
-        raise RuntimeError("Use run_stack.py for disposable PostgreSQL fixtures")
-    result = subprocess.run(
-        [
-            "docker",
-            "compose",
-            "-p",
-            project,
-            "exec",
-            "-T",
-            "postgres",
-            "psql",
-            "-XqAt",
-            "-v",
-            "ON_ERROR_STOP=1",
-            "-U",
-            "odonto_local",
-            "-d",
-            "odonto_v1",
-        ],
-        input=sql,
-        encoding="utf-8",
-        capture_output=True,
-        timeout=20,
-    )
-    if result.returncode:
-        raise AssertionError(result.stderr)
-    return result.stdout.strip()
+from stack_sql import postgres
 
 
 class ClinicFixture:
@@ -110,6 +76,32 @@ class ClinicFixture:
             "POST",
             {"context": self.context(), "day": self.day.isoformat()},
         )
+
+    def actor_client(self, role, dentist_id=None):
+        self.assert_valid_actor(role, dentist_id)
+        actor_id = str(uuid4())
+        email = f"{role}-{actor_id}@example.test"
+        token = uuid4().hex.upper() + uuid4().hex.upper()
+        digest = hashlib.sha256(token.encode()).hexdigest().upper()
+        clinic = "NULL" if role == "operator" else f"'{self.clinic}'"
+        dentist = "NULL" if dentist_id is None else f"'{dentist_id}'"
+        postgres(f"""
+            BEGIN;
+            INSERT INTO odonto.users (id,clinic_id,dentist_id,email,display_name,role)
+                VALUES ('{actor_id}',{clinic},{dentist},'{email}','Operador QA','{role}');
+            INSERT INTO odonto.sessions (token_hash,user_id,expires_at)
+                VALUES ('{digest}','{actor_id}',now()+interval '1 hour');
+            COMMIT;
+        """)
+        client = Client()
+        client.session_token = token
+        return client, actor_id, email
+
+    def assert_valid_actor(self, role, dentist_id):
+        if role not in {"operator", "admin", "reception", "dentist"}:
+            raise ValueError("Unknown fixture role")
+        if (role == "dentist") != (dentist_id in (self.dentist, self.other_dentist)):
+            raise ValueError("Fixture must link a dentist in this clinic")
 
 
 class ClinicRulesContract(unittest.TestCase):
@@ -244,6 +236,98 @@ class ClinicRulesContract(unittest.TestCase):
         actions = {entry["action"] for entry in audit if entry["objectId"] == protocol}
         self.assertIn("privacy.export.prepared", actions)
         self.assertNotIn("privacy.export.downloaded", actions)
+
+    def test_EQ_16_dentist_activation_requires_complete_registration_and_unit(self):
+        f = ClinicFixture()
+        client = f.client
+        draft = {"name": "Dentista QA para ativar"}
+        status, dentist = client.request("/dentists", "POST", draft)
+        self.assertEqual(status, 201, dentist)
+        path = "/dentists/" + dentist["id"]
+        self.assertEqual(client.request(path)[1]["dentist"]["state"], "draft")
+        activation = dict(draft, state="active", cro="1234", croUf="SP")
+        for body in (dict(draft, state="active"), activation):
+            status, problem = client.request(path, "PUT", body)
+            self.assertEqual((status, problem["code"]), (400, "dentist_not_ready"))
+        self.assertEqual(client.request(path + "/units/" + f.unit, "PUT", {})[0], 204)
+        self.assertEqual(client.request(path, "PUT", activation)[0], 204)
+        self.assertEqual(client.request(path)[1]["dentist"]["state"], "active")
+
+    def test_EQ_04_active_unit_capacity_preserves_previous_units(self):
+        f = ClinicFixture()
+        client = f.client
+        body = {
+            "code": "QA-2",
+            "name": "Segunda unidade",
+            "address": "Rua de Teste",
+            "city": "São Paulo",
+            "uf": "SP",
+            "active": True,
+        }
+        status, added = client.request("/units", "POST", body)
+        self.assertEqual(status, 201, added)
+        status, problem = client.request(
+            "/units", "POST", dict(body, name="Excesso", code="QA-3")
+        )
+        self.assertEqual((status, problem["code"]), (409, "plan_limit"))
+        self.assertEqual(
+            {item["id"] for item in client.request("/units")[1] if item["active"]},
+            {f.unit, added["id"]},
+        )
+
+    def test_PA_09_notes_access_grant_and_revocation_apply_to_existing_session(self):
+        f = self.clinic
+        reception, actor_id, _ = f.actor_client("reception")
+        admin = f.client
+        patient_notes = f"/patients/{f.patient}/notes"
+        grant = f"/clinic/users/{actor_id}/notes-access"
+        self.assertEqual(reception.request(patient_notes)[0], 403)
+        self.assertEqual(reception.request(grant, "PUT", {"value": True})[0], 403)
+        self.assertEqual(admin.request(grant, "PUT", {"value": True})[0], 204)
+        body = {"body": "Registro visível durante a concessão."}
+        status, note = reception.request(patient_notes, "POST", body)
+        self.assertEqual(status, 201, note)
+        self.assertEqual(admin.request(grant, "PUT", {"value": False})[0], 204)
+        self.assertEqual(reception.request(patient_notes)[0], 403)
+        self.assertEqual(reception.request(patient_notes, "POST", body)[0], 403)
+        persisted = admin.request(patient_notes)[1]
+        self.assertEqual(
+            [item["id"] for item in persisted if item["body"] == body["body"]],
+            [note["id"]],
+        )
+
+    def test_GV_11_support_is_scoped_and_revocation_applies_to_existing_session(self):
+        f = self.clinic
+        operator, _, email = f.actor_client("operator")
+        another = ClinicFixture()
+        path = f"/operations/support/{f.clinic}/diagnostics"
+        self.assertEqual(operator.request(path)[0], 404)
+        status, granted = f.client.request(
+            "/clinic/support-grants",
+            "POST",
+            {
+                "operatorEmail": email,
+                "ticket": "QA-123",
+                "purpose": "Validar expiração e revogação",
+                "minutes": 10,
+            },
+        )
+        self.assertEqual(status, 201, granted)
+        status, result = operator.request(path)
+        self.assertEqual(status, 200, result)
+        self.assertEqual(result["id"], f.clinic)
+        self.assertEqual(set(result), {"id", "name", "state", "timeZone", "plan"})
+        self.assertEqual(
+            operator.request(f"/operations/support/{another.clinic}/diagnostics")[0],
+            404,
+        )
+        self.assertEqual(operator.request(f"/patients/{f.patient}/notes")[0], 403)
+        grant_id = granted["id"]
+        self.assertEqual(
+            f.client.request(f"/clinic/support-grants/{grant_id}/revoke", "POST")[0],
+            204,
+        )
+        self.assertEqual(operator.request(path)[0], 404)
 
 
 PATIENT_CASES = (
