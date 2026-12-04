@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
 using Npgsql;
 using Odonto.Api.Billing;
+using Odonto.Api.Clinics;
 using Odonto.Api.Identity;
 using Odonto.Api.Infrastructure;
 using Odonto.Api.Messaging;
@@ -14,6 +15,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<SessionAccess>();
+builder.Services.AddSingleton<ClinicData>();
 builder.Services.AddSingleton<IPasswordHasher<string>, PasswordHasher<string>>();
 var keyStorage = builder.Configuration["App:KeyPath"];
 var dataProtection = builder.Services.AddDataProtection().SetApplicationName("OdontoMais");
@@ -87,6 +89,7 @@ api.MapAccountLinks();
 Mfa.Map(api);
 api.MapBilling(app.Environment.IsDevelopment());
 api.MapAccessManagement(app.Environment.IsDevelopment());
+api.MapClinics();
 
 await app.RunAsync();
 

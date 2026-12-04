@@ -17,6 +17,16 @@ BASE = os.environ.get("ODONTO_API_URL", "http://127.0.0.1:8080/api/v1")
 MAILPIT = os.environ.get("ODONTO_MAILPIT_URL", "http://127.0.0.1:8025")
 
 
+def totp(secret):
+    time_step = int(time.time()) // 30
+    digest = hmac.new(
+        base64.b32decode(secret), time_step.to_bytes(8, "big"), hashlib.sha1
+    ).digest()
+    offset = digest[-1] & 15
+    value = int.from_bytes(digest[offset : offset + 4], "big") & 0x7FFFFFFF
+    return f"{value % 1000000:06d}"
+
+
 class Client:
     def __init__(self):
         self.opener = build_opener(HTTPCookieProcessor(CookieJar()))
@@ -270,7 +280,64 @@ class BillingContract(unittest.TestCase):
         body = {"token": token, "password": password, "confirmation": password}
         self.assertEqual(admin.request("/auth/accept-invite", "POST", body)[0], 204)
         self.assertEqual(admin.request("/auth/accept-invite", "POST", body)[0], 400)
-        self.assertEqual(admin.login(email, password)[0], 202)
+        status, challenge = admin.login(email, password)
+        self.assertEqual(status, 202)
+        self.assertEqual(
+            admin.request(
+                "/auth/mfa/verify",
+                "POST",
+                {
+                    "challenge": challenge["challenge"],
+                    "code": totp(challenge["secret"]),
+                },
+            )[0],
+            200,
+        )
+        self.configure_unit(admin, reception)
+
+    def configure_unit(self, admin, other_clinic):
+        status, settings = admin.request("/clinic/settings")
+        self.assertEqual(status, 200, settings)
+        self.assertEqual(settings["slotMinutes"], 30)
+        body = {
+            "code": "MATRIZ",
+            "name": "Unidade Matriz",
+            "address": "Rua Local 100",
+            "city": "São Paulo",
+            "uf": "SP",
+            "active": True,
+        }
+        status, created = admin.request("/units", "POST", body)
+        self.assertEqual(status, 201, created)
+        unit_id = created["id"]
+        self.assertEqual(
+            admin.request("/units", "POST", dict(body, code="FILIAL"))[0], 409
+        )
+        self.assertEqual(other_clinic.request(f"/units/{unit_id}/hours")[0], 404)
+        self.assertEqual(
+            admin.request(
+                f"/units/{unit_id}/hours/1", "PUT", {"opens": 540, "closes": 480}
+            )[0],
+            400,
+        )
+        self.assertEqual(
+            admin.request(
+                f"/units/{unit_id}/hours/1", "PUT", {"opens": 480, "closes": 1080}
+            )[0],
+            204,
+        )
+        self.assertEqual(
+            admin.request(
+                f"/units/{unit_id}/exceptions/2026-12-07",
+                "PUT",
+                {"opens": None, "closes": None},
+            )[0],
+            204,
+        )
+        status, calendar = admin.request(f"/units/{unit_id}/hours")
+        self.assertEqual(status, 200, calendar)
+        self.assertEqual(calendar["weekly"][0]["opens"], 480)
+        self.assertIsNone(calendar["exceptions"][0]["opens"])
 
 
 if __name__ == "__main__":

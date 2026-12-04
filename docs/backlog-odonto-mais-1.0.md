@@ -160,6 +160,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-13 — Configurações, unidades e expediente
 
+- **Status:** Backend validado em PostgreSQL limpo, incluindo limite de unidade, isolamento de clínica, validação do expediente e exceções. A tela W06 e o efeito das exceções na disponibilidade são validados nas entregas consumidoras.
+
 - **Branch** `feature/od1-13-clinica-unidades` · **Depende de** OD1-05, OD1-09, OD1-11.
 - **Definição.** Operacionalizar dados da organização e das unidades.
 - **Objetivo.** Definir onde e quando a clínica pode atender.
