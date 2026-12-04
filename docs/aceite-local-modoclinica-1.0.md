@@ -36,7 +36,7 @@ O [contrato HTTP C#](../backend-dotnet/tests/http_contract.py) e a [suíte Playw
 
 - Definir hospedagem e domínio, ativar TLS/HSTS, testar cookies Secure e cabeçalhos no proxy real e validar limitação de tráfego e alertas no perímetro.
 - Configurar segredos, persistência protegida das chaves de criptografia, backups cifrados com retenção, restauração de banco e chaves e medição real de RPO, RTO e disponibilidade.
-- Configurar o remetente do Resend, validar DNS e entrega, devolução e recuperação com um endereço de homologação.
+- Habilitar o envio pelo Resend no ambiente de hospedagem, configurar e verificar o remetente e validar entrega, devolução e recuperação com uma caixa de homologação.
 - Aprovar o aviso público, inventário e contratos de tratamento, canal de direitos e incidentes, fornecedores e política de retenção. Executar o ensaio de atendimento ao titular e comunicação com os responsáveis reais.
 - Verificar no ambiente implantado os controles ASVS/LGPD que dependem da infraestrutura, dos provedores e da governança. Os controles locais exercitados constam na [matriz de evidências](../backend-dotnet/SEGURANCA-LOCAL.md).
 

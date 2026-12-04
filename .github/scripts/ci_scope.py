@@ -4,7 +4,7 @@ import os
 import subprocess
 from pathlib import Path
 
-SUITES = frozenset({"frontend", "legacy", "dotnet"})
+SUITES = frozenset({"frontend", "dotnet"})
 
 
 def select(paths):
@@ -14,12 +14,8 @@ def select(paths):
             continue
         if path.startswith("frontend/"):
             suites.add("frontend")
-        elif path.startswith(("backend/", "tests/contracts/")):
-            suites.add("legacy")
         elif path.startswith("backend-dotnet/") or path == "compose.yaml":
             suites.add("dotnet")
-        elif path in {".env.example", "compose.legacy.yml"}:
-            suites.update({"frontend", "legacy"})
         else:
             return SUITES
     return suites

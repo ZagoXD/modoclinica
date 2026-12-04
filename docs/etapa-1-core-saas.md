@@ -1,3 +1,5 @@
+> Documento histórico da antiga stack Django. Para executar o produto atual, siga o [guia de aceite local](aceite-local-modoclinica-1.0.md).
+
 # Etapa 1 - Core SaaS Odontologico
 
 ## Objetivo

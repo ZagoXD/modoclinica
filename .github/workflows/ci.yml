@@ -15,7 +15,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       frontend: ${{ steps.scope.outputs.frontend }}
-      legacy: ${{ steps.scope.outputs.legacy }}
       dotnet: ${{ steps.scope.outputs.dotnet }}
       base: ${{ steps.scope.outputs.base }}
     steps:
@@ -31,7 +30,7 @@ jobs:
   formatting:
     name: Formatting and lint
     needs: changes
-    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.legacy == 'true' || needs.changes.outputs.dotnet == 'true'
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.dotnet == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -56,7 +55,7 @@ jobs:
           changed="$(mktemp)"
           trap 'rm -f -- "$changed"' EXIT
           git diff --no-renames --name-only -z --diff-filter=AM "$BASE_SHA" HEAD -- \
-            '.github/scripts/*.py' 'backend/*.py' 'backend-dotnet/*.py' 'tests/*.py' 'frontend/*.ts' 'frontend/*.tsx' \
+            '.github/scripts/*.py' 'backend-dotnet/*.py' 'frontend/*.ts' 'frontend/*.tsx' \
             'frontend/*.js' 'frontend/*.jsx' 'frontend/*.mjs' > "$changed"
           python_files=()
           frontend_files=()
@@ -87,7 +86,7 @@ jobs:
   build:
     name: Docker build
     needs: changes
-    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.legacy == 'true' || needs.changes.outputs.dotnet == 'true'
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.dotnet == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -96,88 +95,9 @@ jobs:
         run: |
           docker compose config --quiet
           docker compose build api
-      - name: Validate and build the legacy stack
-        if: needs.changes.outputs.legacy == 'true'
-        run: |
-          cp .env.example .env
-          docker compose -f compose.legacy.yml config --quiet
-          docker compose -f compose.legacy.yml build backend worker
       - name: Build the frontend
         if: needs.changes.outputs.frontend == 'true'
         run: docker build frontend
-
-  unit:
-    name: Backend unit tests
-    needs: changes
-    if: needs.changes.outputs.legacy == 'true'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: backend/requirements.txt
-      - run: python -m pip install -r requirements.txt
-      - run: python -m pytest -q tests/test_schedule_rules.py
-
-  integration:
-    name: Backend PostgreSQL integration tests
-    needs: changes
-    if: needs.changes.outputs.legacy == 'true'
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_DB: odonto_ci
-          POSTGRES_USER: odonto_ci
-          POSTGRES_PASSWORD: odonto_ci
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U odonto_ci -d odonto_ci"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    env:
-      POSTGRES_DB: odonto_ci
-      POSTGRES_USER: odonto_ci
-      POSTGRES_PASSWORD: odonto_ci
-      POSTGRES_HOST: 127.0.0.1
-      POSTGRES_PORT: "5432"
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: backend/requirements.txt
-      - run: python -m pip install -r requirements.txt
-      - run: python manage.py check
-      - run: python manage.py migrate --noinput
-      - run: python -m pytest -q tests/test_core_api.py
-      - name: Verify the Django HTTP reference contract
-        env:
-          ODONTO_LEGACY_URL: http://127.0.0.1:8010
-        run: |
-          python manage.py seed_demo_data
-          python manage.py shell < ../tests/contracts/seed_legacy.py
-          server_log="$(mktemp)"
-          python manage.py runserver 127.0.0.1:8010 --noreload > "$server_log" 2>&1 &
-          server_pid=$!
-          trap 'kill "$server_pid" 2>/dev/null || true; rm -f "$server_log"' EXIT
-          if ! curl --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 1 --max-time 3 "$ODONTO_LEGACY_URL/health/"; then
-            cat "$server_log"
-            exit 1
-          fi
-          python -m unittest discover -s ../tests/contracts -p 'test_legacy_http.py' -v
 
   dotnet:
     name: .NET build and tests
@@ -252,21 +172,18 @@ jobs:
 
   required:
     name: CI required
-    needs: [changes, formatting, build, unit, integration, dotnet, dotnet_http, browser]
+    needs: [changes, formatting, build, dotnet, dotnet_http, browser]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Require success for every affected check
         env:
           CHANGE_RESULT: ${{ needs.changes.result }}
-          EXPECT_COMMON: ${{ needs.changes.outputs.frontend == 'true' || needs.changes.outputs.legacy == 'true' || needs.changes.outputs.dotnet == 'true' }}
-          EXPECT_LEGACY: ${{ needs.changes.outputs.legacy }}
+          EXPECT_COMMON: ${{ needs.changes.outputs.frontend == 'true' || needs.changes.outputs.dotnet == 'true' }}
           EXPECT_DOTNET: ${{ needs.changes.outputs.dotnet }}
           EXPECT_BROWSER: ${{ needs.changes.outputs.frontend == 'true' || needs.changes.outputs.dotnet == 'true' }}
           FORMAT_RESULT: ${{ needs.formatting.result }}
           BUILD_RESULT: ${{ needs.build.result }}
-          UNIT_RESULT: ${{ needs.unit.result }}
-          INTEGRATION_RESULT: ${{ needs.integration.result }}
           DOTNET_RESULT: ${{ needs.dotnet.result }}
           DOTNET_HTTP_RESULT: ${{ needs.dotnet_http.result }}
           BROWSER_RESULT: ${{ needs.browser.result }}
@@ -292,8 +209,6 @@ jobs:
           }
           verify formatting "$EXPECT_COMMON" "$FORMAT_RESULT"
           verify build "$EXPECT_COMMON" "$BUILD_RESULT"
-          verify unit "$EXPECT_LEGACY" "$UNIT_RESULT"
-          verify integration "$EXPECT_LEGACY" "$INTEGRATION_RESULT"
           verify dotnet "$EXPECT_DOTNET" "$DOTNET_RESULT"
           verify dotnet_http "$EXPECT_DOTNET" "$DOTNET_HTTP_RESULT"
           verify browser "$EXPECT_BROWSER" "$BROWSER_RESULT"
