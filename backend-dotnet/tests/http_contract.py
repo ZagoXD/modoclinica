@@ -1,6 +1,7 @@
 """Exercise the C# API against the isolated Compose stack."""
 
 import base64
+import datetime
 import hashlib
 import hmac
 import json
@@ -571,6 +572,35 @@ class BillingContract(unittest.TestCase):
         self.assertEqual(
             (plan_quote["amount"], plan_quote["duration"], plan_quote["source"]),
             (0, 30, "insurance"),
+        )
+        self.check_availability(admin, context)
+
+    def check_availability(self, admin, context):
+        today = datetime.date.today()
+        date = today + datetime.timedelta(days=7 + (7 - today.weekday()) % 7)
+        request = {"context": dict(context, mode="private"), "day": date.isoformat()}
+        status, response = admin.request("/availability", "POST", request)
+        self.assertEqual(status, 200, response)
+        first = response["slots"][0]
+        status, block = admin.request(
+            "/schedule-blocks",
+            "POST",
+            {
+                "dentistId": context["dentistId"],
+                "unitId": context["unitId"],
+                "start": first["start"],
+                "end": first["end"],
+                "reason": "Indisponibilidade de teste",
+            },
+        )
+        self.assertEqual(status, 201, block)
+        blocked = admin.request("/availability", "POST", request)[1]["slots"]
+        self.assertNotIn(first, blocked)
+        self.assertEqual(
+            admin.request(f"/schedule-blocks/{block['id']}", "DELETE")[0], 204
+        )
+        self.assertIn(
+            first, admin.request("/availability", "POST", request)[1]["slots"]
         )
 
 

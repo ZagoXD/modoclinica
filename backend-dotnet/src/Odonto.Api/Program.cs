@@ -94,6 +94,7 @@ api.MapDentists();
 api.MapCatalog();
 api.MapPatients();
 api.MapPrices();
+api.MapAvailability();
 
 await app.RunAsync();
 

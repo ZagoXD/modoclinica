@@ -217,6 +217,8 @@ Após OD1-01, a captura do contrato legado (OD1-02), a fundação C# (OD1-03) e 
 
 ### OD1-18 — Disponibilidade e bloqueios
 
+- **Status:** Backend validado. A disponibilidade usa expediente semanal e exceções, elegibilidade, margens, grade do dentista e bloqueios. O teste HTTP verifica a remoção e a reabertura do horário. O teste da exclusão concorrente da reserva entra em OD1-19.
+
 - **Branch** `feature/od1-18-disponibilidade-bloqueios` · **Depende de** OD1-13, OD1-14, OD1-17.
 - **Definição.** Implementar as regras reutilizadas para sugerir e validar horários.
 - **Objetivo.** Fazer a recepção confiar nos horários apresentados.
