@@ -1,0 +1,47 @@
+name: odonto-dotnet
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: odonto_v1
+      POSTGRES_USER: odonto_local
+      POSTGRES_PASSWORD: odonto_local
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U odonto_local -d odonto_v1"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - data:/var/lib/postgresql/data
+
+  mailpit:
+    image: axllent/mailpit:v1.27.4
+    ports:
+      - "127.0.0.1:${ODONTO_MAILPIT_PORT:-8025}:8025"
+
+  api:
+    build: ./backend-dotnet
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Database__ApplyMigrations: "true"
+      Database__SeedDemo: "true"
+      ConnectionStrings__Odonto: "Host=postgres;Database=odonto_v1;Username=odonto_local;Password=odonto_local"
+      Mail__Host: mailpit
+      Mail__Port: "1025"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${ODONTO_DOTNET_PORT:-8080}:8080"
+
+  frontend:
+    profiles: ["frontend"]
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${ODONTO_FRONTEND_PORT:-3000}:3000"
+
+volumes:
+  data:

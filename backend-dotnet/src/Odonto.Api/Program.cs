@@ -21,6 +21,16 @@ if (app.Configuration.GetValue("Database:ApplyMigrations", false))
     await DatabaseMigrations.ApplyAsync(app.Services.GetRequiredService<NpgsqlDataSource>());
 }
 
+if (app.Configuration.GetValue("Database:SeedDemo", false))
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException("Demo data requires the Development environment.");
+    }
+
+    await DemoSeed.ApplyAsync(app.Services.GetRequiredService<NpgsqlDataSource>());
+}
+
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = x => x.Tags.Contains("ready") });
 if (app.Environment.IsDevelopment())
