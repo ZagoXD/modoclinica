@@ -24,6 +24,9 @@ class ScopeTests(unittest.TestCase):
     def test_documentation_only_can_skip_all_suites(self):
         self.assertEqual(select(["README.md", "docs/backlog.md"]), set())
 
+    def test_openapi_inventory_is_a_backend_test_input(self):
+        self.assertEqual(select(["docs/inventario-testes-modoclinica.md"]), {"dotnet"})
+
     def test_unknown_paths_and_workflow_changes_run_all_suites(self):
         for path in (".github/workflows/ci.yml", "tests/unknown.py", ".gitattributes"):
             with self.subTest(path=path):

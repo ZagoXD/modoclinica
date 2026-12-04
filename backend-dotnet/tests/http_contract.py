@@ -12,6 +12,7 @@ import time
 import unittest
 import uuid
 from http.cookiejar import CookieJar
+from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import HTTPCookieProcessor, Request, build_opener, urlopen
 
@@ -64,29 +65,21 @@ class SessionContract(unittest.TestCase):
         with urlopen(server + "/openapi/v1.json", timeout=8) as response:
             document = json.load(response)
         self.assertEqual(document["info"]["title"], "Modo Clínica API")
-        paths = document["paths"]
-        entry_points = (
-            ("get", "/plans"),
-            ("post", "/interests"),
-            ("post", "/auth/login"),
-            ("post", "/auth/recover"),
-            ("post", "/auth/reset"),
-            ("get", "/dashboard/summary"),
-            ("get", "/clinic/settings"),
-            ("get", "/units"),
-            ("get", "/dentists"),
-            ("get", "/procedures"),
-            ("get", "/patients"),
-            ("post", "/quotes"),
-            ("post", "/availability"),
-            ("get", "/appointments"),
-            ("post", "/appointments"),
-            ("get", "/appointments/{id}/history"),
-            ("post", "/privacy/requests"),
+        inventory = (
+            Path(__file__).resolve().parents[2]
+            / "docs/inventario-testes-modoclinica.md"
+        ).read_text(encoding="utf-8")
+        documented = re.findall(
+            r"`((?:GET|POST|PUT|DELETE|PATCH) /api/v1/[^\x60]+)`", inventory
         )
-        for method, route in entry_points:
-            with self.subTest(method=method, route=route):
-                self.assertIn(method, paths["/api/v1" + route])
+        paths = document["paths"]
+        methods = {"get", "post", "put", "delete", "patch"}
+        published = [
+            f"{method.upper()} {path}"
+            for path, operations in paths.items()
+            for method in operations.keys() & methods
+        ]
+        self.assertCountEqual(published, documented)
 
     def test_private_responses_are_not_cacheable(self):
         client = Client()

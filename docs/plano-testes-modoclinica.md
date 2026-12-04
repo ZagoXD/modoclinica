@@ -22,6 +22,8 @@ São P0 as regras de isolamento e autorização, sessão e MFA, integridade de a
 
 ## Como escolher e combinar os casos
 
+Consulte o [inventário da 1.0](inventario-testes-modoclinica.md) para os IDs das famílias de testes, suas operações e os requisitos relacionados.
+
 - Para cada regra, levantar sucesso, entradas negativas, fronteiras, estados e transições. Para ACL, incluir papel, escopo, titular/dentista e resultado da tentativa. Para concorrência e repetição, verificar primeiro e segundo efeitos no banco.
 - Usar tabelas de decisão para preços, estados e papéis. Aplicar partições de equivalência para valores, datas, textos, CPF e paginação. Usar combinações representativas em entradas independentes e cobertura completa nas interseções críticas.
 - Usar teste unitário para regras puras e datas controladas. Usar PostgreSQL real para integridade, isolamento, disputa e migrations. Usar OpenAPI e contrato HTTP para compatibilidade. Usar teste de componente para estados e comportamento do cliente. Usar navegador para jornadas que cruzam camadas.
@@ -44,6 +46,21 @@ Durante a implementação do milestone, a política de issue e PR entra em vigor
 O relatório deve separar casos aprovados, falhas, dispensas por escopo, instabilidades e casos em quarentena. Toda quarentena tem issue, responsável e prazo. Verificações P0 continuam obrigatórias. Os relatórios de cobertura do diff excluem apenas código gerado ou declarativo com justificativa versionada.
 
 ## Etapas do milestone
+
+### Execução local
+
+Use `dotnet test backend-dotnet/Odonto.slnx -c Release` com o SDK indicado em `backend-dotnet/global.json`. O filtro pode ser passado com `--filter FullyQualifiedName~PatientRulesTests`.
+
+Com Docker ativo e, para navegador, `npm ci` e `npx playwright install chromium` executados em `frontend`, rode na raiz:
+
+```shell
+python backend-dotnet/tests/run_stack.py http -v
+python backend-dotnet/tests/run_stack.py http -v SessionContract
+python backend-dotnet/tests/run_stack.py browser --grep "dentistas"
+python backend-dotnet/tests/run_stack.py all
+```
+
+Cada suíte inicia um projeto Compose exclusivo, com PostgreSQL e Mailpit descartáveis. A bateria completa recria a stack entre HTTP e navegador, pois os dois exercitam redefinição de senha da mesma conta sintética. Para executar em paralelo, passe `--port` antes da suíte com uma faixa diferente, como `--port 18180`. Cada execução usa três portas consecutivas. O CI executa cada suíte em um job isolado com esse mesmo script.
 
 Fundação e medição começam primeiro. A automação inicial de CI pode avançar quando a base de testes estiver pronta. Domínios independentes podem ser implementados em PRs distintos. O aceite final reúne a matriz, o gate e a estabilidade.
 
