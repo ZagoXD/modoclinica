@@ -69,7 +69,9 @@ for (const width of [360, 768, 1440]) {
         .poll(() => page.locator("body").evaluate((body) => body.scrollWidth))
         .toBeLessThanOrEqual(width);
       await page.goto(profile.restricted);
-      await expect(page.getByRole("alert")).toContainText("outro perfil");
+      await expect(page.getByRole("main").getByRole("alert")).toContainText(
+        "outro perfil",
+      );
     });
   }
 }
@@ -103,7 +105,9 @@ test("UI-03 recupera a tela após falha temporária ao ler a sessão", async ({
   } finally {
     release();
   }
-  await expect(page.getByRole("alert")).toHaveText("Serviço indisponível");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+    "Serviço indisponível",
+  );
   await page.getByRole("button", { name: "Tentar novamente" }).click();
   await expect(
     page.getByRole("heading", { name: "Visão geral" }),
