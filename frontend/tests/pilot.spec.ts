@@ -353,6 +353,13 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   await detail.getByRole("button", { name: "Aplicar ação" }).click();
   await expect(detail.getByText(/· Confirmada ·/).first()).toBeVisible();
 
+  await admin.getByRole("link", { name: "Visão geral", exact: true }).click();
+  const notifications = admin
+    .getByRole("heading", { name: "Notificações" })
+    .locator("..");
+  await expect(notifications.getByText(/^Consulta confirmada ·/)).toBeVisible();
+  await expect(notifications.getByText(/^Consulta agendada ·/)).toBeVisible();
+
   await admin.getByRole("link", { name: "Privacidade", exact: true }).click();
   await admin.getByLabel("Nome ou CPF do titular").fill("Paciente Navegador");
   await admin

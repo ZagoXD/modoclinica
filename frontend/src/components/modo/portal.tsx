@@ -45,12 +45,14 @@ type Notice = {
   readAt: string | null;
 };
 const noticeLabels: Record<string, string> = {
-  scheduled: "Consulta agendada",
-  confirmed: "Consulta confirmada",
+  created: "Consulta agendada",
+  edited: "Consulta atualizada",
+  confirm: "Consulta confirmada",
   rescheduled: "Consulta remarcada",
-  cancelled: "Consulta cancelada",
-  completed: "Consulta concluída",
+  cancel: "Consulta cancelada",
+  complete: "Consulta concluída",
   absent: "Falta registrada",
+  restore: "Consulta restaurada",
 };
 
 function Overview({ summary, actor }: { summary: Dashboard; actor: Actor }) {
