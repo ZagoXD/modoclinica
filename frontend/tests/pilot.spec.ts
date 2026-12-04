@@ -189,6 +189,11 @@ test("site apresenta planos, recebe interesse e mantém navegação acessível",
       }
     }
   }
+  const loginButton = page.getByRole("button", { name: "Entrar", exact: true });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(loginButton).toHaveCSS("transition-property", "transform");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(loginButton).toHaveCSS("transition-duration", "0s");
 });
 
 test("recupera senha pelo Mailpit e encerra a sessão anterior", async ({
@@ -257,6 +262,7 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
       .getByRole("listitem")
       .getByText(clinic, { exact: true }),
   ).toBeVisible();
+  await captureThemes(page, testInfo, "operacao");
   const invite = await mailLink(request, email, "aceitar-convite");
   const adminContext = await browser.newContext();
   const admin = await adminContext.newPage();
@@ -399,6 +405,11 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   await expect(notifications.getByText(/^Consulta confirmada ·/)).toBeVisible();
   await expect(notifications.getByText(/^Consulta agendada ·/)).toBeVisible();
 
+  await admin.getByRole("link", { name: "Acessos", exact: true }).click();
+  await expect(
+    admin.getByRole("region", { name: "Acessos da clínica" }),
+  ).toBeVisible();
+  await captureThemes(admin, testInfo, "acessos");
   await admin.getByRole("link", { name: "Privacidade", exact: true }).click();
   await admin.getByLabel("Nome ou CPF do titular").fill("Paciente Navegador");
   await admin
@@ -423,6 +434,7 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   await expect(
     admin.getByText("Exportação conferida em ambiente sintético."),
   ).toBeVisible();
+  await captureThemes(admin, testInfo, "privacidade");
 
   await page.getByLabel("Clínica da simulação").selectOption({ label: clinic });
   await page

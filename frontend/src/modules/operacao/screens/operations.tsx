@@ -3,33 +3,32 @@
 import type { ApiSchema } from "@/shared/api";
 
 import { useState } from "react";
-import { Card, Fault, Items, Wait } from "@/design-system";
-import { api, useResource } from "@/shared/api";
+import { Card, Fault, Items, SkeletonText } from "@/design-system";
+import {
+  createClinic,
+  readDiagnostics,
+  simulateBilling,
+  useOperations,
+} from "../api/operations";
+import { planChoices, simulationInput } from "../model/billing";
 import {
   ActionForm,
-  choices,
   email,
   field,
-  nullable,
   options,
   required,
   text,
 } from "@/shared/forms";
 import { statuses } from "@/shared/lib";
 
-type Clinic = ApiSchema<"ClinicItem">;
-type Interest = ApiSchema<"InterestView">;
-
-const planChoices = choices({ solo: "Solo", clinic: "Clínica" });
 export function Operations() {
-  const clinics = useResource<Clinic[]>("/operations/clinics");
-  const interests = useResource<Interest[]>("/operations/interests");
+  const { clinics, interests } = useOperations();
   const [diagnostic, setDiagnostic] =
     useState<ApiSchema<"ClinicDiagnostics">>();
   return (
     <>
       <Card title="Clínicas do piloto">
-        {clinics.pending ? <Wait /> : null}
+        {clinics.pending ? <SkeletonText /> : null}
         <Fault error={clinics.error} />
         <Items items={clinics.data}>
           {(rows) => (
@@ -59,7 +58,7 @@ export function Operations() {
             email("adminEmail", "E-mail do administrador"),
           ]}
           onSubmit={async (data) => {
-            await api("/operations/clinics", "POST", {
+            await createClinic({
               name: text(data, "name"),
               slug: text(data, "slug"),
               plan: text(data, "plan"),
@@ -84,26 +83,19 @@ export function Operations() {
             }),
           ]}
           onSubmit={async (data) => {
-            const clinic = clinics.data?.find(
-              (item) => item.id === text(data, "clinic"),
+            const { clinicId, payload } = simulationInput(
+              clinics.data,
+              data,
+              crypto.randomUUID(),
+              Date.now(),
             );
-            if (!clinic) throw new Error("Selecione a clínica da simulação.");
-            await api(
-              "/operations/clinics/" + clinic.id + "/subscription",
-              "PUT",
-              {
-                eventId: crypto.randomUUID(),
-                sequence: Date.now(),
-                plan: nullable(data, "plan") ?? clinic.plan,
-                overdueSince: nullable(data, "overdueSince"),
-              },
-            );
+            await simulateBilling(clinicId, payload);
             clinics.reload();
           }}
         />
       </Card>
       <Card title="Interesses recebidos">
-        {interests.pending ? <Wait /> : null}
+        {interests.pending ? <SkeletonText /> : null}
         <Fault error={interests.error} />
         <Items items={interests.data}>
           {(rows) => (
@@ -131,11 +123,7 @@ export function Operations() {
           ]}
           onSubmit={async (data) => {
             setDiagnostic(undefined);
-            setDiagnostic(
-              await api(
-                "/operations/support/" + text(data, "clinic") + "/diagnostics",
-              ),
-            );
+            setDiagnostic(await readDiagnostics(text(data, "clinic")));
           }}
         />
         {diagnostic ? (

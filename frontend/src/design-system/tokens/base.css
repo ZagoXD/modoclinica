@@ -159,9 +159,14 @@ button,
   font-weight: var(--fw-btn);
   text-decoration: none;
   cursor: pointer;
-  transition:
-    background-color var(--dur-quick) var(--ease),
-    transform var(--dur-quick) var(--ease);
+  transition: transform var(--dur-quick) var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .button {
+    transition: none;
+  }
 }
 
 button:hover:not(:disabled),

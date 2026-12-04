@@ -1,6 +1,6 @@
 # Modo Clínica — plano do frontend: estrutura, design system e Storybook
 
-**Status:** proposta para revisão. Nenhuma tarefa iniciada.
+**Status da entrega:** FE-01 a FE-14 concluídas. As verificações ficam nas [evidências de qualidade da 1.0](evidencias-testes-modoclinica-1.0.md#reestruturação-do-frontend).
 
 Este plano reorganiza o frontend Next.js por módulos de domínio, aplica a [direção visual Clareza](design-system/design-system.html) e a [marca](design-system/marca.html), e introduz o Storybook como catálogo vivo e camada de teste de componentes. As telas da 1.0 já estão entregues e aceitas ([backlog](backlog-modoclinica-1.0.md)). Por isso, o trabalho preserva comportamento: cada tarefa mantém as URLs, as permissões, a segurança local e as suítes existentes, e só muda estrutura e aparência.
 
@@ -100,38 +100,38 @@ Estas condições valem para todas as tarefas. Alterar uma delas exige issue pr�
 
 ## Cobertura mínima de 95%
 
-Hoje o frontend só mede a cobertura dos testes de unidade, e não há gate. A medição de referência com `node --test --experimental-test-coverage` registra 95,95% das linhas no proxy (`route.ts`) e 55,19% no cliente (`modo-api.ts`). As telas não têm teste de unidade nem de componente; só o Playwright as exercita.
+Na linha de base anterior à refatoração, só os testes unitários geravam cobertura, sem gate. A medição de referência com `node --test --experimental-test-coverage` registrava 95,95% das linhas no proxy (`route.ts`) e 55,19% no cliente (`modo-api.ts`). As telas eram exercitadas pelo Playwright.
 
 | Regra | Meta |
 |---|---|
-| Cobertura acumulada do código sob o gate | Pelo menos 95% de linhas, ramificações, funções e instruções |
+| Cobertura acumulada do código sob o gate | Pelo menos 95% de linhas, ramificações, funções e instruções no total, em cada módulo de produto e no design system |
 | Linhas e ramificações novas ou alteradas no PR | Pelo menos 95% |
 | Código sob o gate | `src/proxy.ts`, `src/app/api/`, `shared/`, `design-system/` e, em cada módulo, `api/`, `model/`, `ui/` e `screens/` |
 | Fora da medição, com justificativa versionada | Stories, fixtures sintéticas, tipos gerados do OpenAPI, arquivos só de tipos e os `page.tsx`/`layout.tsx` que apenas montam telas; as jornadas Playwright verificam esses arquivos |
 
 - **Medição única.** Os testes de unidade e os de componente rodam no Vitest com cobertura V8, em dois projetos: `unit`, em Node, e `storybook`, no Chromium. Um relatório combinado alimenta o gate. Os testes atuais de `unit-tests/` migram para o Vitest com os mesmos IDs, nomes e asserções, e a quantidade de casos não diminui.
 - **Onde cada camada se cobre.** Regras de `model/`, `shared/` e do proxy em `unit`. Átomos, moléculas, organismos, `ui/` e `screens/` pelas stories, com interações e a API simulada pelo MSW, em `storybook`. As jornadas Playwright continuam como verificação integrada, sem entrar na conta.
-- **Entrada progressiva.** FE-05 liga a medição e o gate. As telas antigas movidas em FE-03 ficam numa lista de exclusão temporária, versionada junto à configuração. Cada tarefa de FE-09 a FE-14 remove o seu módulo da lista ao entregá-lo com 95%. Ao fim de FE-14 a lista fica vazia. Código novo nunca entra na lista.
+- **Encerramento da transição.** O gate começou em FE-05. As entregas de tela passaram a incluir seus módulos na medição até eliminar a lista de exclusão temporária. O CI aplica a cobertura global, os limites por área e a cobertura do diff de linhas e ramificações.
 - **CI.** O gate roda no job `Browser acceptance`, que já integra o **CI required** para mudanças no frontend. Os relatórios ficam como artefato do CI, como os da API.
 
 ## Tarefas
 
-| Tarefa | Entrega | Depende de |
-|---|---|---|
-| FE-01 | Seletores acessíveis e linha de base | — |
-| FE-02 | Node 24 LTS no build e no CI | — |
-| FE-03 | Nova estrutura de pastas e regras de fronteira | FE-01 |
-| FE-04 | Tokens, tipografia e temas | FE-03 |
-| FE-05 | Storybook e testes de componente | FE-02, FE-03 |
-| FE-06 | Componentes do design system | FE-04, FE-05 |
-| FE-07 | Estrutura do painel e rotas por área | FE-06 |
-| FE-08 | Tipos do cliente gerados do OpenAPI | FE-03 |
-| FE-09 | Painel e notificações (W03) | FE-07, FE-08 |
-| FE-10 | Agenda (W04) | FE-07, FE-08 |
-| FE-11 | Pacientes (W05) | FE-07, FE-08 |
-| FE-12 | Clínica, equipe e catálogo (W06) | FE-07, FE-08 |
-| FE-13 | Acessos, privacidade e operação (W07) | FE-07, FE-08 |
-| FE-14 | Site e acesso (W01, W02) | FE-06, FE-08 |
+| Tarefa | Entrega | Depende de | PR entregue |
+|---|---|---|---|
+| FE-01 | Seletores acessíveis e linha de base | — | [#75](https://github.com/ZagoXD/modoclinica/pull/75) |
+| FE-02 | Node 24 LTS no build e no CI | — | [#76](https://github.com/ZagoXD/modoclinica/pull/76) |
+| FE-03 | Nova estrutura de pastas e regras de fronteira | FE-01 | [#77](https://github.com/ZagoXD/modoclinica/pull/77) |
+| FE-04 | Tokens, tipografia e temas | FE-03 | [#78](https://github.com/ZagoXD/modoclinica/pull/78) |
+| FE-05 | Storybook e testes de componente | FE-02, FE-03 | [#79](https://github.com/ZagoXD/modoclinica/pull/79) |
+| FE-06 | Componentes do design system | FE-04, FE-05 | [#80](https://github.com/ZagoXD/modoclinica/pull/80) |
+| FE-07 | Estrutura do painel e rotas por área | FE-06 | [#82](https://github.com/ZagoXD/modoclinica/pull/82) |
+| FE-08 | Tipos do cliente gerados do OpenAPI | FE-03 | [#83](https://github.com/ZagoXD/modoclinica/pull/83) |
+| FE-09 | Painel e notificações (W03) | FE-07, FE-08 | [#84](https://github.com/ZagoXD/modoclinica/pull/84) |
+| FE-10 | Agenda (W04) | FE-07, FE-08 | [#87](https://github.com/ZagoXD/modoclinica/pull/87) |
+| FE-11 | Pacientes (W05) | FE-07, FE-08 | [#86](https://github.com/ZagoXD/modoclinica/pull/86) |
+| FE-12 | Clínica, equipe e catálogo (W06) | FE-07, FE-08 | [#88](https://github.com/ZagoXD/modoclinica/pull/88) |
+| FE-13 | Acessos, privacidade e operação (W07) | FE-07, FE-08 | [#89](https://github.com/ZagoXD/modoclinica/pull/89) |
+| FE-14 | Site e acesso (W01, W02) | FE-06, FE-08 | [#85](https://github.com/ZagoXD/modoclinica/pull/85) |
 
 FE-01 e FE-02 podem correr em paralelo. Depois de FE-07 e FE-08, as tarefas de tela são independentes entre si.
 

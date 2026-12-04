@@ -1,13 +1,9 @@
 "use client";
 
-import type { ApiSchema } from "@/shared/api";
-
 import { useState } from "react";
-import { Card, Fault, Items, Wait } from "@/design-system";
-import { api, type Entity, useResource } from "@/shared/api";
+import { Button, Card, Fault, Items, SkeletonText } from "@/design-system";
 import {
   ActionForm,
-  checked,
   choices,
   email,
   field,
@@ -17,109 +13,14 @@ import {
   text,
 } from "@/shared/forms";
 import { dateTime } from "@/shared/lib";
-
-type Audit = ApiSchema<"AuditItem">;
-type Protocol = ApiSchema<"PrivacyRequest">;
-type Grant = ApiSchema<"SupportGrant">;
-
-const requestKinds = {
-  access: "Acesso aos dados",
-  correction: "Correção",
-  retention: "Retenção ou descarte",
-};
-const requestStates: Record<string, string> = {
-  open: "Aberto",
-  verified: "Identidade verificada",
-  resolved: "Encerrado",
-};
-
-function ProtocolActions({
-  request,
-  reload,
-}: {
-  request: Protocol;
-  reload: () => void;
-}) {
-  const path = "/privacy/requests/" + request.id;
-  const [prepared, setPrepared] = useState(false);
-  return (
-    <div className="detail">
-      <h3>Protocolo {request.id}</h3>
-      {request.resolution ? <p>{request.resolution}</p> : null}
-      {request.status === "open" ? (
-        <ActionForm
-          label="Verificar identidade"
-          fields={[
-            field("verified", "Identidade ou representação conferida", {
-              type: "checkbox",
-              required: true,
-            }),
-          ]}
-          onSubmit={async (data) => {
-            await api(path + "/verify", "POST", {
-              identityVerified: checked(data, "verified"),
-            });
-            reload();
-          }}
-        />
-      ) : null}
-      {request.status === "verified" ? (
-        <>
-          {request.kind === "access" ? (
-            <div className="actions">
-              <ActionForm
-                label="Preparar exportação"
-                fields={[]}
-                onSubmit={async () => {
-                  await api(path + "/export", "POST");
-                  setPrepared(true);
-                }}
-              />
-              {prepared ? (
-                <ActionForm
-                  label="Baixar exportação"
-                  fields={[]}
-                  onSubmit={async () => {
-                    const result = await api<object>(
-                      path + "/download",
-                      "POST",
-                    );
-                    const url = URL.createObjectURL(
-                      new Blob([JSON.stringify(result, null, 2)], {
-                        type: "application/json",
-                      }),
-                    );
-                    const link = document.createElement("a");
-                    link.href = url;
-                    link.download = "exportacao-" + request.id + ".json";
-                    link.click();
-                    setTimeout(() => URL.revokeObjectURL(url), 1000);
-                    setPrepared(false);
-                  }}
-                />
-              ) : null}
-            </div>
-          ) : null}
-          <ActionForm
-            label="Encerrar protocolo"
-            fields={[
-              field("resolution", "Desfecho", {
-                type: "textarea",
-                required: true,
-              }),
-            ]}
-            onSubmit={async (data) => {
-              await api(path + "/resolve", "POST", {
-                resolution: text(data, "resolution"),
-              });
-              reload();
-            }}
-          />
-        </>
-      ) : null}
-    </div>
-  );
-}
+import {
+  grantSupport,
+  openProtocol,
+  revokeSupport,
+  useGovernance,
+} from "../api/governance";
+import { requestKinds, requestStates } from "../model/protocols";
+import { ProtocolActions } from "../ui/protocol-actions";
 
 export function Governance({
   zone,
@@ -128,28 +29,23 @@ export function Governance({
   zone: string;
   writable: boolean;
 }) {
-  const protocols = useResource<Protocol[]>("/privacy/requests");
-  const grants = useResource<Grant[]>("/clinic/support-grants");
-  const audit = useResource<Audit[]>("/clinic/audit");
   const [search, setSearch] = useState("");
-  const patients = useResource<Entity[]>(search ? "/patients/search" : null, {
-    search,
-  });
+  const { protocols, grants, audit, patients } = useGovernance(search);
   const [id, setId] = useState("");
   const request = protocols.data?.find((row) => row.id === id);
   return (
     <>
       <Card title="Pedidos de titulares">
-        {protocols.pending ? <Wait /> : null}
+        {protocols.pending ? <SkeletonText /> : null}
         <Fault error={protocols.error ?? patients.error} />
         <Items items={protocols.data}>
           {(rows) => (
             <ul className="records">
               {rows.map((row) => (
                 <li key={row.id}>
-                  <button className="link-button" onClick={() => setId(row.id)}>
+                  <Button variant="ghost" onClick={() => setId(row.id)}>
                     {requestKinds[row.kind as keyof typeof requestKinds]}
-                  </button>
+                  </Button>
                   <small>
                     {requestStates[row.status]} ·{" "}
                     {dateTime(row.createdAt, zone)}
@@ -166,7 +62,7 @@ export function Governance({
             setSearch(text(data, "search"));
           }}
         />
-        {patients.pending ? <Wait /> : null}
+        {patients.pending ? <SkeletonText /> : null}
         <Items
           items={patients.data}
           empty="Nenhum cadastro corresponde à busca."
@@ -189,14 +85,10 @@ export function Governance({
                 }),
               ]}
               onSubmit={async (data) => {
-                const result = await api<{ id: string }>(
-                  "/privacy/requests",
-                  "POST",
-                  {
-                    kind: text(data, "kind"),
-                    patientIds: selected(data, "patientIds"),
-                  },
-                );
+                const result = await openProtocol({
+                  kind: text(data, "kind"),
+                  patientIds: selected(data, "patientIds"),
+                });
                 setId(result.id);
                 protocols.reload();
                 audit.reload();
@@ -216,7 +108,7 @@ export function Governance({
         ) : null}
       </Card>
       <Card title="Concessões de suporte">
-        {grants.pending ? <Wait /> : null}
+        {grants.pending ? <SkeletonText /> : null}
         <Fault error={grants.error} />
         <Items items={grants.data}>
           {(rows) => (
@@ -236,10 +128,7 @@ export function Governance({
                       fields={[]}
                       label={"Revogar " + grant.ticket}
                       onSubmit={async () => {
-                        await api(
-                          "/clinic/support-grants/" + grant.id + "/revoke",
-                          "POST",
-                        );
+                        await revokeSupport(grant.id);
                         grants.reload();
                         audit.reload();
                       }}
@@ -266,7 +155,7 @@ export function Governance({
               }),
             ]}
             onSubmit={async (data) => {
-              await api("/clinic/support-grants", "POST", {
+              await grantSupport({
                 operatorEmail: text(data, "operatorEmail"),
                 ticket: text(data, "ticket"),
                 purpose: text(data, "purpose"),
@@ -279,7 +168,7 @@ export function Governance({
         ) : null}
       </Card>
       <Card title="Trilha de auditoria">
-        {audit.pending ? <Wait /> : null}
+        {audit.pending ? <SkeletonText /> : null}
         <Fault error={audit.error} />
         <Items items={audit.data}>
           {(rows) => (

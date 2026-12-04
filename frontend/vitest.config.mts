@@ -25,14 +25,20 @@ const foraDaMedicao = [
   "src/design-system/tokens/font.ts", // declaração processada pelo compilador do Next
 ];
 
-// Exclusão temporária: as telas movidas na FE-03. Cada tarefa de tela remove o seu módulo
-// ao entregá-lo com 95%; a lista termina vazia na FE-14. Código novo nunca entra aqui.
-const exclusaoTemporaria = [
-  "src/modules/acessos/screens/**", // FE-13
-  "src/modules/privacidade/screens/**", // FE-13
-  "src/modules/operacao/screens/**", // FE-13
+const minimum = { lines: 95, branches: 95, functions: 95, statements: 95 };
+const domains = [
+  "acessos",
+  "agenda",
+  "autenticacao",
+  "catalogo",
+  "clinica",
+  "comercial",
+  "equipe",
+  "operacao",
+  "pacientes",
+  "painel",
+  "privacidade",
 ];
-
 const dirname = import.meta.dirname;
 
 export default defineConfig({
@@ -41,62 +47,15 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: sobOGate,
-      exclude: [...foraDaMedicao, ...exclusaoTemporaria],
+      exclude: foraDaMedicao,
       reporter: ["text", "json", "json-summary", "lcov"],
       reportsDirectory: path.join(dirname, "coverage"),
       thresholds: {
-        lines: 95,
-        branches: 95,
-        functions: 95,
-        statements: 95,
-        "src/modules/painel/**": {
-          lines: 95,
-          branches: 95,
-          functions: 95,
-          statements: 95,
-        },
-        "src/modules/agenda/**": {
-          lines: 95,
-          branches: 95,
-          functions: 95,
-          statements: 95,
-        },
-        "src/modules/clinica/**": {
-          lines: 95,
-          branches: 95,
-          functions: 95,
-          statements: 95,
-        },
-        "src/modules/equipe/**": {
-          lines: 95,
-          branches: 95,
-          functions: 95,
-          statements: 95,
-        },
-        "src/modules/catalogo/**": {
-          lines: 95,
-          branches: 95,
-          functions: 95,
-          statements: 95,
-        },
-        "src/modules/pacientes/**": {
-          lines: 95,
-          branches: 95,
-          functions: 95,
-          statements: 95,
-        },
-        "src/modules/comercial/**": {
-          lines: 95,
-          branches: 95,
-          functions: 95,
-          statements: 95,
-        },
-        "src/modules/autenticacao/**": {
-          lines: 95,
-          branches: 95,
-          functions: 95,
-          statements: 95,
-        },
+        ...minimum,
+        "src/design-system/**": minimum,
+        ...Object.fromEntries(
+          domains.map((domain) => [`src/modules/${domain}/**`, minimum]),
+        ),
       },
     },
     projects: [
