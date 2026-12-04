@@ -86,6 +86,7 @@ api.MapIdentity();
 api.MapAccountLinks();
 Mfa.Map(api);
 api.MapBilling(app.Environment.IsDevelopment());
+api.MapAccessManagement(app.Environment.IsDevelopment());
 
 await app.RunAsync();
 

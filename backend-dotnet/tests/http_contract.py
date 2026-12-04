@@ -209,9 +209,9 @@ class BillingContract(unittest.TestCase):
             "overdueSince": "2020-01-01",
         }
         self.assertEqual(reception.request(route, "PUT", event)[0], 403)
-        self.assertEqual(
-            operator.request(route, "PUT", event)[1]["state"]["code"], "suspended"
-        )
+        status, result = operator.request(route, "PUT", event)
+        self.assertEqual(status, 200, result)
+        self.assertEqual(result["state"]["code"], "suspended")
         self.assertEqual(
             reception.request("/clinic/subscription")[1]["code"], "suspended"
         )
@@ -224,6 +224,53 @@ class BillingContract(unittest.TestCase):
         self.assertEqual(
             operator.request(route, "PUT", current)[1]["state"]["code"], "active"
         )
+        self.provision_and_accept_invite(operator, reception)
+
+    def provision_and_accept_invite(self, operator, reception):
+        suffix = uuid.uuid4().hex[:10]
+        email = f"admin-{suffix}@example.test"
+        provision = {
+            "slug": f"piloto-{suffix}",
+            "name": "Clínica Piloto",
+            "plan": "solo",
+            "adminEmail": email,
+            "adminName": "Admin Piloto",
+        }
+        self.assertEqual(
+            reception.request("/operations/clinics", "POST", provision)[0], 403
+        )
+        self.assertEqual(
+            operator.request("/operations/clinics", "POST", provision)[0], 201
+        )
+        self.assertEqual(
+            operator.request("/operations/clinics", "POST", provision)[0], 409
+        )
+        end = time.monotonic() + 15
+        token = None
+        while time.monotonic() < end and token is None:
+            for item in RecoveryContract.mailbox("messages")["messages"]:
+                if item["Subject"] != "Convite para o OdontoMais":
+                    continue
+                message = RecoveryContract.mailbox(f"message/{item['ID']}")
+                if not any(
+                    recipient["Address"] == email for recipient in message["To"]
+                ):
+                    continue
+                match = re.search(
+                    r"aceitar-convite\?token=([0-9A-F]{64})", message["Text"]
+                )
+                if match:
+                    token = match[1]
+                    break
+            if token is None:
+                time.sleep(0.5)
+        self.assertIsNotNone(token)
+        admin = Client()
+        password = "Demo-new-owner-2026!"
+        body = {"token": token, "password": password, "confirmation": password}
+        self.assertEqual(admin.request("/auth/accept-invite", "POST", body)[0], 204)
+        self.assertEqual(admin.request("/auth/accept-invite", "POST", body)[0], 400)
+        self.assertEqual(admin.login(email, password)[0], 202)
 
 
 if __name__ == "__main__":
