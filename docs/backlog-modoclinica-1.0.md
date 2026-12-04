@@ -370,3 +370,5 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 - O PR que cria o cadastro de pacientes deixa a leitura do histórico de consultas para o PR do ciclo da agenda.
 - Os controles LGPD e ASVS aplicáveis integram os PRs de cada recurso. A tarefa final de segurança reúne evidências e valida cenários que cruzam módulos.
 - A ordem numérica identifica as tarefas. As dependências e o tamanho da mudança determinam a ordem de integração dos PRs.
+
+Verificação temporária da seleção de CI.
