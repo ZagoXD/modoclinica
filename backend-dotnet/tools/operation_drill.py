@@ -220,6 +220,44 @@ def restore_drill(source, target):
     }
 
 
+def simulate_incident(project, base):
+    marker = "simulacao-dado-privado-" + uuid.uuid4().hex
+    client = http_contract.Client()
+    if client.login("bench-1@example.test")[0] != 204:
+        raise RuntimeError("A conta sintética do exercício não abriu sessão.")
+    if client.request("/patients/search", "POST", {"search": marker})[0] != 200:
+        raise RuntimeError("A busca do exercício não respondeu.")
+    started = time.monotonic()
+    compose(project, "stop", "postgres")
+    try:
+        try:
+            urllib.request.urlopen(base + "/health/ready", timeout=12).close()
+            raise RuntimeError("A prontidão não sinalizou o banco indisponível.")
+        except urllib.error.HTTPError as error:
+            if error.code != 503:
+                raise
+        with urllib.request.urlopen(base + "/health/live", timeout=8) as response:
+            if response.status != 200:
+                raise RuntimeError(
+                    "O processo deveria permanecer vivo durante a falha."
+                )
+    finally:
+        compose(project, "start", "postgres")
+    ready(base)
+    logs = compose(project, "logs", "--no-color", "api", stdout=subprocess.PIPE).stdout
+    if marker.encode() in logs or b"Route /health/ready completed with 503" not in logs:
+        raise RuntimeError(
+            "A trilha do alerta está ausente ou inclui conteúdo da busca."
+        )
+    return {
+        "readiness_failure": 503,
+        "process_available": True,
+        "recovered": True,
+        "sanitized_logs": True,
+        "duration_seconds": round(time.monotonic() - started, 2),
+    }
+
+
 def main():
     tag = uuid.uuid4().hex[:8]
     source, target = f"odonto-drill-{tag}", f"odonto-restore-{tag}"
@@ -229,7 +267,7 @@ def main():
     base = "http://127.0.0.1:" + port
     http_contract.BASE = base + "/api/v1"
     try:
-        compose(source, "up", "-d", "--build")
+        compose(source, "up", "-d", "--build", "api")
         try:
             ready(base)
         except RuntimeError:
@@ -241,7 +279,12 @@ def main():
             psql(source, stdin=source_sql)
         load = test_load()
         restore = restore_drill(source, target)
-        print(json.dumps({"load": load, "restore": restore}, indent=2))
+        incident = simulate_incident(source, base)
+        print(
+            json.dumps(
+                {"load": load, "restore": restore, "incident": incident}, indent=2
+            )
+        )
         return 0 if load["reads_p95_ms"] <= 500 and load["writes_p95_ms"] <= 800 else 1
     finally:
         for project in (target, source):

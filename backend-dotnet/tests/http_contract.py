@@ -262,7 +262,9 @@ class MfaContract(unittest.TestCase):
         )
 
     def check_multi_record_export(self, admin):
-        status, patients = admin.request("/patients?search=52998224725")
+        status, patients = admin.request(
+            "/patients/search", "POST", {"search": "52998224725"}
+        )
         self.assertEqual(status, 200)
         patient_ids = {patient["id"] for patient in patients}
         self.assertEqual(len(patient_ids), 2)

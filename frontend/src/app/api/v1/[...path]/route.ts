@@ -1,0 +1,74 @@
+import type { NextRequest } from "next/server";
+
+export const dynamic = "force-dynamic";
+
+type Context = { params: Promise<{ path: string[] }> };
+const exposed = [
+  "cache-control",
+  "content-type",
+  "content-disposition",
+  "referrer-policy",
+  "x-frame-options",
+  "x-content-type-options",
+];
+
+async function forward(request: NextRequest, { params }: Context) {
+  const safe = request.method === "GET";
+  const origin = request.headers.get("origin");
+  const crossOrigin =
+    origin !== null &&
+    (!URL.canParse(origin) ||
+      new URL(origin).host !== request.headers.get("host"));
+  if (
+    !safe &&
+    (crossOrigin || request.headers.get("sec-fetch-site") === "cross-site")
+  ) {
+    return Response.json(
+      { title: "Origem não autorizada." },
+      { status: 403, headers: { "cache-control": "no-store" } },
+    );
+  }
+
+  const { path } = await params;
+  if (path.some((segment) => segment === "." || segment === "..")) {
+    return new Response(null, { status: 404 });
+  }
+  const upstream = new URL(
+    process.env.INTERNAL_API_URL ?? "http://localhost:8080",
+  );
+  upstream.pathname = "/api/v1/" + path.map(encodeURIComponent).join("/");
+  upstream.search = request.nextUrl.search;
+  const headers = new Headers();
+  for (const name of ["accept", "cookie", "content-type", "x-odonto-request"]) {
+    const value = request.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+  try {
+    const result = await fetch(upstream, {
+      method: request.method,
+      headers,
+      body: safe || !request.body ? undefined : await request.arrayBuffer(),
+      cache: "no-store",
+      redirect: "manual",
+      signal: AbortSignal.timeout(15000),
+    });
+    const forwarded = new Headers({ "cache-control": "no-store" });
+    for (const name of exposed) {
+      const value = result.headers.get(name);
+      if (value) forwarded.set(name, value);
+    }
+    for (const cookie of result.headers.getSetCookie())
+      forwarded.append("set-cookie", cookie);
+    return new Response(result.body, {
+      status: result.status,
+      headers: forwarded,
+    });
+  } catch {
+    return Response.json(
+      { title: "API temporariamente indisponível." },
+      { status: 502, headers: { "cache-control": "no-store" } },
+    );
+  }
+}
+
+export { forward as GET, forward as POST, forward as PUT, forward as DELETE };

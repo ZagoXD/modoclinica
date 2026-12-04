@@ -18,7 +18,10 @@ internal static class PatientEndpoints
 
     internal static void MapPatients(this RouteGroupBuilder api)
     {
-        api.MapGet("/patients", List);
+        api.MapGet("/patients", (HttpContext http, ClinicData data, Guid? dentistId, string? state, int? offset) =>
+            List(http, data, null, dentistId, state, offset));
+        api.MapPost("/patients/search", (PatientSearch input, HttpContext http, ClinicData data) =>
+            List(http, data, input.Search, input.DentistId, input.State, input.Offset));
         api.MapGet("/patients/{id:guid}", Get);
         api.MapPost("/patients", (PatientInput input, HttpContext http, ClinicData data, IDataProtectionProvider keys,
             TimeProvider clock) => Save(null, input, http, data, keys, clock));
@@ -309,6 +312,7 @@ internal static class PatientEndpoints
 
 internal sealed record PatientInput(Guid DentistId, string? Name, string? AgeGroup, DateOnly? DateOfBirth,
     string? Cpf, string? Phone, string? Email, bool WhatsApp, Guid? PlanId, string? Card, bool ClearCard, string? State);
+internal sealed record PatientSearch(string? Search, Guid? DentistId, string? State, int? Offset);
 internal sealed record PatientSummary(Guid Id, Guid DentistId, string Name, string AgeGroup, string? CpfMasked,
     string? Phone, string? Email, bool WhatsApp, Guid? PlanId, string State);
 internal sealed record PatientDetail(PatientSummary Patient, string? Cpf, string? DateOfBirth, string? Card);
