@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OdontoMais: marca</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   Tokens da marca (os mesmos do design system, direção Clareza)
+   ===================================================================== */
+:root {
+  --paper: #f8f7fb; --surface: #ffffff; --sunken: #f2f0f7; --stage: #f6f4fa;
+  --ink: #1d1929; --ink-2: #48435c; --muted: #6a6580;
+  --line: #e5e2ee; --line-soft: #eeecf4; --line-strong: #d0cbdf; --line-input: #8f89a3;
+  --plum: #5b3a9e; --plum-hover: #4b2f85; --plum-soft: #f1ecfb; --plum-text: #57379a; --on-plum: #ffffff;
+  --night: #2a1a4f; --on-night: #ffffff; --night-2: #e6dff5; --night-muted: #a99cc9;
+  --mint: #1fbf8a; --mint-soft: #e2f8ef; --mint-ink: #0a6b4b; --on-mint: #10261d;
+  --success: #157a45; --success-soft: #e3f5ea; --warning: #93580b; --warning-soft: #fcf0dc;
+  --danger: #b42a36; --danger-soft: #fdebee; --info: #2563a6; --info-soft: #e8f0fa;
+  --neutral: #5f5a72; --neutral-soft: #f0eef5;
+  --shadow-card: 0 1px 2px rgb(29 25 41 / .04), 0 10px 30px -12px rgb(29 25 41 / .14);
+  --shadow-pop: 0 28px 60px -14px rgb(29 25 41 / .32), 0 4px 12px rgb(29 25 41 / .06);
+  --r-control: 12px; --r-card: 20px; --r-modal: 26px;
+  --dur-quick: 160ms; --dur-in: 380ms; --dur-out: 200ms; --dur-num: 620ms;
+  --ease: cubic-bezier(.16, 1, .3, 1); --ease-pop: cubic-bezier(.34, 1.45, .64, 1);
+  --rise: 12px; --blur: 4px; --stagger: 60ms;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --paper: #100e15; --surface: #18151f; --sunken: #0c0a10; --stage: #1d1926;
+  --ink: #ece9f3; --ink-2: #bdb7cf; --muted: #928ba8;
+  --line: #2a2536; --line-soft: #211d2b; --line-strong: #3a3349; --line-input: #675f7c;
+  --plum: #a98bf0; --plum-hover: #bca4f4; --plum-soft: rgb(169 139 240 / .14); --plum-text: #b69cf3; --on-plum: #170d2c;
+  --night: #150f22; --night-2: #e6dff5; --night-muted: #a99cc9;
+  --mint: #3ee0aa; --mint-soft: rgb(62 224 170 / .12); --mint-ink: #3ee0aa;
+  --success: #52c98a; --success-soft: rgb(82 201 138 / .13); --warning: #e5a84f; --warning-soft: rgb(229 168 79 / .13);
+  --danger: #f27a86; --danger-soft: rgb(242 122 134 / .13); --info: #6fa8ee; --info-soft: rgb(111 168 238 / .13);
+  --neutral: #9d97b0; --neutral-soft: rgb(157 151 176 / .12);
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / .03), 0 12px 32px -12px rgb(0 0 0 / .6);
+  --shadow-pop: 0 0 0 1px rgb(255 255 255 / .06), 0 28px 60px -14px rgb(0 0 0 / .75);
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-quick: 1ms; --dur-in: 1ms; --dur-out: 1ms; --dur-num: 1ms; --rise: 0px; --blur: 0px; --stagger: 0ms; }
+}
+
+/* =====================================================================
+   Página
+   ===================================================================== */
+* { box-sizing: border-box; }
+html { scroll-padding-top: 24px; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 15px/1.6 "Manrope", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; }
+a { color: var(--plum-text); font-weight: 600; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--plum); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3, h4, p { margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+.ico { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Capa */
+.cover { background: var(--night); color: var(--on-night); }
+.cover-in { max-width: 1200px; margin: 0 auto; padding: 28px 32px 72px; }
+.cover-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--night-muted); }
+.cover-bar a { color: var(--night-2); }
+.cover-bar .sp { margin-left: auto; }
+.tseg { display: inline-flex; padding: 3px; border-radius: 999px; background: rgb(255 255 255 / .08); }
+.tseg button { border: 0; background: none; padding: 5px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--night-muted); cursor: pointer; transition: background-color var(--dur-quick) var(--ease), color var(--dur-quick) var(--ease); }
+.tseg button[aria-pressed="true"] { background: rgb(255 255 255 / .14); color: #fff; }
+.tseg button:focus-visible { outline-color: var(--mint); }
+.cover-mark { margin-top: 88px; font-size: clamp(38px, 10vw, 128px); }
+.cover-mark .wm { --wm-ink: #fff; }
+.cover-lede { margin-top: 28px; max-width: 34ch; font-size: clamp(18px, 2.1vw, 22px); line-height: 1.45; color: var(--night-2); font-weight: 500; }
+.cover-meta { margin-top: 36px; display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: 13px; color: var(--night-muted); }
+.cover-meta b { color: #fff; font-weight: 600; }
+
+/* Estrutura */
+.layout { max-width: 1200px; margin: 0 auto; padding: 0 32px 120px; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 56px; }
+.toc { position: sticky; top: 24px; align-self: start; padding-top: 56px; display: grid; gap: 2px; font-size: 14px; }
+.toc a { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 10px; color: var(--ink-2); font-weight: 500; text-decoration: none; transition: background-color var(--dur-quick) var(--ease), color var(--dur-quick) var(--ease); }
+.toc a:hover { background: var(--sunken); color: var(--ink); }
+.toc a.on { background: var(--plum-soft); color: var(--plum-text); font-weight: 700; }
+.toc a.on::after { content: ""; margin-left: auto; width: 6px; height: 6px; border-radius: 50%; background: var(--mint); }
+.toc .toc-foot { margin-top: 18px; padding: 14px 12px 0; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.chapters { min-width: 0; }
+.ch { padding-top: 56px; }
+.ch + .ch { margin-top: 40px; border-top: 1px solid var(--line); }
+.ch-head { max-width: 640px; margin-bottom: 28px; }
+.ch-head h2 { font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.025em; }
+.ch-head p { margin-top: 10px; color: var(--ink-2); font-size: 16px; }
+.blk { margin-top: 32px; }
+.blk > h3 { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 14px; }
+.card { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-card); padding: 24px; min-width: 0; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.notes { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.notes.card { padding: 6px 24px; }
+.notes li { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line-soft); font-size: 14px; }
+.notes li:last-child { border-bottom: 0; }
+.notes b { font-weight: 600; color: var(--ink); }
+.notes span { color: var(--ink-2); }
+.cap { font-size: 12.5px; color: var(--muted); }
+
+/* Faça / Evite */
+.dd { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.dd-item { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-card); overflow: hidden; display: grid; grid-template-rows: 1fr auto; min-width: 0; }
+.dd-stage { min-height: 150px; padding: 24px; display: grid; place-items: center; background: var(--stage); }
+.dd-txt { padding: 14px 18px 16px; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 14px; }
+.dd-txt .ico { width: 18px; height: 18px; margin-top: 2px; stroke-width: 2.2; }
+.dd-txt b { font-weight: 700; }
+.dd-txt span { grid-column: 2; color: var(--ink-2); font-size: 13.5px; }
+.dd-ok .dd-txt { color: var(--success); }
+.dd-no .dd-txt { color: var(--danger); }
+.dd-txt b { color: var(--ink); }
+
+/* Assinatura */
+.wm { display: inline-flex; align-items: center; gap: .26em; font-weight: 800; letter-spacing: -0.03em; line-height: 1; color: var(--wm-ink, var(--ink)); white-space: nowrap; }
+.wm-mark { width: .8em; height: .8em; border-radius: 28%; background: var(--wm-mark, var(--mint)); display: grid; place-items: center; flex: none; }
+.wm-mark svg { width: 58%; height: 58%; stroke: var(--wm-plus, var(--on-mint)); stroke-width: 3.2; stroke-linecap: round; fill: none; }
+.wm-tile { min-height: 168px; border-radius: var(--r-card); display: grid; place-items: center; padding: 24px; font-size: 40px; position: relative; }
+.wm-tile .cap { position: absolute; left: 18px; bottom: 14px; }
+.t-paper { background: var(--surface); box-shadow: var(--shadow-card); }
+.t-night { background: var(--night); }
+.t-night .wm { --wm-ink: #fff; }
+.t-night .cap { color: var(--night-muted); }
+.t-mono { background: var(--surface); box-shadow: var(--shadow-card); }
+.t-mono .wm { --wm-mark: var(--ink); --wm-plus: var(--surface); }
+.t-plum { background: var(--plum); }
+.t-plum .wm { --wm-ink: var(--on-plum); --wm-mark: var(--on-plum); --wm-plus: var(--plum); }
+.t-plum .cap { color: var(--on-plum); opacity: .8; }
+.build { position: relative; display: inline-block; font-size: clamp(28px, 3.4vw, 44px); max-width: 100%; padding: .4em; outline: 1.5px dashed var(--line-strong); outline-offset: 0; border-radius: 6px; }
+.build::before { content: ""; position: absolute; inset: .4em; outline: 1px solid var(--plum); opacity: .35; pointer-events: none; }
+.build-k { position: absolute; top: 0; left: 0; width: .4em; height: .4em; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--plum-text); background: var(--plum-soft); }
+.favs { display: flex; align-items: flex-end; gap: 22px; }
+.favs div { display: grid; justify-items: center; gap: 8px; }
+.favs .wm-mark { font-size: var(--s); }
+
+/* Cor */
+.sw-main { display: grid; grid-template-columns: 1.4fr 1fr 1fr; grid-template-rows: 150px 150px; gap: 12px; }
+.sw { border-radius: var(--r-card); padding: 16px 18px; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; position: relative; }
+.sw b { font-size: 16px; font-weight: 700; }
+.sw small { display: block; font-size: 12.5px; opacity: .85; }
+.sw code { font: 600 12.5px/1.2 ui-monospace, "SF Mono", Consolas, monospace; opacity: .9; }
+.sw-plum { grid-row: span 2; background: var(--plum); color: var(--on-plum); }
+.sw-night { background: var(--night); color: #fff; }
+.sw-mint { background: var(--mint); color: var(--on-mint); }
+.sw-paper { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.sw-ink { background: var(--ink); color: var(--paper); }
+.prop { display: flex; height: 44px; border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); }
+.prop div { display: grid; place-items: center; font-size: 12px; font-weight: 700; min-width: 0; overflow: hidden; white-space: nowrap; }
+.prop-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 13px; color: var(--ink-2); }
+.prop-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; box-shadow: inset 0 0 0 1px rgb(127 127 127 / .3); }
+.states { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.state { border-radius: 16px; padding: 14px; display: grid; gap: 10px; }
+.state code { font: 600 12px ui-monospace, Consolas, monospace; color: var(--ink-2); }
+.badge { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; width: max-content; }
+.badge .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.b-success { background: var(--success-soft); color: var(--success); }
+.b-warning { background: var(--warning-soft); color: var(--warning); }
+.b-danger { background: var(--danger-soft); color: var(--danger); }
+.b-info { background: var(--info-soft); color: var(--info); }
+.b-neutral { background: var(--neutral-soft); color: var(--neutral); }
+.pairs { display: grid; gap: 8px; font-size: 14px; }
+.pair { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.pair-s { height: 32px; border-radius: 8px; display: grid; place-items: center; font-weight: 800; box-shadow: inset 0 0 0 1px rgb(127 127 127 / .2); }
+.pass { color: var(--success); font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
+.fail { color: var(--danger); font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
+.now-demo { width: 100%; max-width: 280px; display: grid; gap: 6px; }
+.now-demo .row { height: 26px; border-radius: 8px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.now-demo .now { position: relative; height: 2px; background: var(--mint); margin: 0 0 0 6px; }
+.now-demo .now::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--mint); }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border: 0; border-radius: 999px; font-weight: 650; font-size: 14px; cursor: pointer; white-space: nowrap; transition: background-color var(--dur-quick) var(--ease), transform var(--dur-quick) var(--ease); }
+.btn:active { transform: translateY(1px); }
+.btn-plum { background: var(--plum); color: var(--on-plum); box-shadow: 0 6px 16px -6px rgb(91 58 158 / .55); }
+.btn-plum:hover { background: var(--plum-hover); }
+.btn-mint { background: var(--mint); color: #fff; }
+.btn-sec { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.btn-sec:hover { background: var(--sunken); }
+.btn-sm { height: 34px; padding: 0 14px; font-size: 13px; }
+
+/* Tipografia */
+.type-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 32px; align-items: center; }
+.type-aa { font-size: 148px; line-height: .9; font-weight: 800; letter-spacing: -0.05em; color: var(--plum); }
+.type-glyphs { font-size: 22px; line-height: 1.5; font-weight: 500; color: var(--ink-2); word-break: break-all; }
+.type-weights { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 12px; font-size: 15px; }
+.scale-row { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 18px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--line-soft); }
+.scale-row:last-child { border-bottom: 0; }
+.scale-k b { display: block; font-size: 13px; font-weight: 600; }
+.scale-k span { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.s-page { font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.025em; }
+.s-sec { font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: -0.005em; }
+.s-body { font-size: 14px; line-height: 22px; font-weight: 400; }
+.s-lbl { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink-2); }
+.s-cap { font-size: 12px; line-height: 16px; color: var(--muted); }
+.s-kpi { font-size: 32px; line-height: 36px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.s-kpi small { font-size: .62em; color: var(--muted); }
+.col-demo { display: grid; grid-template-columns: 1fr auto; gap: 4px 24px; font-size: 15px; width: 100%; max-width: 240px; }
+.col-demo .r { text-align: right; }
+.prop-nums .r { font-variant-numeric: proportional-nums; }
+.tab-nums .r { font-variant-numeric: tabular-nums; }
+.caps-demo { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+
+/* Forma */
+.shape-row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; }
+.shape { display: grid; gap: 8px; justify-items: center; font-size: 13px; color: var(--ink-2); text-align: center; }
+.shape small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.shape div { width: 76px; height: 60px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.spc { display: grid; gap: 8px; }
+.spc div { display: flex; align-items: center; gap: 12px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.spc i { height: 12px; background: var(--plum); border-radius: 3px; opacity: .85; }
+.dens { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.dens-t { border-radius: 14px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); background: var(--surface); }
+.dens-t div { display: flex; align-items: center; padding: 0 12px; font-size: 13px; border-bottom: 1px solid var(--line-soft); }
+.dens-t div:last-child { border-bottom: 0; }
+.dens-t .h { background: var(--stage); color: var(--muted); font-weight: 600; font-size: 12px; height: 32px; }
+
+/* Ícones */
+.icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.icon-t { display: grid; justify-items: center; gap: 8px; padding: 16px 8px 12px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-card); font-size: 12px; color: var(--ink-2); text-align: center; }
+.icon-t .ico { width: 24px; height: 24px; color: var(--ink); }
+.icon-grid { width: 120px; height: 120px; display: grid; place-items: center; border-radius: 16px; background: repeating-linear-gradient(0deg, var(--line-soft) 0 1px, transparent 1px 5px), repeating-linear-gradient(90deg, var(--line-soft) 0 1px, transparent 1px 5px); box-shadow: inset 0 0 0 1px var(--line); }
+.icon-grid .ico { width: 96px; height: 96px; color: var(--plum); stroke-width: 1.75; }
+.filled .ico { fill: currentColor; }
+
+/* Movimento */
+.curves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.curve svg { width: 100%; height: auto; display: block; overflow: visible; }
+.curve .ax { stroke: var(--line); stroke-width: 1; fill: none; }
+.curve .cv { stroke: var(--plum); stroke-width: 2.5; fill: none; stroke-linecap: round; }
+.curve .cv.pop { stroke: var(--ink-2); }
+.track { margin-top: 14px; height: 10px; border-radius: 999px; background: var(--sunken); position: relative; overflow: hidden; }
+.track i { position: absolute; left: 0; top: 0; bottom: 0; width: 22%; border-radius: 999px; background: var(--plum); }
+.track.pop i { background: var(--ink-2); }
+.track.go i { animation: slide var(--dur-in) var(--ease) both; }
+.track.pop.go i { animation-timing-function: var(--ease-pop); }
+@keyframes slide { from { transform: translateX(0); } to { transform: translateX(354%); } }
+.mtok { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.mtok div { padding: 14px 16px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-card); }
+.mtok b { display: block; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.mtok span { font-size: 13px; color: var(--ink-2); }
+.enter { animation: enter var(--dur-in) var(--ease) both; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+@keyframes enter { from { opacity: 0; transform: translateY(var(--rise)); filter: blur(var(--blur)); } }
+.popin { animation: popin var(--dur-in) var(--ease-pop) both; }
+@keyframes popin { from { opacity: 0; transform: scale(.6); } }
+
+/* Voz */
+.voice { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-card); overflow: hidden; }
+.voice th { text-align: left; font-size: 12.5px; font-weight: 600; color: var(--muted); background: var(--stage); padding: 12px 18px; }
+.voice td { padding: 14px 18px; border-top: 1px solid var(--line-soft); vertical-align: top; }
+.voice td:first-child { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--danger); text-decoration-thickness: 1.5px; width: 42%; }
+.voice td:last-child { color: var(--ink); font-weight: 500; }
+.traits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.trait h4 { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.trait p { margin-top: 6px; color: var(--ink-2); font-size: 14px; }
+.trait .not { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.trait .not b { color: var(--ink-2); font-weight: 600; }
+
+/* Aplicação */
+.app-demo { display: grid; grid-template-columns: 168px minmax(0, 1fr); border-radius: var(--r-card); overflow: hidden; box-shadow: var(--shadow-card); min-height: 300px; }
+.app-sb { background: var(--night); padding: 18px 12px; display: grid; align-content: start; gap: 4px; font-size: 13px; color: var(--night-2); }
+.app-sb .wm { --wm-ink: #fff; font-size: 17px; padding: 0 8px 14px; }
+.app-sb a { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; color: var(--night-2); font-weight: 500; text-decoration: none; }
+.app-sb a.on { background: rgb(255 255 255 / .1); color: #fff; font-weight: 700; }
+.app-sb a.on::after { content: ""; margin-left: auto; width: 6px; height: 6px; border-radius: 50%; background: var(--mint); }
+.app-main { background: var(--paper); padding: 22px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.appt { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line-soft); font-size: 14px; }
+.appt:last-child { border-bottom: 0; }
+.appt .t { font-weight: 700; font-variant-numeric: tabular-nums; }
+.appt b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.appt small { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Responsivo */
+@media (max-width: 960px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 20px 96px; }
+  .toc { position: sticky; top: 0; z-index: 10; padding: 10px 0; display: flex; overflow-x: auto; background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(10px); margin: 0 -20px; padding-left: 20px; padding-right: 20px; }
+  .toc { scrollbar-width: none; }
+  .toc::-webkit-scrollbar { display: none; }
+  .toc a { white-space: nowrap; }
+  html { scroll-padding-top: 64px; }
+  .toc .toc-foot { display: none; }
+  .cover-in { padding: 22px 20px 56px; }
+  .cover-mark { margin-top: 56px; }
+  .grid3, .states { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sw-main { grid-template-columns: 1fr 1fr; grid-template-rows: 150px 120px 120px; }
+  .sw-plum { grid-row: auto; grid-column: span 2; }
+}
+@media (max-width: 640px) {
+  .grid2, .grid3, .dd, .traits, .curves, .mtok, .dens { grid-template-columns: minmax(0, 1fr); }
+  .notes li, .scale-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .type-hero { grid-template-columns: minmax(0, 1fr); }
+  .type-aa { font-size: 104px; }
+  .app-demo { grid-template-columns: minmax(0, 1fr); }
+  .app-sb { display: none; }
+  .wm-tile { font-size: 30px; }
+  [data-wm-donts] .dd-stage { font-size: 0; }
+  [data-wm-donts] .wm { font-size: 20px !important; }
+  .ch-head h2 { font-size: 26px; line-height: 32px; }
+}
+</style>
+</head>
+<body>
+<header class="cover">
+  <div class="cover-in">
+    <div class="cover-bar">
+      <span>Página da marca</span>
+      <a href="design-system.html">Design system</a>
+      <span class="sp">Tema</span>
+      <div class="tseg" data-theme-seg><button data-v="light" aria-pressed="true">Claro</button><button data-v="dark" aria-pressed="false">Escuro</button></div>
+    </div>
+    <div class="cover-mark" data-wm></div>
+    <p class="cover-lede">Agenda e operação para clínicas odontológicas. Uma tela clara para quem recebe, atende e administra.</p>
+    <div class="cover-meta"><span>Versão <b>0.1, de trabalho</b></span><span>Direção <b>Clareza</b></span><span>Atualizada em <b>03/12/2026</b></span></div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="toc" aria-label="Capítulos">
+    <a href="#essencia">Essência</a>
+    <a href="#assinatura">Assinatura</a>
+    <a href="#cor">Cor</a>
+    <a href="#tipografia">Tipografia</a>
+    <a href="#forma">Forma</a>
+    <a href="#icones">Ícones</a>
+    <a href="#movimento">Movimento</a>
+    <a href="#voz">Voz</a>
+    <a href="#aplicacao">Aplicação</a>
+    <div class="toc-foot">Nome e símbolo são provisórios até a definição do logo.</div>
+  </nav>
+
+  <main class="chapters">
+
+    <!-- Essência -->
+    <section class="ch" id="essencia">
+      <div class="ch-head">
+        <h2>Essência</h2>
+        <p>OdontoMais organiza a agenda, os pacientes e a equipe de clínicas odontológicas. Quem usa está no meio do atendimento: a recepção com o telefone tocando, o dentista entre um paciente e outro, o gestor fechando o mês. A marca existe para tirar ruído do caminho dessas pessoas.</p>
+      </div>
+      <div class="blk">
+        <h3>Personalidade</h3>
+        <div class="traits">
+          <div class="card trait"><h4>Clara</h4><p>Diz o que aconteceu e o que fazer em seguida, com as palavras da clínica.</p><p class="not"><b>Não é</b> técnica nem cheia de siglas.</p></div>
+          <div class="card trait"><h4>Confiável</h4><p>Números conferidos, estados explícitos, nada escondido atrás de um ícone.</p><p class="not"><b>Não é</b> fria nem burocrática.</p></div>
+          <div class="card trait"><h4>Acolhedora</h4><p>Tem o tom de uma boa recepção: atenta, educada e direta.</p><p class="not"><b>Não é</b> infantil nem cheia de exclamações.</p></div>
+          <div class="card trait"><h4>Ágil</h4><p>A ação principal de cada tela está à vista e a um clique.</p><p class="not"><b>Não é</b> apressada nem cheia de animação.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Assinatura -->
+    <section class="ch" id="assinatura">
+      <div class="ch-head">
+        <h2>Assinatura</h2>
+        <p>O símbolo é o sinal de mais, que vem do próprio nome. Fica dentro de um quadrado arredondado em menta, ao lado do nome em Manrope ExtraBold. Enquanto não houver logo definitivo, esta é a assinatura em todo lugar.</p>
+      </div>
+      <div class="grid2">
+        <div class="wm-tile t-paper" data-wm><span class="cap">Sobre papel</span></div>
+        <div class="wm-tile t-night" data-wm><span class="cap">Sobre ameixa noturna</span></div>
+        <div class="wm-tile t-mono" data-wm><span class="cap">Uma cor, para impressão e carimbo</span></div>
+        <div class="wm-tile t-plum" data-wm><span class="cap">Invertida, sobre ameixa</span></div>
+      </div>
+      <div class="blk grid2">
+        <div class="card" style="display:grid;place-items:center;gap:14px">
+          <div class="build" data-wm><span class="build-k">½</span></div>
+          <p class="cap">A área de proteção é metade do lado do símbolo, em volta de toda a assinatura.</p>
+        </div>
+        <div class="card" style="display:grid;place-items:center;gap:14px">
+          <div class="favs">${favs}</div>
+          <p class="cap">O símbolo sozinho serve de ícone do app e do navegador, até 16 px.</p>
+        </div>
+      </div>
+      <div class="blk">
+        <ul class="notes card">
+          <li><b>Grafia</b><span>OdontoMais, junto e com M maiúsculo. No meio de uma frase, também.</span></li>
+          <li><b>Construção</b><span>Lado do símbolo igual a 0,8 da altura do texto. Raio do quadrado 28% do lado. Espaço entre símbolo e nome de 0,26 da altura do texto.</span></li>
+          <li><b>Tamanho mínimo</b><span>96 px de largura na tela e 22 mm no impresso. Abaixo disso, use só o símbolo.</span></li>
+          <li><b>Fundos</b><span>Papel, superfície branca, ameixa noturna ou ameixa. Em foto, só sobre área calma e com contraste de pelo menos 4,5.</span></li>
+        </ul>
+      </div>
+      <div class="blk">
+        <h3>Evite</h3>
+        <div class="grid2" data-wm-donts></div>
+      </div>
+    </section>
+
+    <!-- Cor -->
+    <section class="ch" id="cor">
+      <div class="ch-head">
+        <h2>Cor</h2>
+        <p>Base branca, ameixa para agir e menta para sinalizar. A interface é quase toda papel e tinta; a cor aparece onde há uma decisão ou uma novidade. Os valores abaixo acompanham o tema escolhido no topo da página.</p>
+      </div>
+      <div class="sw-main">
+        <div class="sw sw-plum"><div><b>Ameixa</b><small>Ação principal, links, seleção e foco</small></div><code data-hex="--plum"></code></div>
+        <div class="sw sw-night"><div><b>Ameixa noturna</b><small>Barra lateral e capa</small></div><code data-hex="--night"></code></div>
+        <div class="sw sw-mint"><div><b>Menta</b><small>Sinal: agora, progresso, item ativo</small></div><code data-hex="--mint"></code></div>
+        <div class="sw sw-paper"><div><b>Papel</b><small>Fundo das telas</small></div><code data-hex="--paper"></code></div>
+        <div class="sw sw-ink"><div><b>Tinta</b><small>Texto e ícones</small></div><code data-hex="--ink"></code></div>
+      </div>
+      <div class="blk">
+        <h3>Proporção numa tela típica</h3>
+        <div class="prop">
+          <div style="flex:66;background:var(--paper)"></div>
+          <div style="flex:20;background:var(--surface)"></div>
+          <div style="flex:8;background:var(--ink);color:var(--paper)">8%</div>
+          <div style="flex:5;background:var(--plum);color:var(--on-plum)">5%</div>
+          <div style="flex:1;background:var(--mint)"></div>
+        </div>
+        <div class="prop-legend"><span><i style="background:var(--paper)"></i>Papel 66%</span><span><i style="background:var(--surface)"></i>Superfície 20%</span><span><i style="background:var(--ink)"></i>Tinta 8%</span><span><i style="background:var(--plum)"></i>Ameixa 5%</span><span><i style="background:var(--mint)"></i>Menta até 1%</span></div>
+      </div>
+      <div class="blk">
+        <h3>Estados</h3>
+        <div class="states">
+          <div class="state" style="background:var(--success-soft)"><span class="badge b-success"><span class="dot"></span>Confirmada</span><code data-hex="--success"></code></div>
+          <div class="state" style="background:var(--warning-soft)"><span class="badge b-warning"><span class="dot"></span>Falta</span><code data-hex="--warning"></code></div>
+          <div class="state" style="background:var(--danger-soft)"><span class="badge b-danger"><span class="dot"></span>Cancelada</span><code data-hex="--danger"></code></div>
+          <div class="state" style="background:var(--info-soft)"><span class="badge b-info"><span class="dot"></span>Agendada</span><code data-hex="--info"></code></div>
+        </div>
+        <p class="cap" style="margin-top:10px">Estado sempre com ponto e palavra. O verde de sucesso é diferente da menta e não se mistura com ela.</p>
+      </div>
+      <div class="blk">
+        <h3>Contraste</h3>
+        <div class="card"><div class="pairs" data-pairs></div></div>
+        <p class="cap" style="margin-top:10px">Calculado ao vivo no tema atual. Texto pede 4,5; borda de campo e ícones pedem 3.</p>
+      </div>
+      <div class="blk">
+        <h3>Faça e evite</h3>
+        <div class="dd">
+          <div class="dd-item dd-ok"><div class="dd-stage"><div class="now-demo"><div class="row"></div><div class="now"></div><div class="row"></div></div></div><div class="dd-txt">${i.check}<b>Menta como sinal</b><span>A linha do horário atual, a barra de progresso, o ponto do item ativo.</span></div></div>
+          <div class="dd-item dd-no"><div class="dd-stage"><button class="btn btn-mint" tabindex="-1">Agendar consulta</button></div><div class="dd-txt">${i.x}<b>Menta em botão ou texto</b><span>Branco sobre menta não passa no contraste. Ação é sempre ameixa.</span></div></div>
+          <div class="dd-item dd-ok"><div class="dd-stage"><span class="badge b-success"><span class="dot"></span>Confirmada</span></div><div class="dd-txt">${i.check}<b>Cor com palavra</b><span>Quem não distingue cores lê o estado do mesmo jeito.</span></div></div>
+          <div class="dd-item dd-no"><div class="dd-stage"><span style="display:flex;gap:10px"><span class="badge b-success" style="padding:0 8px"><span class="dot"></span></span><span class="badge b-danger" style="padding:0 8px"><span class="dot"></span></span></span></div><div class="dd-txt">${i.x}<b>Cor sozinha</b><span>Dois pontos coloridos não dizem qual consulta caiu.</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tipografia -->
+    <section class="ch" id="tipografia">
+      <div class="ch-head">
+        <h2>Tipografia</h2>
+        <p>Manrope em tudo, da assinatura à célula de tabela. É geométrica sem ser fria, lê bem em tamanho pequeno e tem algarismos de largura fixa, que mantêm horários e valores alinhados.</p>
+      </div>
+      <div class="card type-hero">
+        <div class="type-aa" aria-hidden="true">Aa</div>
+        <div>
+          <div class="type-glyphs">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 ãçéêíõú R$ % / :</div>
+          <div class="type-weights"><span style="font-weight:400">Regular 400</span><span style="font-weight:600">SemiBold 600</span><span style="font-weight:700">Bold 700</span><span style="font-weight:800">ExtraBold 800, só na assinatura</span></div>
+        </div>
+      </div>
+      <div class="blk">
+        <h3>Escala</h3>
+        <div class="card">
+          <div class="scale-row"><div class="scale-k"><b>Título de página</b><span>30/36, 700</span></div><div class="s-page">Agenda da semana</div></div>
+          <div class="scale-row"><div class="scale-k"><b>Seção</b><span>18/24, 700</span></div><div class="s-sec">Próximas consultas</div></div>
+          <div class="scale-row"><div class="scale-k"><b>Corpo</b><span>14/22, 400</span></div><div class="s-body">Gabriela Pinto tem restauração às 09:30 com a Dra. Helena Duarte. O convênio foi conferido na recepção.</div></div>
+          <div class="scale-row"><div class="scale-k"><b>Rótulo</b><span>13/18, 600</span></div><div class="s-lbl">Nome completo</div></div>
+          <div class="scale-row"><div class="scale-k"><b>Legenda</b><span>12/16, 400</span></div><div class="s-cap">Atualizado há 2 minutos pela recepção</div></div>
+          <div class="scale-row"><div class="scale-k"><b>Número de destaque</b><span>32/36, 700, tabular</span></div><div class="s-kpi"><small>R$</small>48.720<small>,00</small></div></div>
+        </div>
+      </div>
+      <div class="blk">
+        <h3>Faça e evite</h3>
+        <div class="dd">
+          <div class="dd-item dd-ok"><div class="dd-stage"><div class="col-demo tab-nums"><span>Limpeza</span><span class="r">R$ 120,00</span><span>Restauração</span><span class="r">R$ 1.480,00</span><span>Canal</span><span class="r">R$ 11.111,00</span></div></div><div class="dd-txt">${i.check}<b>Números tabulares</b><span>As vírgulas ficam umas sob as outras.</span></div></div>
+          <div class="dd-item dd-no"><div class="dd-stage"><div class="col-demo prop-nums"><span>Limpeza</span><span class="r">R$ 120,00</span><span>Restauração</span><span class="r">R$ 1.480,00</span><span>Canal</span><span class="r">R$ 11.111,00</span></div></div><div class="dd-txt">${i.x}<b>Números proporcionais em coluna</b><span>O 1 estreito desalinha os valores.</span></div></div>
+          <div class="dd-item dd-ok"><div class="dd-stage"><span class="s-sec">Próximas consultas</span></div><div class="dd-txt">${i.check}<b>Só a primeira letra maiúscula</b><span>Títulos, botões e rótulos se leem como frase.</span></div></div>
+          <div class="dd-item dd-no"><div class="dd-stage"><span class="caps-demo">Próximas consultas</span></div><div class="dd-txt">${i.x}<b>Caixa alta espaçada</b><span>Fica mais lenta de ler e soa como aviso.</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Forma -->
+    <section class="ch" id="forma">
+      <div class="ch-head">
+        <h2>Forma</h2>
+        <p>Cantos generosos e sombras macias no lugar de linhas. Quanto mais importante e mais solto o elemento, maior o raio: o campo é contido, o modal é o mais arredondado e o botão é uma pílula.</p>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <h3 class="s-sec" style="margin-bottom:16px">Raios</h3>
+          <div class="shape-row">
+            <div class="shape"><div style="border-radius:12px"></div>Campo<small>12 px</small></div>
+            <div class="shape"><div style="border-radius:999px;height:44px"></div>Botão<small>pílula</small></div>
+            <div class="shape"><div style="border-radius:20px"></div>Cartão<small>20 px</small></div>
+            <div class="shape"><div style="border-radius:26px"></div>Modal<small>26 px</small></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="s-sec" style="margin-bottom:16px">Elevação</h3>
+          <div class="shape-row">
+            <div class="shape"><div style="border-radius:20px;box-shadow:var(--shadow-card)"></div>Cartão<small>repouso</small></div>
+            <div class="shape"><div style="border-radius:20px;box-shadow:var(--shadow-pop)"></div>Flutuante<small>menu, modal, toast</small></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="s-sec" style="margin-bottom:16px">Espaçamento</h3>
+          <div class="spc">${spc}</div>
+        </div>
+        <div class="card">
+          <h3 class="s-sec" style="margin-bottom:16px">Alturas de controle</h3>
+          <div class="shape-row">
+            <div class="shape"><div style="width:72px;height:34px;border-radius:12px"></div>Pequeno<small>34 px</small></div>
+            <div class="shape"><div style="width:72px;height:44px;border-radius:12px"></div>Padrão<small>44 px</small></div>
+            <div class="shape"><div style="width:72px;height:50px;border-radius:12px"></div>Grande<small>50 px</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="blk">
+        <h3>Densidade</h3>
+        <div class="dens">${dens}</div>
+        <p class="cap" style="margin-top:10px">Agenda e tabelas longas usam a compacta. O padrão vale para o resto. A confortável serve a quem prefere mais espaço ou usa toque.</p>
+      </div>
+    </section>
+
+    <!-- Ícones -->
+    <section class="ch" id="icones">
+      <div class="ch-head">
+        <h2>Ícones</h2>
+        <p>Traço de 1,75 px numa grade de 24, pontas e cantos arredondados, sem preenchimento. Acompanham o peso da Manrope e somem atrás do texto quando o texto é o que importa.</p>
+      </div>
+      <div class="grid3" style="grid-template-columns:auto minmax(0,1fr);align-items:start">
+        <div class="icon-grid">${i.cal}</div>
+        <div class="icons" data-icons></div>
+      </div>
+      <div class="blk">
+        <h3>Faça e evite</h3>
+        <div class="dd">
+          <div class="dd-item dd-ok"><div class="dd-stage"><button class="btn btn-sec btn-sm" tabindex="-1">${i.dl}Exportar</button></div><div class="dd-txt">${i.check}<b>Ícone com palavra</b><span>Nas ações e nos estados, o texto diz o que o ícone sugere.</span></div></div>
+          <div class="dd-item dd-no"><div class="dd-stage filled" style="color:var(--plum)">${i.bellFill}</div><div class="dd-txt">${i.x}<b>Ícone preenchido ou colorido</b><span>Pesa mais que o texto ao lado e foge do traço da família.</span></div></div>
+        </div>
+        <p class="cap" style="margin-top:10px">Ícone sozinho só em botões conhecidos (notificações, menu, fechar) e sempre com rótulo para leitor de tela.</p>
+      </div>
+    </section>
+
+    <!-- Movimento -->
+    <section class="ch" id="movimento">
+      <div class="ch-head">
+        <h2>Movimento</h2>
+        <p>O movimento responde a uma ação e mostra o que mudou. Abrir é mais lento que fechar. O pequeno rebote fica guardado para confirmações, como o “Salvo” de um botão ou o toast de consulta confirmada.</p>
+      </div>
+      <div class="mtok">
+        <div><b class="num">380 ms</b><span>Entrar e abrir</span></div>
+        <div><b class="num">200 ms</b><span>Sair e fechar</span></div>
+        <div><b class="num">160 ms</b><span>Passar o mouse e pressionar</span></div>
+      </div>
+      <div class="blk curves">
+        <div class="card curve">
+          <h3 class="s-sec">Padrão</h3><p class="cap" style="margin:4px 0 14px">cubic-bezier(.16, 1, .3, 1). Entradas, painéis, listas.</p>
+          <div data-curve="0.16,1,0.3,1"></div>
+          <div class="track"><i></i></div>
+        </div>
+        <div class="card curve">
+          <h3 class="s-sec">Destaque</h3><p class="cap" style="margin:4px 0 14px">cubic-bezier(.34, 1.45, .64, 1). Confirmações e pílulas de seleção.</p>
+          <div data-curve="0.34,1.45,0.64,1" data-pop></div>
+          <div class="track pop"><i></i></div>
+        </div>
+      </div>
+      <div class="blk" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+        <button class="btn btn-plum" data-replay>${i.play}Reproduzir</button>
+        <span class="cap">Com “reduzir movimento” ligado no sistema, tudo vira troca imediata.</span>
+      </div>
+    </section>
+
+    <!-- Voz -->
+    <section class="ch" id="voz">
+      <div class="ch-head">
+        <h2>Voz</h2>
+        <p>Escrevemos como uma boa recepção fala: frase curta, verbo no começo, o nome do paciente quando ajuda. Erros explicam o que aconteceu e como resolver. Nada de “Ops!” nem de exclamação.</p>
+      </div>
+      <table class="voice">
+        <thead><tr><th scope="col">Em vez de</th><th scope="col">Escreva</th></tr></thead>
+        <tbody>
+          <tr><td>OK</td><td>Agendar consulta</td></tr>
+          <tr><td>Erro ao processar a requisição.</td><td>Horário ocupado. Escolha um dos horários livres.</td></tr>
+          <tr><td>Tem certeza?</td><td>Cancelar a consulta de Heitor Melo?</td></tr>
+          <tr><td>Nenhum registro encontrado.</td><td>Nenhum paciente com “Marina”. Confira a grafia ou cadastre.</td></tr>
+          <tr><td>Paciente cadastrado com sucesso!!</td><td>Paciente cadastrado.</td></tr>
+          <tr><td>Submeter</td><td>Salvar alterações</td></tr>
+        </tbody>
+      </table>
+      <div class="blk">
+        <ul class="notes card">
+          <li><b>Tratamento</b><span>“Você” quando a interface fala com a pessoa. Pacientes e dentistas pelo nome.</span></li>
+          <li><b>Botões</b><span>Dizem a ação e mantêm o nome até o fim: o botão “Confirmar consulta” gera o aviso “Consulta confirmada”.</span></li>
+          <li><b>Datas e horas</b><span class="num">03/12 às 09:30. Quinta-feira, 3 de dezembro, quando houver espaço.</span></li>
+          <li><b>Valores</b><span class="num">R$ 1.480,00, sempre com centavos em relatórios e cobranças.</span></li>
+          <li><b>Vazio</b><span>Diz o que falta e oferece a ação: “Nenhuma consulta hoje. Abrir agenda”.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Aplicação -->
+    <section class="ch" id="aplicacao">
+      <div class="ch-head">
+        <h2>Aplicação</h2>
+        <p>Tudo junto numa tela de painel. Todos os componentes, com estados e tema escuro, estão no <a href="design-system.html">design system</a>.</p>
+      </div>
+      <div class="app-demo">
+        <aside class="app-sb" data-app-sb></aside>
+        <div class="app-main">
+          <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+            <div><div class="s-page">Painel</div><div class="s-cap" style="font-size:13px">Quinta-feira, 3 de dezembro</div></div>
+            <button class="btn btn-plum" tabindex="-1">${i.plus}Nova consulta</button>
+          </div>
+          <div class="card" style="padding:18px 20px">
+            <div class="s-sec" style="margin-bottom:6px">Próximas consultas</div>
+            <div data-appts></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* Ícones (traço 1,75, grade 24) */
+const IC = {
+  cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  grid: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  list: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/>',
+  sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  warn: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  ok: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  plus: '<path d="M5 12h14M12 5v14"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  dl: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+  inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+  play: '<path d="m6 3 14 9-14 9V3z"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+};
+const svg = (n) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const ICON_NAMES = { cal: "Agenda", grid: "Painel", users: "Pacientes", user: "Equipe", list: "Catálogo", sliders: "Configurações", bell: "Notificações", search: "Buscar", clock: "Horário", ok: "Confirmada", warn: "Atenção", info: "Informação", plus: "Novo", dl: "Exportar", inbox: "Vazio", menu: "Menu" };
+
+/* Placeholders do HTML: ${i.nome}, ${favs}, ${spc}, ${dens} */
+const i = Object.fromEntries(Object.keys(IC).map(k => [k, svg(k)]));
+i.bellFill = `<svg class="ico" viewBox="0 0 24 24" style="width:40px;height:40px" aria-hidden="true">${IC.bell}</svg>`;
+const parts = {
+  favs: [48, 32, 16].map(s => `<div><span class="wm-mark" style="font-size:${s / 0.8}px" aria-hidden="true">${plusSvg()}</span><span class="cap num">${s} px</span></div>`).join(""),
+  spc: [4, 8, 12, 16, 24, 32, 48].map(n => `<div><i style="width:${n * 3}px"></i>${n} px</div>`).join(""),
+  dens: [["Compacta", 36], ["Padrão", 44], ["Confortável", 54]].map(([n, h]) => `<div><div class="s-lbl" style="margin-bottom:8px">${n} <span class="cap num">${h} px</span></div><div class="dens-t"><div class="h">Paciente</div>${["Gabriela Pinto", "Heitor Melo", "Lívia Souza"].map(p => `<div style="height:${h}px">${p}</div>`).join("")}</div></div>`).join(""),
+};
+function plusSvg() { return `<svg viewBox="0 0 24 24" aria-hidden="true">${IC.plus}</svg>`; }
+const layout = document.querySelector(".layout");
+layout.innerHTML = layout.innerHTML
+  .replace(/\$\{i\.(\w+)\}/g, (_, k) => i[k] || "")
+  .replace(/\$\{(favs|spc|dens)\}/g, (_, k) => parts[k]);
+
+/* Assinatura */
+const WM = `<span class="wm"><span class="wm-mark" aria-hidden="true">${plusSvg()}</span>OdontoMais</span>`;
+document.querySelectorAll("[data-wm]").forEach(el => el.insertAdjacentHTML("afterbegin", WM));
+document.querySelector(".cover-mark .wm").setAttribute("role", "img");
+document.querySelector(".cover-mark .wm").setAttribute("aria-label", "OdontoMais");
+
+const DONTS = [
+  ["Esticar ou condensar", "A proporção da assinatura é fixa.", `<span class="wm" style="transform:scaleX(1.35);font-size:30px"><span class="wm-mark">${plusSvg()}</span>OdontoMais</span>`],
+  ["Trocar a cor do símbolo", "O quadrado é menta, ou uma cor só na versão monocromática.", `<span class="wm" style="--wm-mark:var(--plum);--wm-plus:#fff;font-size:30px"><span class="wm-mark">${plusSvg()}</span>OdontoMais</span>`],
+  ["Separar ou mudar o peso do nome", "OdontoMais é uma palavra só, sempre em ExtraBold.", `<span class="wm" style="font-weight:400;font-size:30px"><span class="wm-mark">${plusSvg()}</span>Odonto Mais</span>`],
+  ["Usar sobre fundo sem contraste", "Tinta sobre ameixa some. Sobre ameixa, use a versão invertida.", `<div style="background:var(--plum);padding:22px 26px;border-radius:14px"><span class="wm" style="--wm-ink:#2a1a4f;font-size:30px"><span class="wm-mark">${plusSvg()}</span>OdontoMais</span></div>`],
+];
+document.querySelector("[data-wm-donts]").innerHTML = DONTS.map(([t, d, demo]) => `<div class="dd-item dd-no"><div class="dd-stage" aria-hidden="true">${demo}</div><div class="dd-txt">${svg("x")}<b>${t}</b><span>${d}</span></div></div>`).join("");
+
+/* Ícones */
+document.querySelector("[data-icons]").innerHTML = Object.entries(ICON_NAMES).map(([k, n]) => `<div class="icon-t">${svg(k)}${n}</div>`).join("");
+
+/* Aplicação */
+document.querySelector("[data-app-sb]").innerHTML = WM + [["grid", "Painel", 1], ["cal", "Agenda"], ["users", "Pacientes"], ["user", "Equipe"], ["list", "Catálogo"]].map(([k, t, on]) => `<a class="${on ? "on" : ""}">${svg(k)}${t}</a>`).join("");
+const ST = { confirmada: ["b-success", "Confirmada"], agendada: ["b-info", "Agendada"] };
+document.querySelector("[data-appts]").innerHTML = [["09:30", "Gabriela Pinto", "Restauração, Dra. Helena Duarte", "confirmada"], ["11:00", "Heitor Melo", "Limpeza, Dr. Rafael Moura", "agendada"], ["14:00", "Lívia Souza", "Avaliação, Dra. Camila Rocha", "agendada"]].map(([t, p, d, s], n) => `<div class="appt enter" style="--i:${n}"><span class="t">${t}</span><span style="min-width:0"><b>${p}</b><small>${d}</small></span><span class="badge ${ST[s][0]}"><span class="dot"></span>${ST[s][1]}</span></div>`).join("");
+
+/* Curvas */
+document.querySelectorAll("[data-curve]").forEach(el => {
+  const [x1, y1, x2, y2] = el.dataset.curve.split(",").map(Number);
+  const W = 300, H = 120, P = 8, X = (v) => P + v * (W - 2 * P), Y = (v) => H - P - v * (H - 2 * P - 24);
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Curva ${el.dataset.curve}"><path class="ax" d="M${X(0)},${Y(0)}H${X(1)}M${X(0)},${Y(0)}V${Y(1)}"/><path class="ax" stroke-dasharray="3 4" d="M${X(0)},${Y(1)}H${X(1)}"/><path class="cv ${el.hasAttribute("data-pop") ? "pop" : ""}" d="M${X(0)},${Y(0)} C${X(x1)},${Y(y1)} ${X(x2)},${Y(y2)} ${X(1)},${Y(1)}"/></svg>`;
+});
+
+/* Cor: hex e contraste ao vivo */
+const cv = document.createElement("canvas"); cv.width = cv.height = 1;
+const cx = cv.getContext("2d", { willReadFrequently: true });
+function rgbOf(css, base = "#ffffff") { cx.clearRect(0, 0, 1, 1); cx.fillStyle = base; cx.fillRect(0, 0, 1, 1); cx.fillStyle = "#000"; cx.fillStyle = css; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2]]; }
+const hex = (c) => "#" + c.map(v => v.toString(16).padStart(2, "0")).join("");
+function lum([r, g, b]) { const f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); }
+function ratio(a, b) { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); }
+function paint() {
+  const cs = getComputedStyle(document.documentElement);
+  const v = (n) => cs.getPropertyValue(n).trim();
+  const surface = rgbOf(v("--surface"));
+  const g = (n) => rgbOf(v(n), hex(surface));
+  document.querySelectorAll("[data-hex]").forEach(el => { el.textContent = hex(g(el.dataset.hex)); });
+  const list = [
+    ["Tinta sobre papel", g("--ink"), g("--paper"), 4.5, "Aa"],
+    ["Texto do botão sobre ameixa", g("--on-plum"), g("--plum"), 4.5, "Aa"],
+    ["Ameixa como texto", g("--plum-text"), surface, 4.5, "Aa"],
+    ["Texto claro sobre ameixa noturna", [255, 255, 255], g("--night"), 4.5, "Aa"],
+    ["Menta sobre ameixa noturna", g("--mint"), g("--night"), 3, "+"],
+    ["Menta como texto sobre papel", g("--mint"), g("--paper"), 4.5, "Aa"],
+    ["Menta escura como texto", g("--mint-ink"), g("--mint-soft"), 4.5, "Aa"],
+    ["Apagado sobre superfície", g("--muted"), surface, 4.5, "Aa"],
+    ["Borda de campo", g("--line-input"), surface, 3, ""],
+  ];
+  document.querySelector("[data-pairs]").innerHTML = list.map(([n, fg, bg, min, s]) => {
+    const r = ratio(fg, bg), ok = r >= min;
+    const sample = s || `<span style="width:26px;height:14px;border-radius:4px;box-shadow:inset 0 0 0 1.5px ${hex(fg)}"></span>`;
+    return `<div class="pair"><span class="pair-s" style="background:${hex(bg)};color:${hex(fg)}">${sample}</span><span>${n}</span><span class="${ok ? "pass" : "fail"}">${r.toFixed(2).replace(".", ",")} ${ok ? "passa" : "não use"}</span></div>`;
+  }).join("");
+}
+
+/* Tema */
+const themeSeg = document.querySelector("[data-theme-seg]");
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  themeSeg.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === t));
+  paint();
+}
+themeSeg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setTheme(b.dataset.v); });
+setTheme(matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+
+/* Movimento */
+document.querySelector("[data-replay]").addEventListener("click", () => {
+  document.querySelectorAll(".track").forEach(t => { t.classList.remove("go"); void t.offsetWidth; t.classList.add("go"); });
+  document.querySelectorAll(".enter").forEach(el => { el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; });
+});
+
+/* Índice: capítulo atual */
+const links = [...document.querySelectorAll(".toc a")];
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(en => { if (en.isIntersecting) links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + en.target.id)); });
+}, { rootMargin: "-30% 0px -60% 0px" });
+document.querySelectorAll(".ch").forEach(c => io.observe(c));
+</script>
+</body>
+</html>
