@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import {
   expect,
   test,
@@ -440,7 +440,7 @@ test("link vencido é rejeitado e e-mail desconhecido tem resposta neutra", asyn
       "UPDATE odonto.account_links SET expires_at=created_at-interval '1 second' WHERE purpose='reset' AND user_id=(SELECT id FROM odonto.users WHERE email='recepcao@consultorio.example.test')",
     ],
     {
-      cwd: fileURLToPath(new URL("../../", import.meta.url)),
+      cwd: resolve(__dirname, "../.."),
       encoding: "utf8",
     },
   );
