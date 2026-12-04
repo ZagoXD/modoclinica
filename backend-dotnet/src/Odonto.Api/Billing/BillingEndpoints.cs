@@ -85,12 +85,13 @@ internal static class BillingEndpoints
         }
 
         var overdueAt = input.OverdueSince?.ToDateTime(TimeOnly.MinValue);
+        var overdueText = input.OverdueSince?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         await db.ExecuteAsync("""
             INSERT INTO odonto.billing_events (clinic_id, event_id, sequence, plan, overdue_since)
-            VALUES (@clinicId, @EventId, @Sequence, @code, CAST(@overdueAt AS date));
-            UPDATE odonto.subscriptions SET plan = @code, overdue_since = CAST(@overdueAt AS date), last_sequence = @Sequence
+            VALUES (@clinicId, @EventId, @Sequence, @code, CAST(@overdueText AS date));
+            UPDATE odonto.subscriptions SET plan = @code, overdue_since = CAST(@overdueText AS date), last_sequence = @Sequence
             WHERE clinic_id = @clinicId;
-            """, new { clinicId, input.EventId, input.Sequence, plan.Code, overdueAt }, tx);
+            """, new { clinicId, input.EventId, input.Sequence, plan.Code, overdueText }, tx);
         await Audit.AddAsync(db, tx, actor, "billing.simulated", input.EventId, clinicId);
         await tx.CommitAsync(http.RequestAborted);
         return TypedResults.Ok(View(current with { Plan = plan.Code, OverdueSince = overdueAt }, clock));

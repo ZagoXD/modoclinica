@@ -16,6 +16,12 @@ internal static class DemoSeed
                 ('10000000-0000-4000-8000-000000000002', 'consultorio-demo', 'Consultório Demo')
             ON CONFLICT (id) DO NOTHING;
             """);
+        await connection.ExecuteAsync("""
+            INSERT INTO odonto.subscriptions (clinic_id, plan) VALUES
+                ('10000000-0000-4000-8000-000000000001', 'clinic'),
+                ('10000000-0000-4000-8000-000000000002', 'solo')
+            ON CONFLICT (clinic_id) DO NOTHING;
+            """);
 
         const string password = "Demo-local-only-2026!";
         var hasher = new PasswordHasher<string>();
