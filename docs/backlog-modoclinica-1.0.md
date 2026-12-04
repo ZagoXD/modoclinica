@@ -170,12 +170,12 @@ Quando o CI publicar o check de navegador, incluir esse resultado na decisão de
 
 ### OD1-11 — Componentes visuais e navegação
 
-- **Branch** `feature/od1-11-componentes-navegacao` · **Depende de** OD1-01.
+- **Branch** `feature/od1-11-componentes-navegacao` · **Depende de** OD1-01 e OD1-03.
 - **Definição.** Criar a base visual e de navegação para o redesenho aprovado.
 - **Objetivo.** Garantir consistência e comportamento acessível de todas as telas novas.
 - **Escopo.** Componentes de formulário, botão, tabela, painel, modal, alerta, skeleton, spinner e estados de tela; estrutura pública, clínica e operação.
-- **Arquitetura.** Next.js/TypeScript com componentes e estilos compartilhados, layout adaptável, foco e rótulos centralizados nos padrões de UI.
-- **Critérios de aceite.** Exemplos públicos e autenticados demonstram carregamento, envio, sucesso, vazio e erro; teclado e foco funcionam; a 360, 768 e 1440 px textos longos não cortam botões nem ampliam o layout.
+- **Arquitetura.** Next.js/TypeScript com componentes e estilos compartilhados, layout adaptável, foco e rótulos centralizados nos padrões de UI. O site e o painel consomem a API C# em `/api/v1` pelo proxy do frontend na mesma origem. O cliente segue o OpenAPI e o [guia de integração](../backend-dotnet/README.md#integração-com-o-painel-10), incluindo UUIDs, JSON em camelCase, sessão por cookie HttpOnly e o cabeçalho `X-Odonto-Request: 1` nas requisições de escrita.
+- **Critérios de aceite.** Exemplos públicos e autenticados demonstram carregamento, envio, sucesso, vazio e erro; teclado e foco funcionam; a 360, 768 e 1440 px textos longos não cortam botões nem ampliam o layout. Os fluxos principais do site e do painel passam no navegador com o frontend conectado à stack C# e o Django desligado. A regressão ponta a ponta é registrada na OD1-25.
 
 ### OD1-12 — Site comercial e captura de interesse
 
