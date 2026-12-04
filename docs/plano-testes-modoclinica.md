@@ -43,7 +43,7 @@ Cada entrada da matriz deve registrar ID do caso, requisito, módulo, prioridade
 
 A política de issue e PR é verificada na revisão. O check obrigatório de .NET já exige que o relatório xUnit exista e que todos os casos tenham passado. O primeiro gate de cobertura protege `Actor`, `Authenticator`, `BillingRules` e `PatientRules` com 85% de linhas novas ou alteradas e 90% de ramificações alteradas. O piso total por arquivo impede regressão fora do diff. Os relatórios xUnit e Cobertura ficam disponíveis como artefatos do CI.
 
-O QT-15 ainda inclui estender a cobertura ao código exercitado por HTTP e navegador. O QT-16 verifica os gates com falha controlada, estabiliza a suíte e registra os resultados.
+O job de cobertura da API combina as execuções xUnit e HTTP para medir linhas e ramificações novas ou alteradas no C#. O gate exige 85% das linhas executáveis e 80% das ramificações, com 90% nas regras de identidade, clínicas e assinatura. O relatório exclui os arquivos em `obj/`, incluindo o código OpenAPI gerado com nomes dependentes do diretório de build. O CI seletivo preserva o check agregado e dispensa a instrumentação C# quando só o frontend muda. Playwright verifica os fluxos do navegador. O QT-16 verifica os gates com falha controlada, estabiliza a suíte e registra os resultados.
 
 O relatório deve separar casos aprovados, falhas, dispensas por escopo, instabilidades e casos em quarentena. Toda quarentena tem issue, responsável e prazo. Verificações P0 continuam obrigatórias. Os relatórios de cobertura do diff excluem apenas código gerado ou declarativo com justificativa versionada.
 
@@ -58,6 +58,7 @@ Com Docker ativo e, para navegador, `npm ci` e `npx playwright install chromium`
 ```shell
 python backend-dotnet/tests/run_stack.py http -v
 python backend-dotnet/tests/run_stack.py http -v SessionContract
+python backend-dotnet/tests/run_stack.py --coverage ./http-coverage.json http -v
 python backend-dotnet/tests/run_stack.py browser --grep "dentistas"
 python backend-dotnet/tests/run_stack.py all
 ```

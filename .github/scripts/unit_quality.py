@@ -53,7 +53,8 @@ def read_coverage(path):
     return files
 
 
-def changed_lines(diff):
+def changed_lines(diff, tracked=None):
+    tracked = FLOORS if tracked is None else tracked
     files = {}
     filename = None
     for line in diff.splitlines():
@@ -61,7 +62,7 @@ def changed_lines(diff):
             filename = None
         elif line.startswith("+++ b/" + SOURCE):
             filename = line.removeprefix("+++ b/" + SOURCE).rstrip("\t")
-        elif filename in FLOORS:
+        elif filename in tracked:
             match = re.match(r"^@@ .* \+(\d+)(?:,(\d+))? @@", line)
             if match:
                 start = int(match[1])
