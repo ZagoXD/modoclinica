@@ -1,0 +1,141 @@
+"""Exercise upgrades and rollback using an auxiliary database in the test stack."""
+
+from contextlib import contextmanager
+from pathlib import Path
+import time
+import unittest
+from uuid import uuid4
+
+from stack_sql import compose_command, db_tool, docker, postgres
+
+
+MIGRATIONS = Path(__file__).resolve().parents[1] / "src/Odonto.Api/Migrations"
+PILOT_CLINIC = "30000000-0000-4000-8000-000000000002"
+
+
+@contextmanager
+def start_api(database):
+    name = f"{compose_command()[-1]}-migration-{uuid4().hex[:8]}"
+    try:
+        docker(
+            *compose_command(),
+            "run",
+            "--detach",
+            "--no-deps",
+            "--name",
+            name,
+            "-e",
+            "Database__SeedDemo=false",
+            "-e",
+            "ConnectionStrings__Odonto=Host=postgres;Database="
+            + database
+            + ";Username=odonto_local;Password=odonto_local",
+            "api",
+        )
+        yield name
+    finally:
+        docker("rm", "--force", name, check=False)
+
+
+def wait_for_start_or_exit(container):
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        logs = docker("logs", container)
+        output = logs.stdout + logs.stderr
+        if "Application started." in output:
+            return True, output
+        if (
+            docker("inspect", "--format", "{{.State.Status}}", container).stdout.strip()
+            == "exited"
+        ):
+            logs = docker("logs", container)
+            return False, logs.stdout + logs.stderr
+        time.sleep(0.15)
+    raise AssertionError(output)
+
+
+def applied(database):
+    return postgres(
+        "SELECT name || '|' || applied_at FROM odonto.schema_migrations ORDER BY name;",
+        database,
+    ).splitlines()
+
+
+class OperationContract(unittest.TestCase):
+    def test_OP_01_fresh_schema_matches_ordered_migration_inventory(self):
+        expected = [
+            f"Odonto.Api.Migrations.{path.name}"
+            for path in sorted(MIGRATIONS.glob("*.sql"))
+        ]
+        actual = [entry.split("|", 1)[0] for entry in applied("odonto_v1")]
+        self.assertEqual(actual, expected)
+
+    def test_OP_01_rolls_back_partial_upgrade_and_reapplies_once(self):
+        database = f"modo_upgrade_{uuid4().hex[:12]}"
+        db_tool("createdb", "-U", "odonto_local", database)
+        try:
+            self.check_upgrade(database)
+        finally:
+            db_tool("dropdb", "--force", "-U", "odonto_local", database)
+
+    def check_upgrade(self, database):
+        postgres(
+            """
+            CREATE SCHEMA odonto;
+            CREATE TABLE odonto.schema_migrations (
+                name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now()
+            );
+            """,
+            database,
+        )
+        previous_files = sorted(MIGRATIONS.glob("*.sql"))[:7]
+        for path in previous_files:
+            postgres(
+                "BEGIN;\n"
+                + path.read_text(encoding="utf-8-sig")
+                + f"""
+                INSERT INTO odonto.schema_migrations(name)
+                VALUES ('Odonto.Api.Migrations.{path.name}');
+                COMMIT;
+                """,
+                database,
+            )
+        before = applied(database)
+        self.assertEqual(len(before), 7)
+        postgres(
+            f"""
+            INSERT INTO odonto.clinics(id,slug,name)
+                VALUES ('{PILOT_CLINIC}','upgrade-qa','Snapshot QA');
+            INSERT INTO odonto.subscriptions(clinic_id,plan) VALUES ('{PILOT_CLINIC}','solo');
+            CREATE TABLE odonto.dentists (blocked boolean);
+            """,
+            database,
+        )
+        with start_api(database) as interrupted:
+            ready, logs = wait_for_start_or_exit(interrupted)
+            self.assertFalse(ready, logs)
+            self.assertIn("42P07", logs)
+
+        self.assertEqual(applied(database), before)
+        self.assertEqual(
+            postgres("SELECT to_regclass('odonto.specialties') IS NULL;", database), "t"
+        )
+        postgres("DROP TABLE odonto.dentists;", database)
+
+        with start_api(database) as resumed:
+            ready, logs = wait_for_start_or_exit(resumed)
+            self.assertTrue(ready, logs)
+        upgraded = applied(database)
+        self.assertEqual(upgraded[:7], before)
+        self.assertEqual(len(upgraded), len(list(MIGRATIONS.glob("*.sql"))))
+        self.assertEqual(
+            postgres(
+                f"SELECT plan FROM odonto.subscriptions WHERE clinic_id='{PILOT_CLINIC}';",
+                database,
+            ),
+            "solo",
+        )
+        with start_api(database) as repeated:
+            ready, logs = wait_for_start_or_exit(repeated)
+            self.assertTrue(ready, logs)
+        self.assertEqual(applied(database), upgraded)
