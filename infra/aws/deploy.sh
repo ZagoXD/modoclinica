@@ -8,8 +8,8 @@ frontend_digest=$3
 api_digest=$4
 region=us-east-2
 case "$environment" in
-  dev) hostname=dev.modoclinica.com ;;
-  prod) hostname=modoclinica.com ;;
+  dev) hostname=dev.modoclinica.com; clinic_provisioning=true ;;
+  prod) hostname=modoclinica.com; clinic_provisioning=false ;;
   *) exit 2 ;;
 esac
 [[ $registry =~ ^[0-9]{12}\.dkr\.ecr\.us-east-2\.amazonaws\.com$ ]]
@@ -66,7 +66,7 @@ REVOKE CONNECT ON DATABASE modoclinica FROM PUBLIC;
 SQL
 
 printf '%s\n' "ASPNETCORE_ENVIRONMENT=Production" "Database__ApplyMigrations=true" \
-  "App__PublicOrigin=https://$hostname" "App__KeyPath=/keys" "App__ClinicProvisioning=true" \
+  "App__PublicOrigin=https://$hostname" "App__KeyPath=/keys" "App__ClinicProvisioning=$clinic_provisioning" \
   "Mail__Provider=resend" "Mail__ResendApiKey=$resend" 'Mail__From=Modo Clínica <acesso@modoclinica.com>' \
   "ConnectionStrings__Odonto=Host=postgres;Database=modoclinica;Username=modo;Password=$db_app" >"$scratch/api.env"
 if [[ $environment == dev ]]; then printf '%s\n' 'Mail__RecipientDomain=resend.dev' >>"$scratch/api.env"; fi
