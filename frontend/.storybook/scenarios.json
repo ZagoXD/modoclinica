@@ -80,6 +80,12 @@
     ]
   },
   {
+    "story": "átomos-controles--escolhas-obrigatorias",
+    "cases": [
+      "Escolhas obrigatórias vazias, opção bloqueada e envio após selecionar"
+    ]
+  },
+  {
     "story": "átomos-ações-e-progresso--acoes-de-formulario",
     "cases": ["Acoes De Formulario"]
   },
@@ -498,6 +504,12 @@
     "story": "módulos-site--sem-planos",
     "cases": ["UI-01 falha temporária e catálogo vazio"],
     "width": 360
+  },
+  {
+    "story": "módulos-site--interesse-com-nova-tentativa",
+    "cases": [
+      "CM-04 erro simulado no interesse preserva os dados para reenviar"
+    ]
   },
   {
     "story": "componentes-de-domínio-site-planos--disponiveis",

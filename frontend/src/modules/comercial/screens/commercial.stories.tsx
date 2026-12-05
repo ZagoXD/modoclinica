@@ -85,3 +85,51 @@ export const SemPlanos = meta.story({
     ).toBeVisible();
   },
 });
+
+export const InteresseComNovaTentativa = meta.story({
+  name: "CM-04 erro simulado no interesse preserva os dados para reenviar",
+  beforeEach: ({ msw }) => {
+    let failed = false;
+    msw.use(
+      http.get("/api/v1/plans", () => HttpResponse.json([plan])),
+      http.post("/api/v1/interests", async ({ request }) => {
+        await expect(await request.json()).toMatchObject({
+          email: "interesse@example.test",
+        });
+        if (failed)
+          return HttpResponse.json(
+            { protocol: "interesse-qa" },
+            { status: 201 },
+          );
+        failed = true;
+        return HttpResponse.json(
+          { title: "Envio de interesse indisponível." },
+          { status: 503 },
+        );
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const name = canvas.getByLabelText("Seu nome");
+    const submit = canvas.getByRole("button", { name: "Enviar interesse" });
+    await userEvent.type(name, "Recepção QA");
+    await userEvent.type(
+      canvas.getByRole("textbox", { name: /^Clínica$/ }),
+      "Clínica QA",
+    );
+    await userEvent.type(
+      canvas.getByLabelText("E-mail"),
+      "interesse@example.test",
+    );
+    await userEvent.click(submit);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Envio de interesse indisponível.",
+    );
+    await expect(name).toHaveValue("Recepção QA");
+    await userEvent.click(submit);
+    await expect(await canvas.findByRole("status")).toHaveTextContent(
+      "interesse-qa",
+    );
+    await expect(canvas.queryByRole("alert")).toBeNull();
+  },
+});
