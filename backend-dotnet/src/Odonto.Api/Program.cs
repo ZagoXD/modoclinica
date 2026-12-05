@@ -116,7 +116,7 @@ api.MapIdentity();
 api.MapAccountLinks();
 Mfa.Map(api);
 api.MapBilling(app.Environment.IsDevelopment());
-api.MapInterests();
+api.MapInterests(Program.PublicInterestEnabled(app.Environment, app.Configuration));
 api.MapAccessManagement(Program.ClinicProvisioningEnabled(app.Environment, app.Configuration));
 api.MapClinics();
 api.MapDentists();
@@ -137,6 +137,9 @@ public partial class Program
 
     internal static bool ClinicProvisioningEnabled(IHostEnvironment environment, IConfiguration configuration) =>
         environment.IsDevelopment() || configuration.GetValue("App:ClinicProvisioning", false);
+
+    internal static bool PublicInterestEnabled(IHostEnvironment environment, IConfiguration configuration) =>
+        configuration.GetValue("App:PublicInterest", environment.IsDevelopment());
 }
 
 public sealed record ApiVersion(string Version);
