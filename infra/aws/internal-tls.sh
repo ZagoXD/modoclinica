@@ -67,7 +67,8 @@ function request(options) {
 }
 (async () => {
   assert.equal(await request({}), 200);
-  await assert.rejects(request({ ca: [] }), { code: 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' });
+  await assert.rejects(request({ ca: [] }), err =>
+    ['UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'SELF_SIGNED_CERT_IN_CHAIN'].includes(err.code));
   await assert.rejects(request({ servername: 'unexpected.invalid' }), { code: 'ERR_TLS_CERT_ALTNAME_INVALID' });
   if (!existsSync('/tls/origin/allow-http')) {
     await assert.rejects(fetch('http://127.0.0.1:3000', { signal: AbortSignal.timeout(3000) }),
