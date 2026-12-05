@@ -6,7 +6,9 @@ Execute `npm ci` e `npm run dev` nesta pasta para trabalhar no layout. A [execu�
 
 ## Componentes e testes
 
-Os componentes de `src/design-system` se dividem em átomos, moléculas, organismos e templates, e as telas os importam de `@/design-system`. Os estilos deles ficam em `src/design-system/tokens/components.css`, e todas as cores e sombras vêm dos tokens de `tokens.css`. A story `Catálogo/Matriz` reúne todos os componentes para revisão visual.
+Os componentes de `src/design-system` se dividem em átomos, moléculas, organismos e templates, e as telas os importam de `@/design-system`. Os estilos ficam em `src/design-system/tokens/components.css`. O [tema](src/design-system/tokens/theme.css) é a fonte das cores e sombras do app e do Storybook. `tokens.css` guarda tipografia, tamanho, densidade e movimento. A story `Catálogo/Matriz` reúne os componentes para revisão visual.
+
+Para trocar uma cor, ajuste os três canais RGB de `--palette-*` em `theme.css`. O valor se propaga a todos os papéis e efeitos que o usam. Nos componentes, use papéis como `var(--primary)`, `var(--surface)` e `var(--danger)`. Quando precisar de uma cor própria para um papel, procure primeiro a tripla RGB na paleta. O teste `unit-tests/tokens.test.mjs` verifica contraste, aliases e duplicações.
 
 O Storybook documenta os componentes nos temas claro e escuro, nas três densidades e nas larguras de 360, 768 e 1440 px. As stories ficam ao lado do componente, em arquivos `*.stories.tsx`, e simulam a API com o MSW. Rode o Storybook separadamente do produto, pelo npm, fora do Docker Compose.
 

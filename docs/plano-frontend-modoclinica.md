@@ -31,7 +31,7 @@ frontend/
         painel/ agenda/ cadastros/ equipe/ catalogo/
         configuracoes/ acessos/ governanca/ operacao/
     design-system/
-      tokens/                 tokens.css, base.css, fonte
+      tokens/                 theme.css, tokens.css, base.css, fonte
       atoms/                  Button, Input, Select, Checkbox, Badge, Icon, Spinner
       molecules/              Field, SearchBox, Tabs, Alert, Skeleton, EmptyState
       organisms/              Section, DataTable, Dialog, PageHeader, AppShell
