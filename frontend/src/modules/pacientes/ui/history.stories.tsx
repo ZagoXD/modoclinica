@@ -66,3 +66,30 @@ export const ConsultasAoTrocarData = meta.story({
     await expect(canvas.getByText("Confirmada")).toBeVisible();
   },
 });
+
+export const FalhaSimuladaAoConsultarHistorico = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get("/api/v1/appointments", ({ request }) => {
+        const from = new URL(request.url).searchParams.get("from");
+        if (from?.startsWith("2099-03-10")) return HttpResponse.json([]);
+        return HttpResponse.json(
+          { title: "Histórico indisponível para esta data." },
+          { status: 503 },
+        );
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Histórico indisponível para esta data.",
+    );
+    const day = canvas.getByLabelText("Data do histórico");
+    await userEvent.clear(day);
+    await userEvent.type(day, "2099-03-10");
+    await expect(
+      await canvas.findByText("Sem consultas nesta data."),
+    ).toBeVisible();
+    await expect(canvas.queryByRole("alert")).toBeNull();
+  },
+});

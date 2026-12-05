@@ -18,6 +18,16 @@ const quote = {
   tableId: null,
   tableName: null,
 };
+const insuranceQuote = {
+  ...quote,
+  mode: "insurance",
+  amount: 0,
+  planId: "plano-qa",
+  planName: "Convênio QA",
+  source: "insurance",
+  tableId: "tabela-qa",
+  tableName: "Tabela do convênio",
+};
 const slot = { start, end, busyStart: start, busyEnd: end };
 const patient = {
   id: "paciente-qa",
@@ -45,7 +55,7 @@ const meta = preview.meta({
         const { context } =
           (await request.json()) as ApiSchema<"AvailabilityInput">;
         return HttpResponse.json({
-          quote: { ...quote, mode: context.mode },
+          quote: context.mode === "insurance" ? insuranceQuote : quote,
           slots: [slot],
         });
       }),
@@ -58,6 +68,8 @@ const meta = preview.meta({
           start: string;
           source: string;
         };
+        const quoted =
+          body.context.mode === "insurance" ? insuranceQuote : quote;
         const visit: Visit = {
           ...body.context,
           ...slot,
@@ -65,13 +77,13 @@ const meta = preview.meta({
           id: "consulta-qa",
           duration: 30,
           status: "scheduled",
-          amount: quote.amount,
+          amount: quoted.amount,
           currency: "BRL",
-          planId: null,
-          planName: null,
-          priceSource: "base",
-          priceTableId: null,
-          priceTableName: null,
+          planId: quoted.planId,
+          planName: quoted.planName,
+          priceSource: quoted.source,
+          priceTableId: quoted.tableId,
+          priceTableName: quoted.tableName,
           source: body.source,
           notes: null,
           patientName: patient.name,
@@ -103,7 +115,10 @@ export const NovaConsulta = meta.story({
   },
 });
 
-async function quoteRequest(canvas: ReturnType<typeof within>) {
+async function quoteRequest(
+  canvas: ReturnType<typeof within>,
+  mode = "private",
+) {
   await userEvent.selectOptions(
     canvas.getByRole("combobox", { name: "Dentista da consulta" }),
     "dentista-qa",
@@ -121,11 +136,66 @@ async function quoteRequest(canvas: ReturnType<typeof within>) {
     canvas.getByLabelText("Procedimento da consulta"),
     "procedimento-qa",
   );
-  await userEvent.selectOptions(canvas.getByLabelText("Modalidade"), "private");
+  await userEvent.selectOptions(canvas.getByLabelText("Modalidade"), mode);
   await userEvent.click(
     canvas.getByRole("button", { name: "Consultar horários e preço" }),
   );
 }
+
+export const ConvenioComTarifaZero = meta.story({
+  args: { onSaved: fn() },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post("/api/v1/availability", async ({ request }) => {
+        await expect(await request.json()).toMatchObject({
+          context: { mode: "insurance", patientId: patient.id },
+        });
+        return HttpResponse.json({ quote: insuranceQuote, slots: [slot] });
+      }),
+    );
+  },
+  play: async ({ args, canvas }) => {
+    await quoteRequest(canvas, "insurance");
+    await expect(
+      await canvas.findByText(/0,00.*Tabela do convênio.*Convênio QA/),
+    ).toBeVisible();
+    await userEvent.selectOptions(
+      canvas.getByLabelText("Horário disponível"),
+      start,
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Reservar consulta" }),
+    );
+    await waitFor(() =>
+      expect(args.onSaved).toHaveBeenCalledWith(
+        expect.objectContaining({ amount: 0, planId: insuranceQuote.planId }),
+      ),
+    );
+  },
+});
+
+export const ConvenioSemTarifaSimulado = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post("/api/v1/availability", () =>
+        HttpResponse.json(
+          { title: "Não há tarifa para este convênio." },
+          { status: 422 },
+        ),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await quoteRequest(canvas, "insurance");
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Não há tarifa para este convênio.",
+    );
+    await expect(
+      canvas.queryByRole("button", { name: "Reservar consulta" }),
+    ).toBeNull();
+    await expect(canvas.getByLabelText("Modalidade")).toHaveValue("insurance");
+  },
+});
 
 export const ReservaParticular = meta.story({
   args: { onSaved: fn() },

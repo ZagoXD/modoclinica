@@ -372,6 +372,14 @@
     "cases": ["Nova Consulta"]
   },
   {
+    "story": "componentes-de-domínio-agenda-formulário-de-consulta--convenio-com-tarifa-zero",
+    "cases": ["Convenio Com Tarifa Zero"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-formulário-de-consulta--convenio-sem-tarifa-simulado",
+    "cases": ["Convenio Sem Tarifa Simulado"]
+  },
+  {
     "story": "componentes-de-domínio-agenda-formulário-de-consulta--reserva-particular",
     "cases": ["Reserva Particular"]
   },
@@ -614,6 +622,10 @@
   {
     "story": "componentes-de-domínio-pacientes-histórico-de-consultas--consultas-ao-trocar-data",
     "cases": ["Consultas Ao Trocar Data"]
+  },
+  {
+    "story": "componentes-de-domínio-pacientes-histórico-de-consultas--falha-simulada-ao-consultar-historico",
+    "cases": ["Falha Simulada Ao Consultar Historico"]
   },
   {
     "story": "componentes-de-domínio-pacientes-notas-internas--nota-operacional",
