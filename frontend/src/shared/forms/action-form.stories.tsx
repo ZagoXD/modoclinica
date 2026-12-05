@@ -63,6 +63,51 @@ const meta = preview.meta({
   },
 });
 
+export const CampoObrigatorio = meta.story({
+  name: "Campo obrigatório vazio não chama o envio e aceita correção",
+  args: { onSubmit: fn(async () => {}), successMessage: "Cadastro conferido." },
+  play: async ({ args, canvas }) => {
+    const name = canvas.getByLabelText("Nome");
+    const submit = canvas.getByRole("button", { name: "Salvar" });
+    await userEvent.click(submit);
+    await expect(name).toBeInvalid();
+    await expect(args.onSubmit).not.toHaveBeenCalled();
+    await userEvent.type(name, "Paciente QA");
+    await userEvent.click(submit);
+    await expect(await canvas.findByRole("status")).toHaveTextContent(
+      "Cadastro conferido.",
+    );
+    await expect(args.onSubmit).toHaveBeenCalledOnce();
+  },
+});
+
+export const FalhaSimuladaComNovaTentativa = meta.story({
+  name: "Erro de envio simulado preserva os valores e permite nova tentativa",
+  args: { onSubmit: fn(async () => {}) },
+  beforeEach: ({ args }) => {
+    const submit = args.onSubmit as ReturnType<typeof fn>;
+    submit.mockRejectedValueOnce(
+      new Error("Agenda indisponível por alguns instantes."),
+    );
+  },
+  play: async ({ args, canvas }) => {
+    const name = canvas.getByLabelText("Nome");
+    const submit = canvas.getByRole("button", { name: "Salvar" });
+    await userEvent.type(name, "Paciente que aguarda retorno");
+    await userEvent.click(submit);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Agenda indisponível por alguns instantes.",
+    );
+    await expect(name).toHaveValue("Paciente que aguarda retorno");
+    await userEvent.click(submit);
+    await expect(await canvas.findByRole("status")).toHaveTextContent(
+      "Operação concluída.",
+    );
+    await expect(canvas.queryByRole("alert")).toBeNull();
+    await expect(args.onSubmit).toHaveBeenCalledTimes(2);
+  },
+});
+
 export const TodosOsCampos = meta.story({
   name: "CP-03 rotula e preenche cada tipo de campo",
   args: { fields: todosOsCampos },

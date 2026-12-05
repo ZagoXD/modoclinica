@@ -13,6 +13,81 @@ const clinic = {
   state: "active",
 };
 
+export const ClinicasEInteressesVazios = meta.story({
+  beforeEach: ({ msw }) => {
+    const clinics: (typeof clinic)[] = [];
+    msw.use(
+      http.get(`${root}/clinics`, () => HttpResponse.json(clinics)),
+      http.get(`${root}/interests`, () => HttpResponse.json([])),
+      http.post(`${root}/clinics`, async ({ request }) => {
+        const { name, slug, plan } = (await request.json()) as Pick<
+          typeof clinic,
+          "name" | "slug" | "plan"
+        >;
+        const created = {
+          ...clinic,
+          name,
+          slug,
+          plan,
+          id: `clinica-${clinics.length + 1}`,
+        };
+        clinics.push(created);
+        return HttpResponse.json({ id: created.id }, { status: 201 });
+      }),
+      http.put(`${root}/clinics/:id/subscription`, () => HttpResponse.json({})),
+      http.get(`${root}/support/:id/diagnostics`, () =>
+        HttpResponse.json(
+          { title: "Sem concessão de suporte." },
+          { status: 404 },
+        ),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    const clinics = within(
+      canvas.getByRole("region", { name: "Clínicas do piloto" }),
+    );
+    const interests = within(
+      canvas.getByRole("region", { name: "Interesses recebidos" }),
+    );
+    await expect(await clinics.findByText("Nenhum registro.")).toBeVisible();
+    await expect(await interests.findByText("Nenhum registro.")).toBeVisible();
+    await expect(canvas.queryByRole("alert")).toBeNull();
+  },
+});
+
+export const FalhaSimuladaDeLeitura = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(`${root}/clinics`, () =>
+        HttpResponse.json(
+          { title: "Lista de clínicas indisponível." },
+          { status: 503 },
+        ),
+      ),
+      http.get(`${root}/interests`, () => HttpResponse.json([])),
+      http.post(`${root}/clinics`, () =>
+        HttpResponse.json(
+          { title: "Provisionamento indisponível." },
+          { status: 503 },
+        ),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Lista de clínicas indisponível.",
+    );
+    await expect(canvas.queryByText("Clínica QA")).toBeNull();
+    const diagnostic = within(
+      canvas.getByRole("region", { name: "Diagnóstico autorizado" }),
+    );
+    await expect(
+      diagnostic.queryByRole("option", { name: "Clínica QA" }),
+    ).toBeNull();
+  },
+});
+
 export const Piloto = meta.story({
   name: "UI-07 provisiona, simula e recupera diagnóstico com concessão",
   beforeEach: ({ msw }) => {

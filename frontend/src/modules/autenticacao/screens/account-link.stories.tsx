@@ -88,3 +88,88 @@ export const SemToken = meta.story({
     ).toHaveAttribute("href", "/login");
   },
 });
+
+export const LinkExpiradoSimulado = meta.story({
+  args: { purpose: "reset" },
+  beforeEach: ({ msw }) => {
+    if (typeof window !== "undefined") {
+      const previous = window.location.href;
+      const url = new URL(previous);
+      url.searchParams.set("token", "link-expirado-qa");
+      window.history.replaceState(null, "", url);
+      msw.use(
+        http.post("/api/v1/auth/reset", async ({ request }) => {
+          await expect(await request.json()).toMatchObject({
+            token: "link-expirado-qa",
+          });
+          return HttpResponse.json(
+            { title: "Link inválido ou expirado." },
+            { status: 400 },
+          );
+        }),
+      );
+      return () => window.history.replaceState(null, "", previous);
+    }
+  },
+  play: async ({ canvas }) => {
+    await submitPassword(canvas);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Link inválido ou expirado.",
+    );
+    await expect(
+      canvas.queryByText("Senha definida. Você já pode entrar."),
+    ).toBeNull();
+    await expect(
+      canvas.getByRole("link", { name: "Voltar ao login" }),
+    ).toHaveAttribute("href", "/login");
+  },
+});
+
+export const SenhasDiferentes = meta.story({
+  args: { purpose: "invite" },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post("/api/v1/auth/accept-invite", async ({ request }) => {
+        await expect(await request.json()).toMatchObject({
+          token: "a".repeat(64),
+          password,
+          confirmation: "senha-divergente-qa",
+        });
+        return HttpResponse.json(
+          {
+            code: "invalid_password",
+            title: "Informe e confirme uma senha de 12 a 128 caracteres.",
+          },
+          { status: 400 },
+        );
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const previous = window.location.href;
+    const url = new URL(previous);
+    url.searchParams.set("token", "a".repeat(64));
+    window.history.replaceState(null, "", url);
+    try {
+      await userEvent.type(
+        canvas.getByLabelText("Senha", { exact: true }),
+        password,
+      );
+      await userEvent.type(
+        canvas.getByLabelText("Confirmar senha"),
+        "senha-divergente-qa",
+      );
+      await userEvent.click(
+        canvas.getByRole("button", { name: "Salvar senha" }),
+      );
+      await expect(await canvas.findByRole("alert")).toHaveTextContent(
+        "Informe e confirme uma senha de 12 a 128 caracteres.",
+      );
+      await expect(
+        canvas.queryByText("Senha definida. Você já pode entrar."),
+      ).toBeNull();
+    } finally {
+      window.history.replaceState(null, "", previous);
+    }
+  },
+});

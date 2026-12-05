@@ -1,14 +1,11 @@
 import { http, HttpResponse } from "msw";
-import { expect } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview";
 import { History } from "./history";
 
 const meta = preview.meta({
   title: "Componentes de domínio/Pacientes/Histórico de consultas",
   component: History,
-});
-
-export const SemConsultaNoDia = meta.story({
   args: {
     zone: "America/Sao_Paulo",
     patient: {
@@ -24,6 +21,9 @@ export const SemConsultaNoDia = meta.story({
       planId: null,
     },
   },
+});
+
+export const SemConsultaNoDia = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(http.get("/api/v1/appointments", () => HttpResponse.json([])));
   },
@@ -32,5 +32,37 @@ export const SemConsultaNoDia = meta.story({
       await canvas.findByText("Sem consultas nesta data."),
     ).toBeVisible();
     await expect(canvas.getByLabelText("Data do histórico")).toBeVisible();
+  },
+});
+
+export const ConsultasAoTrocarData = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get("/api/v1/appointments", ({ request }) => {
+        const query = new URL(request.url).searchParams;
+        if (
+          query.get("patientId") !== "paciente-qa" ||
+          !query.get("from")?.startsWith("2099-03-10")
+        )
+          return HttpResponse.json([]);
+        return HttpResponse.json([
+          {
+            id: "consulta-qa",
+            start: "2099-03-10T13:00:00Z",
+            procedureName: "Avaliação",
+            status: "confirmed",
+          },
+        ]);
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const day = canvas.getByLabelText("Data do histórico");
+    await userEvent.clear(day);
+    await userEvent.type(day, "2099-03-10");
+    await expect(
+      await within(await canvas.findByRole("list")).findByText(/Avaliação/),
+    ).toBeVisible();
+    await expect(canvas.getByText("Confirmada")).toBeVisible();
   },
 });

@@ -1,4 +1,4 @@
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../.storybook/preview";
 import { Checkbox } from "./checkbox";
 import { Input } from "./input";
@@ -185,5 +185,144 @@ export const TextoLongo = meta.story({
   play: async ({ canvas }) => {
     const area = canvas.getByTestId("area");
     await expect(area.scrollWidth).toBeLessThanOrEqual(area.clientWidth);
+  },
+});
+
+export const TextoEmailESenha = meta.story({
+  name: "Input vazio, texto preenchido, e-mail e senha mascarada",
+  render: () => (
+    <div className="form-grid">
+      <label>
+        Nome vazio <Input placeholder="Digite o nome" />
+      </label>
+      <label>
+        Nome preenchido <Input defaultValue="Paciente QA" />
+      </label>
+      <label>
+        E-mail <Input type="email" defaultValue="contato@example.test" />
+      </label>
+      <label>
+        Senha <Input type="password" defaultValue="Exemplo-local-2026!" />
+      </label>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByLabelText("Nome vazio")).toHaveValue("");
+    await expect(canvas.getByLabelText("Nome preenchido")).toHaveValue(
+      "Paciente QA",
+    );
+    await expect(canvas.getByLabelText("E-mail")).toBeValid();
+    await expect(canvas.getByLabelText("Senha")).toHaveAttribute(
+      "type",
+      "password",
+    );
+  },
+});
+
+export const TiposNativos = meta.story({
+  name: "Telefone, número, data, hora e data com hora",
+  render: () => (
+    <div className="form-grid">
+      <label>
+        Telefone <Input type="tel" defaultValue="11999990000" />
+      </label>
+      <label>
+        Duração <Input type="number" min={5} max={120} defaultValue={30} />
+      </label>
+      <label>
+        Data <Input type="date" defaultValue="2099-03-10" />
+      </label>
+      <label>
+        Hora <Input type="time" defaultValue="09:30" />
+      </label>
+      <label>
+        Início <Input type="datetime-local" defaultValue="2099-03-10T09:30" />
+      </label>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByLabelText("Telefone")).toHaveAttribute(
+      "type",
+      "tel",
+    );
+    await expect(canvas.getByLabelText("Duração")).toHaveValue(30);
+    await expect(canvas.getByLabelText("Data")).toHaveValue("2099-03-10");
+    await expect(canvas.getByLabelText("Hora")).toHaveValue("09:30");
+    await expect(canvas.getByLabelText("Início")).toHaveValue(
+      "2099-03-10T09:30",
+    );
+  },
+});
+
+export const EdicaoBloqueada = meta.story({
+  name: "Campo somente leitura, área de texto desabilitada e escolhas bloqueadas",
+  render: () => (
+    <div className="form-grid">
+      <label>
+        Identificador <Input readOnly defaultValue="Paciente QA" />
+      </label>
+      <label>
+        Observação{" "}
+        <Textarea
+          readOnly
+          defaultValue={"Retorno autorizado.\nPreferência pela manhã."}
+        />
+      </label>
+      <label>
+        Nota bloqueada <Textarea disabled />
+      </label>
+      <label>
+        Unidade inativa{" "}
+        <Select disabled>
+          <option>Centro</option>
+        </Select>
+      </label>
+      <Checkbox label="Consentimento bloqueado" defaultChecked disabled />
+      <fieldset disabled>
+        <legend>Modalidade bloqueada</legend>
+        <Radio name="bloqueado" label="Convênio" />
+      </fieldset>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const identifier = canvas.getByLabelText("Identificador");
+    await userEvent.type(identifier, "alteração");
+    await expect(identifier).toHaveValue("Paciente QA");
+    await expect(canvas.getByLabelText("Observação")).toHaveValue(
+      "Retorno autorizado.\nPreferência pela manhã.",
+    );
+    await expect(canvas.getByLabelText("Nota bloqueada")).toBeDisabled();
+    await expect(canvas.getByLabelText("Unidade inativa")).toBeDisabled();
+    await expect(canvas.getByRole("checkbox")).toBeDisabled();
+    await expect(canvas.getByRole("radio")).toBeDisabled();
+  },
+});
+
+export const SelecaoMultipla = meta.story({
+  name: "Seleção múltipla vazia, múltiplas opções e opção indisponível",
+  render: () => (
+    <label>
+      Especialidades
+      <Select multiple placeholder="Selecione">
+        <option value="geral">Clínica geral</option>
+        <option value="ortodontia">Ortodontia</option>
+        <option value="inativa" disabled>
+          Especialidade inativa
+        </option>
+      </Select>
+    </label>
+  ),
+  play: async ({ canvas }) => {
+    const select = canvas.getByRole("listbox", { name: "Especialidades" });
+    await expect(select).toHaveValue([]);
+    await userEvent.selectOptions(select, "geral");
+    await expect(select).toHaveValue(["geral"]);
+    await userEvent.selectOptions(select, ["ortodontia", "inativa"]);
+    await expect(select).toHaveValue(["geral", "ortodontia"]);
+    await expect(
+      within(select).queryByRole("option", { name: "Selecione" }),
+    ).toBeNull();
+    await userEvent.deselectOptions(select, ["geral", "ortodontia"]);
+    await expect(select).toHaveValue([]);
   },
 });

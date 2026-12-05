@@ -226,6 +226,18 @@ jobs:
             frontend/coverage/coverage-summary.json
             frontend/coverage/lcov.info
           retention-days: 7
+      - name: Verify every built Storybook story in Chromium
+        env:
+          STORYBOOK_VITEST_REPORT: coverage/storybook-vitest.json
+        run: npm run storybook:catalog
+        working-directory: frontend
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-storybook-catalog
+          path: frontend/coverage/storybook-catalog/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Run Playwright in an isolated stack
         env:
           MODO_BROWSER_REPORT: ${{ runner.temp }}/modo-playwright.json

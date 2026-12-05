@@ -1,14 +1,34 @@
 import { http, HttpResponse } from "msw";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview";
+import type { ApiSchema, Visit } from "@/shared/api";
 import { Booking } from "./booking";
+
+const start = "2099-03-10T13:00:00Z";
+const end = "2099-03-10T13:30:00Z";
+const quote = {
+  key: "cotacao-qa",
+  mode: "private",
+  planId: null,
+  planName: null,
+  amount: 85,
+  currency: "BRL",
+  duration: 30,
+  source: "base",
+  tableId: null,
+  tableName: null,
+};
+const slot = { start, end, busyStart: start, busyEnd: end };
+const patient = {
+  id: "paciente-qa",
+  name: "Paciente QA",
+  dentistId: "dentista-qa",
+  state: "active",
+};
 
 const meta = preview.meta({
   title: "Componentes de domínio/Agenda/Formulário de consulta",
   component: Booking,
-});
-
-export const NovaConsulta = meta.story({
   args: {
     day: "2099-03-10",
     zone: "America/Sao_Paulo",
@@ -19,18 +39,53 @@ export const NovaConsulta = meta.story({
   },
   beforeEach: ({ msw }) => {
     msw.use(
-      http.get("/api/v1/patients", () =>
-        HttpResponse.json([
-          {
-            id: "paciente-qa",
-            name: "Paciente QA",
-            dentistId: "dentista-qa",
-            state: "active",
-          },
-        ]),
-      ),
+      http.get("/api/v1/patients", () => HttpResponse.json([patient])),
+      http.post("/api/v1/patients/search", () => HttpResponse.json([patient])),
+      http.post("/api/v1/availability", async ({ request }) => {
+        const { context } =
+          (await request.json()) as ApiSchema<"AvailabilityInput">;
+        return HttpResponse.json({
+          quote: { ...quote, mode: context.mode },
+          slots: [slot],
+        });
+      }),
+      http.post("/api/v1/appointments", async ({ request }) => {
+        const body = (await request.json()) as {
+          context: Pick<
+            Visit,
+            "dentistId" | "patientId" | "unitId" | "procedureId" | "mode"
+          >;
+          start: string;
+          source: string;
+        };
+        const visit: Visit = {
+          ...body.context,
+          ...slot,
+          start: body.start,
+          id: "consulta-qa",
+          duration: 30,
+          status: "scheduled",
+          amount: quote.amount,
+          currency: "BRL",
+          planId: null,
+          planName: null,
+          priceSource: "base",
+          priceTableId: null,
+          priceTableName: null,
+          source: body.source,
+          notes: null,
+          patientName: patient.name,
+          dentistName: "Dentista QA",
+          unitName: "Unidade Centro",
+          procedureName: "Avaliação",
+        };
+        return HttpResponse.json(visit, { status: 201 });
+      }),
     );
   },
+});
+
+export const NovaConsulta = meta.story({
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("button", { name: "Consultar horários e preço" }),
@@ -45,5 +100,68 @@ export const NovaConsulta = meta.story({
     await expect(
       canvas.getByRole("button", { name: "Consultar horários e preço" }),
     ).toBeEnabled();
+  },
+});
+
+async function quoteRequest(canvas: ReturnType<typeof within>) {
+  await userEvent.selectOptions(
+    canvas.getByRole("combobox", { name: "Dentista da consulta" }),
+    "dentista-qa",
+  );
+  await canvas.findByRole("option", { name: "Paciente QA" });
+  await userEvent.selectOptions(
+    canvas.getByLabelText("Paciente da consulta"),
+    patient.id,
+  );
+  await userEvent.selectOptions(
+    canvas.getByLabelText("Unidade da consulta"),
+    "unidade-qa",
+  );
+  await userEvent.selectOptions(
+    canvas.getByLabelText("Procedimento da consulta"),
+    "procedimento-qa",
+  );
+  await userEvent.selectOptions(canvas.getByLabelText("Modalidade"), "private");
+  await userEvent.click(
+    canvas.getByRole("button", { name: "Consultar horários e preço" }),
+  );
+}
+
+export const ReservaParticular = meta.story({
+  args: { onSaved: fn() },
+  play: async ({ args, canvas }) => {
+    await quoteRequest(canvas);
+    await expect(await canvas.findByText(/85,00.*Preço-base/)).toBeVisible();
+    await userEvent.selectOptions(
+      canvas.getByLabelText("Horário disponível"),
+      start,
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Reservar consulta" }),
+    );
+    await waitFor(() =>
+      expect(args.onSaved).toHaveBeenCalledWith(
+        expect.objectContaining({ start, patientId: patient.id, amount: 85 }),
+      ),
+    );
+  },
+});
+
+export const DiaSemVagas = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post("/api/v1/availability", () =>
+        HttpResponse.json({ quote, slots: [] }),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await quoteRequest(canvas);
+    await expect(
+      await canvas.findByText(/Nenhum horário disponível/),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Reservar consulta" }),
+    ).toBeNull();
   },
 });
