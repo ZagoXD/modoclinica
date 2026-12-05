@@ -6,7 +6,7 @@ A topologia serve ao período de homologação com dados sintéticos e orçament
 
 ## Parâmetros operacionais
 
-- GitHub Environments `dev` e `prod` limitados a `main`, cada um com `AWS_DEPLOY_ROLE` e `AWS_INSTANCE_ID`. A autenticação é feita por OIDC.
+- GitHub Environments `dev` e `prod` limitados a `main`, cada um com `AWS_DEPLOY_ROLE` e `AWS_INSTANCE_ID`. A autenticação usa OIDC com o subject imutável do repositório e o ambiente exato.
 - Credenciais de banco, Tunnel, Resend e portal de homologação ficam em parâmetros SSM SecureString separados por ambiente. A role da instância só lê a configuração do seu ambiente. O portal de homologação usa HTTP Basic Auth sobre o HTTPS público, com configuração protegida no host.
 - Merge na `main` publica imagens ARM64 com tags imutáveis por SHA e registra os digests aprovados pelo smoke de dev. O workflow manual de produção recupera os mesmos digests com base no SHA informado.
 - A recuperação automática do deploy volta às imagens anteriores se o smoke falhar. Migrações devem ser retrocompatíveis com a versão anterior. Alterações irreversíveis exigem exercício de restauração antes da promoção.
