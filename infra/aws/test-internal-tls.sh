@@ -35,6 +35,9 @@ done
 docker exec "$db" psql -X -U postgres -d modoclinica -v ON_ERROR_STOP=1 -c \
   "CREATE ROLE modo LOGIN PASSWORD 'test-modo'; ALTER DATABASE modoclinica OWNER TO modo;" >/dev/null
 configure_postgres_tls "$scratch/tls" "$db"
+configure_postgres_tls "$scratch/tls" "$db"
+docker exec "$db" psql -X -At -U postgres -d modoclinica -v ON_ERROR_STOP=1 -c \
+  "SELECT count(*) FROM pg_hba_file_rules WHERE type='hostnossl' AND auth_method='reject';" | grep -qx 1
 docker run -d --name "$api" --network "$prefix" --network-alias api \
   --mount "type=bind,src=$scratch/tls/api/server.key,dst=/tls/server.key,readonly" \
   --mount "type=bind,src=$scratch/tls/api/server.crt,dst=/tls/server.crt,readonly" \

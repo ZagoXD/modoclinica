@@ -103,7 +103,7 @@ jobs:
           docker compose build api
       - name: Verify internal transport with PostgreSQL, Kestrel and Node
         if: needs.changes.outputs.dotnet == 'true'
-        run: bash infra/aws/test-internal-tls.sh
+        run: sudo bash infra/aws/test-internal-tls.sh
       - name: Build the frontend
         if: needs.changes.outputs.frontend == 'true'
         run: docker build frontend
