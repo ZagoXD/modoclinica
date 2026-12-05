@@ -24,9 +24,9 @@ export const CaptacaoPausada = meta.story({
     await expect(
       await canvas.findByRole("heading", { name: "Solo" }),
     ).toBeVisible();
-    await userEvent.click(
+    await expect(
       canvas.getByRole("link", { name: "Conheça o piloto" }),
-    );
+    ).toHaveAttribute("href", "#interesse");
     await expect(
       canvas.getByRole("heading", { name: "Homologação em andamento" }),
     ).toBeVisible();
