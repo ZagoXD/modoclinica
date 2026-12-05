@@ -23,7 +23,7 @@ internal static class IdentityEndpoints
 
     private static async Task<IResult> Login(
         LoginInput input, HttpContext http, NpgsqlDataSource dataSource, TimeProvider clock,
-        IPasswordHasher<string> hasher, IWebHostEnvironment environment, Mfa mfa)
+        IPasswordHasher<string> hasher, IWebHostEnvironment environment, Mfa mfa, IConfiguration configuration)
     {
         var email = input.Email?.Trim().ToLowerInvariant() ?? "";
         var password = input.Password ?? "";
@@ -50,7 +50,7 @@ internal static class IdentityEndpoints
             throw InvalidCredentials();
         }
 
-        if (account.Role is "admin" or "operator")
+        if (RequiresMfa(account.Role, configuration))
         {
             var challenge = await mfa.Begin(connection, transaction, account.Id, email, account.HasMfa,
                 clock.GetUtcNow());
@@ -65,6 +65,11 @@ internal static class IdentityEndpoints
         await transaction.CommitAsync(http.RequestAborted);
         return TypedResults.NoContent();
     }
+
+    internal static bool RequiresMfa(string role, IConfiguration configuration) =>
+        role is "admin" or "operator" &&
+        !(configuration["App:PublicOrigin"] == "https://dev.modoclinica.com" &&
+            configuration.GetValue("App:PasswordOnlySyntheticDev", false));
 
     private static async Task<IResult> Refresh(
         HttpContext http, SessionAccess access, NpgsqlDataSource dataSource, TimeProvider clock,

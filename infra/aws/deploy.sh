@@ -70,7 +70,9 @@ printf '%s\n' "ASPNETCORE_ENVIRONMENT=Production" "Database__ApplyMigrations=tru
   "App__PublicInterest=false" \
   "Mail__Provider=resend" "Mail__ResendApiKey=$resend" 'Mail__From=Modo Clínica <acesso@modoclinica.com>' \
   "ConnectionStrings__Odonto=Host=postgres;Database=modoclinica;Username=modo;Password=$db_app" >"$scratch/api.env"
-if [[ $environment == dev ]]; then printf '%s\n' 'Mail__RecipientDomain=resend.dev' >>"$scratch/api.env"; fi
+if [[ $environment == dev ]]; then
+  printf '%s\n' 'Mail__RecipientDomain=resend.dev' 'App__PasswordOnlySyntheticDev=true' >>"$scratch/api.env"
+fi
 printf '%s\n' "TUNNEL_TOKEN=$tunnel" >"$scratch/tunnel.env"
 
 if ! docker inspect tunnel >/dev/null 2>&1; then

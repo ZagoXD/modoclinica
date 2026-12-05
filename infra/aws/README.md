@@ -12,6 +12,7 @@ A topologia serve ao período de homologação com dados sintéticos e orçament
 - A recuperação automática do deploy volta às imagens anteriores se o smoke falhar. Migrações devem ser retrocompatíveis com a versão anterior. Alterações irreversíveis exigem exercício de restauração antes da promoção.
 - O timer diário `modoclinica-backup.timer` grava o dump e as chaves em buckets S3 separados, cifrados e com bloqueio de acesso público. Use o [runbook de restauração](../../docs/runbook-restauracao-aws.md) para escolher um par completo e verificar sua integridade. A retenção de 14 dias vale para a homologação sintética.
 - O provisionamento de clínicas fica habilitado em dev e desabilitado em produção durante a homologação sintética. O site público e a página de login estão disponíveis nos dois ambientes.
+- Em `dev.modoclinica.com`, administrador e operador usam e-mail e senha enquanto o ambiente trabalha com dados sintéticos. A exceção exige configuração explícita e a origem exata de dev. Os testes locais e a produção continuam exigindo MFA para esses perfis.
 - Os alarmes de status da EC2 ficam no CloudWatch por ambiente. Durante a decisão por homologação sintética, a transição de estado pode ser conferida no histórico do alarme. Os resultados de deploy e rollback ficam nas execuções do GitHub Actions.
 
 Confira o [backlog de publicação](../../docs/backlog-publicacao-modoclinica-1.0.md) para os critérios de homologação e abertura a dados reais.

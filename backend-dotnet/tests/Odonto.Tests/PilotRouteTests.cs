@@ -45,6 +45,26 @@ public sealed class PilotRouteTests
     }
 
     [Theory]
+    [InlineData("admin", "https://dev.modoclinica.com", true, false)]
+    [InlineData("operator", "https://dev.modoclinica.com", true, false)]
+    [InlineData("admin", "https://dev.modoclinica.com", null, true)]
+    [InlineData("operator", "https://dev.modoclinica.com", false, true)]
+    [InlineData("admin", "https://modoclinica.com", true, true)]
+    [InlineData("operator", "http://localhost:3000", true, true)]
+    [InlineData("admin", null, true, true)]
+    [InlineData("reception", "https://modoclinica.com", false, false)]
+    [InlineData("dentist", "https://modoclinica.com", false, false)]
+    public void PrivilegedMfaExceptionRequiresTheSyntheticDevOriginAndExplicitOptIn(
+        string role, string? origin, bool? passwordOnly, bool expected)
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Configuration["App:PublicOrigin"] = origin;
+        builder.Configuration["App:PasswordOnlySyntheticDev"] = passwordOnly?.ToString();
+
+        Assert.Equal(expected, IdentityEndpoints.RequiresMfa(role, builder.Configuration));
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task MockBillingAndProvisioningAreOnlyPublishedWhenEnabled(bool enabled)
