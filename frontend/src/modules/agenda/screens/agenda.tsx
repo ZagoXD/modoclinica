@@ -8,10 +8,11 @@ import {
   Fault,
   FormDialog,
   Icon,
-  Select,
+  Combobox,
   SkeletonText,
   Toast,
 } from "@/design-system";
+import { options } from "@/shared/forms";
 import type { Actor, Visit } from "@/shared/api";
 import { dayAt, statuses } from "@/shared/lib";
 import { useAgenda, useAgendaReferences } from "../api/schedule";
@@ -103,46 +104,37 @@ export function Agenda({
           {canBook ? (
             <label>
               Dentista
-              <Select
+              <Combobox
                 value={dentist}
-                onChange={(event) => setDentist(event.target.value)}
-              >
-                <option value="">Todos</option>
-                {dentists.data?.map((row) => (
-                  <option key={row.id} value={row.id}>
-                    {row.name}
-                  </option>
-                ))}
-              </Select>
+                onChange={setDentist}
+                options={[
+                  { value: "", label: "Todos" },
+                  ...options(dentists.data),
+                ]}
+              />
             </label>
           ) : null}
           <label>
             Unidade
-            <Select
+            <Combobox
               value={unit}
-              onChange={(event) => setUnit(event.target.value)}
-            >
-              <option value="">Todas</option>
-              {units.data?.map((row) => (
-                <option key={row.id} value={row.id}>
-                  {row.name}
-                </option>
-              ))}
-            </Select>
+              onChange={setUnit}
+              options={[{ value: "", label: "Todas" }, ...options(units.data)]}
+            />
           </label>
           <label>
             Situação
-            <Select
+            <Combobox
               value={status}
-              onChange={(event) => setStatus(event.target.value)}
-            >
-              <option value="">Todas</option>
-              {Object.keys(transitions).map((code) => (
-                <option key={code} value={code}>
-                  {statuses[code]}
-                </option>
-              ))}
-            </Select>
+              onChange={setStatus}
+              options={[
+                { value: "", label: "Todas" },
+                ...Object.keys(transitions).map((code) => ({
+                  value: code,
+                  label: statuses[code],
+                })),
+              ]}
+            />
           </label>
         </div>
         {visits.pending ? <SkeletonText /> : null}

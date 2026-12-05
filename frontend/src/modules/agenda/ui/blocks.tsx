@@ -8,7 +8,7 @@ import {
   FormDialog,
   Icon,
   Items,
-  Select,
+  Combobox,
   SkeletonText,
   Toast,
 } from "@/design-system";
@@ -52,17 +52,11 @@ export function Blocks({
       {actor.role === "dentist" ? null : (
         <label>
           Dentista do bloqueio
-          <Select
+          <Combobox
             value={selectedId}
-            onChange={(event) => setSelectedId(event.target.value)}
-          >
-            <option value="">Selecione</option>
-            {dentists?.map((row) => (
-              <option key={row.id} value={row.id}>
-                {row.name}
-              </option>
-            ))}
-          </Select>
+            onChange={setSelectedId}
+            options={options(dentists)}
+          />
         </label>
       )}
       {blocks.pending ? <SkeletonText /> : null}

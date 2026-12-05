@@ -11,12 +11,13 @@ import {
   Icon,
   Input,
   Items,
-  Select,
+  Combobox,
   SkeletonText,
   StatusBadge,
   Tabs,
   Toast,
 } from "@/design-system";
+import { options } from "@/shared/forms";
 import { ApiError, type Actor } from "@/shared/api";
 import {
   usePatientRecord,
@@ -114,20 +115,17 @@ export function Patients({
           {actor.role !== "dentist" ? (
             <label>
               Filtrar por dentista
-              <Select
+              <Combobox
                 value={dentist}
-                onChange={(event) => {
-                  setDentist(event.target.value);
+                onChange={(next) => {
+                  setDentist(next);
                   setOffset(0);
                 }}
-              >
-                <option value="">Todos</option>
-                {dentists.data?.map((row) => (
-                  <option key={row.id} value={row.id}>
-                    {row.name}
-                  </option>
-                ))}
-              </Select>
+                options={[
+                  { value: "", label: "Todos" },
+                  ...options(dentists.data),
+                ]}
+              />
             </label>
           ) : null}
           <Button type="submit">Buscar</Button>

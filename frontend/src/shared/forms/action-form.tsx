@@ -48,7 +48,7 @@ function InputField({ config }: { config: FieldConfig }) {
   return (
     <Field label={label} required={required}>
       {(control) =>
-        type === "combobox" ? (
+        type === "combobox" || (options && !multiple) ? (
           <Combobox
             {...control}
             name={name}
@@ -57,6 +57,7 @@ function InputField({ config }: { config: FieldConfig }) {
             loading={loading}
             onSearch={onSearch}
             empty={empty}
+            placeholder={onSearch ? "Digite para buscar" : undefined}
           />
         ) : options ? (
           <Select
