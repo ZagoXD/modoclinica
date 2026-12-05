@@ -24,10 +24,15 @@ internal sealed class MailpitTransport(string host, int port) : IMailTransport
     }
 }
 
-internal sealed class ResendTransport(IHttpClientFactory clients, string apiKey, string sender) : IMailTransport
+internal sealed class ResendTransport(IHttpClientFactory clients, string apiKey, string sender, string? recipientDomain = null) : IMailTransport
 {
     public async Task Send(Guid id, string recipient, string subject, string body, CancellationToken cancellationToken)
     {
+        if (recipientDomain is not null && !recipient.EndsWith("@" + recipientDomain, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("Destinatário fora do domínio de homologação.");
+        }
+
         using var client = clients.CreateClient("resend");
         using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.resend.com/emails")
         {
@@ -75,7 +80,7 @@ internal static class MailRegistration
                 builder.Services.AddHttpClient("resend").ConfigurePrimaryHttpMessageHandler(
                     () => new HttpClientHandler { AllowAutoRedirect = false });
                 builder.Services.AddSingleton<IMailTransport>(services =>
-                    new ResendTransport(services.GetRequiredService<IHttpClientFactory>(), apiKey, sender));
+                    new ResendTransport(services.GetRequiredService<IHttpClientFactory>(), apiKey, sender, config["Mail:RecipientDomain"]));
                 break;
             case null or "":
                 return;

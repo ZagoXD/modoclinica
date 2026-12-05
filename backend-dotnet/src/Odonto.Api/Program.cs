@@ -117,7 +117,7 @@ api.MapAccountLinks();
 Mfa.Map(api);
 api.MapBilling(app.Environment.IsDevelopment());
 api.MapInterests();
-api.MapAccessManagement(app.Environment.IsDevelopment());
+api.MapAccessManagement(Program.ClinicProvisioningEnabled(app.Environment, app.Configuration));
 api.MapClinics();
 api.MapDentists();
 api.MapCatalog();
@@ -134,6 +134,9 @@ await app.RunAsync();
 public partial class Program
 {
     internal static int IdentityPermitLimit(IHostEnvironment environment) => environment.IsDevelopment() ? 20 : 12;
+
+    internal static bool ClinicProvisioningEnabled(IHostEnvironment environment, IConfiguration configuration) =>
+        environment.IsDevelopment() || configuration.GetValue("App:ClinicProvisioning", false);
 }
 
 public sealed record ApiVersion(string Version);
