@@ -44,7 +44,7 @@ builder.Services.AddRateLimiter(options =>
         (context.Connection.RemoteIpAddress, context.Request.Path),
         _ => new FixedWindowRateLimiterOptions
         {
-            PermitLimit = builder.Environment.IsDevelopment() ? 20 : 12,
+            PermitLimit = Program.IdentityPermitLimit(builder.Environment),
             Window = TimeSpan.FromMinutes(1)
         }));
 });
@@ -131,5 +131,9 @@ api.MapGovernance();
 
 await app.RunAsync();
 
-public partial class Program;
+public partial class Program
+{
+    internal static int IdentityPermitLimit(IHostEnvironment environment) => environment.IsDevelopment() ? 20 : 12;
+}
+
 public sealed record ApiVersion(string Version);

@@ -11,6 +11,16 @@ namespace Odonto.Tests;
 public sealed class PilotRouteTests
 {
     [Theory]
+    [InlineData("Development", 20)]
+    [InlineData("Production", 12)]
+    [InlineData("Staging", 12)]
+    public void IdentityRateLimitKeepsTheProductionLimitOutsideDevelopment(string environment, int expected)
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = environment });
+        Assert.Equal(expected, Program.IdentityPermitLimit(builder.Environment));
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task MockBillingAndProvisioningAreOnlyPublishedWhenEnabled(bool enabled)
