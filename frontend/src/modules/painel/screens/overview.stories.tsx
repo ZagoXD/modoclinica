@@ -35,6 +35,33 @@ const notice = {
   createdAt: summary.appointments[0].start,
 };
 
+export const ConfiguracaoConcluida = meta.story({
+  args: {
+    summary: {
+      ...summary,
+      metrics: {
+        today: 0,
+        pending: 0,
+        patients: 0,
+        dentists: 0,
+        procedures: 0,
+      },
+      setup: { units: true, unitHours: true, dentists: true, procedures: true },
+      appointments: [],
+    },
+  },
+  beforeEach: ({ msw }) => {
+    msw.use(http.get("/api/v1/notifications", () => HttpResponse.json([])));
+  },
+  play: async ({ canvas }) => {
+    const setup = canvas.getByRole("region", { name: "Configuração inicial" });
+    await expect(setup).toHaveTextContent("Concluído");
+    await expect(setup).not.toHaveTextContent("Pendente");
+    await expect(canvas.getByText("Nenhuma consulta hoje.")).toBeVisible();
+    await expect(await canvas.findByText("Nenhuma notificação.")).toBeVisible();
+  },
+});
+
 export const PainelDaClinica = meta.story({
   name: "AT-03 a AT-05 painel da clínica e leitura de notificação",
   args: { summary },

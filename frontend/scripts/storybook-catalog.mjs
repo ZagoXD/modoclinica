@@ -121,7 +121,11 @@ async function serve() {
   return server;
 }
 
-async function visitStory(browser, origin, { id, title, cases, width = 1280 }) {
+async function visitStory(
+  browser,
+  origin,
+  { id, title, name, importPath, cases, width = 1280 },
+) {
   const context = await browser.newContext({
     viewport: { width, height: 900 },
   });
@@ -188,7 +192,15 @@ async function visitStory(browser, origin, { id, title, cases, width = 1280 }) {
   } finally {
     await context.close();
   }
-  return { id, title, cases, width, errors: [...new Set(errors)] };
+  return {
+    id,
+    title,
+    name,
+    source: importPath,
+    cases,
+    width,
+    errors: [...new Set(errors)],
+  };
 }
 
 async function run() {

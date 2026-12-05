@@ -165,3 +165,43 @@ export const DiaSemVagas = meta.story({
     ).toBeNull();
   },
 });
+
+export const ConflitoDeHorarioSimulado = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post("/api/v1/appointments", async ({ request }) => {
+        await expect(await request.json()).toMatchObject({
+          start,
+          quoteKey: quote.key,
+          context: { patientId: patient.id },
+        });
+        return HttpResponse.json(
+          { title: "Horário já ocupado.", alternatives: [] },
+          { status: 409 },
+        );
+      }),
+    );
+  },
+  play: async ({ args, canvas }) => {
+    await quoteRequest(canvas);
+    await expect(await canvas.findByText(/85,00.*Preço-base/)).toBeVisible();
+    await userEvent.selectOptions(
+      canvas.getByLabelText("Horário disponível"),
+      start,
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Reservar consulta" }),
+    );
+    // O formulário de reserva some quando a API não retorna alternativas.
+    await expect(
+      await canvas.findByText(/Nenhum horário disponível/),
+    ).toBeVisible();
+    await expect(canvas.getByRole("alert")).toHaveTextContent(
+      "Horário já ocupado.",
+    );
+    await expect(args.onSaved).not.toHaveBeenCalled();
+    await expect(
+      canvas.getByRole("button", { name: "Consultar horários e preço" }),
+    ).toBeEnabled();
+  },
+});

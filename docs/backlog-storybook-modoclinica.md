@@ -14,6 +14,8 @@ No commit `991c6df`, o catálogo tinha **131 stories** e a suíte de componentes
 
 As reproduções usaram dados sintéticos, com o Storybook separado do app. As três falhas foram confirmadas. Os demais controles sem ação exercitada são pontos para auditoria durante SB-02.
 
+Durante a implementação, dois testes também reproduziram falhas da interface. Um conflito de agenda sem horários alternativos retirava o formulário e levava junto a mensagem da API. A regra base de CSS também tinha precedência sobre a borda de erro de alguns inputs, mesmo com `aria-invalid` correto. Os testes passaram depois de manter o alerta no estado sem vagas e ajustar a regra de estilo. As outras transições de agenda e os temas continuam nas suítes de regressão.
+
 Stories como **Erro da API** do ActionForm ou **Erro** da DataTable exibem falhas intencionais. Elas documentam o retorno que o produto deve fornecer. Um erro esperado tem causa, mensagem e comportamento afirmados. Uma exceção técnica, uma chamada acidental ou uma apresentação divergente reprovam o teste.
 
 ### Inventário por área

@@ -122,6 +122,11 @@ export const CorrigirCampoInvalido = meta.story({
       "Use seu endereço cadastrado. Informe um e-mail válido.",
     );
     await expect(field).toBeInvalid();
+    await expect(field).toHaveStyle({
+      borderColor: getComputedStyle(document.documentElement)
+        .getPropertyValue("--danger")
+        .trim(),
+    });
     await userEvent.click(submit);
     await expect(onValid).not.toHaveBeenCalled();
     await userEvent.clear(field);

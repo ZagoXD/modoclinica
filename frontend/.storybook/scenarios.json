@@ -1,93 +1,68 @@
 [
   {
     "story": "átomos-badge--estados",
-    "cases": [
-      "CP-09 selo de estado usa ponto e palavra"
-    ]
+    "cases": ["CP-09 selo de estado usa ponto e palavra"]
   },
   {
     "story": "átomos-badge--texto-longo",
-    "cases": [
-      "CP-09 selo com texto longo quebra sem cortar"
-    ]
+    "cases": ["CP-09 selo com texto longo quebra sem cortar"]
   },
   {
     "story": "átomos-button--variantes",
-    "cases": [
-      "CP-07 variantes e tamanhos mantêm o nome acessível"
-    ]
+    "cases": ["CP-07 variantes e tamanhos mantêm o nome acessível"]
   },
   {
     "story": "átomos-button--teclado",
-    "cases": [
-      "CP-07 teclado aciona o botão com Enter e Espaço"
-    ]
+    "cases": ["CP-07 teclado aciona o botão com Enter e Espaço"]
   },
   {
     "story": "átomos-button--envio",
-    "cases": [
-      "CP-07 envio bloqueia o botão e mostra o progresso"
-    ]
+    "cases": ["CP-07 envio bloqueia o botão e mostra o progresso"]
   },
   {
     "story": "átomos-button--envio-sem-texto",
-    "cases": [
-      "CP-07 envio sem texto próprio mantém o rótulo"
-    ]
+    "cases": ["CP-07 envio sem texto próprio mantém o rótulo"]
   },
   {
     "story": "átomos-button--desabilitado",
-    "cases": [
-      "CP-07 botão desabilitado não recebe foco nem clique"
-    ]
+    "cases": ["CP-07 botão desabilitado não recebe foco nem clique"]
   },
   {
     "story": "átomos-button--texto-longo",
-    "cases": [
-      "CP-07 texto longo quebra dentro do botão"
-    ]
+    "cases": ["CP-07 texto longo quebra dentro do botão"]
   },
   {
     "story": "átomos-controles--padrao",
-    "cases": [
-      "CP-08 controles nativos com rótulo e valor"
-    ]
+    "cases": ["CP-08 controles nativos com rótulo e valor"]
   },
   {
     "story": "átomos-controles--teclado",
-    "cases": [
-      "CP-08 teclado marca caixa e muda a opção com as setas"
-    ]
+    "cases": ["CP-08 teclado marca caixa e muda a opção com as setas"]
   },
   {
     "story": "átomos-controles--erro",
-    "cases": [
-      "CP-08 erro marca o controle como inválido"
-    ]
+    "cases": ["CP-08 erro marca o controle como inválido"]
   },
   {
     "story": "átomos-controles--desabilitado",
-    "cases": [
-      "CP-08 controles desabilitados ficam fora do foco"
-    ]
+    "cases": ["CP-08 controles desabilitados ficam fora do foco"]
   },
   {
     "story": "átomos-controles--texto-longo",
-    "cases": [
-      "CP-08 rótulos e opções longos não alargam o layout"
-    ]
+    "cases": ["CP-08 rótulos e opções longos não alargam o layout"]
   },
   {
     "story": "átomos-controles--texto-email-e-senha",
     "cases": [
-      "Input vazio, texto preenchido, e-mail e senha mascarada"
+      "texto vazio e placeholder",
+      "texto preenchido",
+      "e-mail válido",
+      "senha mascarada"
     ]
   },
   {
     "story": "átomos-controles--tipos-nativos",
-    "cases": [
-      "Telefone, número, data, hora e data com hora"
-    ]
+    "cases": ["Telefone, número, data, hora e data com hora"]
   },
   {
     "story": "átomos-controles--edicao-bloqueada",
@@ -98,104 +73,77 @@
   {
     "story": "átomos-controles--selecao-multipla",
     "cases": [
-      "Seleção múltipla vazia, múltiplas opções e opção indisponível"
+      "zero, uma e duas seleções",
+      "opção desabilitada ignorada",
+      "limpar seleção",
+      "placeholder ausente na seleção múltipla"
     ]
   },
   {
     "story": "átomos-ações-e-progresso--acoes-de-formulario",
-    "cases": [
-      "Acoes De Formulario"
-    ]
+    "cases": ["Acoes De Formulario"]
   },
   {
     "story": "átomos-ações-e-progresso--icones-decorativos",
-    "cases": [
-      "Icones Decorativos"
-    ]
+    "cases": ["Icones Decorativos"]
   },
   {
     "story": "átomos-ações-e-progresso--progresso-com-anuncio",
-    "cases": [
-      "Progresso Com Anuncio"
-    ]
+    "cases": ["Progresso Com Anuncio"]
   },
   {
     "story": "catálogo-matriz--claro-celular",
-    "cases": [
-      "CP-17 claro em 360 px sem rolagem horizontal"
-    ],
+    "cases": ["CP-17 claro em 360 px sem rolagem horizontal"],
     "width": 360
   },
   {
     "story": "catálogo-matriz--claro-tablet",
-    "cases": [
-      "CP-17 claro em 768 px sem rolagem horizontal"
-    ],
+    "cases": ["CP-17 claro em 768 px sem rolagem horizontal"],
     "width": 768
   },
   {
     "story": "catálogo-matriz--claro-desktop",
-    "cases": [
-      "CP-17 claro em 1440 px sem rolagem horizontal"
-    ],
+    "cases": ["CP-17 claro em 1440 px sem rolagem horizontal"],
     "width": 1440
   },
   {
     "story": "catálogo-matriz--escuro-celular",
-    "cases": [
-      "CP-17 escuro em 360 px sem rolagem horizontal"
-    ],
+    "cases": ["CP-17 escuro em 360 px sem rolagem horizontal"],
     "width": 360
   },
   {
     "story": "catálogo-matriz--escuro-tablet",
-    "cases": [
-      "CP-17 escuro em 768 px sem rolagem horizontal"
-    ],
+    "cases": ["CP-17 escuro em 768 px sem rolagem horizontal"],
     "width": 768
   },
   {
     "story": "catálogo-matriz--escuro-desktop",
-    "cases": [
-      "CP-17 escuro em 1440 px sem rolagem horizontal"
-    ],
+    "cases": ["CP-17 escuro em 1440 px sem rolagem horizontal"],
     "width": 1440
   },
   {
     "story": "moléculas-alert--tons",
-    "cases": [
-      "CP-11 tons anunciam erro como alerta e o resto como status"
-    ]
+    "cases": ["CP-11 tons anunciam erro como alerta e o resto como status"]
   },
   {
     "story": "moléculas-alert--espera",
-    "cases": [
-      "CP-11 esqueleto anuncia o carregamento uma vez"
-    ]
+    "cases": ["CP-11 esqueleto anuncia o carregamento uma vez"]
   },
   {
     "story": "moléculas-vazio-e-abas--vazio",
-    "cases": [
-      "CP-12 vazio orienta e oferece a próxima ação"
-    ]
+    "cases": ["CP-12 vazio orienta e oferece a próxima ação"]
   },
   {
     "story": "moléculas-vazio-e-abas--teclado",
-    "cases": [
-      "CP-12 abas seguem setas, Home e End e pulam a desabilitada"
-    ]
+    "cases": ["CP-12 abas seguem setas, Home e End e pulam a desabilitada"]
   },
   {
     "story": "moléculas-vazio-e-abas--controle",
-    "cases": [
-      "CP-12 abas controladas e clique"
-    ]
+    "cases": ["CP-12 abas controladas e clique"]
   },
   {
     "story": "moléculas-vazio-e-abas--inicial",
-    "cases": [
-      "CP-12 aba inicial definida e sem itens habilitados"
-    ]
+    "cases": ["CP-12 aba inicial definida e sem itens habilitados"]
   },
   {
     "story": "moléculas-transições-de-feedback--recuperar-lista",
@@ -205,209 +153,146 @@
   },
   {
     "story": "moléculas-field--ajuda",
-    "cases": [
-      "CP-10 rótulo e ajuda ficam ligados ao controle"
-    ]
+    "cases": ["CP-10 rótulo e ajuda ficam ligados ao controle"]
   },
   {
     "story": "moléculas-field--erro",
-    "cases": [
-      "CP-10 erro descreve o controle e o marca como inválido"
-    ]
+    "cases": ["CP-10 erro descreve o controle e o marca como inválido"]
   },
   {
     "story": "moléculas-field--erro-sem-ajuda",
-    "cases": [
-      "CP-10 erro sem ajuda e campo opcional"
-    ]
+    "cases": ["CP-10 erro sem ajuda e campo opcional"]
   },
   {
     "story": "moléculas-field--corrigir-campo-invalido",
     "cases": [
-      "Validação de e-mail, mensagem vinculada e correção"
+      "endereço inválido ativa estado e borda de erro",
+      "rótulo e ajuda vinculados à mensagem",
+      "obrigatoriedade impede envio",
+      "corrigir remove o erro e habilita envio"
     ]
   },
   {
     "story": "moléculas-estados--carregando",
-    "cases": [
-      "CP-01 carregamento anuncia o estado"
-    ]
+    "cases": ["CP-01 carregamento anuncia o estado"]
   },
   {
     "story": "moléculas-estados--carregando-com-texto",
-    "cases": [
-      "CP-01 carregamento com texto próprio"
-    ]
+    "cases": ["CP-01 carregamento com texto próprio"]
   },
   {
     "story": "moléculas-estados--erro",
-    "cases": [
-      "CP-01 erro é anunciado como alerta"
-    ]
+    "cases": ["CP-01 erro é anunciado como alerta"]
   },
   {
     "story": "moléculas-estados--sem-erro",
-    "cases": [
-      "CP-01 sem erro não renderiza alerta"
-    ]
+    "cases": ["CP-01 sem erro não renderiza alerta"]
   },
   {
     "story": "moléculas-estados--lista",
-    "cases": [
-      "CP-01 lista com registros"
-    ]
+    "cases": ["CP-01 lista com registros"]
   },
   {
     "story": "moléculas-estados--vazia",
-    "cases": [
-      "CP-01 lista vazia mostra a mensagem"
-    ]
+    "cases": ["CP-01 lista vazia mostra a mensagem"]
   },
   {
     "story": "moléculas-estados--vazia-padrao",
-    "cases": [
-      "CP-01 lista vazia usa a mensagem padrão"
-    ]
+    "cases": ["CP-01 lista vazia usa a mensagem padrão"]
   },
   {
     "story": "moléculas-estados--sem-dados",
-    "cases": [
-      "CP-01 lista ainda sem dados não renderiza"
-    ]
+    "cases": ["CP-01 lista ainda sem dados não renderiza"]
   },
   {
     "story": "organismos-card--padrao",
-    "cases": [
-      "CP-02 seção nomeada pelo título"
-    ]
+    "cases": ["CP-02 seção nomeada pelo título"]
   },
   {
     "story": "organismos-card--titulo-longo",
-    "cases": [
-      "CP-02 título longo quebra sem rolagem"
-    ]
+    "cases": ["CP-02 título longo quebra sem rolagem"]
   },
   {
     "story": "organismos-datatable--dados",
-    "cases": [
-      "CP-14 tabela tem legenda, cabeçalhos e região rolável focável"
-    ]
+    "cases": ["CP-14 tabela tem legenda, cabeçalhos e região rolável focável"]
   },
   {
     "story": "organismos-datatable--carregando",
-    "cases": [
-      "CP-14 tabela carregando marca ocupação e mostra o esqueleto"
-    ]
+    "cases": ["CP-14 tabela carregando marca ocupação e mostra o esqueleto"]
   },
   {
     "story": "organismos-datatable--erro",
-    "cases": [
-      "CP-14 tabela com erro anuncia a falha"
-    ]
+    "cases": ["CP-14 tabela com erro anuncia a falha"]
   },
   {
     "story": "organismos-datatable--vazia",
-    "cases": [
-      "CP-14 tabela vazia orienta a próxima ação"
-    ]
+    "cases": ["CP-14 tabela vazia orienta a próxima ação"]
   },
   {
     "story": "organismos-datatable--sem-linhas",
-    "cases": [
-      "CP-14 tabela sem dados usa a mensagem padrão"
-    ]
+    "cases": ["CP-14 tabela sem dados usa a mensagem padrão"]
   },
   {
     "story": "organismos-datatable--estreita",
-    "cases": [
-      "CP-14 tabela larga rola dentro da região sem alargar a página"
-    ]
+    "cases": ["CP-14 tabela larga rola dentro da região sem alargar a página"]
   },
   {
     "story": "organismos-dialog--foco",
-    "cases": [
-      "CP-15 diálogo prende o foco e o devolve ao fechar"
-    ]
+    "cases": ["CP-15 diálogo prende o foco e o devolve ao fechar"]
   },
   {
     "story": "organismos-dialog--escape",
-    "cases": [
-      "CP-15 Esc e o botão Fechar encerram o diálogo"
-    ]
+    "cases": ["CP-15 Esc e o botão Fechar encerram o diálogo"]
   },
   {
     "story": "organismos-dialog--cancelamento",
-    "cases": [
-      "CP-15 pedido de fechamento do sistema passa pelo estado"
-    ]
+    "cases": ["CP-15 pedido de fechamento do sistema passa pelo estado"]
   },
   {
     "story": "organismos-dialog--formulario-nativo",
-    "cases": [
-      "CP-15 fechamento nativo por formulário avisa o estado"
-    ]
+    "cases": ["CP-15 fechamento nativo por formulário avisa o estado"]
   },
   {
     "story": "organismos-dialog--sem-descricao",
-    "cases": [
-      "CP-15 diálogo sem descrição nem rodapé"
-    ]
+    "cases": ["CP-15 diálogo sem descrição nem rodapé"]
   },
   {
     "story": "organismos-seções--secoes",
-    "cases": [
-      "CP-13 seção e cabeçalho nomeiam a região pelo título"
-    ]
+    "cases": ["CP-13 seção e cabeçalho nomeiam a região pelo título"]
   },
   {
     "story": "organismos-seções--simples",
-    "cases": [
-      "CP-13 cabeçalho sem descrição nem ações"
-    ]
+    "cases": ["CP-13 cabeçalho sem descrição nem ações"]
   },
   {
     "story": "templates-painel--desktop",
-    "cases": [
-      "CP-17 navegação e página atual"
-    ],
+    "cases": ["CP-17 navegação e página atual"],
     "width": 1440
   },
   {
     "story": "templates-painel--celular",
-    "cases": [
-      "CP-17 menu móvel com fechamento e retorno de foco"
-    ],
+    "cases": ["CP-17 menu móvel com fechamento e retorno de foco"],
     "width": 360
   },
   {
     "story": "templates-layouts--pagina",
-    "cases": [
-      "CP-16 página com coluna complementar"
-    ]
+    "cases": ["CP-16 página com coluna complementar"]
   },
   {
     "story": "templates-layouts--pagina-simples",
-    "cases": [
-      "CP-16 página sem coluna complementar"
-    ]
+    "cases": ["CP-16 página sem coluna complementar"]
   },
   {
     "story": "templates-layouts--formulario",
-    "cases": [
-      "CP-16 formulário nomeado bloqueia os campos e mostra o retorno"
-    ]
+    "cases": ["CP-16 formulário nomeado bloqueia os campos e mostra o retorno"]
   },
   {
     "story": "templates-publicshell--padrao",
-    "cases": [
-      "CP-02 moldura pública com navegação e rodapé"
-    ]
+    "cases": ["CP-02 moldura pública com navegação e rodapé"]
   },
   {
     "story": "módulos-acessos--administracao",
-    "cases": [
-      "ID-03 a ID-06 convite, reemissão, ativação e notas"
-    ]
+    "cases": ["ID-03 a ID-06 convite, reemissão, ativação e notas"]
   },
   {
     "story": "módulos-acessos--suspensao",
@@ -418,328 +303,246 @@
   },
   {
     "story": "módulos-acessos--resumo-indisponivel",
-    "cases": [
-      "CM-02 consulta de assinatura desligada pelo contexto"
-    ]
+    "cases": ["CM-02 consulta de assinatura desligada pelo contexto"]
   },
   {
     "story": "módulos-acessos--carencia",
-    "cases": [
-      "Carencia"
-    ]
+    "cases": ["Carencia"]
   },
   {
     "story": "módulos-acessos--falha-na-assinatura-simulada",
-    "cases": [
-      "Falha Na Assinatura Simulada"
-    ]
+    "cases": ["Falha Na Assinatura Simulada"]
   },
   {
     "story": "componentes-de-domínio-acessos-ações-da-conta--convite-pendente",
-    "cases": [
-      "Convite Pendente"
-    ]
+    "cases": ["Convite Pendente"]
   },
   {
     "story": "componentes-de-domínio-acessos-ações-da-conta--conta-inativa",
-    "cases": [
-      "Conta Inativa"
-    ]
+    "cases": ["Conta Inativa"]
   },
   {
     "story": "componentes-de-domínio-acessos-ações-da-conta--reenviar-convite",
     "cases": [
-      "Reenviar Convite"
+      "reenvio tem sucesso e mantém a tela",
+      "não aparece alerta de erro"
     ]
   },
   {
     "story": "componentes-de-domínio-acessos-ações-da-conta--revogar-notas",
-    "cases": [
-      "Revogar Notas"
-    ]
+    "cases": ["Revogar Notas"]
   },
   {
     "story": "módulos-agenda--reservar-e-remarcar",
-    "cases": [
-      "UI-04 consulta horários, reconfirma preço e remarca"
-    ]
+    "cases": ["UI-04 consulta horários, reconfirma preço e remarca"]
   },
   {
     "story": "módulos-agenda--bloqueios-do-dentista",
-    "cases": [
-      "AG-02 a AG-04 dentista bloqueia e libera horário próprio"
-    ]
+    "cases": ["AG-02 a AG-04 dentista bloqueia e libera horário próprio"]
   },
   {
     "story": "módulos-agenda--leitura",
-    "cases": [
-      "UI-04 filtros e histórico disponível sem mutações"
-    ],
+    "cases": ["UI-04 filtros e histórico disponível sem mutações"],
     "width": 360
   },
   {
     "story": "componentes-de-domínio-agenda-bloqueios--agenda-sem-bloqueios",
-    "cases": [
-      "Agenda Sem Bloqueios"
-    ]
+    "cases": ["Agenda Sem Bloqueios"]
   },
   {
     "story": "componentes-de-domínio-agenda-bloqueios--criar-bloqueio-global",
-    "cases": [
-      "Criar Bloqueio Global"
-    ]
+    "cases": ["Criar Bloqueio Global"]
   },
   {
     "story": "componentes-de-domínio-agenda-bloqueios--bloquear-e-liberar-unidade",
-    "cases": [
-      "Bloquear E Liberar Unidade"
-    ]
+    "cases": ["Bloquear E Liberar Unidade"]
   },
   {
     "story": "componentes-de-domínio-agenda-bloqueios--leitura",
-    "cases": [
-      "Leitura"
-    ]
+    "cases": ["Leitura"]
   },
   {
     "story": "componentes-de-domínio-agenda-formulário-de-consulta--nova-consulta",
-    "cases": [
-      "Nova Consulta"
-    ]
+    "cases": ["Nova Consulta"]
   },
   {
     "story": "componentes-de-domínio-agenda-formulário-de-consulta--reserva-particular",
-    "cases": [
-      "Reserva Particular"
-    ]
+    "cases": ["Reserva Particular"]
   },
   {
     "story": "componentes-de-domínio-agenda-formulário-de-consulta--dia-sem-vagas",
+    "cases": ["Dia Sem Vagas"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-formulário-de-consulta--conflito-de-horario-simulado",
     "cases": [
-      "Dia Sem Vagas"
+      "envia cotação e paciente corretos",
+      "conflito 409 sem horários alternativos",
+      "motivo exibido depois que o formulário de reserva sai",
+      "preenche cotação novamente sem salvar a consulta"
     ]
   },
   {
     "story": "componentes-de-domínio-agenda-detalhes-da-consulta--confirmada",
-    "cases": [
-      "Confirmada"
-    ]
+    "cases": ["Confirmada"]
   },
   {
     "story": "componentes-de-domínio-agenda-detalhes-da-consulta--historico-vazio-somente-leitura",
-    "cases": [
-      "Historico Vazio Somente Leitura"
-    ]
+    "cases": ["Historico Vazio Somente Leitura"]
   },
   {
     "story": "módulos-acesso-links--recuperar",
-    "cases": [
-      "ID-11 resposta neutra de recuperação"
-    ]
+    "cases": ["ID-11 resposta neutra de recuperação"]
   },
   {
     "story": "módulos-acesso-links--convite",
-    "cases": [
-      "ID-13 convite troca senha e remove o token da URL"
-    ]
+    "cases": ["ID-13 convite troca senha e remove o token da URL"]
   },
   {
     "story": "módulos-acesso-links--sem-token",
-    "cases": [
-      "ID-12 informa que o link precisa ser aberto pelo e-mail"
-    ],
+    "cases": ["ID-12 informa que o link precisa ser aberto pelo e-mail"],
     "width": 360
   },
   {
     "story": "módulos-acesso-links--link-expirado-simulado",
-    "cases": [
-      "Link Expirado Simulado"
-    ]
+    "cases": ["Link Expirado Simulado"]
   },
   {
     "story": "módulos-acesso-links--senhas-diferentes",
-    "cases": [
-      "Senhas Diferentes"
-    ]
+    "cases": ["Senhas Diferentes"]
   },
   {
     "story": "módulos-acesso-login--recepcao",
-    "cases": [
-      "ID-07 sessão sem segundo fator"
-    ]
+    "cases": ["ID-07 sessão sem segundo fator"]
   },
   {
     "story": "módulos-acesso-login--enrolamento",
-    "cases": [
-      "ID-01 cadastro de MFA e códigos de recuperação"
-    ]
+    "cases": ["ID-01 cadastro de MFA e códigos de recuperação"]
   },
   {
     "story": "módulos-acesso-login--mfa-cadastrado",
-    "cases": [
-      "ID-01 retorna ao login e verifica MFA cadastrado"
-    ]
+    "cases": ["ID-01 retorna ao login e verifica MFA cadastrado"]
   },
   {
     "story": "módulos-acesso-login--credenciais-invalidas",
-    "cases": [
-      "ID-07 rejeita credenciais com mensagem neutra"
-    ],
+    "cases": ["ID-07 rejeita credenciais com mensagem neutra"],
     "width": 360
   },
   {
     "story": "componentes-de-domínio-acesso-verificação-em-duas-etapas--configurar-autenticador",
-    "cases": [
-      "Configurar Autenticador"
-    ]
+    "cases": ["Configurar Autenticador"]
   },
   {
     "story": "componentes-de-domínio-acesso-verificação-em-duas-etapas--autenticador-configurado",
-    "cases": [
-      "Autenticador Configurado"
-    ]
+    "cases": ["Autenticador Configurado"]
   },
   {
     "story": "componentes-de-domínio-acesso-verificação-em-duas-etapas--corrigir-codigo",
     "cases": [
-      "Código inválido simulado e nova tentativa"
+      "campo obrigatório não chama confirmação",
+      "código inválido recebe 401 simulado",
+      "nova tentativa entrega confirmação e mensagem de sucesso"
     ]
   },
   {
     "story": "módulos-catálogo--edicao",
-    "cases": [
-      "UI-06 edita catálogo, vínculos e tarifa de convênio"
-    ]
+    "cases": ["UI-06 edita catálogo, vínculos e tarifa de convênio"]
   },
   {
     "story": "módulos-catálogo--leitura",
-    "cases": [
-      "PC-12 catálogo em leitura com tarifas e recuperação de erro"
-    ],
+    "cases": ["PC-12 catálogo em leitura com tarifas e recuperação de erro"],
     "width": 360
   },
   {
     "story": "componentes-de-domínio-catálogo-tarifas--convenio",
-    "cases": [
-      "Convenio"
-    ]
+    "cases": ["Convenio"]
   },
   {
     "story": "componentes-de-domínio-catálogo-tarifas--zero-em-leitura",
+    "cases": ["Zero Em Leitura"]
+  },
+  {
+    "story": "módulos-clínica--corrigir-fuso-simulado",
     "cases": [
-      "Zero Em Leitura"
+      "fuso inválido retorna alerta de validação",
+      "formulário preserva o valor rejeitado",
+      "corrigir fuso salva e mantém a duração"
     ]
   },
   {
     "story": "módulos-clínica--gestao",
-    "cases": [
-      "EQ-02 a EQ-09 clínica, unidade, horário e exceção"
-    ]
+    "cases": ["EQ-02 a EQ-09 clínica, unidade, horário e exceção"]
   },
   {
     "story": "módulos-clínica--leitura",
-    "cases": [
-      "UI-06 unidade e dados da clínica em leitura"
-    ],
+    "cases": ["UI-06 unidade e dados da clínica em leitura"],
     "width": 360
   },
   {
     "story": "componentes-de-domínio-clínica-expediente-da-unidade--horario-com-feriado",
-    "cases": [
-      "Horario Com Feriado"
-    ]
+    "cases": ["Horario Com Feriado"]
   },
   {
     "story": "componentes-de-domínio-clínica-expediente-da-unidade--editar-expediente",
-    "cases": [
-      "Editar Expediente"
-    ]
+    "cases": ["Editar Expediente"]
   },
   {
     "story": "componentes-de-domínio-clínica-expediente-da-unidade--unidade-sem-expediente",
-    "cases": [
-      "Unidade Sem Expediente"
-    ]
+    "cases": ["Unidade Sem Expediente"]
   },
   {
     "story": "módulos-site--piloto",
-    "cases": [
-      "UI-01 preços simulados e envio de interesse"
-    ]
+    "cases": ["UI-01 preços simulados e envio de interesse"]
   },
   {
     "story": "módulos-site--sem-planos",
-    "cases": [
-      "UI-01 falha temporária e catálogo vazio"
-    ],
+    "cases": ["UI-01 falha temporária e catálogo vazio"],
     "width": 360
   },
   {
     "story": "componentes-de-domínio-site-planos--disponiveis",
-    "cases": [
-      "Disponiveis"
-    ]
+    "cases": ["Disponiveis"]
   },
   {
     "story": "componentes-de-domínio-site-planos--sem-planos",
-    "cases": [
-      "Sem Planos"
-    ]
+    "cases": ["Sem Planos"]
   },
   {
     "story": "componentes-de-domínio-site-planos--consultando-planos",
-    "cases": [
-      "Consultando Planos"
-    ]
+    "cases": ["Consultando Planos"]
   },
   {
     "story": "componentes-de-domínio-site-planos--falha-simulada",
-    "cases": [
-      "Falha Simulada"
-    ]
+    "cases": ["Falha Simulada"]
   },
   {
     "story": "módulos-equipe--administracao",
-    "cases": [
-      "EQ-16 a EQ-19 edição, atribuição de unidade, horário e convite"
-    ]
+    "cases": ["EQ-16 a EQ-19 edição, atribuição de unidade, horário e convite"]
   },
   {
     "story": "módulos-equipe--leitura",
-    "cases": [
-      "UI-06 equipe em modo somente leitura"
-    ],
+    "cases": ["UI-06 equipe em modo somente leitura"],
     "width": 360
   },
   {
     "story": "componentes-de-domínio-equipe-ficha-do-dentista--com-unidade",
-    "cases": [
-      "Com Unidade"
-    ]
+    "cases": ["Com Unidade"]
   },
   {
     "story": "componentes-de-domínio-equipe-ficha-do-dentista--sem-vinculos-em-leitura",
-    "cases": [
-      "Sem Vinculos Em Leitura"
-    ]
+    "cases": ["Sem Vinculos Em Leitura"]
   },
   {
     "story": "módulos-operação--clinicas-e-interesses-vazios",
-    "cases": [
-      "Clinicas E Interesses Vazios"
-    ]
+    "cases": ["Clinicas E Interesses Vazios"]
   },
   {
     "story": "módulos-operação--falha-simulada-de-leitura",
-    "cases": [
-      "Falha Simulada De Leitura"
-    ]
+    "cases": ["Falha Simulada De Leitura"]
   },
   {
     "story": "módulos-operação--piloto",
-    "cases": [
-      "UI-07 provisiona, simula e recupera diagnóstico com concessão"
-    ]
+    "cases": ["UI-07 provisiona, simula e recupera diagnóstico com concessão"]
   },
   {
     "story": "módulos-pacientes--cadastro-e-edicao",
@@ -749,9 +552,7 @@
   },
   {
     "story": "módulos-pacientes--abas",
-    "cases": [
-      "PA-06 a PA-10 responsáveis, notas e histórico em abas distintas"
-    ]
+    "cases": ["PA-06 a PA-10 responsáveis, notas e histórico em abas distintas"]
   },
   {
     "story": "módulos-pacientes--consulta-restrita",
@@ -762,9 +563,7 @@
   },
   {
     "story": "módulos-pacientes--busca-e-paginacao",
-    "cases": [
-      "PA-01 e PA-03 paginação, filtro e busca mudam o escopo da lista"
-    ]
+    "cases": ["PA-01 e PA-03 paginação, filtro e busca mudam o escopo da lista"]
   },
   {
     "story": "módulos-pacientes--sessao-revogada",
@@ -786,100 +585,72 @@
   },
   {
     "story": "componentes-de-domínio-pacientes-responsáveis--responsavel-legal",
-    "cases": [
-      "Responsavel Legal"
-    ]
+    "cases": ["Responsavel Legal"]
   },
   {
     "story": "componentes-de-domínio-pacientes-responsáveis--editar-responsavel",
-    "cases": [
-      "Atualizar responsável legal e refletir o novo nome na ficha"
-    ]
+    "cases": ["Atualizar responsável legal e refletir o novo nome na ficha"]
   },
   {
     "story": "componentes-de-domínio-pacientes-responsáveis--sem-responsavel-em-leitura",
-    "cases": [
-      "Sem Responsavel Em Leitura"
-    ]
+    "cases": ["Sem Responsavel Em Leitura"]
   },
   {
     "story": "componentes-de-domínio-pacientes-histórico-de-consultas--sem-consulta-no-dia",
-    "cases": [
-      "Sem Consulta No Dia"
-    ]
+    "cases": ["Sem Consulta No Dia"]
   },
   {
     "story": "componentes-de-domínio-pacientes-histórico-de-consultas--consultas-ao-trocar-data",
-    "cases": [
-      "Consultas Ao Trocar Data"
-    ]
+    "cases": ["Consultas Ao Trocar Data"]
   },
   {
     "story": "componentes-de-domínio-pacientes-notas-internas--nota-operacional",
-    "cases": [
-      "Nota Operacional"
-    ]
+    "cases": ["Nota Operacional"]
   },
   {
     "story": "componentes-de-domínio-pacientes-notas-internas--adendo-com-autoria",
-    "cases": [
-      "Adendo Com Autoria"
-    ]
+    "cases": ["Adendo Com Autoria"]
   },
   {
     "story": "componentes-de-domínio-pacientes-formulário-de-cadastro--novo-paciente",
-    "cases": [
-      "Novo Paciente"
-    ]
+    "cases": ["Novo Paciente"]
   },
   {
     "story": "componentes-de-domínio-pacientes-formulário-de-cadastro--cadastrar",
-    "cases": [
-      "Cadastrar"
-    ]
+    "cases": ["Cadastrar"]
   },
   {
     "story": "componentes-de-domínio-pacientes-formulário-de-cadastro--cpf-duplicado-simulado",
-    "cases": [
-      "Cpf Duplicado Simulado"
-    ]
+    "cases": ["Cpf Duplicado Simulado"]
+  },
+  {
+    "story": "módulos-painel--configuracao-concluida",
+    "cases": ["Configuracao Concluida"]
   },
   {
     "story": "módulos-painel--painel-da-clinica",
-    "cases": [
-      "AT-03 a AT-05 painel da clínica e leitura de notificação"
-    ]
+    "cases": ["AT-03 a AT-05 painel da clínica e leitura de notificação"]
   },
   {
     "story": "módulos-painel--agenda-vazia",
-    "cases": [
-      "UI-03 dentista sem consultas, erro temporário e reenvio"
-    ],
+    "cases": ["UI-03 dentista sem consultas, erro temporário e reenvio"],
     "width": 360
   },
   {
     "story": "componentes-de-domínio-painel-notificações--confirmacao-pendente",
-    "cases": [
-      "Confirmacao Pendente"
-    ]
+    "cases": ["Confirmacao Pendente"]
   },
   {
     "story": "componentes-de-domínio-painel-notificações--marcar-leitura",
-    "cases": [
-      "Marcar Leitura"
-    ]
+    "cases": ["Marcar Leitura"]
   },
   {
     "story": "componentes-de-domínio-painel-notificações--erro-simulado-e-recuperacao",
-    "cases": [
-      "Erro Simulado E Recuperacao"
-    ]
+    "cases": ["Erro Simulado E Recuperacao"]
   },
   {
     "story": "componentes-de-domínio-painel-notificações--caixa-vazia",
-    "cases": [
-      "Caixa Vazia"
-    ]
+    "cases": ["Caixa Vazia"]
   },
   {
     "story": "módulos-privacidade--protocolo",
@@ -889,9 +660,7 @@
   },
   {
     "story": "módulos-privacidade--suporte",
-    "cases": [
-      "GV-09 e GV-10 concede e revoga suporte com duração"
-    ]
+    "cases": ["GV-09 e GV-10 concede e revoga suporte com duração"]
   },
   {
     "story": "módulos-privacidade--correcao-em-leitura",
@@ -902,87 +671,62 @@
   },
   {
     "story": "componentes-de-domínio-privacidade-ações-do-protocolo--aguardando-identidade",
-    "cases": [
-      "Aguardando Identidade"
-    ]
+    "cases": ["Aguardando Identidade"]
   },
   {
     "story": "componentes-de-domínio-privacidade-ações-do-protocolo--identidade-verificada",
-    "cases": [
-      "Identidade Verificada"
-    ]
+    "cases": ["Identidade Verificada"]
   },
   {
     "story": "componentes-de-domínio-privacidade-ações-do-protocolo--preparar-e-baixar",
     "cases": [
-      "Preparar E Baixar"
+      "preparar exibe botão de download",
+      "download aprovado remove a ação de uso único"
     ]
   },
   {
     "story": "componentes-de-domínio-privacidade-ações-do-protocolo--encerrado",
-    "cases": [
-      "Encerrado"
-    ]
+    "cases": ["Encerrado"]
   },
   {
     "story": "componentes-de-domínio-privacidade-ações-do-protocolo--exportacao-expirada-simulada",
-    "cases": [
-      "Exportacao Expirada Simulada"
-    ]
+    "cases": ["Exportacao Expirada Simulada"]
   },
   {
     "story": "componentes-de-domínio-privacidade-ações-do-protocolo--correcao-sem-exportacao",
-    "cases": [
-      "Correcao Sem Exportacao"
-    ]
+    "cases": ["Correcao Sem Exportacao"]
   },
   {
     "story": "api-useresource--consulta-com-corpo",
-    "cases": [
-      "CP-04 consulta com corpo usa POST e devolve o resultado"
-    ]
+    "cases": ["CP-04 consulta com corpo usa POST e devolve o resultado"]
   },
   {
     "story": "api-useresource--sem-caminho",
-    "cases": [
-      "CP-04 sem caminho não consulta a API"
-    ]
+    "cases": ["CP-04 sem caminho não consulta a API"]
   },
   {
     "story": "api-useresource--troca-de-consulta",
-    "cases": [
-      "CP-04 troca de consulta descarta a resposta anterior"
-    ]
+    "cases": ["CP-04 troca de consulta descarta a resposta anterior"]
   },
   {
     "story": "api-useresource--falha-na-consulta",
-    "cases": [
-      "CP-04 falha na consulta expõe o erro da API"
-    ]
+    "cases": ["CP-04 falha na consulta expõe o erro da API"]
   },
   {
     "story": "autenticação-sessão--sessao-ativa",
-    "cases": [
-      "Sessao Ativa"
-    ]
+    "cases": ["Sessao Ativa"]
   },
   {
     "story": "autenticação-sessão--sessao-encerrada",
-    "cases": [
-      "Sessao Encerrada"
-    ]
+    "cases": ["Sessao Encerrada"]
   },
   {
     "story": "autenticação-sessão--falha-temporaria",
-    "cases": [
-      "Falha Temporaria"
-    ]
+    "cases": ["Falha Temporaria"]
   },
   {
     "story": "formulários-actionform--campo-obrigatorio",
-    "cases": [
-      "Campo obrigatório vazio não chama o envio e aceita correção"
-    ]
+    "cases": ["Campo obrigatório vazio não chama o envio e aceita correção"]
   },
   {
     "story": "formulários-actionform--falha-simulada-com-nova-tentativa",
@@ -992,75 +736,59 @@
   },
   {
     "story": "formulários-actionform--todos-os-campos",
-    "cases": [
-      "CP-03 rotula e preenche cada tipo de campo"
-    ]
+    "cases": ["CP-03 rotula e preenche cada tipo de campo"]
   },
   {
     "story": "formulários-actionform--envio-concluido",
-    "cases": [
-      "CP-03 envio concluído confirma e limpa o formulário"
-    ]
+    "cases": ["CP-03 envio concluído confirma e limpa o formulário"]
   },
   {
     "story": "formulários-actionform--envio-mantem-valores",
-    "cases": [
-      "CP-03 envio sem limpeza mantém os valores"
-    ]
+    "cases": ["CP-03 envio sem limpeza mantém os valores"]
   },
   {
     "story": "formulários-actionform--erro-da-api",
-    "cases": [
-      "CP-03 erro da API vira alerta e libera nova tentativa"
-    ]
+    "cases": ["CP-03 erro da API vira alerta e libera nova tentativa"]
   },
   {
     "story": "formulários-actionform--falha-desconhecida",
-    "cases": [
-      "CP-03 falha sem mensagem usa o texto padrão"
-    ]
+    "cases": ["CP-03 falha sem mensagem usa o texto padrão"]
   },
   {
     "story": "formulários-actionform--envio-em-andamento",
-    "cases": [
-      "CP-03 envio em andamento bloqueia campos e repetição"
-    ]
+    "cases": ["CP-03 envio em andamento bloqueia campos e repetição"]
   },
   {
     "story": "formulários-actionform--desabilitado",
-    "cases": [
-      "CP-03 formulário desabilitado não envia"
-    ]
+    "cases": ["CP-03 formulário desabilitado não envia"]
   },
   {
     "story": "formulários-editor--lista",
-    "cases": [
-      "CP-04 lista registros com estado e inatividade"
-    ]
+    "cases": ["CP-04 lista registros com estado e inatividade"]
   },
   {
     "story": "formulários-editor--vazia",
+    "cases": ["CP-04 lista vazia orienta o cadastro"]
+  },
+  {
+    "story": "formulários-editor--escrita-rejeitada-simulada",
     "cases": [
-      "CP-04 lista vazia orienta o cadastro"
+      "duplicidade retorna erro de escrita",
+      "campo mantém o valor",
+      "nova tentativa atualiza a lista"
     ]
   },
   {
     "story": "formulários-editor--falha-na-leitura",
-    "cases": [
-      "CP-04 falha na leitura aparece como alerta"
-    ]
+    "cases": ["CP-04 falha na leitura aparece como alerta"]
   },
   {
     "story": "formulários-editor--criacao",
-    "cases": [
-      "CP-04 cria registro, recarrega e seleciona o novo"
-    ]
+    "cases": ["CP-04 cria registro, recarrega e seleciona o novo"]
   },
   {
     "story": "formulários-editor--edicao",
-    "cases": [
-      "CP-04 edita o registro selecionado com PUT"
-    ]
+    "cases": ["CP-04 edita o registro selecionado com PUT"]
   },
   {
     "story": "formulários-editor--detalhe-personalizado",
