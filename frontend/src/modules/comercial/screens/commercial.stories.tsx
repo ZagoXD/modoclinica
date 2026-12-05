@@ -14,6 +14,34 @@ const plan: Plan = {
   units: 1,
 };
 
+export const CaptacaoPausada = meta.story({
+  name: "UI-01 homologação com cadastro de interesse fechado",
+  args: { interestEnabled: false },
+  beforeEach: ({ msw }) => {
+    msw.use(http.get("/api/v1/plans", () => HttpResponse.json([plan])));
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("heading", { name: "Solo" }),
+    ).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("link", { name: "Conheça o piloto" }),
+    );
+    await expect(
+      canvas.getByRole("heading", { name: "Homologação em andamento" }),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("textbox", { name: "E-mail" }),
+    ).not.toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("button", { name: "Enviar interesse" }),
+    ).not.toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("link", { name: "Tenho interesse no plano Solo" }),
+    ).not.toBeInTheDocument();
+  },
+});
+
 export const Piloto = meta.story({
   name: "UI-01 preços simulados e envio de interesse",
   beforeEach: ({ msw }) => {

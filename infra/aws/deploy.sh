@@ -67,6 +67,7 @@ SQL
 
 printf '%s\n' "ASPNETCORE_ENVIRONMENT=Production" "Database__ApplyMigrations=true" \
   "App__PublicOrigin=https://$hostname" "App__KeyPath=/keys" "App__ClinicProvisioning=$clinic_provisioning" \
+  "App__PublicInterest=false" \
   "Mail__Provider=resend" "Mail__ResendApiKey=$resend" 'Mail__From=Modo Clínica <acesso@modoclinica.com>' \
   "ConnectionStrings__Odonto=Host=postgres;Database=modoclinica;Username=modo;Password=$db_app" >"$scratch/api.env"
 if [[ $environment == dev ]]; then printf '%s\n' 'Mail__RecipientDomain=resend.dev' >>"$scratch/api.env"; fi
@@ -90,7 +91,7 @@ start_release() {
   docker network connect modo-web api || return 1
   docker start api >/dev/null || return 1
   docker run -d --name frontend --restart unless-stopped --network modo-web "${log_args[@]}" \
-    -e INTERNAL_API_URL=http://api:8080 -p 127.0.0.1:3000:3000 "$2" >/dev/null
+    -e INTERNAL_API_URL=http://api:8080 -e MODO_DISABLE_PUBLIC_INTEREST=1 -p 127.0.0.1:3000:3000 "$2" >/dev/null
 }
 
 smoke() {

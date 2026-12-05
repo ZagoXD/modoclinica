@@ -4,7 +4,11 @@ import { Alert, Button, EmptyState, SkeletonText } from "@/design-system";
 import { money } from "@/shared/lib";
 import { usePlans } from "../api/commercial";
 
-export function PlanList() {
+export function PlanList({
+  interestEnabled = true,
+}: {
+  interestEnabled?: boolean;
+}) {
   const plans = usePlans();
   if (plans.pending) return <SkeletonText lines={3} />;
   if (plans.error)
@@ -53,13 +57,15 @@ export function PlanList() {
                 <strong>{plan.logins}</strong> acessos ao painel
               </li>
             </ul>
-            <a
-              className={team ? "btn btn-primary" : "btn btn-secondary"}
-              href="#interesse"
-              aria-label={`Tenho interesse no plano ${plan.name}`}
-            >
-              Tenho interesse
-            </a>
+            {interestEnabled && (
+              <a
+                className={team ? "btn btn-primary" : "btn btn-secondary"}
+                href="#interesse"
+                aria-label={`Tenho interesse no plano ${plan.name}`}
+              >
+                Tenho interesse
+              </a>
+            )}
           </article>
         );
       })}

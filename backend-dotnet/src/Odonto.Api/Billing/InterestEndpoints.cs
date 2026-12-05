@@ -8,9 +8,13 @@ namespace Odonto.Api.Billing;
 
 internal static class InterestEndpoints
 {
-    internal static void MapInterests(this RouteGroupBuilder api)
+    internal static void MapInterests(this RouteGroupBuilder api, bool submissionEnabled)
     {
-        api.MapPost("/interests", Submit).RequireRateLimiting("identity");
+        if (submissionEnabled)
+        {
+            api.MapPost("/interests", Submit).RequireRateLimiting("identity");
+        }
+
         api.MapGet("/operations/interests", List);
     }
 
