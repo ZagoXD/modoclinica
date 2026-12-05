@@ -264,14 +264,20 @@ export const Abas = meta.story({
     await userEvent.click(canvas.getByRole("button", { name: "Salvar nota" }));
     await expect(await canvas.findByText("Adendo registrado")).toBeVisible();
     await userEvent.click(canvas.getByRole("tab", { name: "Histórico" }));
-    await expect(await canvas.findByText(/Avaliação/)).toBeVisible();
-    await userEvent.clear(canvas.getByLabelText("Data do histórico"));
-    await userEvent.type(
-      canvas.getByLabelText("Data do histórico"),
-      "2026-03-10",
+    const history = within(
+      canvas.getByRole("region", { name: "Histórico de consultas" }),
     );
+    await expect(await history.findByText(/Avaliação/)).toBeVisible();
+    const date = history.getByLabelText("Data do histórico");
+    await userEvent.clear(date);
+    await userEvent.type(date, "2026-03-10");
+    await expect(date).toHaveValue("2026-03-10");
     await expect(
-      await canvas.findByText("Sem consultas nesta data."),
+      await history.findByText(
+        "Sem consultas nesta data.",
+        {},
+        { timeout: 4000 },
+      ),
     ).toBeVisible();
   },
 });

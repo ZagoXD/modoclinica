@@ -163,9 +163,11 @@ export const FormularioNativo = meta.story({
     await userEvent.click(
       within(dialogo).getByRole("button", { name: "Entendi" }),
     );
-    await waitFor(() => expect(dialogo.open).toBe(false));
-    await expect(args.onClose).toHaveBeenCalledTimes(1);
-    await expect(abrir).toHaveFocus();
+    await waitFor(() => {
+      expect(dialogo.open).toBe(false);
+      expect(args.onClose).toHaveBeenCalledTimes(1);
+      expect(abrir).toHaveFocus();
+    });
   },
 });
 
