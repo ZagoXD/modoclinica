@@ -13,7 +13,7 @@ Decisão do responsável pelo projeto em 5 de dezembro de 2026: manter o piloto 
 | Resend | E-mail e texto das mensagens transacionais, status de entrega e devoluções | Domínio de envio identificado como `sa-east-1` no Resend | Confirmar contrato, suboperadores, locais de tratamento e retenção dos eventos. |
 | GitHub | Código, CI, resultados de testes e deployments | Serviço gerenciado | Restringir evidências públicas a dados sintéticos, sem relatórios sensíveis, tokens ou credenciais. |
 
-Os papéis, bases por finalidade, tabela de retenção para dados reais, identificação pública e canal de atendimento devem ser definidos e aprovados pelos responsáveis. Os 14 dias dos backups representam configuração da homologação, sujeita à política aprovada para o piloto. [LGPD e critérios do projeto](lgpd-modoclinica.md) · [Transferência internacional segundo a ANPD](https://www.gov.br/anpd/pt-br/assuntos/transferencia-internacional-de-dados)
+Os papéis, bases por finalidade, tabela de retenção para dados reais, identificação pública e canal de atendimento devem ser aprovados pelos responsáveis. O inventário detalha os fluxos, os fornecedores, os critérios de abertura e o exercício de incidente. O runbook registra retenção sintética, RPO e RTO. [Operação de privacidade](operacao-lgpd-piloto.md) · [Recuperação AWS](runbook-restauracao-aws.md)
 
 ## Ensaios e evidências
 
@@ -34,14 +34,18 @@ Os papéis, bases por finalidade, tabela de retenção para dados reais, identif
 | Perímetro | HTTPS válido, TLS mínimo 1.2, HSTS de um dia, 401 para acesso anônimo e 200 com a autenticação de homologação em ambos os hosts. O `www` devolveu 301 com o caminho e a query preservados. Sessão de mesma origem com cookies Secure, HttpOnly, SameSite=Strict e respostas sem cache. |
 | E-mails | Convite, recuperação, confirmação de troca e devolução simulada observados em ambos os ambientes. O resgate foi de uso único, revogou a sessão anterior e o token expirado foi rejeitado em prod. A credencial anterior foi revogada e as chaves de envio foram separadas por ambiente. |
 | Banco e chaves | Backups cifrados foram produzidos em buckets segregados e restaurados em contêineres isolados. O MFA de uma conta sintética voltou a funcionar com o segredo protegido restaurado. Medições de 93 s em dev e 89 s em prod, com ponto de recuperação nas cópias geradas pelo ensaio. O timer opera diariamente às 04:15 UTC. |
-| Direitos do titular | Dois tenants e dois registros do mesmo titular por clínica foram usados para verificar rejeição entre clínicas, verificação de identidade e download de uso único. Os perfis de teste foram desativados. |
+| Direitos do titular | Dois tenants e dois registros do mesmo titular por clínica foram usados para verificar rejeição entre clínicas, verificação de identidade e download de uso único. Os perfis usados no ensaio original foram desativados. A repetição em stack local isolada passou em 47 contratos `GV_` com PostgreSQL real. |
 
 Após os ensaios iniciais, a senha de homologação da borda foi retirada dos dois hosts. A landing e o login retornaram HTTP 200. A API de sessão retornou HTTP 401 quando acessada sem login. A restrição de dev a IPs determinados fica para uma etapa futura.
 
-Pendências para a decisão de liberação incluem completar a matriz ASVS e corrigir ou justificar os achados, aprovar retenção e metas formais de recuperação e definir responsáveis, canal e tratamento contratual e internacional para dados reais. A homologação continua com dados sintéticos.
+Pendências para a abertura a dados reais incluem completar a matriz ASVS e corrigir os achados, além de aprovar a recuperação para o volume real, os responsáveis, o canal e o tratamento contratual e internacional. A homologação continua com dados sintéticos.
 
 ## Matriz ASVS
 
 A [matriz por requisito](asvs-5-0-0-matriz-implantacao.csv) enumera os 345 identificadores da distribuição ASVS 5.0.0, incluindo 70 de nível 1, 183 de nível 2 e 92 de nível 3 para seleção por risco. A matriz usa as colunas de aplicabilidade, estados por ambiente e evidência. A aprovação depende dos resultados registrados individualmente e de justificativa para itens inaplicáveis, conforme o [plano ASVS](asvs-5-modoclinica.md). [Arquivos oficiais OWASP](https://asvs.owasp.org/downloads/)
 
 A borda HTTPS e o Tunnel cifram o tráfego externo. Os saltos internos entre contêineres usam redes Docker distintas e permanecem na mesma instância. Os requisitos ASVS de comunicação interna cifrada continuam em avaliação e bloqueiam um aceite integral até a correção ou decisão formal de aplicabilidade.
+
+A revisão de perímetro registrou HTTPS com certificado validado e TLS 1.2, redirecionamento HTTP, CSP com nonce na página de login, sessão anônima com HTTP 401 e `Cache-Control: no-store` e OpenAPI público com HTTP 404 em dev e prod. Ambos os security groups têm zero regras de entrada. A política de runtime tem apenas `s3:PutObject` para os prefixos dos backups. Referências de execução anteriores à melhoria de backup: [dev](https://github.com/ZagoXD/modoclinica/actions/runs/47577939917) e [prod](https://github.com/ZagoXD/modoclinica/actions/runs/47578143828).
+
+O recorte de nível 3 já selecionado prioriza credenciais privilegiadas, validade do MFA, revogação, autorização de objetos, custódia de chaves, minimização e trilha de falhas. O resultado de cada controle selecionado exige sua própria verificação. OIDC de deploy permanece sob revisão de infraestrutura. A aplicação usa sessões opacas e não implementa login OAuth nem WebRTC nesta versão. [Plano ASVS](asvs-5-modoclinica.md)

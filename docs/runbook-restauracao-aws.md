@@ -28,3 +28,14 @@ As metas valem para o volume sintético atual. Uma execução perdida pode exced
 ## Custódia e rotação
 
 O key ring ativo fica no volume cifrado da instância e sua cópia em bucket distinto do banco. Preservar as chaves antigas enquanto houver dados ou backups que dependam delas. Após rotação, conferir leitura de uma amostra antiga e outra nova antes de aposentar chaves. A recuperação usa o par da mesma captura. Se houver suspeita de comprometimento, tratar o acesso ao par como incidente e coordenar a rotação com a operação. [Arquitetura e evidências](homologacao-aws-1.0.md)
+
+## Resultado de 5 de dezembro de 2026
+
+Ambos os ambientes executaram o timer e o serviço com a release `6e13bb2c81d704d882c5852c8e3a09f8dcd43ad8`. Os pares foram cifrados com SSE-S3 e os dois SHA-256 coincidiram em cada ambiente. PostgreSQL 16 foi restaurado em contêiner descartável sem rede, com volume em memória. O key ring abriu e apresentou uma chave por ambiente. [Deploy dev](https://github.com/ZagoXD/modoclinica/actions/runs/47579650152) · [Promoção produção](https://github.com/ZagoXD/modoclinica/actions/runs/47579840090)
+
+| Ambiente | Ponto UTC recuperado | RPO medido | RTO medido | Integridade |
+| --- | --- | --- | --- | --- |
+| dev | 22:59:28 | 5 s | 9 s | 5 clínicas, 12 contas, 7 pacientes e 1 agendamento sintéticos. Zero pacientes com vínculo inválido a dentista e zero agendamentos com vínculo inválido a paciente. |
+| produção | 22:59:49 | 4 s | 6 s | Banco restaurado com esquema e sem clínicas, contas, pacientes ou agendamentos. |
+
+O incidente foi simulado logo após o backup sob demanda. O RPO medido representa esse ensaio. O RTO inclui baixar, conferir, restaurar e validar os dados em destino já disponível. O ensaio anterior, com login MFA e chaves restauradas em amostras sintéticas de ambos os ambientes, mediu 93 s e 89 s respectivamente. O escopo e o volume deverão ser reavaliados na abertura a dados reais. [Ensaio criptográfico anterior](https://github.com/ZagoXD/modoclinica/pull/139)
