@@ -106,7 +106,10 @@ jobs:
         run: sudo bash infra/aws/test-internal-tls.sh
       - name: Build the frontend
         if: needs.changes.outputs.frontend == 'true'
-        run: docker build frontend
+        run: docker build -t modo-frontend-ci frontend
+      - name: Verify the frontend HTTPS origin and the end of the migration listener
+        if: needs.changes.outputs.frontend == 'true'
+        run: sudo bash infra/aws/test-origin-tls.sh modo-frontend-ci
 
   dotnet:
     name: .NET build and tests

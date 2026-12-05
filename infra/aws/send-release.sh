@@ -13,7 +13,8 @@ api=$5
 payload=$(base64 -w0 infra/aws/deploy.sh)
 backup=$(base64 -w0 infra/aws/backup.sh)
 tls=$(base64 -w0 infra/aws/internal-tls.sh)
-script="install -d -m 0700 /opt/modoclinica && printf '%s' '$backup' | base64 -d > /opt/modoclinica/backup.sh && printf '%s' '$tls' | base64 -d > /opt/modoclinica/internal-tls.sh && printf '%s' '$payload' | base64 -d | bash -s -- '$environment' '$registry' '$frontend' '$api'"
+origin=$(base64 -w0 infra/aws/frontend-origin.mjs)
+script="install -d -m 0700 /opt/modoclinica && printf '%s' '$backup' | base64 -d > /opt/modoclinica/backup.sh && printf '%s' '$tls' | base64 -d > /opt/modoclinica/internal-tls.sh && printf '%s' '$origin' | base64 -d > /opt/modoclinica/frontend-origin.mjs && printf '%s' '$payload' | base64 -d | bash -s -- '$environment' '$registry' '$frontend' '$api'"
 parameters=$(jq -cn --arg script "$script" '{commands:[$script],executionTimeout:["600"]}')
 id=$(aws ssm send-command --instance-ids "$instance" --document-name AWS-RunShellScript \
   --parameters "$parameters" --query Command.CommandId --output text)

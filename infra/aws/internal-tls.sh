@@ -5,7 +5,7 @@ prepare_internal_tls() (
   set -euo pipefail
   umask 077
   local dir=$1 environment=$2 workspace name
-  install -d -m 0700 "$dir" "$dir/api" "$dir/postgres"
+  install -d -m 0700 "$dir" "$dir/api" "$dir/postgres" "$dir/frontend"
   workspace=$(mktemp -d "$dir/.issue.XXXXXX")
   trap 'rm -rf -- "$workspace"' EXIT
 
@@ -23,7 +23,7 @@ prepare_internal_tls() (
     return 1
   fi
 
-  for name in api postgres; do
+  for name in api postgres frontend; do
     if [[ -s $dir/$name/server.key ]] &&
        openssl x509 -checkend 2592000 -noout -in "$dir/$name/server.crt" >/dev/null 2>&1 &&
        openssl verify -CAfile "$dir/ca.crt" -verify_hostname "$name" \
@@ -44,6 +44,40 @@ prepare_internal_tls() (
     mv -f "$workspace/$name.crt" "$dir/$name/server.crt"
   done
 )
+
+verify_frontend_origin() {
+  local container=${1:-frontend} path=${2:-/api/v1/version}
+  docker exec -i "$container" node - "$path" <<'NODE'
+const assert = require('node:assert/strict');
+const { existsSync, readFileSync } = require('node:fs');
+const https = require('node:https');
+const path = process.argv[2];
+const ca = readFileSync('/tls/ca.crt');
+function request(options) {
+  return new Promise((resolve, reject) => {
+    const req = https.get({
+      hostname: '127.0.0.1', port: 3443, path, servername: 'frontend', ca, agent: false, ...options
+    }, res => {
+      res.resume();
+      resolve(res.statusCode);
+    });
+    req.setTimeout(4000, () => req.destroy(new Error('TLS timeout')));
+    req.on('error', reject);
+  });
+}
+(async () => {
+  assert.equal(await request({}), 200);
+  await assert.rejects(request({ ca: [] }), { code: 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' });
+  await assert.rejects(request({ servername: 'unexpected.invalid' }), { code: 'ERR_TLS_CERT_ALTNAME_INVALID' });
+  if (!existsSync('/tls/origin/allow-http')) {
+    await assert.rejects(fetch('http://127.0.0.1:3000', { signal: AbortSignal.timeout(3000) }),
+      err => err.cause?.code === 'ECONNREFUSED');
+    console.log('Frontend recusou HTTP em claro.');
+  }
+  console.log('Origem do frontend: HTTPS validado; CA ausente e nome incorreto rejeitados.');
+})().catch(err => { console.error(err); process.exitCode = 1; });
+NODE
+}
 
 configure_postgres_tls() (
   set -euo pipefail

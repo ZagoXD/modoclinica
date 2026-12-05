@@ -79,11 +79,6 @@ if [[ $environment == dev ]]; then
 fi
 printf '%s\n' "TUNNEL_TOKEN=$tunnel" >"$scratch/tunnel.env"
 
-if ! docker inspect tunnel >/dev/null 2>&1; then
-  docker run -d --name tunnel --restart unless-stopped --network modo-web "${log_args[@]}" \
-    --env-file "$scratch/tunnel.env" "$tunnel_image" tunnel --no-autoupdate run >/dev/null
-fi
-
 aws ecr get-login-password --region "$region" | docker login --username AWS --password-stdin "$registry" >/dev/null
 frontend="$registry/modoclinica/frontend@$frontend_digest"
 api="$registry/modoclinica/api@$api_digest"
@@ -93,6 +88,31 @@ docker pull "$api" >/dev/null
 tls_dir="$root/tls"
 prepare_internal_tls "$tls_dir" "$environment"
 configure_postgres_tls "$tls_dir"
+
+start_tunnel() {
+  docker run -d --name tunnel --restart unless-stopped --network modo-web "${log_args[@]}" \
+    --mount "type=bind,src=$tls_dir/ca.crt,dst=/etc/cloudflared/origin-ca.crt,readonly" \
+    --env-file "$scratch/tunnel.env" "$tunnel_image" tunnel --no-autoupdate run >/dev/null
+}
+
+if docker inspect tunnel >/dev/null 2>&1; then
+  mounted_ca=$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/etc/cloudflared/origin-ca.crt"}}{{.Source}}{{end}}{{end}}' tunnel)
+  if [[ $mounted_ca != "$tls_dir/ca.crt" ]]; then
+    docker pull "$tunnel_image" >/dev/null
+    docker rename tunnel tunnel-before-origin-tls
+    docker stop --time 10 tunnel-before-origin-tls >/dev/null
+    if start_tunnel; then
+      docker rm tunnel-before-origin-tls >/dev/null
+    else
+      docker rm -f tunnel >/dev/null 2>&1 || true
+      docker rename tunnel-before-origin-tls tunnel
+      docker start tunnel >/dev/null
+      exit 1
+    fi
+  fi
+else
+  start_tunnel
+fi
 
 start_release() {
   docker rm -f frontend api >/dev/null 2>&1 || true
@@ -105,21 +125,26 @@ start_release() {
   docker start api >/dev/null || return 1
   docker run -d --name frontend --restart unless-stopped --network modo-web "${log_args[@]}" \
     --mount "type=bind,src=$tls_dir/ca.crt,dst=/tls/ca.crt,readonly" \
+    --mount "type=bind,src=$tls_dir/frontend,dst=/tls/origin,readonly" \
+    --mount "type=bind,src=$root/frontend-origin.mjs,dst=/app/frontend-origin.mjs,readonly" \
     -e INTERNAL_API_URL=https://api:8443 -e NODE_OPTIONS=--use-openssl-ca \
     -e SSL_CERT_FILE=/tls/ca.crt -e SSL_CERT_DIR=/tls/empty \
-    -e MODO_DISABLE_PUBLIC_INTEREST=1 -p 127.0.0.1:3000:3000 "$2" >/dev/null
+    -e NODE_ENV=production -e MODO_DISABLE_PUBLIC_INTEREST=1 \
+    -p 127.0.0.1:3443:3443 "$2" node /app/frontend-origin.mjs >/dev/null
 }
 
 smoke() {
   for ((attempt=1; attempt<=45; attempt++)); do
-    if curl --fail --silent --max-time 4 http://127.0.0.1:3000/api/v1/version >/dev/null &&
+    if curl --fail --silent --max-time 4 --cacert "$tls_dir/ca.crt" --resolve frontend:3443:127.0.0.1 \
+         https://frontend:3443/api/v1/version >/dev/null &&
        docker exec frontend node -e 'fetch(new URL("/health/ready",process.env.INTERNAL_API_URL),{signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))'; then return; fi
     sleep 2
   done
   return 1
 }
 
-if start_release "$api" "$frontend" && smoke && verify_internal_tls "$db_app"; then
+if start_release "$api" "$frontend" && smoke && verify_internal_tls "$db_app" &&
+   verify_frontend_origin; then
   printf '%s\n%s\n' "$api" "$frontend" >"$scratch/release"
   mv "$scratch/release" "$root/release"
   docker image prune -f >/dev/null
@@ -129,6 +154,7 @@ else
     start_release "${previous[0]}" "${previous[1]}"
     smoke
     verify_internal_tls "$db_app"
+    verify_frontend_origin
     echo "Versão anterior restaurada."
   fi
   exit 1
