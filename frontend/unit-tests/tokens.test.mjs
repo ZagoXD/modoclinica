@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { test } from "./support.mjs";
 
 const css = readFileSync(
-  new URL("../src/design-system/tokens/tokens.css", import.meta.url),
+  new URL("../src/design-system/tokens/theme.css", import.meta.url),
   "utf8",
 );
+const frontend = new URL("../", import.meta.url);
 
 function declarations(block) {
   return Object.fromEntries(
@@ -30,9 +32,17 @@ function rgba(value) {
   const hex = value.match(/^#([0-9a-f]{6})$/i);
   if (hex)
     return [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16)).concat(1);
-  const rgb = value.match(/^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/);
+  const rgb = value.match(/^rgb\((\d+) (\d+) (\d+)(?: \/ ([\d.]+))?\)$/);
   assert.ok(rgb, `cor não suportada: ${value}`);
-  return rgb.slice(1).map(Number);
+  return [...rgb.slice(1, 4).map(Number), Number(rgb[4] ?? 1)];
+}
+
+function resolve(theme, name, seen = []) {
+  assert.ok(Object.hasOwn(theme, name), `token ausente: --${name}`);
+  assert.ok(!seen.includes(name), `referência circular: --${name}`);
+  return theme[name].replace(/var\(--([\w-]+)\)/g, (_, target) =>
+    resolve(theme, target, [...seen, name]),
+  );
 }
 
 // Cor translúcida composta sobre o fundo em que aparece.
@@ -51,9 +61,9 @@ function luminance(rgb) {
 }
 
 function contrast(theme, foreground, background, base = "surface") {
-  const back = over(theme[background], theme[base]);
+  const back = over(resolve(theme, background), resolve(theme, base));
   const front = over(
-    theme[foreground],
+    resolve(theme, foreground),
     `#${back.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("")}`,
   );
   const [high, low] = [luminance(front), luminance(back)].sort((x, y) => y - x);
@@ -105,19 +115,18 @@ for (const [name, theme] of [
   });
 }
 
-test("o tema escuro redefine todas as cores do tema claro", () => {
-  const colors = Object.keys(light).filter((name) =>
-    /^(#|rgb\()/.test(light[name]),
+test("claro e escuro resolvem todos os tokens semânticos sem referências ausentes", () => {
+  const colors = Object.keys(light).filter(
+    (name) =>
+      !name.startsWith("palette-") &&
+      !name.startsWith("dark-") &&
+      !name.startsWith("shadow-"),
   );
-  const overridden = declarations(
-    css.match(
-      /@media \(prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-theme="light"\]\)\s*\{([\s\S]*?)\}/,
-    )[1],
-  );
-  assert.deepEqual(
-    colors.filter((name) => !(name in overridden)),
-    [],
-  );
+  assert.ok(colors.length > 0);
+  for (const name of colors) {
+    rgba(resolve(light, name));
+    rgba(resolve(dark, name));
+  }
 });
 
 test("o tema escuro por data-theme repete o tema escuro do sistema", () => {
@@ -134,4 +143,65 @@ test("o tema escuro por data-theme repete o tema escuro do sistema", () => {
 
 test("os tokens não dependem de recursos externos", () => {
   assert.doesNotMatch(css, /url\(|@import|https?:/);
+});
+
+test("cada cor-base sRGB aparece uma única vez e todo valor de cor usa a paleta", () => {
+  const palette = Object.entries(light).filter(([name]) =>
+    name.startsWith("palette-"),
+  );
+  assert.ok(palette.length > 0);
+  const values = new Map();
+  for (const [name, triplet] of palette) {
+    assert.match(triplet, /^\d{1,3} \d{1,3} \d{1,3}$/);
+    const channels = triplet.split(" ").map(Number);
+    assert.ok(
+      channels.every((channel) => channel <= 255),
+      `--${name} fora de sRGB`,
+    );
+    const key = channels.join(" ");
+    assert.ok(!values.has(key), `--${name} repete --${values.get(key)}`);
+    assert.ok(css.includes(`var(--${name})`), `--${name} sem uso`);
+    values.set(key, name);
+  }
+  assert.doesNotMatch(css, /#[\da-f]{3,8}\b|\brgba?\(\s*\d/i);
+});
+
+test("estilos da aplicação e stories não declaram cores literais fora de theme.css", () => {
+  const files = globSync(
+    ["src/**/*.{css,scss,tsx,jsx,svg}", ".storybook/**/*.{css,tsx,jsx}"],
+    {
+      cwd: fileURLToPath(frontend),
+    },
+  );
+  const color =
+    /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\(/i;
+  const namedColor =
+    /(?:^|[\s,])(?:white|black|red|blue|green|gray|grey|yellow|orange|purple|pink|rebeccapurple)(?=$|[\s,])/i;
+  for (const file of files) {
+    if (
+      file.endsWith("/tokens/theme.css") ||
+      file.endsWith("\\tokens\\theme.css")
+    )
+      continue;
+    const source = readFileSync(
+      new URL(file.replaceAll("\\", "/"), frontend),
+      "utf8",
+    );
+    // Analisa valores de declaração e atributos, sem confundir âncoras ou strings de texto com cores.
+    const values = file.match(/\.s?css$/)
+      ? [
+          ...source
+            .replace(/\/\*[\s\S]*?\*\//g, "")
+            .matchAll(/(?:^|[;{\n])\s*(?:--)?[-\w]+\s*:\s*([^;{}]+)(?=[;}])/g),
+        ].map(([, value]) => value.trim())
+      : [
+          ...source.matchAll(
+            /\b(?:color|background(?:Color)?|borderColor|fill|stroke|stopColor)\s*[:=]\s*[{]?\s*["']([^"']+)["']/gi,
+          ),
+        ].map(([, value]) => value);
+    for (const value of values) {
+      assert.doesNotMatch(value, color, `${file}: ${value}`);
+      assert.doesNotMatch(value, namedColor, `${file}: ${value}`);
+    }
+  }
 });

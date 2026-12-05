@@ -15,3 +15,9 @@ Este contrato vale para toda mudança, incluindo as feitas por agentes de IA. An
 - Execute as suítes afetadas com dados sintéticos. Use os comandos e o escopo de CI do plano de qualidade. Em mudanças que cruzam o contrato C#/Next.js, valide a API e o cliente. Em mudanças exclusivamente documentais, revise o diff e confirme o check agregado quando houver PR.
 - No PR, registre a regra verificada, os testes, os comandos, os resultados e o check do CI. Registre verificações bloqueadas ou dispensadas com motivo, evidência equivalente quando disponível e condição para concluí-las. Uma validação obrigatória pendente impede merge.
 - Preserve asserções, isolamento, gates e limiares. Mudanças em snapshots, expectativas, exclusões de cobertura, testes ignorados ou limiares exigem justificativa baseada no requisito e revisão explícita.
+
+## Cores do frontend
+
+- Defina a paleta e as cores com transparência em [`theme.css`](frontend/src/design-system/tokens/theme.css). Declare cada cor-base RGB uma vez e reutilize seus canais para sombras, foco e sobreposições. Ao alterar uma cor, verifique os papéis que usam o mesmo valor nos temas claro e escuro.
+- Em componentes, ícones inline, estilos e stories, use os tokens semânticos com `var(--token)`. Use `currentColor` para herdar o primeiro plano e `transparent` quando o efeito exigir ausência de cor. Cores de arquivos de imagem autônomos pertencem ao próprio arquivo.
+- Para mudanças de tema, rode `npm --prefix frontend run test:unit` e confira a story **Catálogo → Matriz** nos dois temas. A suíte unitária verifica contraste, referências, duplicações e literais de cor fora do tema.
