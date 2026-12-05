@@ -21,6 +21,17 @@ public sealed class PilotRouteTests
     }
 
     [Theory]
+    [InlineData("Development", false, true)]
+    [InlineData("Production", false, false)]
+    [InlineData("Production", true, true)]
+    public void ClinicProvisioningRequiresExplicitEnablementInProduction(string environment, bool enabled, bool expected)
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = environment });
+        builder.Configuration["App:ClinicProvisioning"] = enabled.ToString();
+        Assert.Equal(expected, Program.ClinicProvisioningEnabled(builder.Environment, builder.Configuration));
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task MockBillingAndProvisioningAreOnlyPublishedWhenEnabled(bool enabled)

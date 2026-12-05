@@ -1,0 +1,15 @@
+# Publicação AWS da Modo Clínica
+
+`environment.yaml` provisiona um ambiente por stack em Ohio. Os ambientes têm VPC, instância EC2 ARM64, volume cifrado, papéis IAM, parâmetros SSM e logs separados. A instância recebe IPv4 para saída e o security group não recebe conexões de entrada. A Cloudflare publica cada host por um Tunnel dedicado. PostgreSQL fica na rede Docker interna, e o navegador acessa a API pela origem do Next.js.
+
+A topologia serve ao período de homologação com dados sintéticos e orçamento zero. O workflow aceita somente o plano AWS Free ativo e as instâncias são `t4g.small` elegíveis ao Free Tier com créditos de CPU em modo Standard. A conta Free tem validade e saldo finito. Verifique esse estado antes de manter os dois ambientes ligados. [AWS Free Tier](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html)
+
+## Parâmetros operacionais
+
+- GitHub Environments `dev` e `prod` limitados a `main`, cada um com `AWS_DEPLOY_ROLE` e `AWS_INSTANCE_ID`. A autenticação é feita por OIDC.
+- Credenciais de banco, Tunnel, Resend e portal de homologação ficam em parâmetros SSM SecureString separados por ambiente. A role da instância só lê a configuração do seu ambiente. O portal de homologação usa HTTP Basic Auth sobre o HTTPS público, com configuração protegida no host.
+- Merge na `main` publica imagens ARM64 com tags imutáveis por SHA e registra os digests aprovados pelo smoke de dev. O workflow manual de produção recupera os mesmos digests com base no SHA informado.
+- A recuperação automática do deploy volta às imagens anteriores se o smoke falhar. Migrações devem ser retrocompatíveis com a versão anterior. Alterações irreversíveis exigem exercício de restauração antes da promoção.
+- O timer diário `modoclinica-backup.timer` grava o dump e o key ring em buckets S3 diferentes, cifrados e com bloqueio de acesso público. O mesmo timestamp identifica o par. A instância pode gravar objetos e a recuperação exige permissão de leitura à parte. A retenção de 14 dias vale para a homologação sintética.
+
+Confira o [backlog de publicação](../../docs/backlog-publicacao-modoclinica-1.0.md) para os critérios de homologação e abertura a dados reais.

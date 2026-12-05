@@ -35,13 +35,31 @@ public sealed class MailTransportTests
             Assert.False(payload.TryGetProperty("template", out _));
             return new HttpResponseMessage(attempts == 1 ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK);
         });
-        var transport = new ResendTransport(handler, "re_sintetico", "Modo Clínica <acesso@example.test>");
+        var transport = new ResendTransport(handler, "re_sintetico", "Modo Clínica <acesso@example.test>", "example.test");
 
         var error = await Assert.ThrowsAsync<HttpRequestException>(() =>
             transport.Send(id, "entrega@example.test", "Redefina sua senha", body, CancellationToken.None));
         Assert.Equal(HttpStatusCode.ServiceUnavailable, error.StatusCode);
         await transport.Send(id, "entrega@example.test", "Redefina sua senha", body, CancellationToken.None);
         Assert.Equal(2, attempts);
+    }
+
+    [Fact]
+    public async Task ResendBlocksRecipientsOutsideTheTestDomainBeforeCallingTheProvider()
+    {
+        using var handler = new TestHandler((_, _) => throw new InvalidOperationException("HTTP unexpectedly called."));
+        var transport = new ResendTransport(handler, "re_sintetico", "acesso@example.test", "resend.dev");
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            transport.Send(Guid.NewGuid(), "paciente@example.test", "Convite", "Mensagem", CancellationToken.None));
+        Assert.Equal("Destinatário fora do domínio de homologação.", error.Message);
+    }
+
+    [Fact]
+    public async Task ResendCanSendToNormalRecipientsWhenTheTestDomainIsUnset()
+    {
+        using var handler = new TestHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)));
+        var transport = new ResendTransport(handler, "re_sintetico", "acesso@example.test");
+        await transport.Send(Guid.NewGuid(), "paciente@example.test", "Convite", "Mensagem", CancellationToken.None);
     }
 
     [Theory]

@@ -1,0 +1,95 @@
+name: Deploy AWS
+
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/**", "backend-dotnet/**", "infra/aws/**", ".github/workflows/deploy-aws.yml"]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit da main já implantado e validado em dev
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: us-east-2
+
+jobs:
+  dev:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04-arm
+    environment: dev
+    concurrency: {group: modoclinica-deploy-dev, cancel-in-progress: false}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE }}
+      - name: Verificar plano Free
+        run: bash infra/aws/check-free-plan.sh
+      - name: Publicar imagens imutáveis
+        id: image
+        shell: bash
+        run: |
+          set -euo pipefail
+          registry="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.$AWS_REGION.amazonaws.com"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+          for app in frontend api; do
+            repo="modoclinica/$app"
+            if ! digest=$(aws ecr describe-images --repository-name "$repo" --image-ids "imageTag=$GITHUB_SHA" --query 'imageDetails[0].imageDigest' --output text); then
+              context=$app
+              if [[ $app == api ]]; then context=backend-dotnet; fi
+              docker build -t "$registry/$repo:$GITHUB_SHA" "$context"
+              docker push "$registry/$repo:$GITHUB_SHA"
+              digest=$(aws ecr describe-images --repository-name "$repo" --image-ids "imageTag=$GITHUB_SHA" --query 'imageDetails[0].imageDigest' --output text)
+            fi
+            [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]]
+            echo "$app=$digest" >> "$GITHUB_OUTPUT"
+          done
+          echo "registry=$registry" >> "$GITHUB_OUTPUT"
+      - name: Implantar e registrar a versão de dev
+        env:
+          INSTANCE: ${{ vars.AWS_INSTANCE_ID }}
+          REGISTRY: ${{ steps.image.outputs.registry }}
+          FRONTEND: ${{ steps.image.outputs.frontend }}
+          API: ${{ steps.image.outputs.api }}
+        run: |
+          bash infra/aws/send-release.sh "$INSTANCE" dev "$REGISTRY" "$FRONTEND" "$API"
+          release=$(jq -cn --arg frontend "$FRONTEND" --arg api "$API" --arg run "$GITHUB_RUN_ID" '{frontend:$frontend,api:$api,run:$run}')
+          aws ssm put-parameter --name "/modoclinica/dev/releases/$GITHUB_SHA" --value "$release" --type String --overwrite
+          printf 'Dev: `%s`\n\nFrontend: `%s`\n\nAPI: `%s`\n' "$GITHUB_SHA" "$FRONTEND" "$API" >> "$GITHUB_STEP_SUMMARY"
+
+  prod:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: prod
+    concurrency: {group: modoclinica-deploy-prod, cancel-in-progress: false}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE }}
+      - name: Promover imagens aprovadas em dev
+        env:
+          RELEASE_SHA: ${{ inputs.sha }}
+          INSTANCE: ${{ vars.AWS_INSTANCE_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash infra/aws/check-free-plan.sh
+          [[ $RELEASE_SHA =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$RELEASE_SHA" "$GITHUB_SHA"
+          release=$(aws ssm get-parameter --name "/modoclinica/dev/releases/$RELEASE_SHA" --query Parameter.Value --output text)
+          registry="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.$AWS_REGION.amazonaws.com"
+          frontend=$(jq -er '.frontend' <<< "$release")
+          api=$(jq -er '.api' <<< "$release")
+          bash infra/aws/send-release.sh "$INSTANCE" prod "$registry" "$frontend" "$api"
+          printf 'Produção: `%s`\n\nFrontend: `%s`\n\nAPI: `%s`\n' "$RELEASE_SHA" "$frontend" "$api" >> "$GITHUB_STEP_SUMMARY"
