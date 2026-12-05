@@ -49,3 +49,11 @@ A borda HTTPS e o Tunnel cifram o tráfego externo. Os saltos internos entre con
 A revisão de perímetro registrou HTTPS com certificado validado e TLS 1.2, redirecionamento HTTP, CSP com nonce na página de login, sessão anônima com HTTP 401 e `Cache-Control: no-store` e OpenAPI público com HTTP 404 em dev e prod. Ambos os security groups têm zero regras de entrada. A política de runtime tem apenas `s3:PutObject` para os prefixos dos backups. Referências de execução anteriores à melhoria de backup: [dev](https://github.com/ZagoXD/modoclinica/actions/runs/47577939917) e [prod](https://github.com/ZagoXD/modoclinica/actions/runs/47578143828).
 
 O recorte de nível 3 já selecionado prioriza credenciais privilegiadas, validade do MFA, revogação, autorização de objetos, custódia de chaves, minimização e trilha de falhas. O resultado de cada controle selecionado exige sua própria verificação. OIDC de deploy permanece sob revisão de infraestrutura. A aplicação usa sessões opacas e não implementa login OAuth nem WebRTC nesta versão. [Plano ASVS](asvs-5-modoclinica.md)
+
+## Decisões de encerramento
+
+| Issues | Decisão e motivo |
+| --- | --- |
+| PRD-04 e PRD-04.2 | Encerrar a homologação sintética de recuperação. A gravação separada do manifesto permite rejeitar pares incompletos e a restauração em destino descartável protege as bases em operação. As metas adotadas usam o timer e o volume atuais. [Runbook](runbook-restauracao-aws.md) |
+| PRD-05, PRD-05.1 e PRD-05.2 | Manter o aceite em aberto. A matriz ainda tem itens pendentes e o tráfego interno depende de isolamento Docker. Antes de dados reais, exigir TLS com verificação do certificado para o banco e para as comunicações HTTP internas e retestar os saltos. O controle de perímetro serve como evidência complementar. [Matriz ASVS](asvs-5-0-0-matriz-implantacao.csv) |
+| PRD-06, PRD-06.1 e PRD-06.2 | Manter o piloto sintético e a abertura real em aberto. A captação pública na AWS fica suspensa para evitar tratamento de contatos antes de validar a finalidade, retenção e canal. O cadastro de clínicas em produção fica suspenso. A aprovação exige responsáveis nominados, contratos e ensaio com confirmação de entrega, além dos controles técnicos. [Operação de privacidade](operacao-lgpd-piloto.md) |
