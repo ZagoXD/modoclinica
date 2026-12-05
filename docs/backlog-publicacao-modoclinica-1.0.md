@@ -7,6 +7,7 @@ O [milestone de produção](https://github.com/ZagoXD/modoclinica/milestone/2) o
 | Configuração | Desenvolvimento AWS | Produção AWS |
 | --- | --- | --- |
 | Host | `https://dev.modoclinica.com` | `https://modoclinica.com` |
+| Gatilho de deploy | Automático após merge na `main` (`push` na branch) | Manual no GitHub Actions (`workflow_dispatch`) |
 | Dados e acesso | Identidades e dados sintéticos, acesso de homologação restrito | Dados reais após o aceite PRD-06, perfis nominativos e MFA para perfis privilegiados |
 | `App__PublicOrigin` da API | `https://dev.modoclinica.com` | `https://modoclinica.com` |
 | `MODO_PUBLIC_SITE_URL` do frontend | Vazia para manter noindex | `https://modoclinica.com` na publicação |
@@ -35,8 +36,14 @@ Os registros de validação ACM ficam em DNS-only na Cloudflare. Validar HTTPS n
 1. Confirmar conta, acesso humano e papéis, inventariar recursos e aprovar topologia, segregação e custo. Preparar a matriz ASVS e o inventário LGPD em paralelo.
 2. Implantar dev com dados sintéticos. Validar versões, migrações, rollback, isolamento do banco, DNS, TLS e acesso restrito.
 3. Homologar no dev o fluxo de e-mails, a recuperação de banco e chaves, o perímetro, os controles ASVS e a operação de privacidade.
-4. Implantar em prod as imagens homologadas, identificadas pelo mesmo digest. Validar a origem AWS. Publicar apex e www e executar smoke com dados sintéticos no ambiente final.
+4. Disparar manualmente o workflow de prod com o SHA aprovado em dev. Validar a origem AWS. Publicar apex e www e executar smoke com dados sintéticos no ambiente final.
 5. Registrar um aceite por ambiente com versão, responsáveis, evidências, falhas e decisão. Liberar dados reais após o aceite de segurança, backup e privacidade.
+
+## Política de deploy
+
+- **Dev**. O merge na `main` dispara o workflow automático pelo evento `push`. O workflow publica as imagens da versão, roda as migrações do ambiente, atualiza `dev.modoclinica.com` e registra o resultado do smoke e os digests do frontend e da API para aquele SHA.
+- **Produção**. A partir de **Actions → Deploy produção → Run workflow**, quem tiver acesso informa um SHA que já passou pelo deploy e pelo smoke de dev. O workflow, acionado exclusivamente por `workflow_dispatch`, usa o ambiente GitHub `prod` e promove os digests registrados em dev. Uma versão que ainda não passou em dev é rejeitada antes de qualquer alteração em produção. O histórico registra quem iniciou a promoção, a versão, o smoke e a referência para rollback.
+- Os workflows usam papéis OIDC separados para `dev` e `prod` e serializam os deploys por ambiente. Os checks de abertura do piloto continuam nas tarefas de homologação. [Gatilhos do GitHub Actions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow) · [Ambientes no GitHub Actions](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
 
 ## Tarefas
 
