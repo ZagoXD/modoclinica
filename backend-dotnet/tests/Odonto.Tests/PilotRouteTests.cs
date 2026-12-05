@@ -32,6 +32,19 @@ public sealed class PilotRouteTests
     }
 
     [Theory]
+    [InlineData("Development", null, true)]
+    [InlineData("Development", false, false)]
+    [InlineData("Production", null, false)]
+    [InlineData("Production", false, false)]
+    [InlineData("Production", true, true)]
+    public void PublicInterestDefaultsToLocalDevelopment(string environment, bool? enabled, bool expected)
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = environment });
+        builder.Configuration["App:PublicInterest"] = enabled?.ToString();
+        Assert.Equal(expected, Program.PublicInterestEnabled(builder.Environment, builder.Configuration));
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task MockBillingAndProvisioningAreOnlyPublishedWhenEnabled(bool enabled)
@@ -40,6 +53,7 @@ public sealed class PilotRouteTests
         builder.Services.AddSingleton<SessionAccess>();
         builder.Services.AddSingleton<AccountLinks>();
         builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddDataProtection();
         builder.Services.AddSingleton<NpgsqlDataSource>(_ =>
             throw new InvalidOperationException("Endpoint discovery does not need a database."));
         await using var app = builder.Build();
@@ -47,6 +61,7 @@ public sealed class PilotRouteTests
 
         api.MapAccessManagement(enabled);
         api.MapBilling(enabled);
+        api.MapInterests(enabled);
 
         var routes = ((IEndpointRouteBuilder)app).DataSources
             .SelectMany(source => source.Endpoints)
@@ -55,6 +70,8 @@ public sealed class PilotRouteTests
             .ToList();
         Assert.Contains("/api/v1/clinic/users", routes);
         Assert.Contains("/api/v1/plans", routes);
+        Assert.Contains("/api/v1/operations/interests", routes);
+        Assert.Equal(enabled, routes.Contains("/api/v1/interests"));
         Assert.Equal(enabled, routes.Contains("/api/v1/operations/clinics"));
         Assert.Equal(enabled, routes.Contains("/api/v1/operations/clinics/{clinicId:guid}/subscription"));
     }

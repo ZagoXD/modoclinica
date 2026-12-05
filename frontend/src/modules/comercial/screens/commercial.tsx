@@ -31,7 +31,11 @@ const features = [
   },
 ];
 
-export function Commercial() {
+export function Commercial({
+  interestEnabled = true,
+}: {
+  interestEnabled?: boolean;
+}) {
   const [protocol, setProtocol] = useState("");
   return (
     <PublicShell>
@@ -48,7 +52,8 @@ export function Commercial() {
             </p>
             <div className="actions">
               <a className="btn btn-primary" href="#interesse">
-                Tenho interesse <span aria-hidden="true">↗</span>
+                {interestEnabled ? "Tenho interesse" : "Conheça o piloto"}{" "}
+                <span aria-hidden="true">↗</span>
               </a>
               <a className="btn btn-secondary" href="#planos">
                 Ver planos
@@ -123,7 +128,7 @@ export function Commercial() {
               simulada durante o piloto.
             </p>
           </header>
-          <PlanList />
+          <PlanList interestEnabled={interestEnabled} />
         </section>
 
         <section
@@ -153,9 +158,8 @@ export function Commercial() {
             <details>
               <summary>Como funciona o piloto?</summary>
               <p>
-                Cadastre seu interesse para conversar com a equipe da Modo
-                Clínica. As contas do piloto usam dados sintéticos e a
-                assinatura é simulada.
+                As contas do piloto usam dados sintéticos e a assinatura é
+                simulada.
               </p>
             </details>
             <details>
@@ -175,40 +179,47 @@ export function Commercial() {
         >
           <header className="site-section-title">
             <p className="site-kicker">Conheça o piloto</p>
-            <h2 id="interest-title">Registrar interesse</h2>
+            <h2 id="interest-title">
+              {interestEnabled
+                ? "Registrar interesse"
+                : "Homologação em andamento"}
+            </h2>
             <p>
-              Deixe seu contato para conversar com a equipe sobre a rotina da
-              sua clínica.
+              {interestEnabled
+                ? "Deixe seu contato para conversar com a equipe sobre a rotina da sua clínica."
+                : "O cadastro de interesse está fechado durante a homologação."}
             </p>
           </header>
-          <div className="site-contact-form">
-            <ActionForm
-              reset
-              label="Enviar interesse"
-              successMessage={
-                <>
-                  Interesse recebido. Protocolo <code>{protocol}</code>.
-                </>
-              }
-              fields={[
-                field("name", "Seu nome", { required: true }),
-                field("clinic", "Clínica", { required: true }),
-                email,
-              ]}
-              onSubmit={async (data) => {
-                const result = await registerInterest({
-                  name: text(data, "name"),
-                  clinic: text(data, "clinic"),
-                  email: text(data, "email"),
-                });
-                setProtocol(result.protocol);
-              }}
-            />
-            <small>
-              Veja como usamos seu contato na{" "}
-              <Link href="/privacidade">Política de Privacidade</Link>.
-            </small>
-          </div>
+          {interestEnabled && (
+            <div className="site-contact-form">
+              <ActionForm
+                reset
+                label="Enviar interesse"
+                successMessage={
+                  <>
+                    Interesse recebido. Protocolo <code>{protocol}</code>.
+                  </>
+                }
+                fields={[
+                  field("name", "Seu nome", { required: true }),
+                  field("clinic", "Clínica", { required: true }),
+                  email,
+                ]}
+                onSubmit={async (data) => {
+                  const result = await registerInterest({
+                    name: text(data, "name"),
+                    clinic: text(data, "clinic"),
+                    email: text(data, "email"),
+                  });
+                  setProtocol(result.protocol);
+                }}
+              />
+              <small>
+                Veja como usamos seu contato na{" "}
+                <Link href="/privacidade">Política de Privacidade</Link>.
+              </small>
+            </div>
+          )}
         </section>
       </div>
     </PublicShell>

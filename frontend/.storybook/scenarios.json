@@ -514,6 +514,10 @@
     "width": 360
   },
   {
+    "story": "módulos-site--captacao-pausada",
+    "cases": ["UI-01 homologação com cadastro de interesse fechado"]
+  },
+  {
     "story": "módulos-site--piloto",
     "cases": ["UI-01 preços simulados e envio de interesse"]
   },
