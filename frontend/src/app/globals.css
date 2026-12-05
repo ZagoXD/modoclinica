@@ -6,12 +6,7 @@
 @import "./marketing.css";
 @import "./workspace.css";
 
-.access-screen {
-  width: min(100%, 34rem);
-  margin-inline: auto;
-}
-
-/* Classes de layout das telas atuais. O AppShell de FE-07 e as telas de FE-09 a FE-14 as substituem. */
+/* Classes de layout compartilhadas pelas telas. */
 .secondary,
 .link-button {
   color: var(--text);
@@ -30,23 +25,27 @@
 }
 .skip-link {
   position: absolute;
+  z-index: 100;
   inset-inline-start: 1rem;
   transform: translateY(-150%);
 }
 .skip-link:focus {
-  z-index: 1;
-  transform: none;
+  transform: translateY(0.5rem);
   padding: 0.5rem 1rem;
   border-radius: var(--r-control);
   background: var(--surface);
+  box-shadow: var(--shadow-pop);
 }
 .frame {
   width: min(1160px, calc(100% - 2rem));
   margin-inline: auto;
 }
 .top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  box-shadow: inset 0 -1px 0 var(--border-subtle);
 }
 .top-row,
 .navigation,
@@ -56,85 +55,247 @@ nav {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.65rem 1rem;
+  gap: 0.625rem 1rem;
 }
 .top-row {
   justify-content: space-between;
   min-height: 4rem;
   padding-block: 0.6rem;
 }
+.top-row nav a:not(.btn) {
+  color: var(--text-2);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-label);
+  text-decoration: none;
+}
+.top-row nav a:not(.btn):hover {
+  color: var(--text);
+}
 .brand {
   color: var(--text);
-  font-size: 1.2rem;
-  font-weight: var(--fw-brand);
-  letter-spacing: -0.02em;
+  font-size: 1.125rem;
+  text-decoration: none;
+}
+.brand:hover {
   text-decoration: none;
 }
 .page {
   min-width: 0;
-  padding-block: 1.6rem 2.4rem;
+  padding-block: 1.75rem 2.5rem;
 }
 .action-form {
-  margin-block: 0.9rem;
+  margin-block: 0.875rem;
 }
-.card,
 .hero {
   margin-block: 0 var(--gap);
   padding: clamp(1rem, 2.4vw, var(--pad-card));
+  padding-block: 2.4rem;
   border-radius: var(--r-card);
   background: var(--surface);
   box-shadow: var(--shadow-card);
 }
-.hero {
-  padding-block: 2.4rem;
-}
 .grid,
 .form-grid {
   display: grid;
-  gap: 0.9rem;
+  gap: 0.875rem 1rem;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
 }
 .form-grid {
   align-items: end;
 }
-.detail {
+.form-grid > button,
+.form-grid > .btn {
+  justify-self: start;
+}
+form.form-grid + * {
   margin-top: 1rem;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--border);
+}
+.detail {
+  margin-top: 1.125rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-subtle);
 }
 .records {
   display: grid;
-  gap: 0.1rem;
+  margin: 0 0 0.5rem;
   padding: 0;
   list-style: none;
 }
 .records li {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 0.4rem;
-  padding-block: 0.55rem;
+  gap: 0.5rem 0.75rem;
+  min-height: var(--row-h);
+  padding: 0.5rem 0.25rem;
   border-bottom: 1px solid var(--border-subtle);
+}
+.records li:last-child {
+  border-bottom: 0;
+}
+.records li > .btn-ghost:first-child,
+.records li > .link-button:first-child {
+  margin-inline-start: -0.5rem;
+}
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+}
+.records .who .btn-ghost {
+  padding-inline: 0.375rem;
+  color: var(--text);
+  font-weight: 600;
+}
+.records .who .btn-ghost:hover:not(:disabled),
+.records .who .btn-ghost[aria-current="true"] {
+  color: var(--primary-text);
+}
+.record-main {
+  display: grid;
+  min-width: 0;
+  line-height: 1.35;
+}
+.record-main b {
+  font-weight: 600;
 }
 .records small,
 .muted,
 .footer {
   color: var(--muted);
 }
+.muted {
+  font-size: var(--fs-label);
+}
 .notice {
-  padding: 0.75rem 0.95rem;
-  border-inline-start: 4px solid var(--primary);
+  padding: 0.75rem 0.875rem;
   border-radius: var(--r-control);
   background: var(--primary-soft);
   color: var(--text);
 }
 .footer {
-  padding-block: 1.2rem;
-  border-top: 1px solid var(--border);
+  padding-block: 1.25rem;
+  border-top: 1px solid var(--border-subtle);
+  font-size: var(--fs-label);
+}
+.footer nav a {
+  color: var(--text-2);
+}
+.app-shell-main .action-form .actions {
+  margin-top: 0.75rem;
+}
+.app-shell-main > .alert {
+  margin-bottom: var(--gap);
+}
+
+/* Telas de acesso: painel de marca e formulário */
+.access {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  min-height: 100dvh;
+}
+.access-brand {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  color: var(--sidebar-text);
+  background: var(--sidebar);
+}
+.access-brand .brand {
+  color: var(--on-primary);
+  font-size: 1.375rem;
+}
+.access-brand .brand-symbol {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9px;
+}
+.access-pitch {
+  display: grid;
+  gap: 1rem;
+  max-width: 26rem;
+}
+.access-pitch p {
+  margin: 0;
+  color: var(--on-primary);
+  font-size: clamp(1.375rem, 2.4vw, 1.875rem);
+  font-weight: var(--fw-display);
+  line-height: 1.25;
+  letter-spacing: var(--tr-display);
+}
+.access-pitch ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  color: var(--sidebar-text);
+  list-style: none;
+}
+.access-pitch li {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+.access-pitch li .ico {
+  color: var(--signal);
+}
+.access-brand small,
+.access-brand small a {
+  color: var(--sidebar-muted);
+}
+.access-brand small a:hover {
+  color: var(--sidebar-text);
+}
+.access-main {
+  display: grid;
+  place-items: center;
+  padding: clamp(1.25rem, 4vw, 3rem);
+}
+.access-screen {
+  width: min(100%, 26rem);
+  margin-inline: auto;
+}
+.access-screen > h1 {
+  margin-bottom: 0.375rem;
+}
+.access-screen > h1 + p {
+  margin: 0 0 1.5rem;
+  color: var(--muted);
+}
+.access-screen .card {
+  margin-bottom: 0;
+}
+.access-screen .card + a,
+.access-screen .card a {
+  font-weight: var(--fw-label);
+}
+@media (max-width: 860px) {
+  .access {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .access-brand {
+    padding-block: 1.25rem;
+  }
+  .access-pitch,
+  .access-brand small {
+    display: none;
+  }
+  .access-main {
+    place-items: start center;
+  }
 }
 @media (max-width: 710px) {
   .frame {
-    width: calc(100% - 1rem);
+    width: calc(100% - 1.5rem);
+  }
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select {
+    font-size: 1rem;
   }
 }

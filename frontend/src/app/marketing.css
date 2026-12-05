@@ -16,18 +16,6 @@
 .footer nav > a:hover {
   text-decoration: underline;
 }
-.brand::before,
-.app-shell-brand::before {
-  display: inline-block;
-  width: 0.78em;
-  height: 0.78em;
-  margin-inline-end: 0.46em;
-  vertical-align: -0.04em;
-  border-radius: 0.44em 0.44em 0.44em 0.13em;
-  background: var(--signal);
-  transform: rotate(-14deg);
-  content: "";
-}
 .footer {
   justify-content: space-between;
   gap: 1rem 2rem;
@@ -177,26 +165,9 @@
   background: var(--primary-soft);
   color: var(--primary-text);
 }
-.site-feature-mark::after {
-  content: "";
-  display: block;
-  width: 1.05rem;
-  height: 1.05rem;
-  border: 2px solid currentColor;
-  border-radius: 0.22rem;
-}
-.site-feature-mark.calendar::after {
-  border-top-width: 0.35rem;
-}
-.site-feature-mark.people::after {
-  border-radius: 50%;
-  width: 0.8rem;
-  height: 0.8rem;
-  box-shadow: 0.37rem 0.38rem 0 -0.08rem currentColor;
-}
-.site-feature-mark.catalog::after {
-  border-radius: 0.2rem 0.52rem 0.2rem 0.2rem;
-  border-bottom-width: 0.35rem;
+.site-feature-mark .ico {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 .site-plans {
   padding: clamp(1.2rem, 5.5vw, 4rem);

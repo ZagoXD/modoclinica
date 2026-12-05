@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Alert, Card, PublicShell } from "@/design-system";
+import { AccessShell, Alert, Card } from "@/design-system";
 import { ActionForm, field, text } from "@/shared/forms";
 import { recoverAccount, setAccountPassword } from "../api/account";
 import { accountLinks, accountToken } from "../model/account-link";
@@ -17,9 +17,14 @@ export function AccountLink({
   const recovery = purpose === "recovery";
   const title = recovery ? "Recuperar acesso" : accountLinks[purpose].title;
   return (
-    <PublicShell>
+    <AccessShell>
       <div className="access-screen">
         <h1>{title}</h1>
+        <p>
+          {recovery
+            ? "Informe o e-mail da sua conta. Enviamos um link para criar uma nova senha."
+            : "Escolha a senha que você vai usar para entrar no painel."}
+        </p>
         <Card title={recovery ? "Solicitar link" : "Definir senha"}>
           {success ? (
             <Alert tone="success">
@@ -62,6 +67,6 @@ export function AccountLink({
           <Link href="/login">Voltar ao login</Link>
         </Card>
       </div>
-    </PublicShell>
+    </AccessShell>
   );
 }

@@ -1,69 +1,107 @@
 "use client";
 
 import Link from "next/link";
-import { Badge, EmptyState, Section, StatusBadge } from "@/design-system";
+import {
+  EmptyState,
+  Icon,
+  Metrics,
+  Progress,
+  Section,
+  StatusBadge,
+} from "@/design-system";
 import type { Dashboard } from "@/shared/api";
-import { dateTime } from "@/shared/lib";
 import { checklist } from "../model/overview";
 import { Notifications } from "../ui/notifications";
 
 export function Overview({ summary }: { summary: Dashboard }) {
   const { appointments, metrics, setup, timeZone } = summary;
-  const stats = [
-    ["Consultas de hoje", metrics.today],
-    ["Pendentes", metrics.pending],
-    ["Pacientes", metrics.patients],
-    ["Dentistas", metrics.dentists],
-    ["Procedimentos", metrics.procedures],
-  ];
+  const time = new Intl.DateTimeFormat("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone,
+  });
+  const done = setup ? checklist.filter(({ key }) => setup[key]).length : 0;
   return (
     <>
-      <dl className="overview-metrics" aria-label="Indicadores da clínica">
-        {stats.map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <Metrics
+        label="Indicadores da clínica"
+        items={[
+          { label: "Consultas de hoje", value: metrics.today },
+          { label: "Pendentes", value: metrics.pending },
+          { label: "Pacientes", value: metrics.patients },
+          { label: "Dentistas", value: metrics.dentists },
+          { label: "Procedimentos", value: metrics.procedures },
+        ]}
+      />
       <div className="overview-workspace">
         <Section
+          className="card"
           title="Consultas de hoje"
           actions={
-            <Link className="btn btn-secondary" href="/agenda">
+            <Link className="btn btn-ghost btn-sm" href="/agenda">
               Abrir agenda
             </Link>
           }
         >
           {appointments.length ? (
-            <ul className="records">
+            <ul className="appts">
               {appointments.map((visit) => (
-                <li key={visit.id}>
-                  <span>
-                    {visit.patient} · {visit.dentist}
+                <li key={visit.id} className="appt">
+                  <time dateTime={visit.start}>
+                    {time.format(new Date(visit.start))}
+                  </time>
+                  <span className="appt-who">
+                    <b>{visit.patient}</b>
+                    <span>
+                      {visit.dentist}, {visit.unit}
+                    </span>
                   </span>
-                  <small>
-                    {dateTime(visit.start, timeZone)} · {visit.unit}
-                  </small>
                   <StatusBadge status={visit.status} />
                 </li>
               ))}
             </ul>
           ) : (
-            <EmptyState title="Nenhuma consulta hoje." />
+            <EmptyState title="Nenhuma consulta hoje.">
+              As consultas marcadas para hoje aparecem aqui.
+            </EmptyState>
           )}
         </Section>
         <div className="overview-side">
           {setup ? (
-            <Section title="Configuração inicial">
-              <ul className="records">
+            <Section
+              className="card"
+              title="Primeiros passos"
+              actions={
+                <span className="muted">
+                  {done} de {checklist.length}
+                </span>
+              }
+            >
+              <Progress
+                value={done}
+                max={checklist.length}
+                label="Configuração inicial"
+              />
+              <ul className="steps">
                 {checklist.map(({ key, href, label }) => (
-                  <li key={key}>
-                    <Link href={href}>{label}</Link>
-                    {setup[key] ? (
-                      <Badge tone="success">Concluído</Badge>
-                    ) : (
-                      <Badge>Pendente</Badge>
+                  <li
+                    key={key}
+                    className={setup[key] ? "step step-done" : "step"}
+                  >
+                    <span className="step-mark" aria-hidden="true">
+                      {setup[key] ? <Icon name="check" /> : null}
+                    </span>
+                    <span className="step-label">
+                      {label}
+                      <span className="sr-only">
+                        {setup[key] ? ": concluído" : ": pendente"}
+                      </span>
+                    </span>
+                    {setup[key] ? null : (
+                      <Link className="btn btn-ghost btn-sm" href={href}>
+                        Configurar
+                        <span className="sr-only"> {label}</span>
+                      </Link>
                     )}
                   </li>
                 ))}

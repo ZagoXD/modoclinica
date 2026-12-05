@@ -16,7 +16,7 @@ import { notificationLabel } from "../model/overview";
 export function Notifications({ zone }: { zone: string }) {
   const notifications = useNotifications();
   return (
-    <Section title="Notificações">
+    <Section className="card" id="notificacoes" title="Notificações">
       {notifications.pending ? <SkeletonText lines={3} /> : null}
       {notifications.error ? (
         <Alert
@@ -35,15 +35,17 @@ export function Notifications({ zone }: { zone: string }) {
         </Alert>
       ) : null}
       {notifications.data?.length === 0 ? (
-        <EmptyState title="Nenhuma notificação." />
+        <EmptyState title="Nenhuma notificação.">
+          Avisos de agendamento, remarcação e cancelamento aparecem aqui.
+        </EmptyState>
       ) : null}
       {notifications.data?.length ? (
-        <ul className="records">
+        <ul className="records notices">
           {notifications.data.map((notice) => (
             <li key={notice.id}>
-              <span>
-                {notificationLabel(notice.kind)} ·{" "}
-                {dateTime(notice.createdAt, zone)}
+              <span className="record-main">
+                <b>{notificationLabel(notice.kind)}</b>
+                <small>{dateTime(notice.createdAt, zone)}</small>
               </span>
               {notice.readAt ? (
                 <Badge tone="neutral">Lida</Badge>

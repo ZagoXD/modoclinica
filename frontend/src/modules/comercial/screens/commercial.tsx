@@ -3,31 +3,35 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { PublicShell, StatusBadge } from "@/design-system";
+import { Icon, type IconName, PublicShell, StatusBadge } from "@/design-system";
 import { ActionForm, field, text } from "@/shared/forms";
 import { registerInterest } from "../api/commercial";
 import { PlanList } from "../ui/plan-list";
 
 const email = field("email", "E-mail", { type: "email", required: true });
 
-const features = [
+const features: Array<{
+  title: string;
+  description: string;
+  mark: IconName;
+}> = [
   {
     title: "Agenda e consultas",
     description:
       "Veja a semana, filtre por dentista ou unidade e acompanhe confirmações, remarcações e faltas.",
-    mark: "calendar",
+    mark: "agenda",
   },
   {
     title: "Pacientes e equipe",
     description:
       "Encontre pacientes e responsáveis, organize os cadastros por dentista e gerencie os acessos da equipe.",
-    mark: "people",
+    mark: "pacientes",
   },
   {
     title: "Procedimentos e preços",
     description:
       "Mantenha o catálogo, os preços por unidade e as condições de convênios no mesmo lugar.",
-    mark: "catalog",
+    mark: "catalogo",
   },
 ];
 
@@ -99,10 +103,9 @@ export function Commercial() {
           <div className="site-features">
             {features.map(({ title, description, mark }) => (
               <article key={title}>
-                <span
-                  aria-hidden="true"
-                  className={`site-feature-mark ${mark}`}
-                />
+                <span aria-hidden="true" className="site-feature-mark">
+                  <Icon name={mark} />
+                </span>
                 <h3>{title}</h3>
                 <p>{description}</p>
               </article>

@@ -24,6 +24,7 @@ export function Dialog({
   description,
   children,
   footer,
+  className,
 }: {
   open: boolean;
   onClose: () => void;
@@ -31,6 +32,8 @@ export function Dialog({
   description?: ReactNode;
   children?: ReactNode;
   footer?: ReactNode;
+  /** Variação visual, como a gaveta lateral do menu. */
+  className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -77,7 +80,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      className="modal"
+      className={className ? "modal " + className : "modal"}
       aria-labelledby={heading}
       aria-describedby={description ? text : undefined}
       onClose={closed}

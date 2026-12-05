@@ -1,3 +1,4 @@
+export { Avatar } from "./avatar";
 export { Badge, type BadgeTone, StatusBadge, statusTones } from "./badge";
 export {
   Button,
@@ -6,9 +7,10 @@ export {
   type ButtonVariant,
 } from "./button";
 export { Checkbox } from "./checkbox";
-export { Icon, type IconName } from "./icon";
+export { BrandMark, Icon, type IconName } from "./icon";
 export { IconButton } from "./icon-button";
 export { Input } from "./input";
+export { Progress } from "./progress";
 export { Radio } from "./radio";
 export { Select } from "./select";
 export { Spinner } from "./spinner";

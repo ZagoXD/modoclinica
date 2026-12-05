@@ -5,9 +5,10 @@
   --palette-white: 255 255 255;
   --palette-black: 0 0 0;
   --palette-bg-light: 248 247 251;
-  --palette-sidebar-light: 35 23 57;
-  --palette-sidebar-text: 244 239 255;
-  --palette-sidebar-active: 73 54 108;
+  --palette-sidebar-light: 42 26 79;
+  --palette-sidebar-text: 230 223 245;
+  --palette-sidebar-muted: 169 156 201;
+  --palette-on-signal: 16 38 29;
   --palette-sunken-light: 242 240 247;
   --palette-stage-light: 246 244 250;
   --palette-text-light: 29 25 41;
@@ -35,7 +36,7 @@
   --palette-neutral-light: 95 90 114;
   --palette-neutral-soft-light: 240 238 245;
   --palette-bg-dark: 16 14 21;
-  --palette-sidebar-dark: 23 16 35;
+  --palette-sidebar-dark: 21 15 34;
   --palette-surface-dark: 24 21 31;
   --palette-sunken-dark: 12 10 16;
   --palette-stage-dark: 29 25 38;
@@ -59,6 +60,14 @@
   --palette-info-dark: 111 168 238;
   --palette-neutral-dark: 157 151 176;
   --palette-backdrop-light: 10 12 14;
+  --palette-series-1-light: 107 70 176;
+  --palette-series-2-light: 31 158 138;
+  --palette-series-3-light: 212 112 47;
+  --palette-series-4-light: 63 127 208;
+  --palette-series-1-dark: 161 132 230;
+  --palette-series-2-dark: 47 181 156;
+  --palette-series-3-dark: 217 130 70;
+  --palette-series-4-dark: 95 152 227;
 
   /* Cores e efeitos do tema escuro, compartilhados pelas duas formas de ativação. */
   --dark-bg: rgb(var(--palette-bg-dark));
@@ -105,12 +114,20 @@
     0 0 0 1px rgb(var(--palette-white) / 0.06),
     0 28px 60px -14px rgb(var(--palette-black) / 0.75);
   --dark-backdrop: rgb(var(--palette-black) / 0.6);
+  --dark-sidebar-line: rgb(var(--palette-white) / 0.06);
+  --dark-series-1: rgb(var(--palette-series-1-dark));
+  --dark-series-2: rgb(var(--palette-series-2-dark));
+  --dark-series-3: rgb(var(--palette-series-3-dark));
+  --dark-series-4: rgb(var(--palette-series-4-dark));
+  --dark-shadow-seg: 0 2px 8px -2px rgb(var(--palette-black) / 0.6);
 
   /* Tokens semânticos que os componentes consomem. */
   --bg: rgb(var(--palette-bg-light));
   --sidebar: rgb(var(--palette-sidebar-light));
   --sidebar-text: rgb(var(--palette-sidebar-text));
-  --sidebar-active: rgb(var(--palette-sidebar-active));
+  --sidebar-muted: rgb(var(--palette-sidebar-muted));
+  --sidebar-active: rgb(var(--palette-white) / 0.1);
+  --sidebar-line: rgb(var(--palette-white) / 0.08);
   --surface: rgb(var(--palette-white));
   --sunken: rgb(var(--palette-sunken-light));
   --stage: rgb(var(--palette-stage-light));
@@ -131,6 +148,7 @@
   --signal: rgb(var(--palette-signal-light));
   --signal-soft: rgb(var(--palette-signal-soft-light));
   --signal-ink: rgb(var(--palette-signal-ink-light));
+  --on-signal: rgb(var(--palette-on-signal));
   --success: rgb(var(--palette-success-light));
   --success-soft: rgb(var(--palette-success-soft-light));
   --warning: rgb(var(--palette-warning-light));
@@ -153,6 +171,11 @@
     0 28px 60px -14px rgb(var(--palette-text-light) / 0.32),
     0 4px 12px rgb(var(--palette-text-light) / 0.06);
   --backdrop: rgb(var(--palette-backdrop-light) / 0.42);
+  --shadow-seg: 0 2px 8px -2px rgb(var(--palette-text-light) / 0.18);
+  --series-1: rgb(var(--palette-series-1-light));
+  --series-2: rgb(var(--palette-series-2-light));
+  --series-3: rgb(var(--palette-series-3-light));
+  --series-4: rgb(var(--palette-series-4-light));
 }
 
 @media (prefers-color-scheme: dark) {
@@ -198,6 +221,12 @@
     --shadow-btn: var(--dark-shadow-btn);
     --shadow-pop: var(--dark-shadow-pop);
     --backdrop: var(--dark-backdrop);
+    --sidebar-line: var(--dark-sidebar-line);
+    --shadow-seg: var(--dark-shadow-seg);
+    --series-1: var(--dark-series-1);
+    --series-2: var(--dark-series-2);
+    --series-3: var(--dark-series-3);
+    --series-4: var(--dark-series-4);
   }
 }
 
@@ -243,6 +272,12 @@
   --shadow-btn: var(--dark-shadow-btn);
   --shadow-pop: var(--dark-shadow-pop);
   --backdrop: var(--dark-backdrop);
+  --sidebar-line: var(--dark-sidebar-line);
+  --shadow-seg: var(--dark-shadow-seg);
+  --series-1: var(--dark-series-1);
+  --series-2: var(--dark-series-2);
+  --series-3: var(--dark-series-3);
+  --series-4: var(--dark-series-4);
 }
 
 :root[data-theme="light"] {

@@ -2,9 +2,12 @@
 
 import { useState } from "react";
 import {
+  Alert,
+  Avatar,
   Button,
   Card,
   Fault,
+  Icon,
   Input,
   Items,
   Select,
@@ -32,13 +35,16 @@ export function Patients({
   actor,
   writable,
   zone,
+  initialSearch = "",
 }: {
   actor: Actor;
   writable: boolean;
   zone: string;
+  /** Termo vindo da busca da barra superior. */
+  initialSearch?: string;
 }) {
-  const [term, setTerm] = useState("");
-  const [search, setSearch] = useState("");
+  const [term, setTerm] = useState(initialSearch);
+  const [search, setSearch] = useState(initialSearch);
   const [dentist, setDentist] = useState("");
   const [offset, setOffset] = useState(0);
   const [id, setId] = useState<string>();
@@ -62,7 +68,24 @@ export function Patients({
   }
   return (
     <>
-      <Card title="Buscar pacientes">
+      <Card
+        title="Buscar pacientes"
+        actions={
+          editable ? (
+            <Button
+              size="sm"
+              onClick={() => {
+                setId(undefined);
+                setCreating(true);
+                setMessage(undefined);
+              }}
+            >
+              <Icon name="mais" />
+              Adicionar paciente
+            </Button>
+          ) : undefined
+        }
+      >
         <form
           className="form-grid"
           onSubmit={(event) => {
@@ -99,17 +122,6 @@ export function Patients({
           ) : null}
           <Button type="submit">Buscar</Button>
         </form>
-        {editable ? (
-          <Button
-            onClick={() => {
-              setId(undefined);
-              setCreating(true);
-              setMessage(undefined);
-            }}
-          >
-            Adicionar paciente
-          </Button>
-        ) : null}
         {rows.pending ? <SkeletonText /> : null}
         <Fault error={rows.error ?? dentists.error ?? plans.error} />
         <Items items={rows.data}>
@@ -117,19 +129,25 @@ export function Patients({
             <ul className="records">
               {patients.map((patient) => (
                 <li key={patient.id}>
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      setId(patient.id);
-                      setCreating(false);
-                      setMessage(undefined);
-                    }}
-                  >
-                    {patient.name}
-                  </Button>
-                  <small>
-                    <StatusBadge status={patient.state} /> {patient.cpfMasked}
-                  </small>
+                  <span className="who">
+                    <Avatar name={patient.name} size="sm" />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-current={patient.id === id ? "true" : undefined}
+                      onClick={() => {
+                        setId(patient.id);
+                        setCreating(false);
+                        setMessage(undefined);
+                      }}
+                    >
+                      {patient.name}
+                    </Button>
+                  </span>
+                  <span className="who">
+                    <small>{patient.cpfMasked}</small>
+                    <StatusBadge status={patient.state} />
+                  </span>
                 </li>
               ))}
             </ul>
@@ -151,7 +169,7 @@ export function Patients({
           ) : null}
         </div>
       </Card>
-      {message ? <p role="status">{message}</p> : null}
+      {message ? <Alert tone="success">{message}</Alert> : null}
       {creating ? (
         <Card title="Novo paciente">
           <PatientForm

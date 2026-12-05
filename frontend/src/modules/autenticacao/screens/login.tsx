@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, Card, PublicShell } from "@/design-system";
+import { AccessShell, Button, Card } from "@/design-system";
 import type { ApiSchema } from "@/shared/api";
 import { ActionForm, text } from "@/shared/forms";
 import { startSession } from "../api/account";
@@ -16,9 +16,10 @@ export function Login() {
   const [codes, setCodes] = useState<string[]>([]);
   const openPanel = () => router.replace("/painel");
   return (
-    <PublicShell>
+    <AccessShell>
       <div className="access-screen">
         <h1>Acessar o painel</h1>
+        <p>Entre com o e-mail e a senha cadastrados pela sua clínica.</p>
         {codes.length ? (
           <Card title="Códigos de recuperação">
             <p>
@@ -61,6 +62,6 @@ export function Login() {
           </Card>
         )}
       </div>
-    </PublicShell>
+    </AccessShell>
   );
 }

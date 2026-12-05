@@ -2,19 +2,19 @@
 
 import { useState } from "react";
 import {
+  Alert,
   Button,
   Card,
   Fault,
-  Items,
   Select,
   SkeletonText,
-  StatusBadge,
 } from "@/design-system";
 import type { Actor, Visit } from "@/shared/api";
 import { dayAt, statuses } from "@/shared/lib";
 import { useAgenda, useAgendaReferences } from "../api/schedule";
 import { transitions } from "../model/schedule";
 import { Blocks } from "../ui/blocks";
+import { DayGrid } from "../ui/day-grid";
 import { Booking } from "../ui/booking";
 import { VisitPanel } from "../ui/visit-panel";
 import { WeekNavigator } from "../ui/week-navigator";
@@ -40,11 +40,6 @@ export function Agenda({
   const canBook = actor.role !== "dentist";
   const visits = useAgenda(day, zone, dentist, unit, status);
   const { dentists, units, procedures } = useAgendaReferences(canBook);
-  const time = new Intl.DateTimeFormat("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: zone,
-  });
   function chooseDay(value: string) {
     setDay(value);
     setSelected(undefined);
@@ -114,35 +109,27 @@ export function Agenda({
             visits.error ?? dentists.error ?? units.error ?? procedures.error
           }
         />
-        <Items
-          items={visits.data}
-          empty="Sem consultas para os filtros escolhidos."
-        >
-          {(rows) => (
-            <ul className="agenda-timeline">
-              {rows.map((visit) => (
-                <li key={visit.id}>
-                  <time dateTime={visit.start}>
-                    {time.format(new Date(visit.start))}
-                  </time>
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      setSelected(visit);
-                      setEdit(false);
-                      setSuccess("");
-                    }}
-                  >
-                    {visit.patientName}
-                  </Button>
-                  <StatusBadge status={visit.status} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </Items>
+        {visits.data ? (
+          <>
+            {visits.data.length ? null : (
+              <p className="muted agenda-empty">
+                Sem consultas para os filtros escolhidos.
+              </p>
+            )}
+            <DayGrid
+              visits={visits.data}
+              zone={zone}
+              isToday={day === today}
+              onSelect={(visit) => {
+                setSelected(visit);
+                setEdit(false);
+                setSuccess("");
+              }}
+            />
+          </>
+        ) : null}
       </Card>
-      {success ? <p role="status">{success}</p> : null}
+      {success ? <Alert tone="success">{success}</Alert> : null}
       {selected ? (
         <Card title={"Consulta de " + selected.patientName}>
           <VisitPanel
@@ -176,7 +163,7 @@ export function Agenda({
         </Card>
       ) : null}
       {canBook && writable ? (
-        <Card title="Nova consulta">
+        <Card title="Nova consulta" id="nova-consulta">
           <Booking
             key={day}
             day={day}

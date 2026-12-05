@@ -10,6 +10,7 @@ export function Section({
   actions,
   level = 2,
   className,
+  id,
   children,
 }: {
   title: ReactNode;
@@ -17,12 +18,18 @@ export function Section({
   actions?: ReactNode;
   level?: 2 | 3;
   className?: string;
+  /** Âncora da seção, para links como o do sino de notificações. */
+  id?: string;
   children?: ReactNode;
 }) {
   const heading = useId();
   const Heading = level === 2 ? "h2" : "h3";
   return (
-    <section className={cx("section", className)} aria-labelledby={heading}>
+    <section
+      id={id}
+      className={cx("section", className)}
+      aria-labelledby={heading}
+    >
       <div className="section-head">
         <div className="section-title">
           <Heading id={heading}>{title}</Heading>

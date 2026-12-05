@@ -125,9 +125,19 @@ select {
   background: var(--input-bg);
   border: 1px solid var(--border-input);
   border-radius: var(--r-control);
-  font-size: 1rem;
+  font-size: var(--fs-body);
   font-weight: 400;
-  transition: box-shadow var(--dur-quick) var(--ease);
+  transition:
+    box-shadow var(--dur-quick) var(--ease),
+    border-color var(--dur-quick) var(--ease);
+}
+
+input:not([type="checkbox"]):not([type="radio"]):hover:not(:disabled):not(
+    :focus
+  ),
+textarea:hover:not(:disabled):not(:focus),
+select:hover:not(:disabled):not(:focus) {
+  border-color: var(--text-2);
 }
 
 input:not([type="checkbox"]):not([type="radio"]):focus-visible,
@@ -135,7 +145,21 @@ textarea:focus-visible,
 select:focus-visible {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 4px var(--primary-ring);
+  box-shadow: 0 0 0 3px var(--primary-ring);
+}
+
+input:not([type="checkbox"]):not([type="radio"]):disabled,
+textarea:disabled,
+select:disabled {
+  color: var(--muted);
+  background: var(--sunken);
+  border-color: var(--border);
+  cursor: not-allowed;
+}
+
+::placeholder {
+  color: var(--muted);
+  opacity: 0.85;
 }
 
 input[type="checkbox"],
