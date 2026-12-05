@@ -40,7 +40,7 @@ export const Piloto = meta.story({
       canvas.getByRole("link", { name: "Ver planos" }),
     ).toHaveAttribute("href", "#planos");
     await expect(
-      canvas.getByRole("link", { name: "Tenho interesse", exact: true }),
+      canvas.getByRole("link", { name: /^Tenho interesse$/ }),
     ).toHaveClass("btn-primary");
     await expect(canvas.getByText("Exemplo ilustrativo")).toBeVisible();
     await userEvent.click(canvas.getByText("Quem agenda a consulta?"));
