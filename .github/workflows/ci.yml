@@ -24,6 +24,8 @@ jobs:
       - run: python3 .github/scripts/test_ci_scope.py
       - run: python3 .github/scripts/test_unit_quality.py
       - run: python3 .github/scripts/test_api_coverage.py
+      - name: Test backup publication and validation
+        run: bash infra/aws/test-backup.sh
       - id: scope
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
