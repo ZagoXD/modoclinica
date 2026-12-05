@@ -20,6 +20,7 @@ root=/opt/modoclinica
 test -f "$root/ready"
 exec 9>"$root/deploy.lock"
 flock -w 120 9
+source "$root/internal-tls.sh"
 scratch=$(mktemp -d "$root/release.XXXXXX")
 trap 'rm -rf -- "$scratch"' EXIT
 export DOCKER_CONFIG="$scratch/docker"
@@ -68,8 +69,11 @@ SQL
 printf '%s\n' "ASPNETCORE_ENVIRONMENT=Production" "Database__ApplyMigrations=true" \
   "App__PublicOrigin=https://$hostname" "App__KeyPath=/keys" "App__ClinicProvisioning=$clinic_provisioning" \
   "App__PublicInterest=false" \
+  'Kestrel__Endpoints__Internal__Url=https://0.0.0.0:8443' \
+  'Kestrel__Endpoints__Internal__Certificate__Path=/tls/server.crt' \
+  'Kestrel__Endpoints__Internal__Certificate__KeyPath=/tls/server.key' \
   "Mail__Provider=resend" "Mail__ResendApiKey=$resend" 'Mail__From=Modo Clínica <acesso@modoclinica.com>' \
-  "ConnectionStrings__Odonto=Host=postgres;Database=modoclinica;Username=modo;Password=$db_app" >"$scratch/api.env"
+  "ConnectionStrings__Odonto=Host=postgres;Database=modoclinica;Username=modo;Password=$db_app;SSL Mode=VerifyFull;Root Certificate=/tls/ca.crt;GSS Encryption Mode=Disable" >"$scratch/api.env"
 if [[ $environment == dev ]]; then
   printf '%s\n' 'Mail__RecipientDomain=resend.dev' 'App__PasswordOnlySyntheticDev=true' >>"$scratch/api.env"
 fi
@@ -86,26 +90,36 @@ api="$registry/modoclinica/api@$api_digest"
 docker pull "$frontend" >/dev/null
 docker pull "$api" >/dev/null
 
+tls_dir="$root/tls"
+prepare_internal_tls "$tls_dir" "$environment"
+configure_postgres_tls "$tls_dir"
+
 start_release() {
   docker rm -f frontend api >/dev/null 2>&1 || true
   docker create --name api --restart unless-stopped --network modo-data "${log_args[@]}" \
-    --env-file "$scratch/api.env" --mount "type=bind,src=$root/keys,dst=/keys" "$1" >/dev/null || return 1
+    --env-file "$scratch/api.env" --mount "type=bind,src=$root/keys,dst=/keys" \
+    --mount "type=bind,src=$tls_dir/api/server.key,dst=/tls/server.key,readonly" \
+    --mount "type=bind,src=$tls_dir/api/server.crt,dst=/tls/server.crt,readonly" \
+    --mount "type=bind,src=$tls_dir/ca.crt,dst=/tls/ca.crt,readonly" "$1" >/dev/null || return 1
   docker network connect modo-web api || return 1
   docker start api >/dev/null || return 1
   docker run -d --name frontend --restart unless-stopped --network modo-web "${log_args[@]}" \
-    -e INTERNAL_API_URL=http://api:8080 -e MODO_DISABLE_PUBLIC_INTEREST=1 -p 127.0.0.1:3000:3000 "$2" >/dev/null
+    --mount "type=bind,src=$tls_dir/ca.crt,dst=/tls/ca.crt,readonly" \
+    -e INTERNAL_API_URL=https://api:8443 -e NODE_OPTIONS=--use-openssl-ca \
+    -e SSL_CERT_FILE=/tls/ca.crt -e SSL_CERT_DIR=/tls/empty \
+    -e MODO_DISABLE_PUBLIC_INTEREST=1 -p 127.0.0.1:3000:3000 "$2" >/dev/null
 }
 
 smoke() {
   for ((attempt=1; attempt<=45; attempt++)); do
     if curl --fail --silent --max-time 4 http://127.0.0.1:3000/api/v1/version >/dev/null &&
-       docker exec frontend node -e 'fetch("http://api:8080/health/ready",{signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))'; then return; fi
+       docker exec frontend node -e 'fetch(new URL("/health/ready",process.env.INTERNAL_API_URL),{signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))'; then return; fi
     sleep 2
   done
   return 1
 }
 
-if start_release "$api" "$frontend" && smoke; then
+if start_release "$api" "$frontend" && smoke && verify_internal_tls "$db_app"; then
   printf '%s\n%s\n' "$api" "$frontend" >"$scratch/release"
   mv "$scratch/release" "$root/release"
   docker image prune -f >/dev/null
@@ -114,6 +128,7 @@ else
     mapfile -t previous <"$root/release"
     start_release "${previous[0]}" "${previous[1]}"
     smoke
+    verify_internal_tls "$db_app"
     echo "Versão anterior restaurada."
   fi
   exit 1
