@@ -22,6 +22,12 @@ exec 9>"$root/deploy.lock"
 flock -w 120 9
 scratch=$(mktemp -d "$root/release.XXXXXX")
 trap 'rm -rf -- "$scratch"' EXIT
+export DOCKER_CONFIG="$scratch/docker"
+install -d -m 0700 "$DOCKER_CONFIG"
+
+postgres_image=postgres@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+gateway_image=caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+tunnel_image=cloudflare/cloudflared@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
 
 parameter() {
   aws ssm get-parameter --region "$region" --with-decryption \
@@ -45,7 +51,7 @@ if ! docker inspect postgres >/dev/null 2>&1; then
   printf 'POSTGRES_PASSWORD=%s\nPOSTGRES_DB=modoclinica\n' "$db_admin" >"$scratch/postgres.env"
   docker run -d --name postgres --restart unless-stopped --network modo-data \
     "${log_args[@]}" --env-file "$scratch/postgres.env" --mount type=volume,src=modo-postgres,dst=/var/lib/postgresql/data \
-    postgres:16-alpine >/dev/null
+    "$postgres_image" >/dev/null
 fi
 for ((attempt=1; attempt<=60; attempt++)); do
   if docker exec postgres pg_isready -h 127.0.0.1 -U postgres -d modoclinica >/dev/null 2>&1; then break; fi
@@ -69,8 +75,8 @@ if [[ $environment == dev ]]; then printf '%s\n' 'Mail__RecipientDomain=resend.d
 printf '%s\n' "TUNNEL_TOKEN=$tunnel" >"$scratch/tunnel.env"
 
 if ! docker inspect gateway >/dev/null 2>&1; then
-  docker pull caddy:2-alpine >/dev/null
-  gate_hash=$(docker run --rm caddy:2-alpine caddy hash-password --plaintext "$gate")
+  docker pull "$gateway_image" >/dev/null
+  gate_hash=$(docker run --rm "$gateway_image" caddy hash-password --plaintext "$gate")
   cat >"$root/Caddyfile" <<CADDY
 {
   admin off
@@ -87,11 +93,11 @@ if ! docker inspect gateway >/dev/null 2>&1; then
 }
 CADDY
   docker run -d --name gateway --restart unless-stopped --network modo-web "${log_args[@]}" \
-    --mount "type=bind,src=$root/Caddyfile,dst=/etc/caddy/Caddyfile,readonly" caddy:2-alpine >/dev/null
+    --mount "type=bind,src=$root/Caddyfile,dst=/etc/caddy/Caddyfile,readonly" "$gateway_image" >/dev/null
 fi
 if ! docker inspect tunnel >/dev/null 2>&1; then
   docker run -d --name tunnel --restart unless-stopped --network modo-web "${log_args[@]}" \
-    --env-file "$scratch/tunnel.env" cloudflare/cloudflared:latest tunnel --no-autoupdate run >/dev/null
+    --env-file "$scratch/tunnel.env" "$tunnel_image" tunnel --no-autoupdate run >/dev/null
 fi
 
 aws ecr get-login-password --region "$region" | docker login --username AWS --password-stdin "$registry" >/dev/null

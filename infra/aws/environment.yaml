@@ -217,6 +217,20 @@ Resources:
                   Action: [ecr:DescribeImages, ecr:BatchCheckLayerAvailability, ecr:BatchGetImage, ecr:GetDownloadUrlForLayer, ecr:CompleteLayerUpload, ecr:InitiateLayerUpload, ecr:PutImage, ecr:UploadLayerPart]
                   Resource: [!GetAtt FrontendRepository.Arn, !GetAtt ApiRepository.Arn]
                 - !Ref AWS::NoValue
+  HostHealthAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'modoclinica-${Environment}-host'
+      AlarmDescription: Falha de status da EC2. Canal operacional da homologacao no CloudWatch.
+      Namespace: AWS/EC2
+      MetricName: StatusCheckFailed
+      Dimensions: [{Name: InstanceId, Value: !Ref Host}]
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      EvaluationPeriods: 2
+      Period: 60
+      Statistic: Maximum
+      Threshold: 1
+      TreatMissingData: breaching
 Outputs:
   InstanceId: {Value: !Ref Host}
   RoleArn: {Value: !GetAtt DeployRole.Arn}

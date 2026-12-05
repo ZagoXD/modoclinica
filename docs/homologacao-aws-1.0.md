@@ -25,6 +25,19 @@ Os papéis, bases por finalidade, tabela de retenção para dados reais, identif
 | Pedido de titular | Simular solicitação, conferir identidade, requerer autorização pela clínica, gerar exportação e confirmar uso único da entrega. | ID sintético do caso, responsável, eventos de auditoria e decisão de descarte. |
 | Incidente | Simular um alerta de vazamento com dados sintéticos e percorrer triagem, contenção, contato do controlador, registro e decisão sobre notificação. | Registro de simulação, papéis, momento em que identificaram o incidente, critérios e canais, sem transmitir comunicação de incidente real. [Canal oficial ANPD](https://www.gov.br/anpd/pt-br/canais_atendimento/agente-de-tratamento/comunicado-de-incidente-de-seguranca-cis) |
 
+### Evidências registradas em 5 de dezembro de 2026
+
+| Controle | Verificação |
+| --- | --- |
+| Implantação | Merge na main disparou [dev](https://github.com/ZagoXD/modoclinica/actions/runs/47574038754). [Produção](https://github.com/ZagoXD/modoclinica/actions/runs/47574645536) foi acionada manualmente com a mesma versão e promoveu os digests de dev. |
+| Rollback e alerta | Em dev, uma falha injetada no primeiro smoke acionou o rollback, manteve o registro da versão anterior e recuperou a prontidão. O CloudWatch registrou a transição sintética do alarme em dev. |
+| Perímetro | HTTPS válido, TLS mínimo 1.2, HSTS de um dia, 401 para acesso anônimo e 200 com a autenticação de homologação em ambos os hosts. O `www` devolveu 301 com o caminho e a query preservados. Sessão de mesma origem com cookies Secure, HttpOnly, SameSite=Strict e respostas sem cache. |
+| E-mails | Convite, recuperação, confirmação de troca e devolução simulada observados em ambos os ambientes. O resgate foi de uso único, revogou a sessão anterior e o token expirado foi rejeitado em prod. A credencial anterior foi revogada e as chaves de envio foram separadas por ambiente. |
+| Banco e chaves | Backups cifrados foram produzidos em buckets segregados e restaurados em contêineres isolados. O MFA de uma conta sintética voltou a funcionar com o segredo protegido restaurado. Medições de 93 s em dev e 89 s em prod, com ponto de recuperação nas cópias geradas pelo ensaio. O timer opera diariamente às 04:15 UTC. |
+| Direitos do titular | Dois tenants e dois registros do mesmo titular por clínica foram usados para verificar rejeição entre clínicas, verificação de identidade e download de uso único. Os perfis de teste foram desativados. |
+
+Pendências para a decisão de liberação incluem completar a matriz ASVS e corrigir ou justificar os achados, aprovar retenção e metas formais de recuperação e definir responsáveis, canal e tratamento contratual e internacional para dados reais. A decisão atual mantém a homologação protegida e sintética.
+
 ## Matriz ASVS
 
 A [matriz por requisito](asvs-5-0-0-matriz-implantacao.csv) enumera os 345 identificadores da distribuição ASVS 5.0.0, incluindo 70 de nível 1, 183 de nível 2 e 92 de nível 3 para seleção por risco. A matriz usa as colunas de aplicabilidade, estados por ambiente e evidência. A aprovação depende dos resultados registrados individualmente e de justificativa para itens inaplicáveis, conforme o [plano ASVS](asvs-5-modoclinica.md). [Arquivos oficiais OWASP](https://asvs.owasp.org/downloads/)
