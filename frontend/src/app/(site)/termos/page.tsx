@@ -1,4 +1,14 @@
 import { PublicShell } from "@/design-system";
+import { publicMetadata } from "../../site-metadata";
+
+export function generateMetadata() {
+  return publicMetadata(
+    "/termos",
+    "Termos do piloto",
+    "Conheça as condições de uso do piloto do Modo Clínica.",
+  );
+}
+
 export default function Page() {
   return (
     <PublicShell>

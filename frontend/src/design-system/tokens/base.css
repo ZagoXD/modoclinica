@@ -109,7 +109,8 @@ input,
 textarea,
 select,
 button,
-.button {
+.button,
+:where(a).btn {
   font: inherit;
 }
 
@@ -143,7 +144,8 @@ input[type="radio"] {
 }
 
 button,
-.button {
+.button,
+:where(a).btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -151,7 +153,7 @@ button,
   max-width: 100%;
   min-height: var(--h-control);
   padding: 0.5rem var(--btn-px);
-  border: 0;
+  border: 1px solid transparent;
   border-radius: var(--r-btn);
   color: var(--on-primary);
   background: var(--primary);
@@ -164,13 +166,15 @@ button,
 
 @media (prefers-reduced-motion: reduce) {
   button,
-  .button {
+  .button,
+  :where(a).btn {
     transition: none;
   }
 }
 
 button:hover:not(:disabled),
-.button:hover {
+.button:hover,
+:where(a).btn:hover {
   background: var(--primary-hover);
 }
 

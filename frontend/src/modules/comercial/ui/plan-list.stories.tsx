@@ -22,7 +22,7 @@ export const Disponiveis = meta.story({
             logins: 2,
           },
           {
-            code: "clinica",
+            code: "clinic",
             name: "Clínica",
             monthlyBrl: 149,
             dentists: 5,
@@ -40,6 +40,9 @@ export const Disponiveis = meta.story({
     await expect(
       canvas.getByRole("heading", { name: /^Clínica$/ }),
     ).toBeVisible();
+    await expect(
+      canvas.getByRole("link", { name: "Tenho interesse no plano Clínica" }),
+    ).toHaveAttribute("href", "#interesse");
   },
 });
 export const SemPlanos = meta.story({

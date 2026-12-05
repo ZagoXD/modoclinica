@@ -37,7 +37,8 @@
 .btn-secondary {
   color: var(--text);
   background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--border-strong);
+  border-color: var(--border-strong);
+  box-shadow: none;
 }
 .btn-secondary:hover:not(:disabled) {
   background: var(--sunken);
@@ -559,15 +560,6 @@ dialog.modal::backdrop {
   font-size: 1.25rem;
   font-weight: var(--fw-brand);
   text-decoration: none;
-}
-.app-shell-brand::before {
-  content: "";
-  display: inline-block;
-  width: 0.55em;
-  height: 0.55em;
-  margin-inline-end: 0.45em;
-  border-radius: 50%;
-  background: var(--signal);
 }
 .app-shell-links {
   display: grid;

@@ -33,6 +33,20 @@ export const Piloto = meta.story({
     );
   },
   play: async ({ canvas }) => {
+    await expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Gestão para clínicas odontológicas",
+    );
+    await expect(
+      canvas.getByRole("link", { name: "Ver planos" }),
+    ).toHaveAttribute("href", "#planos");
+    await expect(
+      canvas.getByRole("link", { name: "Tenho interesse", exact: true }),
+    ).toHaveClass("btn-primary");
+    await expect(canvas.getByText("Exemplo ilustrativo")).toBeVisible();
+    await userEvent.click(canvas.getByText("Quem agenda a consulta?"));
+    await expect(
+      canvas.getByText(/A recepção registra a consulta/),
+    ).toBeVisible();
     await expect(
       await canvas.findByRole("heading", { name: "Solo" }),
     ).toBeVisible();

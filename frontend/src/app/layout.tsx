@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { manrope } from "@/design-system";
+import { siteDescription, siteTitle } from "./site-metadata";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Modo Clínica", template: "%s | Modo Clínica" },
-  applicationName: "Modo Clínica",
-  description:
-    "Gestão para clínicas odontológicas com agenda, pacientes, procedimentos e preços.",
+  title: { default: siteTitle, template: "%s | Modo Clínica" },
+  applicationName: siteTitle,
+  description: siteDescription,
+  robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
 

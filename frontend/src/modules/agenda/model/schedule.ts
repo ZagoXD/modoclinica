@@ -3,9 +3,21 @@ import { choices, type Option } from "@/shared/forms";
 import { instantAt } from "@/shared/lib";
 
 export function followingDay(day: string) {
+  return shiftDay(day, 1);
+}
+
+export function shiftDay(day: string, offset: number) {
   const next = new Date(day + "T00:00:00Z");
-  next.setUTCDate(next.getUTCDate() + 1);
+  next.setUTCDate(next.getUTCDate() + offset);
   return next.toISOString().slice(0, 10);
+}
+
+export function weekOf(day: string) {
+  const weekday = new Date(day + "T00:00:00Z").getUTCDay();
+  const mondayOffset = (weekday + 6) % 7;
+  return Array.from({ length: 7 }, (_, index) =>
+    shiftDay(day, index - mondayOffset),
+  );
 }
 
 export const modes = choices({ private: "Particular", insurance: "Convênio" });
