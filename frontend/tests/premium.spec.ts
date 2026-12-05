@@ -17,7 +17,7 @@ test("FEV-06 site renderiza metadados e mantém o ambiente local fora do índice
     name: "Tenho interesse",
     exact: true,
   });
-  await expect(heroAction).toHaveCSS("display", "inline-flex");
+  await expect(heroAction).toHaveCSS("min-height", "44px");
   await expect(heroAction).toHaveCSS("text-decoration-line", "none");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
     "content",
