@@ -293,6 +293,8 @@ O check de navegador integra a decisão de **CI required** para mudanças no fro
 
 ## Governança e fechamento
 
+O [backlog de publicação](backlog-publicacao-modoclinica-1.0.md) detalha as seis pendências do ambiente implantado e os critérios de liberação do piloto.
+
 ### OD1-22 — Auditoria, direitos e suporte limitado
 
 - **Status:** Done no escopo local. Protocolo e exportação no painel, com escopo, uso único, concessão de suporte e auditoria no contrato HTTP.

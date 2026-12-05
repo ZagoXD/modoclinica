@@ -43,6 +43,8 @@ O [contrato HTTP C#](../backend-dotnet/tests/http_contract.py) e a [suíte Playw
 
 O [milestone de produção](https://github.com/ZagoXD/modoclinica/milestone/2) reúne as pendências de implantação e homologação da 1.0. Cada issue descreve seu bloqueio, dependências e critérios de aceite.
 
+O [backlog de publicação](backlog-publicacao-modoclinica-1.0.md) detalha as tarefas e a sequência para desenvolvimento na AWS e produção.
+
 | Tarefa | Entrega | Evidência esperada |
 | --- | --- | --- |
 | [PRD-01](https://github.com/ZagoXD/modoclinica/issues/51) | Hospedagem e operação da stack | Escolha do ambiente, deploy, migrações, rollback, saúde e alertas. |
