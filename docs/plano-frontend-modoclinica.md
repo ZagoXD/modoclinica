@@ -2,6 +2,8 @@
 
 **Status da entrega:** FE-01 a FE-14 concluídas. As verificações ficam nas [evidências de qualidade da 1.0](evidencias-testes-modoclinica-1.0.md#reestruturação-do-frontend).
 
+A ampliação da cobertura por estado e ação está no [backlog de cenários do Storybook](backlog-storybook-modoclinica.md). A proposta está em revisão e preserva os gates atuais.
+
 Este plano reorganiza o frontend Next.js por módulos de domínio, aplica a [direção visual Clareza](design-system/design-system.html) e a [marca](design-system/marca.html), e introduz o Storybook como catálogo vivo e camada de teste de componentes. As telas da 1.0 já estão entregues e aceitas ([backlog](backlog-modoclinica-1.0.md)). Por isso, o trabalho preserva comportamento: cada tarefa mantém as URLs, as permissões, a segurança local e as suítes existentes, e só muda estrutura e aparência.
 
 ## Ponto de partida

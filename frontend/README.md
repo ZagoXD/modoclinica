@@ -25,6 +25,16 @@ Antes de `test:components` e `test:coverage`, instale o Chromium com `npx playwr
 
 O CI aceita stories individuais ou agrupadas. Use `meta.story(...)` com um `component` nos metadados, ou renderize o componente no exemplo. O comando aponta o arquivo e a exportação ausente. As verificações de interação e acessibilidade continuam rodando no Chromium.
 
+### Como escrever e validar stories
+
+- Liste os estados reais do componente antes de criar ou alterar stories. Inclua o estado inicial, preenchimento, interação, espera, sucesso, vazio, erro, nova tentativa e restrição quando aplicáveis. Registre o caso e a expectativa no PR. Use o [backlog de cenários](../docs/backlog-storybook-modoclinica.md) como referência.
+- Dê um nome que descreva o estado ou a jornada. Para um campo de texto, casos distintos podem mostrar vazio, preenchido com texto, senha mascarada e inválido com mensagem vinculada. Agrupe variantes quando o teste consegue identificar cada uma.
+- Use `play` para verificar o estado visível e acionar as interações relevantes pelo papel ou nome acessível. Uma ação habilitada precisa funcionar com dados sintéticos no catálogo. Simule explicitamente as requisições de leitura e escrita com MSW e confira os resultados observáveis, incluindo a ausência de chamadas indevidas.
+- Uma story de erro esperado contém fixture e asserção específicas para o feedback e para a recuperação quando aplicável. Exceção de JavaScript, requisição sem mock e um aviso inesperado no caminho de sucesso são defeitos da story ou do componente. Registre a causa antes de ajustar o cenário.
+- Use teclado e axe. Verifique tema, tamanho de tela e movimento reduzido quando alterarem o comportamento. Rode `npm run storybook:check`, `npm run test:components` e, para validar a entrega, `npm run test:coverage`. Confira também o cenário manualmente no Storybook se a mudança afetar a apresentação.
+
+O [plano de cobertura de cenários](../docs/backlog-storybook-modoclinica.md) descreve a futura validação do catálogo estático e da matriz no CI. O check atual já verifica a presença das stories e executa a suíte de componentes.
+
 ### Contrato da API
 
 Com a API C# local em execução, use `npm run openapi:update` para sincronizar o
