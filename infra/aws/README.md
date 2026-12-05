@@ -11,5 +11,6 @@ A topologia serve ao período de homologação com dados sintéticos e orçament
 - Merge na `main` publica imagens ARM64 com tags imutáveis por SHA e registra os digests aprovados pelo smoke de dev. O workflow manual de produção recupera os mesmos digests com base no SHA informado.
 - A recuperação automática do deploy volta às imagens anteriores se o smoke falhar. Migrações devem ser retrocompatíveis com a versão anterior. Alterações irreversíveis exigem exercício de restauração antes da promoção.
 - O timer diário `modoclinica-backup.timer` grava o dump e o key ring em buckets S3 diferentes, cifrados e com bloqueio de acesso público. O mesmo timestamp identifica o par. A instância pode gravar objetos e a recuperação exige permissão de leitura à parte. A retenção de 14 dias vale para a homologação sintética.
+- Os alarmes de status da EC2 ficam no CloudWatch por ambiente. Durante a decisão por homologação sintética, a transição de estado pode ser conferida no histórico do alarme. Os resultados de deploy e rollback ficam nas execuções do GitHub Actions.
 
 Confira o [backlog de publicação](../../docs/backlog-publicacao-modoclinica-1.0.md) para os critérios de homologação e abertura a dados reais.
