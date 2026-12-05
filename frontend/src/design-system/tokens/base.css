@@ -15,6 +15,35 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Barras de rolagem finas e discretas em toda a interface, inclusive nos
+   modais: trilho transparente, alça arredondada e sem as setas das pontas.
+   Chrome e Safari usam os pseudo-elementos; o Firefox, as propriedades padrão. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--scroll-thumb) padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scroll-thumb-hover);
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) transparent;
+  }
+}
+
 section,
 article,
 form,

@@ -89,6 +89,8 @@
   --dark-primary-text: rgb(var(--palette-primary-text-dark));
   --dark-on-primary: rgb(var(--palette-on-primary-dark));
   --dark-primary-ring: rgb(var(--palette-primary-dark) / 0.3);
+  --dark-scroll-thumb: rgb(var(--palette-muted-dark) / 0.35);
+  --dark-scroll-thumb-hover: rgb(var(--palette-muted-dark) / 0.6);
   --dark-signal: rgb(var(--palette-signal-dark));
   --dark-signal-soft: rgb(var(--palette-signal-dark) / 0.12);
   --dark-signal-ink: rgb(var(--palette-signal-dark));
@@ -147,6 +149,8 @@
   --primary-text: rgb(var(--palette-primary-text-light));
   --on-primary: rgb(var(--palette-white));
   --primary-ring: rgb(var(--palette-primary-light) / 0.18);
+  --scroll-thumb: rgb(var(--palette-muted-light) / 0.3);
+  --scroll-thumb-hover: rgb(var(--palette-muted-light) / 0.55);
   --signal: rgb(var(--palette-signal-light));
   --signal-soft: rgb(var(--palette-signal-soft-light));
   --signal-ink: rgb(var(--palette-signal-ink-light));
@@ -225,6 +229,8 @@
     --primary-text: var(--dark-primary-text);
     --on-primary: var(--dark-on-primary);
     --primary-ring: var(--dark-primary-ring);
+    --scroll-thumb: var(--dark-scroll-thumb);
+    --scroll-thumb-hover: var(--dark-scroll-thumb-hover);
     --signal: var(--dark-signal);
     --signal-soft: var(--dark-signal-soft);
     --signal-ink: var(--dark-signal-ink);
@@ -277,6 +283,8 @@
   --primary-text: var(--dark-primary-text);
   --on-primary: var(--dark-on-primary);
   --primary-ring: var(--dark-primary-ring);
+  --scroll-thumb: var(--dark-scroll-thumb);
+  --scroll-thumb-hover: var(--dark-scroll-thumb-hover);
   --signal: var(--dark-signal);
   --signal-soft: var(--dark-signal-soft);
   --signal-ink: var(--dark-signal-ink);

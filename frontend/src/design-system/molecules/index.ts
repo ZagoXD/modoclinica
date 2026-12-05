@@ -10,3 +10,4 @@ export { Wait } from "./wait";
 export { type Theme, themeCookie } from "./theme";
 export { ThemeToggle } from "./theme-toggle";
 export { Toast } from "./toast";
+export { Combobox, type ComboboxOption } from "./combobox";

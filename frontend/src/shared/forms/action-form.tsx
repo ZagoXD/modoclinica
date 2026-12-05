@@ -5,6 +5,7 @@ import {
   Alert,
   Button,
   Checkbox,
+  Combobox,
   Fault,
   Field,
   FormLayout,
@@ -27,6 +28,9 @@ function InputField({ config }: { config: FieldConfig }) {
     step,
     options,
     multiple,
+    onSearch,
+    loading,
+    empty,
   } = config;
   const value =
     typeof initial === "boolean" || Array.isArray(initial)
@@ -44,7 +48,17 @@ function InputField({ config }: { config: FieldConfig }) {
   return (
     <Field label={label} required={required}>
       {(control) =>
-        options ? (
+        type === "combobox" ? (
+          <Combobox
+            {...control}
+            name={name}
+            options={options}
+            defaultValue={String(value ?? "")}
+            loading={loading}
+            onSearch={onSearch}
+            empty={empty}
+          />
+        ) : options ? (
           <Select
             {...control}
             name={name}
