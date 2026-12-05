@@ -80,6 +80,46 @@ export const Vazia = meta.story({
   },
 });
 
+export const EscritaRejeitadaSimulada = meta.story({
+  name: "CP-04 erro de escrita retém o nome e cria após corrigir",
+  beforeEach: ({ msw }) => {
+    const records: Unidade[] = [];
+    msw.use(
+      lista(() => records),
+      http.post("/api/v1/units", async ({ request }) => {
+        const { name } = (await request.json()) as { name: string };
+        if (name === "Unidade duplicada")
+          return HttpResponse.json(
+            { title: "Unidade já cadastrada." },
+            { status: 409 },
+          );
+        const created = { id: "unidade-nova", name };
+        records.push(created);
+        return HttpResponse.json(created, { status: 201 });
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Adicionar unidade" }),
+    );
+    const name = canvas.getByLabelText("Nome");
+    const submit = canvas.getByRole("button", { name: "Salvar" });
+    await userEvent.type(name, "Unidade duplicada");
+    await userEvent.click(submit);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Unidade já cadastrada.",
+    );
+    await expect(name).toHaveValue("Unidade duplicada");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Unidade revisada");
+    await userEvent.click(submit);
+    await expect(
+      await canvas.findByRole("button", { name: "Unidade revisada" }),
+    ).toBeVisible();
+  },
+});
+
 export const FalhaNaLeitura = meta.story({
   name: "CP-04 falha na leitura aparece como alerta",
   beforeEach: ({ msw }) => {

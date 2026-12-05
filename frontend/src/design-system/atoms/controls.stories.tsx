@@ -1,4 +1,4 @@
-import { expect, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 import preview from "../../../.storybook/preview";
 import { Checkbox } from "./checkbox";
 import { Input } from "./input";
@@ -324,5 +324,61 @@ export const SelecaoMultipla = meta.story({
     ).toBeNull();
     await userEvent.deselectOptions(select, ["geral", "ortodontia"]);
     await expect(select).toHaveValue([]);
+  },
+});
+
+const confirmar = fn();
+
+export const EscolhasObrigatorias = meta.story({
+  name: "Escolhas obrigatórias vazias, opção bloqueada e envio após selecionar",
+  beforeEach: () => {
+    confirmar.mockClear();
+  },
+  render: () => (
+    <form
+      aria-label="Preferências"
+      onSubmit={(event) => {
+        event.preventDefault();
+        confirmar();
+      }}
+    >
+      <Checkbox label="Confirmo as preferências" required />
+      <fieldset>
+        <legend>Forma de atendimento</legend>
+        <Radio
+          name="atendimento"
+          value="particular"
+          label="Particular"
+          required
+        />
+        <Radio
+          name="atendimento"
+          value="indisponivel"
+          label="Convênio indisponível"
+          disabled
+        />
+        <Radio name="atendimento" value="convenio" label="Outro convênio" />
+      </fieldset>
+      <button type="submit">Salvar preferências</button>
+    </form>
+  ),
+  play: async ({ canvas }) => {
+    const consent = canvas.getByRole("checkbox", {
+      name: "Confirmo as preferências",
+    });
+    const first = canvas.getByRole("radio", { name: "Particular" });
+    const submit = canvas.getByRole("button", { name: "Salvar preferências" });
+    await expect(consent).toBeInvalid();
+    await expect(first).not.toBeChecked();
+    await userEvent.click(submit);
+    await expect(confirmar).not.toHaveBeenCalled();
+    await userEvent.click(consent);
+    await userEvent.click(first);
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(
+      canvas.getByRole("radio", { name: "Outro convênio" }),
+    ).toBeChecked();
+    await userEvent.click(submit);
+    await expect(confirmar).toHaveBeenCalledOnce();
   },
 });

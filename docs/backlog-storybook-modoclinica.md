@@ -14,6 +14,8 @@ No commit `991c6df`, o catálogo tinha **131 stories** e a suíte de componentes
 
 As reproduções usaram dados sintéticos, com o Storybook separado do app. As três falhas foram confirmadas. Os demais controles sem ação exercitada são pontos para auditoria durante SB-02.
 
+Durante a implementação, dois testes também reproduziram falhas da interface. Um conflito de agenda sem horários alternativos retirava o formulário e levava junto a mensagem da API. A regra base de CSS também tinha precedência sobre a borda de erro de alguns inputs, mesmo com `aria-invalid` correto. Os testes passaram depois de manter o alerta no estado sem vagas e ajustar a regra de estilo. As outras transições de agenda e os temas continuam nas suítes de regressão.
+
 Stories como **Erro da API** do ActionForm ou **Erro** da DataTable exibem falhas intencionais. Elas documentam o retorno que o produto deve fornecer. Um erro esperado tem causa, mensagem e comportamento afirmados. Uma exceção técnica, uma chamada acidental ou uma apresentação divergente reprovam o teste.
 
 ### Inventário por área
@@ -61,6 +63,21 @@ SB-01 define a matriz e SB-02 reproduz e trata as falhas técnicas. As entregas 
 | SB-14 | Completar site comercial, painel e notificações | [#107](https://github.com/ZagoXD/modoclinica/issues/107) |
 | SB-15 | Completar privacidade e operação da plataforma | [#106](https://github.com/ZagoXD/modoclinica/issues/106) |
 | SB-16 | Fechar o inventário e tornar a validação completa obrigatória | [#105](https://github.com/ZagoXD/modoclinica/issues/105) |
+
+## Evidências da implementação
+
+O catálogo passou de 131 para 184 stories. O manifesto em `frontend/.storybook/scenarios.json` reúne os casos por ID da story. O relatório do verificador lista o arquivo, os casos, a largura e a causa de eventual falha. Os testes unitários do verificador exercitam entrada ausente, caso duplicado, story ignorada, erro JavaScript, ausência de handler e HTTP simulado. O CI cruza a matriz com o relatório Vitest e abre as stories do build estático em contextos isolados no Chromium.
+
+| Área | Cenários acrescentados e regressão preservada |
+|---|---|
+| Controles e feedback | Campo vazio, texto, senha, tipos nativos, correção da borda inválida, somente leitura, opções bloqueadas, seleção múltipla, teclado, ícones, progresso, transições de erro, espera e vazio. |
+| Formulários e composição | Submissão sem campo obrigatório bloqueada, dados preservados após falha, retry, erro de escrita no editor e os exemplos responsivos preexistentes, agora abertos na largura correta pelo verificador estático. |
+| Agenda e pacientes | Reserva particular e de convênio, tarifa zero e ausente, conflito sem alternativas, bloqueios, ficha somente leitura, responsável editado, histórico com troca de data, adendo e CPF duplicado. |
+| Clínica, equipe e catálogo | Correção de fuso, expediente atualizado ou vazio, dentista sem vínculo em leitura e tarifa zero inativa. Preservados os testes integrados de feriados, unidades, expediente e catálogo. |
+| Acesso, site e painel | MFA com erro simulado e retry, link expirado, confirmação de senha, convite, assinatura em carência, retorno do interesse, planos e notificações com vazio e recuperação. |
+| Privacidade e operação | Preparação e download de exportação, expiração simulada, protocolo de correção e encerrado, clínicas e interesses vazios, diagnóstico com concessão e falha simulada de leitura. |
+
+[Verificação do catálogo e correções de mocks](https://github.com/ZagoXD/modoclinica/pull/109) · [Casos de borda e correções de interface](https://github.com/ZagoXD/modoclinica/pull/110)
 
 ## Tarefas detalhadas
 

@@ -43,7 +43,9 @@ export function Booking({
 }) {
   const [dentist, setDentist] = useState(appointment?.dentistId ?? "");
   const [booking, setBooking] = useState<VisitDraft>();
-  const [availability, setAvailability] = useState<Availability>();
+  const [availability, setAvailability] = useState<
+    Availability & { reservationError?: ApiError }
+  >();
   const [patientSearch, setPatientSearch] = useState("");
   const [patientTerm, setPatientTerm] = useState("");
   const selectedPatients = useBookingPatients(dentist, patientSearch);
@@ -202,6 +204,7 @@ export function Booking({
                     setAvailability({
                       quote: error.details.quote ?? availability.quote,
                       slots: error.details.alternatives ?? availability.slots,
+                      reservationError: error,
                     });
                   }
                   throw error;
@@ -209,10 +212,13 @@ export function Booking({
               }}
             />
           ) : (
-            <p>
-              Nenhum horário disponível. Revise o dia ou as condições da
-              consulta.
-            </p>
+            <>
+              <Fault error={availability.reservationError} />
+              <p>
+                Nenhum horário disponível. Revise o dia ou as condições da
+                consulta.
+              </p>
+            </>
           )}
         </div>
       ) : null}

@@ -34,6 +34,45 @@ const settings = {
 const path = "/api/v1/units/" + unit.id;
 const day = "2026-12-25";
 
+export const CorrigirFusoSimulado = meta.story({
+  name: "EQ-02 fuso inválido simulado preserva o formulário e permite salvar",
+  render: () => <ClinicSettings editable />,
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get("/api/v1/clinic/settings", () => HttpResponse.json(settings)),
+      http.put("/api/v1/clinic/settings", async ({ request }) => {
+        const input = (await request.json()) as Pick<
+          typeof settings,
+          "timeZone" | "slotMinutes"
+        >;
+        if (input.timeZone !== settings.timeZone)
+          return HttpResponse.json(
+            { title: "Fuso horário inválido." },
+            { status: 400 },
+          );
+        await expect(input.slotMinutes).toBe(30);
+        return HttpResponse.json({ ...settings, ...input });
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const zone = await canvas.findByLabelText("Fuso horário");
+    const submit = canvas.getByRole("button", { name: /^Salvar$/ });
+    await userEvent.clear(zone);
+    await userEvent.type(zone, "Fuso/inválido");
+    await userEvent.click(submit);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Fuso horário inválido.",
+    );
+    await expect(zone).toHaveValue("Fuso/inválido");
+    await userEvent.clear(zone);
+    await userEvent.type(zone, settings.timeZone);
+    await userEvent.click(submit);
+    await expect(await canvas.findByText("Operação concluída.")).toBeVisible();
+    await expect(canvas.queryByRole("alert")).toBeNull();
+  },
+});
+
 export const Gestao = meta.story({
   name: "EQ-02 a EQ-09 clínica, unidade, horário e exceção",
   render: () => (
