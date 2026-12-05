@@ -2,44 +2,33 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { BrandMark, Icon } from "../atoms";
+import { BrandMark } from "../atoms";
+import { ThemeToggle } from "../molecules";
+import { AccessStage } from "./access-stage";
 
-/** Telas de acesso: painel de marca em ameixa noturna e o formulário ao lado. */
+/**
+ * Telas de acesso: o formulário à esquerda, sempre no tema escolhido, e o
+ * palco de marca em ameixa noturna à direita. No celular, o formulário vem
+ * primeiro e o palco desce para baixo dele.
+ */
 export function AccessShell({ children }: { children: ReactNode }) {
   return (
     <div className="access">
-      <aside className="access-brand">
-        <Link className="brand" href="/">
-          <BrandMark />
-        </Link>
-        <div className="access-pitch">
-          <p>
-            Agenda e operação para clínicas odontológicas. Uma tela clara para
-            quem recebe, atende e administra.
-          </p>
-          <ul>
-            <li>
-              <Icon name="agenda" />
-              Agenda por dentista, unidade e situação
-            </li>
-            <li>
-              <Icon name="pacientes" />
-              Pacientes, contatos e histórico num só lugar
-            </li>
-            <li>
-              <Icon name="escudo" />
-              Perfis de acesso e direitos do titular
-            </li>
-          </ul>
+      <main id="conteudo" className="access-main">
+        <div className="access-top">
+          <Link className="brand" href="/">
+            <BrandMark />
+          </Link>
+          <ThemeToggle />
         </div>
-        <small>
+        <div className="access-body">{children}</div>
+        <p className="access-legal">
+          Acesso para as equipes das clínicas do piloto.{" "}
           <Link href="/privacidade">Privacidade</Link> ·{" "}
           <Link href="/termos">Termos do piloto</Link>
-        </small>
-      </aside>
-      <main id="conteudo" className="access-main">
-        {children}
+        </p>
       </main>
+      <AccessStage />
     </div>
   );
 }

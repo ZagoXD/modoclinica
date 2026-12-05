@@ -9,6 +9,7 @@ import {
   Field,
   FormLayout,
   Input,
+  PasswordInput,
   Select,
   Textarea,
 } from "@/design-system";
@@ -63,6 +64,8 @@ function InputField({ config }: { config: FieldConfig }) {
               </option>
             ))}
           </Select>
+        ) : type === "password" ? (
+          <PasswordInput {...control} name={name} defaultValue={value} />
         ) : type === "textarea" ? (
           <Textarea {...control} name={name} defaultValue={value} />
         ) : (
@@ -130,17 +133,18 @@ export function ActionForm({
       busy={pending}
       disabled={pending || disabled}
       className="action-form"
-      extra={children}
+      extra={
+        <>
+          {children}
+          {/* O retorno fica antes da ação, visível também no rodapé fixo do modal. */}
+          <Fault error={error} />
+          {done ? <Alert tone="success">{successMessage}</Alert> : null}
+        </>
+      }
       actions={
         <Button type="submit" loading={pending} loadingLabel="Enviando…">
           {label}
         </Button>
-      }
-      feedback={
-        <>
-          <Fault error={error} />
-          {done ? <Alert tone="success">{successMessage}</Alert> : null}
-        </>
       }
     >
       {fields.map((item) => (

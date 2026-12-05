@@ -1,7 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Fault, Items, Section, Wait } from "@/design-system";
+import {
+  Button,
+  Fault,
+  FormDialog,
+  Icon,
+  Items,
+  Section,
+  Toast,
+  Wait,
+} from "@/design-system";
 import { ActionForm, checked, field, nullable, text } from "@/shared/forms";
 import { saveResponsible, useResponsibles } from "../api/patients";
 
@@ -14,9 +23,64 @@ export function Contacts({
 }) {
   const resource = useResponsibles(path);
   const [id, setId] = useState<string>();
+  const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState(0);
   const row = resource.data?.find((entry) => entry.id === id);
+  const fields = (entry?: typeof row) => [
+    field("name", "Nome do responsável", {
+      required: true,
+      initial: entry?.name,
+    }),
+    field("relation", "Vínculo", {
+      required: true,
+      initial: entry?.relation,
+    }),
+    field("phone", "Telefone do responsável", {
+      type: "tel",
+      initial: entry?.phone,
+    }),
+    field("email", "E-mail do responsável", {
+      type: "email",
+      initial: entry?.email,
+    }),
+    field("legal", "Responsável legal", {
+      type: "checkbox",
+      initial: entry?.legal,
+    }),
+    field("primaryContact", "Contato principal", {
+      type: "checkbox",
+      initial: entry?.primaryContact,
+    }),
+    field("active", "Vínculo ativo", {
+      type: "checkbox",
+      initial: entry?.active ?? true,
+    }),
+  ];
+  async function save(data: FormData, entryId?: string) {
+    await saveResponsible(path, entryId, {
+      name: text(data, "name"),
+      relation: text(data, "relation"),
+      phone: nullable(data, "phone"),
+      email: nullable(data, "email"),
+      legal: checked(data, "legal"),
+      primaryContact: checked(data, "primaryContact"),
+      active: checked(data, "active"),
+    });
+    resource.reload();
+  }
   return (
-    <Section title="Responsáveis" level={3}>
+    <Section
+      title="Responsáveis"
+      level={3}
+      actions={
+        editable ? (
+          <Button size="sm" onClick={() => setAdding(true)}>
+            <Icon name="mais" />
+            Novo responsável
+          </Button>
+        ) : undefined
+      }
+    >
       {resource.pending ? <Wait /> : null}
       <Fault error={resource.error} />
       <Items items={resource.data}>
@@ -38,61 +102,33 @@ export function Contacts({
           </ul>
         )}
       </Items>
-      {editable ? (
-        <>
-          {row ? (
-            <Button variant="secondary" onClick={() => setId(undefined)}>
-              Novo responsável
-            </Button>
-          ) : null}
-          <ActionForm
-            key={row?.id ?? "new"}
-            label={row ? "Salvar responsável" : "Adicionar responsável"}
-            reset={!row}
-            fields={[
-              field("name", "Nome do responsável", {
-                required: true,
-                initial: row?.name,
-              }),
-              field("relation", "Vínculo", {
-                required: true,
-                initial: row?.relation,
-              }),
-              field("phone", "Telefone do responsável", {
-                type: "tel",
-                initial: row?.phone,
-              }),
-              field("email", "E-mail do responsável", {
-                type: "email",
-                initial: row?.email,
-              }),
-              field("legal", "Responsável legal", {
-                type: "checkbox",
-                initial: row?.legal,
-              }),
-              field("primaryContact", "Contato principal", {
-                type: "checkbox",
-                initial: row?.primaryContact,
-              }),
-              field("active", "Vínculo ativo", {
-                type: "checkbox",
-                initial: row?.active ?? true,
-              }),
-            ]}
-            onSubmit={async (data) => {
-              await saveResponsible(path, row?.id, {
-                name: text(data, "name"),
-                relation: text(data, "relation"),
-                phone: nullable(data, "phone"),
-                email: nullable(data, "email"),
-                legal: checked(data, "legal"),
-                primaryContact: checked(data, "primaryContact"),
-                active: checked(data, "active"),
-              });
-              resource.reload();
-            }}
-          />
-        </>
+      {editable && row ? (
+        <ActionForm
+          key={row.id}
+          label="Salvar responsável"
+          fields={fields(row)}
+          onSubmit={(data) => save(data, row.id)}
+        />
+      ) : null}
+      <FormDialog
+        open={adding}
+        onClose={() => setAdding(false)}
+        title="Novo responsável"
+      >
+        <ActionForm
+          label="Adicionar responsável"
+          fields={fields()}
+          onSubmit={async (data) => {
+            await save(data);
+            setAdding(false);
+            setAdded((count) => count + 1);
+          }}
+        />
+      </FormDialog>
+      {added ? (
+        <Toast key={added} onDone={() => setAdded(0)}>
+          Responsável adicionado.
+        </Toast>
       ) : null}
     </Section>
   );

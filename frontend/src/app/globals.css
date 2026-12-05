@@ -190,105 +190,620 @@ form.form-grid + * {
   margin-bottom: var(--gap);
 }
 
-/* Telas de acesso: painel de marca e formulário */
+/* Telas de acesso: formulário à esquerda e palco de marca à direita. */
 .access {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
   min-height: 100dvh;
+  background: var(--bg);
 }
-.access-brand {
+.access-main {
   display: flex;
   flex-direction: column;
+  min-height: 100dvh;
+  padding: 1.5rem clamp(1.5rem, 5vw, 3.5rem);
+}
+.access-top {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 2rem;
-  padding: clamp(1.5rem, 4vw, 3rem);
-  color: var(--sidebar-text);
-  background: var(--sidebar);
-}
-.access-brand .brand {
-  color: var(--on-primary);
-  font-size: 1.375rem;
-}
-.access-brand .brand-symbol {
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 9px;
-}
-.access-pitch {
-  display: grid;
   gap: 1rem;
-  max-width: 26rem;
 }
-.access-pitch p {
+.access-top .brand {
+  font-size: 1.125rem;
+}
+.access-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  padding-block: 2.5rem;
+}
+.access-screen {
+  width: min(100%, 23.5rem);
+  margin-inline: auto;
+}
+.access-screen > h1 {
+  margin-bottom: 0.5rem;
+  font-size: clamp(1.75rem, 3vw, 2rem);
+  animation: enter var(--dur-in) var(--ease) both;
+}
+.access-screen > h1 + p {
+  margin: 0 0 2rem;
+  color: var(--muted);
+  animation: enter var(--dur-in) var(--ease) var(--stagger) both;
+}
+.access-step {
+  animation: enter var(--dur-in) var(--ease) calc(var(--stagger) * 2) both;
+}
+.access-step .form-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.access-step .form-actions .btn,
+.access-step .form-actions button {
+  width: 100%;
+  min-height: var(--h-lg);
+}
+.access-step .card {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.access-step .card > .section-head h2 {
+  font-size: var(--fs-section);
+}
+.access-step .card > .btn-secondary {
+  width: 100%;
+  margin-top: 0.75rem;
+}
+.access-switch {
+  margin: 1.5rem 0 0;
+  color: var(--muted);
+  text-align: center;
+}
+.access-switch a {
+  font-weight: var(--fw-label);
+  text-decoration-thickness: 1px;
+}
+.access-switch a:hover {
+  text-decoration-thickness: 2px;
+}
+.access-legal {
   margin: 0;
-  color: var(--on-primary);
-  font-size: clamp(1.375rem, 2.4vw, 1.875rem);
-  font-weight: var(--fw-display);
-  line-height: 1.25;
-  letter-spacing: var(--tr-display);
+  color: var(--muted);
+  font-size: var(--fs-caption);
+  text-align: center;
 }
-.access-pitch ul {
+.access-legal a {
+  color: inherit;
+  text-decoration-color: var(--border-strong);
+  transition: text-decoration-color var(--dur-quick) var(--ease);
+}
+.access-legal a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Campo de senha com o olho */
+.password {
+  position: relative;
+  display: block;
+}
+.password .input {
+  width: 100%;
+  padding-inline-end: 2.75rem;
+}
+.password .password-toggle {
+  position: absolute;
+  inset: 50% 0.375rem auto auto;
+  width: 2rem;
+  min-width: 0;
+  min-height: 2rem;
+  padding: 0;
+  border-radius: 999px;
+  color: var(--muted);
+  background: transparent;
+  box-shadow: none;
+  transform: translateY(-50%);
+}
+.password .password-toggle:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--sunken);
+}
+.password .password-toggle:active:not(:disabled) {
+  transform: translateY(-50%) scale(0.92);
+}
+.password .password-toggle .ico {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+/* Palco: cartão arredondado e fixo enquanto o formulário rola. */
+.stage {
+  position: sticky;
+  top: 0.75rem;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  height: calc(100dvh - 1.5rem);
+  margin: 0.75rem 0.75rem 0.75rem 0;
+  padding: clamp(1.5rem, 6vh, 4rem) clamp(1.5rem, 4vw, 3.5rem)
+    clamp(1.25rem, 3.5vh, 2.25rem);
+  overflow: hidden;
+  border-radius: 24px;
+  color: var(--stage-ink);
+  background: var(--sidebar);
+  touch-action: pan-y;
+}
+.stage-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.stage-blob {
+  position: absolute;
+  inset: -8rem -6rem auto auto;
+  width: 26rem;
+  height: 26rem;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--stage-glow), transparent);
+  filter: blur(40px);
+  animation: drift 18s ease-in-out infinite alternate;
+}
+.stage-blob-2 {
+  inset: auto auto -10rem -7rem;
+  width: 24rem;
+  height: 24rem;
+  background: radial-gradient(closest-side, var(--stage-glow-2), transparent);
+  animation-duration: 22s;
+  animation-direction: alternate-reverse;
+}
+.stage-ring {
+  position: absolute;
+  inset: -6rem -5rem auto auto;
+  width: 22rem;
+  height: 22rem;
+  border: 1px solid var(--stage-ring);
+  border-radius: 50%;
+}
+.stage-ring-2 {
+  inset: auto auto -9rem -8rem;
+  width: 26rem;
+  height: 26rem;
+}
+@keyframes drift {
+  to {
+    transform: translate(-18px, 14px) scale(1.06);
+  }
+}
+
+/* Cenas: ilustração empilhada com troca suave. */
+.stage-scene {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  width: min(100%, 26rem);
+  min-height: 15rem;
+}
+.stage-art {
+  grid-area: 1 / 1;
+  width: 100%;
+  opacity: 0;
+  visibility: hidden;
+  filter: blur(3px);
+  transform: translateY(8px) scale(0.98);
+  transition:
+    opacity 350ms var(--ease),
+    filter 350ms var(--ease),
+    transform 350ms var(--ease),
+    visibility 0s linear 350ms;
+}
+.stage-art[data-active="true"] {
+  opacity: 1;
+  visibility: visible;
+  filter: none;
+  transform: none;
+  transition-delay: 0s;
+}
+.stage-card {
+  position: relative;
+  display: grid;
+  gap: 0.875rem;
+  padding: 1.125rem;
+  border-radius: 18px;
+  color: var(--stage-card-ink);
+  background: var(--stage-card);
+  box-shadow: var(--shadow-pop);
+  font-size: var(--fs-label);
+  transform: rotate(-1.5deg);
+}
+.stage-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.stage-card-head span,
+.stage-card small,
+.stage-card time {
+  color: var(--stage-card-muted);
+  font-size: var(--fs-caption);
+}
+.stage-rows {
   display: grid;
   gap: 0.5rem;
   margin: 0;
   padding: 0;
-  color: var(--sidebar-text);
   list-style: none;
 }
-.access-pitch li {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-}
-.access-pitch li .ico {
-  color: var(--signal);
-}
-.access-brand small,
-.access-brand small a {
-  color: var(--sidebar-muted);
-}
-.access-brand small a:hover {
-  color: var(--sidebar-text);
-}
-.access-main {
+.stage-rows li {
   display: grid;
-  place-items: center;
-  padding: clamp(1.25rem, 4vw, 3rem);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 12px;
+  background: var(--stage-card-row);
 }
-.access-screen {
-  width: min(100%, 26rem);
-  margin-inline: auto;
+.stage-rows li > span {
+  display: grid;
+  min-width: 0;
 }
-.access-screen > h1 {
-  margin-bottom: 0.375rem;
+.stage-roles li {
+  grid-template-columns: minmax(0, 1fr) auto;
 }
-.access-screen > h1 + p {
-  margin: 0 0 1.5rem;
-  color: var(--muted);
-}
-.access-screen .card {
-  margin-bottom: 0;
-}
-.access-screen .card + a,
-.access-screen .card a {
+.stage-pill {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: var(--fs-caption);
+  font-style: normal;
   font-weight: var(--fw-label);
 }
-@media (max-width: 860px) {
-  .access {
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 0;
-  }
-  .access-brand {
-    padding-block: 1.25rem;
-  }
-  .access-pitch,
-  .access-brand small {
-    display: none;
-  }
-  .access-main {
-    place-items: start center;
+.stage-success {
+  color: var(--stage-ok);
+  background: var(--stage-ok-soft);
+}
+.stage-info {
+  color: var(--stage-info);
+  background: var(--stage-info-soft);
+}
+.stage-warning {
+  color: var(--stage-warn);
+  background: var(--stage-warn-soft);
+}
+.stage-rows li.stage-now {
+  position: relative;
+  display: block;
+  height: 2px;
+  margin: -0.125rem 0 -0.125rem 3.25rem;
+  padding: 0;
+  border-radius: 2px;
+  background: var(--stage-signal);
+}
+.stage-rows li.stage-now::before {
+  content: "";
+  position: absolute;
+  inset: -3px auto auto -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--stage-signal);
+}
+.stage-person {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.stage-person > span:last-child {
+  display: grid;
+}
+.stage-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  color: var(--stage-accent);
+  background: var(--stage-accent-soft);
+  font-weight: 700;
+}
+.stage-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+.stage-chips span {
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  color: var(--stage-accent);
+  background: var(--stage-accent-soft);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-label);
+}
+.stage-done {
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0.125rem;
+  border-radius: 50%;
+  color: var(--stage-ok);
+  background: var(--stage-ok-soft);
+}
+.stage-shield {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  color: var(--stage-accent);
+  background: var(--stage-accent-soft);
+}
+.stage-shield .ico {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.stage-switch {
+  position: relative;
+  width: 2.25rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  background: var(--stage-signal);
+}
+.stage-switch::after {
+  content: "";
+  position: absolute;
+  inset: 0.1875rem 0.1875rem auto auto;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--stage-card);
+}
+
+/* Pequenas entradas dentro da cena ativa, em cascata. */
+.stage-art[data-active="true"] .stage-rows li {
+  animation: row-in 420ms var(--ease) calc(180ms + var(--i, 0) * 80ms) both;
+}
+.stage-art[data-active="true"] .stage-chips span {
+  animation: pop 450ms var(--ease-pop) calc(120ms + var(--i, 0) * 90ms) both;
+}
+.stage-art[data-active="true"] .stage-rows li.stage-now {
+  animation: grow 700ms var(--ease) 520ms both;
+}
+.stage-art[data-active="true"] .stage-switch {
+  animation: pop 400ms var(--ease-pop) calc(360ms + var(--i, 0) * 90ms) both;
+}
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+    filter: blur(2px);
   }
 }
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+}
+
+/* Textos das cenas, sobrepostos para a altura não pular. */
+.stage-copy {
+  display: grid;
+  justify-items: center;
+  gap: 1.75rem;
+  width: min(100%, 28rem);
+  text-align: center;
+}
+.stage-copy {
+  grid-template-areas: "slide" "controls";
+}
+.stage-slide {
+  grid-area: slide;
+}
+.stage-controls {
+  grid-area: controls;
+}
+.stage-slide h2 {
+  margin: 0;
+  color: var(--stage-ink);
+  font-size: clamp(1.5rem, 2.4vw, 1.875rem);
+  font-weight: var(--fw-display);
+  line-height: 1.25;
+  letter-spacing: var(--tr-display);
+}
+.stage-line {
+  display: inline-block;
+  opacity: 0;
+}
+.stage-mark {
+  position: relative;
+  white-space: nowrap;
+}
+.stage-mark svg {
+  position: absolute;
+  inset: auto 0 -0.625rem;
+  width: 100%;
+  height: 0.75rem;
+  overflow: visible;
+}
+.stage-mark path {
+  fill: none;
+  stroke: var(--stage-signal);
+  stroke-width: 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.stage-slide p {
+  margin: 1.25rem auto 0;
+  max-width: 26rem;
+  color: var(--stage-ink-2);
+  opacity: 0;
+}
+.stage-slide[data-active="true"] .stage-line,
+.stage-slide[data-active="true"] p {
+  animation: reveal 500ms var(--ease) both;
+}
+.stage-slide[data-active="true"] .stage-mark {
+  animation-delay: 60ms;
+}
+.stage-slide[data-active="true"] p {
+  animation-delay: 140ms;
+}
+.stage-slide[data-active="true"] .stage-mark path {
+  animation: draw 900ms var(--ease) 380ms both;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise));
+    filter: blur(var(--blur));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Controles: setas redondas e pílulas que medem o tempo da cena. */
+.stage-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.stage .stage-nav {
+  width: 2.25rem;
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--stage-ink);
+  background: var(--stage-chip);
+  box-shadow: none;
+  backdrop-filter: blur(6px);
+}
+.stage .stage-nav:hover:not(:disabled) {
+  background: var(--stage-chip-hover);
+}
+.stage .stage-nav:active:not(:disabled) {
+  transform: scale(0.92);
+}
+.stage-pills {
+  display: flex;
+  align-items: center;
+}
+.stage .stage-pill-button {
+  position: relative;
+  width: 1rem;
+  min-width: 0;
+  height: 1.5rem;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  transition: width var(--dur-in) var(--ease);
+}
+.stage .stage-pill-button:hover:not(:disabled) {
+  background: transparent;
+}
+.stage-pill-button::before {
+  content: "";
+  position: absolute;
+  inset: 0.5rem 0.25rem;
+  border-radius: 999px;
+  background: var(--stage-ring);
+  transition: background-color var(--dur-quick) var(--ease);
+}
+.stage-pill-button:hover::before {
+  background: var(--stage-ink-2);
+}
+.stage .stage-pill-button[data-active="true"] {
+  width: 2.75rem;
+}
+.stage-progress {
+  position: absolute;
+  inset: 0.5rem auto 0.5rem 0.25rem;
+  width: 0;
+  border-radius: 999px;
+  background: var(--stage-signal);
+  animation: stage-progress var(--stage-life, 7s) linear forwards;
+}
+.stage-progress[data-paused="true"] {
+  animation-play-state: paused;
+}
+@keyframes stage-progress {
+  to {
+    width: calc(100% - 0.5rem);
+  }
+}
+
+@media (max-width: 960px) {
+  .access {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .access-main {
+    min-height: 100svh;
+  }
+  .stage {
+    position: relative;
+    top: auto;
+    height: auto;
+    margin: 0 0.75rem 0.75rem;
+    padding-top: 2.5rem;
+  }
+  .stage-scene {
+    min-height: 16rem;
+  }
+}
+@media (max-width: 520px) {
+  .stage {
+    margin: 0 0.5rem 0.5rem;
+    border-radius: 20px;
+  }
+  .access-main {
+    padding-inline: 1.25rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Tudo chega direto ao estado final; os laços contínuos param. */
+  .stage *,
+  .stage *::before,
+  .stage *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+  .stage-blob {
+    animation: none !important;
+  }
+  /* Sem avanço automático: só as setas, as pílulas e o toque trocam a cena. */
+  .stage .stage-progress {
+    width: calc(100% - 0.5rem);
+    animation: none !important;
+  }
+  .stage-slide .stage-line,
+  .stage-slide p {
+    opacity: 1;
+  }
+  .stage-slide:not([data-active="true"]) .stage-line,
+  .stage-slide:not([data-active="true"]) p {
+    opacity: 0;
+  }
+  .stage-mark path {
+    stroke-dashoffset: 0;
+  }
+}
+
 @media (max-width: 710px) {
   .frame {
     width: calc(100% - 1.5rem);

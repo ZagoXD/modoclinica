@@ -19,6 +19,7 @@ import {
   type IconName,
   Input,
   PageHeader,
+  ThemeToggle,
   Wait,
 } from "@/design-system";
 import { Operations } from "@/modules/operacao";
@@ -219,6 +220,7 @@ export function PanelLayout({ children }: { children: ReactNode }) {
       search={clinicRole ? <PatientSearch /> : undefined}
       tools={
         <>
+          <ThemeToggle />
           {clinicRole ? (
             <Link
               className="btn btn-ghost btn-icon"

@@ -37,7 +37,7 @@ export function PatientForm({
   return (
     <>
       <ActionForm
-        label={row ? "Salvar paciente" : "Cadastrar paciente"}
+        label={row ? "Salvar paciente" : "Adicionar paciente"}
         fields={[
           ...(!row
             ? [

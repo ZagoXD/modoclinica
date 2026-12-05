@@ -238,3 +238,10 @@ summary {
   white-space: nowrap;
   border: 0;
 }
+
+/* Âncoras da mesma página rolam com suavidade; o Next troca de rota sem ela. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}

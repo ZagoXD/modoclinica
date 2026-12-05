@@ -6,8 +6,11 @@ import {
   Button,
   Card,
   Fault,
+  FormDialog,
+  Icon,
   Select,
   SkeletonText,
+  Toast,
 } from "@/design-system";
 import type { Actor, Visit } from "@/shared/api";
 import { dayAt, statuses } from "@/shared/lib";
@@ -18,6 +21,16 @@ import { DayGrid } from "../ui/day-grid";
 import { Booking } from "../ui/booking";
 import { VisitPanel } from "../ui/visit-panel";
 import { WeekNavigator } from "../ui/week-navigator";
+
+/** Tira o #nova-consulta do endereço, para que recarregar não reabra o cadastro. */
+function clearShortcut() {
+  if (window.location.hash)
+    history.replaceState(
+      history.state,
+      "",
+      window.location.pathname + window.location.search,
+    );
+}
 
 export function Agenda({
   actor,
@@ -38,6 +51,15 @@ export function Agenda({
   const [success, setSuccess] = useState("");
   const [historyVersion, setHistoryVersion] = useState(0);
   const canBook = actor.role !== "dentist";
+  // O atalho "Nova consulta" do painel chega com #nova-consulta e já abre o cadastro.
+  const [booking, setBooking] = useState(
+    () =>
+      canBook &&
+      writable &&
+      typeof window !== "undefined" &&
+      window.location.hash === "#nova-consulta",
+  );
+  const [booked, setBooked] = useState(0);
   const visits = useAgenda(day, zone, dentist, unit, status);
   const { dentists, units, procedures } = useAgendaReferences(canBook);
   function chooseDay(value: string) {
@@ -53,9 +75,29 @@ export function Agenda({
     setEdit(false);
     setSuccess("Consulta salva.");
   }
+  function added(visit: Visit) {
+    setBooking(false);
+    setSelected(visit);
+    setHistoryVersion((version) => version + 1);
+    visits.reload();
+    setEdit(false);
+    setSuccess("");
+    setBooked((count) => count + 1);
+    clearShortcut();
+  }
   return (
     <>
-      <Card title="Calendário diário">
+      <Card
+        title="Calendário diário"
+        actions={
+          canBook && writable ? (
+            <Button size="sm" onClick={() => setBooking(true)}>
+              <Icon name="mais" />
+              Nova consulta
+            </Button>
+          ) : undefined
+        }
+      >
         <WeekNavigator day={day} today={today} onChange={chooseDay} />
         <div className="form-grid agenda-filters">
           {canBook ? (
@@ -162,18 +204,29 @@ export function Agenda({
           ) : null}
         </Card>
       ) : null}
-      {canBook && writable ? (
-        <Card title="Nova consulta" id="nova-consulta">
-          <Booking
-            key={day}
-            day={day}
-            zone={zone}
-            dentists={dentists.data}
-            units={units.data}
-            procedures={procedures.data}
-            onSaved={saved}
-          />
-        </Card>
+      <FormDialog
+        open={booking}
+        onClose={() => {
+          setBooking(false);
+          clearShortcut();
+        }}
+        title="Nova consulta"
+        description="Escolha o dentista e as condições para ver os horários livres e o preço."
+        steps
+      >
+        <Booking
+          day={day}
+          zone={zone}
+          dentists={dentists.data}
+          units={units.data}
+          procedures={procedures.data}
+          onSaved={added}
+        />
+      </FormDialog>
+      {booked ? (
+        <Toast key={booked} onDone={() => setBooked(0)}>
+          Consulta salva.
+        </Toast>
       ) : null}
       <Blocks
         actor={actor}

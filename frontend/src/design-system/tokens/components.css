@@ -29,6 +29,33 @@
   }
 }
 
+@keyframes turn-in {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
 @keyframes drawer-in {
   from {
     opacity: 0;
@@ -65,14 +92,65 @@
 }
 
 /* Botões */
+/* Só o movimento anima: a cor troca na hora, inclusive ao mudar de tema. */
 .btn {
   white-space: nowrap;
   text-align: center;
-  transition:
-    background-color var(--dur-quick) var(--ease),
-    box-shadow var(--dur-quick) var(--ease),
-    transform var(--dur-quick) var(--ease),
-    color var(--dur-quick) var(--ease);
+  transition: transform var(--dur-quick) var(--ease);
+}
+.btn:hover:not(:disabled):not([aria-busy="true"]) {
+  transform: translateY(-1px);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+}
+.btn-primary:hover:not(:disabled),
+:where(a).btn-primary:hover {
+  box-shadow: var(--shadow-btn-hover);
+}
+.btn-ghost:hover:not(:disabled):not([aria-busy="true"]),
+.btn-icon:hover:not(:disabled):not([aria-busy="true"]) {
+  transform: none;
+}
+.btn-ghost:active:not(:disabled),
+.btn-icon:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.btn .ico {
+  transition: transform var(--dur-quick) var(--ease);
+}
+
+/* Seletor de tema: mostra a lua no claro e o sol no escuro, girando ao trocar. */
+.theme-toggle .theme-sun {
+  display: none;
+}
+:root[data-theme="dark"] .theme-toggle .theme-sun {
+  display: block;
+}
+:root[data-theme="dark"] .theme-toggle .theme-moon {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-toggle .theme-sun {
+    display: block;
+  }
+  :root:not([data-theme="light"]) .theme-toggle .theme-moon {
+    display: none;
+  }
+}
+.theme-toggle .ico {
+  animation: turn-in var(--dur-in) var(--ease-pop) both;
+}
+.btn.theme-toggle {
+  color: var(--text-2);
+}
+.btn.theme-toggle:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--sunken);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 280ms;
 }
 .btn-sm {
   min-height: var(--h-sm);
@@ -707,10 +785,18 @@ textarea.input {
 }
 
 /* Diálogo */
+/* Com um modal aberto, a página atrás não rola; a calha evita o salto lateral. */
+html:has(dialog.modal[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
 dialog.modal {
+  --modal-pad: clamp(1rem, 4vw, var(--pad-card));
   width: min(28rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);
   padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
   border: 0;
   border-radius: var(--r-modal);
   color: var(--text);
@@ -722,29 +808,150 @@ dialog.modal[open] {
 }
 dialog.modal::backdrop {
   background: var(--backdrop);
-  backdrop-filter: blur(2px);
+  backdrop-filter: blur(3px);
+  animation: fade var(--dur-in) var(--ease) both;
 }
 .modal-in {
   display: grid;
   gap: 0.875rem;
-  padding: clamp(1rem, 4vw, var(--pad-card));
+  padding: 0 var(--modal-pad) var(--modal-pad);
 }
 .modal-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.5rem;
+  margin-inline: calc(var(--modal-pad) * -1);
+  padding: var(--modal-pad) var(--modal-pad) 0.25rem;
+  background: var(--surface);
 }
 .modal-head h2 {
   margin: 0;
   padding-top: 0.55rem;
 }
+.modal-head .btn-icon {
+  color: var(--muted);
+}
+.modal-head .btn-icon:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--sunken);
+}
+.modal-head .btn-icon .ico {
+  transition: transform var(--dur-quick) var(--ease);
+}
+.modal-head .btn-icon:hover:not(:disabled) .ico {
+  transform: rotate(90deg);
+}
 .modal-text {
   margin: 0;
   color: var(--text-2);
 }
+.modal-body {
+  display: grid;
+  gap: 0.875rem;
+  min-width: 0;
+}
+.modal-body > .action-form,
+.modal-body .action-form:first-child {
+  margin-block: 0;
+}
 .modal-foot {
   justify-content: flex-end;
+}
+
+/* Cadastro em modal: mais largo, com a ação de adicionar no rodapé fixo. */
+dialog.modal.modal-form {
+  width: min(44rem, calc(100vw - 2rem));
+}
+.modal-form .modal-head {
+  padding-bottom: 0.875rem;
+  box-shadow: 0 1px 0 var(--border-subtle);
+}
+.modal-form .modal-body {
+  padding-top: 0.25rem;
+}
+.modal-form .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+.modal-form:not(.modal-steps) .action-form:last-child .form-actions {
+  position: sticky;
+  bottom: calc(var(--modal-pad) * -1);
+  z-index: 2;
+  margin: 1.25rem calc(var(--modal-pad) * -1) calc(var(--modal-pad) * -1);
+  padding: 0.875rem var(--modal-pad) var(--modal-pad);
+  background: var(--surface);
+  box-shadow: 0 -1px 0 var(--border-subtle);
+}
+.modal-form .detail {
+  margin-top: 0.25rem;
+}
+
+/* Confirmação de descarte, por cima do cadastro. */
+dialog.modal.modal-confirm {
+  width: min(24rem, calc(100vw - 2rem));
+  text-align: center;
+}
+.modal-confirm .modal-in {
+  justify-items: center;
+  padding-top: var(--modal-pad);
+}
+.modal-confirm h2 {
+  margin: 0;
+}
+.modal-confirm .modal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.modal-confirm-mark {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  color: var(--warning);
+  background: var(--warning-soft);
+  animation: pop var(--dur-in) var(--ease-pop) 80ms both;
+}
+.modal-confirm-mark .ico {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+/* Aviso passageiro de conclusão, no canto da tela. */
+.toast {
+  position: fixed;
+  z-index: 60;
+  inset: auto 1.25rem 1.25rem auto;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  max-width: min(24rem, calc(100vw - 2.5rem));
+  padding: 0.75rem 1rem 0.75rem 0.875rem;
+  border-radius: var(--r-control);
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  font-weight: var(--fw-label);
+  animation:
+    toast-in var(--dur-in) var(--ease-pop) both,
+    toast-out var(--dur-out) var(--ease) var(--toast-life, 4s) both;
+}
+.toast .ico {
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0.125rem;
+  border-radius: 999px;
+  color: var(--on-signal);
+  background: var(--signal);
 }
 
 /* Templates */
@@ -1013,10 +1220,17 @@ dialog.modal.app-shell-drawer {
 
 @media (prefers-reduced-motion: reduce) {
   .spinner,
-  .sk {
+  .sk,
+  .theme-toggle .ico {
     animation: none;
   }
-  dialog.modal[open] {
+  .btn,
+  .btn .ico {
+    transition: none;
+  }
+  dialog.modal[open],
+  dialog.modal::backdrop,
+  .modal-confirm-mark {
     animation: none;
   }
 }

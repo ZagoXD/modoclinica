@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   Fault,
+  FormDialog,
   Icon,
   Input,
   Items,
@@ -14,6 +15,7 @@ import {
   SkeletonText,
   StatusBadge,
   Tabs,
+  Toast,
 } from "@/design-system";
 import { ApiError, type Actor } from "@/shared/api";
 import {
@@ -50,6 +52,7 @@ export function Patients({
   const [id, setId] = useState<string>();
   const [creating, setCreating] = useState(false);
   const [message, setMessage] = useState<string>();
+  const [toast, setToast] = useState(0);
   const editable = canEditPatient(actor, writable);
   const rows = usePatientList(search, offset, dentist);
   const record = usePatientRecord(id);
@@ -66,6 +69,14 @@ export function Patients({
     rows.reload();
     record.reload();
   }
+  function added(patientId: string, repeated: boolean) {
+    saved(patientId, repeated);
+    // O telefone repetido é um aviso a ler com calma; o cadastro simples vira aviso passageiro.
+    if (!repeated) {
+      setMessage(undefined);
+      setToast((count) => count + 1);
+    }
+  }
   return (
     <>
       <Card
@@ -75,7 +86,6 @@ export function Patients({
             <Button
               size="sm"
               onClick={() => {
-                setId(undefined);
                 setCreating(true);
                 setMessage(undefined);
               }}
@@ -170,16 +180,23 @@ export function Patients({
         </div>
       </Card>
       {message ? <Alert tone="success">{message}</Alert> : null}
-      {creating ? (
-        <Card title="Novo paciente">
-          <PatientForm
-            admin={actor.role === "admin"}
-            dentists={dentists.data}
-            plans={plans.data}
-            onSave={saved}
-            onOpen={openPatient}
-          />
-        </Card>
+      <FormDialog
+        open={creating}
+        onClose={() => setCreating(false)}
+        title="Novo paciente"
+      >
+        <PatientForm
+          admin={actor.role === "admin"}
+          dentists={dentists.data}
+          plans={plans.data}
+          onSave={added}
+          onOpen={openPatient}
+        />
+      </FormDialog>
+      {toast ? (
+        <Toast key={toast} onDone={() => setToast(0)}>
+          {patientSavedMessage(false)}
+        </Toast>
       ) : null}
       {record.pending ? <SkeletonText /> : null}
       <Fault error={record.error} />

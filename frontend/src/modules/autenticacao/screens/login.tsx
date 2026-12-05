@@ -20,47 +20,57 @@ export function Login() {
       <div className="access-screen">
         <h1>Acessar o painel</h1>
         <p>Entre com o e-mail e a senha cadastrados pela sua clínica.</p>
-        {codes.length ? (
-          <Card title="Códigos de recuperação">
-            <p>
-              Guarde estes códigos em local seguro. Cada código vale uma única
-              vez.
-            </p>
-            <ul>
-              {codes.map((code) => (
-                <li key={code}>
-                  <code>{code}</code>
-                </li>
-              ))}
-            </ul>
-            <Button onClick={openPanel}>Continuar para o painel</Button>
-          </Card>
-        ) : challenge ? (
-          <Verification
-            challenge={challenge}
-            onBack={() => setChallenge(undefined)}
-            onVerified={(codes) => {
-              if (codes.length) setCodes(codes);
-              else openPanel();
-            }}
-          />
-        ) : (
-          <Card title="Entrar">
-            <ActionForm
-              fields={[email, password]}
-              label="Entrar"
-              onSubmit={async (data) => {
-                const result = await startSession(
-                  text(data, "email"),
-                  text(data, "password"),
-                );
-                if (result) setChallenge(result);
+        {/* A chave refaz a entrada animada a cada etapa do acesso. */}
+        <div
+          className="access-step"
+          key={codes.length ? "codes" : challenge ? "mfa" : "login"}
+        >
+          {codes.length ? (
+            <Card title="Códigos de recuperação">
+              <p>
+                Guarde estes códigos em local seguro. Cada código vale uma única
+                vez.
+              </p>
+              <ul>
+                {codes.map((code) => (
+                  <li key={code}>
+                    <code>{code}</code>
+                  </li>
+                ))}
+              </ul>
+              <Button onClick={openPanel}>Continuar para o painel</Button>
+            </Card>
+          ) : challenge ? (
+            <Verification
+              challenge={challenge}
+              onBack={() => setChallenge(undefined)}
+              onVerified={(codes) => {
+                if (codes.length) setCodes(codes);
                 else openPanel();
               }}
             />
-            <Link href="/recuperar-acesso">Esqueci minha senha</Link>
-          </Card>
-        )}
+          ) : (
+            <>
+              <ActionForm
+                title="Entrar"
+                fields={[email, password]}
+                label="Entrar"
+                onSubmit={async (data) => {
+                  const result = await startSession(
+                    text(data, "email"),
+                    text(data, "password"),
+                  );
+                  if (result) setChallenge(result);
+                  else openPanel();
+                }}
+              />
+              <p className="access-switch">
+                Esqueceu a senha?{" "}
+                <Link href="/recuperar-acesso">Recuperar acesso</Link>
+              </p>
+            </>
+          )}
+        </div>
       </div>
     </AccessShell>
   );

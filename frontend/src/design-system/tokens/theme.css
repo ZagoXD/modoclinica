@@ -110,6 +110,8 @@
     0 0 0 1px rgb(var(--palette-white) / 0.03),
     0 12px 32px -12px var(--dark-backdrop);
   --dark-shadow-btn: none;
+  --dark-shadow-btn-hover: 0 10px 24px -10px
+    rgb(var(--palette-primary-dark) / 0.45);
   --dark-shadow-pop:
     0 0 0 1px rgb(var(--palette-white) / 0.06),
     0 28px 60px -14px rgb(var(--palette-black) / 0.75);
@@ -167,6 +169,7 @@
     0 1px 2px rgb(var(--palette-text-light) / 0.04),
     0 10px 30px -12px rgb(var(--palette-text-light) / 0.14);
   --shadow-btn: 0 6px 16px -6px rgb(var(--palette-primary-light) / 0.55);
+  --shadow-btn-hover: 0 12px 24px -8px rgb(var(--palette-primary-light) / 0.6);
   --shadow-pop:
     0 28px 60px -14px rgb(var(--palette-text-light) / 0.32),
     0 4px 12px rgb(var(--palette-text-light) / 0.06);
@@ -176,6 +179,28 @@
   --series-2: rgb(var(--palette-series-2-light));
   --series-3: rgb(var(--palette-series-3-light));
   --series-4: rgb(var(--palette-series-4-light));
+
+  /* Palco de marca do acesso: sempre em ameixa noturna, nos dois temas. */
+  --stage-ink: rgb(var(--palette-white));
+  --stage-ink-2: rgb(var(--palette-white) / 0.68);
+  --stage-glow: rgb(var(--palette-primary-light) / 0.75);
+  --stage-glow-2: rgb(var(--palette-signal-light) / 0.2);
+  --stage-ring: rgb(var(--palette-white) / 0.14);
+  --stage-chip: rgb(var(--palette-white) / 0.08);
+  --stage-chip-hover: rgb(var(--palette-white) / 0.16);
+  --stage-card: rgb(var(--palette-white) / 0.94);
+  --stage-card-ink: rgb(var(--palette-text-light));
+  --stage-card-muted: rgb(var(--palette-muted-light));
+  --stage-card-row: rgb(var(--palette-stage-light));
+  --stage-ok: rgb(var(--palette-signal-ink-light));
+  --stage-ok-soft: rgb(var(--palette-signal-soft-light));
+  --stage-info: rgb(var(--palette-info-light));
+  --stage-info-soft: rgb(var(--palette-info-soft-light));
+  --stage-warn: rgb(var(--palette-warning-light));
+  --stage-warn-soft: rgb(var(--palette-warning-soft-light));
+  --stage-accent: rgb(var(--palette-primary-light));
+  --stage-accent-soft: rgb(var(--palette-primary-soft-light));
+  --stage-signal: rgb(var(--palette-signal-light));
 }
 
 @media (prefers-color-scheme: dark) {
@@ -219,6 +244,7 @@
     --focus: var(--dark-focus);
     --shadow-card: var(--dark-shadow-card);
     --shadow-btn: var(--dark-shadow-btn);
+    --shadow-btn-hover: var(--dark-shadow-btn-hover);
     --shadow-pop: var(--dark-shadow-pop);
     --backdrop: var(--dark-backdrop);
     --sidebar-line: var(--dark-sidebar-line);
@@ -270,6 +296,7 @@
   --focus: var(--dark-focus);
   --shadow-card: var(--dark-shadow-card);
   --shadow-btn: var(--dark-shadow-btn);
+  --shadow-btn-hover: var(--dark-shadow-btn-hover);
   --shadow-pop: var(--dark-shadow-pop);
   --backdrop: var(--dark-backdrop);
   --sidebar-line: var(--dark-sidebar-line);

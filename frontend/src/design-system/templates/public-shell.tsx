@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandMark } from "../atoms";
+import { ThemeToggle } from "../molecules";
 
 export function PublicShell({ children }: { children: ReactNode }) {
   return (
@@ -16,6 +17,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
             <Link href="/#produto">Produto</Link>
             <Link href="/#planos">Planos</Link>
             <Link href="/#faq">Perguntas</Link>
+            <ThemeToggle />
             <Link className="btn btn-primary btn-sm" href="/login">
               Acessar
             </Link>
