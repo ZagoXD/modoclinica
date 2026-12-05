@@ -1,4 +1,14 @@
 import { PublicShell } from "@/design-system";
+import { publicMetadata } from "../../site-metadata";
+
+export function generateMetadata() {
+  return publicMetadata(
+    "/privacidade",
+    "Privacidade no piloto",
+    "Saiba quais dados o formulário de interesse do Modo Clínica coleta durante o piloto.",
+  );
+}
+
 export default function Page() {
   return (
     <PublicShell>

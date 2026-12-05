@@ -5,19 +5,19 @@ import {
   Button,
   Card,
   Fault,
-  Input,
   Items,
   Select,
   SkeletonText,
   StatusBadge,
 } from "@/design-system";
 import type { Actor, Visit } from "@/shared/api";
-import { dateTime, dayAt, statuses } from "@/shared/lib";
+import { dayAt, statuses } from "@/shared/lib";
 import { useAgenda, useAgendaReferences } from "../api/schedule";
 import { transitions } from "../model/schedule";
 import { Blocks } from "../ui/blocks";
 import { Booking } from "../ui/booking";
 import { VisitPanel } from "../ui/visit-panel";
+import { WeekNavigator } from "../ui/week-navigator";
 
 export function Agenda({
   actor,
@@ -28,7 +28,8 @@ export function Agenda({
   writable: boolean;
   zone: string;
 }) {
-  const [day, setDay] = useState(dayAt(zone));
+  const today = dayAt(zone);
+  const [day, setDay] = useState(today);
   const [dentist, setDentist] = useState("");
   const [unit, setUnit] = useState("");
   const [status, setStatus] = useState("");
@@ -39,6 +40,17 @@ export function Agenda({
   const canBook = actor.role !== "dentist";
   const visits = useAgenda(day, zone, dentist, unit, status);
   const { dentists, units, procedures } = useAgendaReferences(canBook);
+  const time = new Intl.DateTimeFormat("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: zone,
+  });
+  function chooseDay(value: string) {
+    setDay(value);
+    setSelected(undefined);
+    setEdit(false);
+    setSuccess("");
+  }
   function saved(visit: Visit) {
     setSelected(visit);
     setHistoryVersion((version) => version + 1);
@@ -49,18 +61,8 @@ export function Agenda({
   return (
     <>
       <Card title="Calendário diário">
-        <div className="form-grid">
-          <label>
-            Dia da agenda
-            <Input
-              type="date"
-              required
-              value={day}
-              onChange={(event) => {
-                if (event.target.value) setDay(event.target.value);
-              }}
-            />
-          </label>
+        <WeekNavigator day={day} today={today} onChange={chooseDay} />
+        <div className="form-grid agenda-filters">
           {canBook ? (
             <label>
               Dentista
@@ -117,9 +119,12 @@ export function Agenda({
           empty="Sem consultas para os filtros escolhidos."
         >
           {(rows) => (
-            <ul className="records">
+            <ul className="agenda-timeline">
               {rows.map((visit) => (
                 <li key={visit.id}>
+                  <time dateTime={visit.start}>
+                    {time.format(new Date(visit.start))}
+                  </time>
                   <Button
                     variant="ghost"
                     onClick={() => {
@@ -130,10 +135,7 @@ export function Agenda({
                   >
                     {visit.patientName}
                   </Button>
-                  <small>
-                    {dateTime(visit.start, zone)} ·{" "}
-                    <StatusBadge status={visit.status} />
-                  </small>
+                  <StatusBadge status={visit.status} />
                 </li>
               ))}
             </ul>

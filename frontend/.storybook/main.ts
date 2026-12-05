@@ -11,6 +11,6 @@ export default defineMain({
     "msw-storybook-addon",
   ],
   framework: "@storybook/nextjs-vite",
-  staticDirs: ["./public"],
+  staticDirs: ["./public", "../public"],
   core: { disableTelemetry: true },
 });
