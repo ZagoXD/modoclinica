@@ -64,6 +64,18 @@ export const Confirmada = meta.story({
           },
         ]),
       ),
+      http.post(
+        "/api/v1/appointments/consulta-qa/status",
+        async ({ request }) => {
+          const { action } = (await request.json()) as { action: string };
+          if (action === "cancel")
+            return HttpResponse.json({ ...visit, status: "cancelled" });
+          return HttpResponse.json(
+            { title: "Ação indisponível para esta consulta." },
+            { status: 409 },
+          );
+        },
+      ),
     );
   },
   play: async ({ canvas }) => {
@@ -74,5 +86,31 @@ export const Confirmada = meta.story({
     await expect(
       await canvas.findByText(/^.+Confirmada · Dentista QA$/),
     ).toBeVisible();
+  },
+});
+
+export const HistoricoVazioSomenteLeitura = meta.story({
+  args: {
+    visit: { ...visit, status: "completed" },
+    canBook: false,
+    isAdmin: false,
+    writable: false,
+    zone: "America/Sao_Paulo",
+    onChanged: fn(),
+  },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get("/api/v1/appointments/consulta-qa/history", () =>
+        HttpResponse.json([]),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText("Sem eventos registrados."),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Aplicar ação" }),
+    ).toBeNull();
   },
 });

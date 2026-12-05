@@ -16,6 +16,7 @@ No menu do Storybook, **Componentes de domínio** abre os controles e formulári
 |---|---|
 | `npm run storybook` | Abre o catálogo em `http://localhost:6006`. |
 | `npm run storybook:check` | Confere se os componentes públicos do design system, domínios (`ui/`) e formulários compartilhados aparecem em stories. |
+| `npm run storybook:catalog` | Gera o build estático e abre cada story no Chromium, isolando o contexto e executando o `play`. |
 | `npm run build-storybook` | Gera o catálogo estático em `storybook-static/`. |
 | `npm run test:unit` | Roda os testes de `unit-tests/` no Vitest, em Node. |
 | `npm run test:components` | Roda as stories como testes no Chromium, incluindo a verificação de acessibilidade do axe. |
@@ -33,7 +34,9 @@ O CI aceita stories individuais ou agrupadas. Use `meta.story(...)` com um `comp
 - Uma story de erro esperado contém fixture e asserção específicas para o feedback e para a recuperação quando aplicável. Exceção de JavaScript, requisição sem mock e um aviso inesperado no caminho de sucesso são defeitos da story ou do componente. Registre a causa antes de ajustar o cenário.
 - Use teclado e axe. Verifique tema, tamanho de tela e movimento reduzido quando alterarem o comportamento. Rode `npm run storybook:check`, `npm run test:components` e, para validar a entrega, `npm run test:coverage`. Confira também o cenário manualmente no Storybook se a mudança afetar a apresentação.
 
-O [plano de cobertura de cenários](../docs/backlog-storybook-modoclinica.md) descreve a futura validação do catálogo estático e da matriz no CI. O check atual já verifica a presença das stories e executa a suíte de componentes.
+Ao adicionar ou renomear uma story, atualize `.storybook/scenarios.json` com o ID do `index.json` do build e os casos que ela verifica. Registre a largura quando o cenário depender do viewport. O CI compara a matriz com o build e o relatório do Vitest, exige execução aprovada do `play` e abre cada entrada em uma sessão limpa. Falhas informam o ID e o diagnóstico em `coverage/storybook-catalog/results.json`, com capturas quando disponíveis. [Plano de cenários](../docs/backlog-storybook-modoclinica.md)
+
+O verificador usa uma porta local livre escolhida pelo sistema. Defina `STORYBOOK_CATALOG_PORT` com uma porta livre caso a configuração de rede local exija uma porta específica.
 
 ### Contrato da API
 

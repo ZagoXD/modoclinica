@@ -9,12 +9,13 @@
     "lint": "eslint",
     "test:unit": "vitest run --project unit",
     "test:components": "vitest run --project storybook",
-    "test:coverage": "vitest run --coverage && node scripts/coverage-diff.mjs",
+    "test:coverage": "vitest run --coverage --reporter=default --reporter=json --outputFile.json=coverage/storybook-vitest.json && node scripts/coverage-diff.mjs",
     "test:e2e": "playwright test",
     "openapi:update": "node scripts/openapi.mjs update",
     "openapi:check": "node scripts/openapi.mjs check",
     "storybook": "storybook dev -p 6006",
     "storybook:check": "node scripts/storybook-check.mjs",
+    "storybook:catalog": "npm run build-storybook && node scripts/storybook-catalog.mjs",
     "build-storybook": "storybook build"
   },
   "dependencies": {

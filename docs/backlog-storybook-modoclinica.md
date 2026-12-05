@@ -1,6 +1,6 @@
 # Backlog de cobertura de cenários do Storybook
 
-**Status** · Proposta para revisão. A implementação de SB-01 a SB-16 aguarda aprovação. [Milestone no GitHub](https://github.com/ZagoXD/modoclinica/milestone/3)
+**Status** · Escopo aprovado. O histórico da implementação e o aceite por tarefa ficam no [milestone do GitHub](https://github.com/ZagoXD/modoclinica/milestone/3).
 
 ## Diagnóstico
 
@@ -41,7 +41,7 @@ As tarefas SB-03 a SB-15 detalham os **29 componentes do design system**, **15 c
 
 ## Sequência proposta
 
-SB-01 define a matriz e SB-02 reproduz e trata as falhas técnicas. Em seguida, as entregas SB-03 a SB-15 podem avançar por área, com foco inicial nos problemas confirmados de MFA, acessos e privacidade. SB-16 fecha o inventário e torna a verificação completa obrigatória. Cada issue abaixo fica aberta até a revisão e a implementação autorizada.
+SB-01 define a matriz e SB-02 reproduz e trata as falhas técnicas. As entregas SB-03 a SB-15 avançam por área, com foco inicial nos problemas confirmados de MFA, acessos e privacidade. SB-16 fecha o inventário e torna a verificação completa obrigatória.
 
 | ID | Tarefa | Issue |
 |---|---|---|

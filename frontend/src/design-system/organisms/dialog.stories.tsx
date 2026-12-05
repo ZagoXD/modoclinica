@@ -188,7 +188,7 @@ export const SemDescricao = meta.story({
     return <Simples />;
   },
   play: async ({ args }) => {
-    const dialogo = within(document.body).getByRole("dialog", {
+    const dialogo = await within(document.body).findByRole("dialog", {
       name: "Aviso",
     });
     await expect(dialogo).not.toHaveAttribute("aria-describedby");

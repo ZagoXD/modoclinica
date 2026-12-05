@@ -217,3 +217,52 @@ export const ResumoIndisponivel = meta.story({
     await expect(canvas.queryByRole("status")).toBeNull();
   },
 });
+
+export const Carencia = meta.story({
+  render: () => <Subscription allowed />,
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get("/api/v1/clinic/subscription", () =>
+        HttpResponse.json({
+          ...subscription,
+          overdueSince: "2026-03-01",
+          state: {
+            code: "grace",
+            canOperate: true,
+            daysOverdue: 2,
+            showNotice: true,
+          },
+        }),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("Em carência")).toBeVisible();
+    await expect(
+      canvas.getByText(/Dias em atraso na simulação: 2/),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: /pagar|checkout/i }),
+    ).toBeNull();
+  },
+});
+
+export const FalhaNaAssinaturaSimulada = meta.story({
+  render: () => <Subscription allowed />,
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get("/api/v1/clinic/subscription", () =>
+        HttpResponse.json(
+          { title: "Resumo da assinatura indisponível." },
+          { status: 503 },
+        ),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Resumo da assinatura indisponível.",
+    );
+    await expect(canvas.queryByText(/Dias em atraso/)).toBeNull();
+  },
+});

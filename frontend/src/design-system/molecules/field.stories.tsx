@@ -1,4 +1,5 @@
-import { expect, userEvent } from "storybook/test";
+import { useState } from "react";
+import { expect, fn, userEvent } from "storybook/test";
 import preview from "../../../.storybook/preview";
 import { Input, Select } from "../atoms";
 import { Field } from "./field";
@@ -67,5 +68,70 @@ export const ErroSemAjuda = meta.story({
     await expect(apelido).not.toHaveAttribute("aria-describedby");
     await expect(apelido).not.toBeRequired();
     await expect(canvas.getByText("(opcional)")).toBeInTheDocument();
+  },
+});
+
+function ValidarContato({ onValid }: { onValid: () => void }) {
+  const [error, setError] = useState("Informe um e-mail válido.");
+  return (
+    <form
+      aria-label="Contato"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onValid();
+      }}
+    >
+      <Field
+        label="E-mail de contato"
+        required
+        hint="Use seu endereço cadastrado."
+        error={error}
+      >
+        {(control) => (
+          <Input
+            {...control}
+            type="email"
+            defaultValue="inválido"
+            onChange={(event) =>
+              setError(
+                event.currentTarget.validity.valid
+                  ? ""
+                  : "Informe um e-mail válido.",
+              )
+            }
+          />
+        )}
+      </Field>
+      <button type="submit">Continuar</button>
+    </form>
+  );
+}
+
+const onValid = fn();
+
+export const CorrigirCampoInvalido = meta.story({
+  name: "Validação de e-mail, mensagem vinculada e correção",
+  beforeEach: () => {
+    onValid.mockClear();
+  },
+  render: () => <ValidarContato onValid={onValid} />,
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("textbox", { name: "E-mail de contato" });
+    const submit = canvas.getByRole("button", { name: "Continuar" });
+    await expect(field).toHaveAccessibleDescription(
+      "Use seu endereço cadastrado. Informe um e-mail válido.",
+    );
+    await expect(field).toBeInvalid();
+    await userEvent.click(submit);
+    await expect(onValid).not.toHaveBeenCalled();
+    await userEvent.clear(field);
+    await expect(field).toBeInvalid();
+    await userEvent.type(field, "contato@example.test");
+    await expect(field).toBeValid();
+    await expect(field).toHaveAccessibleDescription(
+      "Use seu endereço cadastrado.",
+    );
+    await userEvent.click(submit);
+    await expect(onValid).toHaveBeenCalledOnce();
   },
 });

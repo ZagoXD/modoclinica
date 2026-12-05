@@ -1,5 +1,5 @@
-import { http, HttpResponse } from "msw";
-import { expect } from "storybook/test";
+import { delay, http, HttpResponse } from "msw";
+import { expect, userEvent } from "storybook/test";
 import preview from "../../../../.storybook/preview";
 import { PlanList } from "./plan-list";
 
@@ -47,6 +47,52 @@ export const SemPlanos = meta.story({
     msw.use(http.get("/api/v1/plans", () => HttpResponse.json([])));
   },
   play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText("Nenhum plano disponível no momento."),
+    ).toBeVisible();
+  },
+});
+
+export const ConsultandoPlanos = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get("/api/v1/plans", async () => {
+        await delay("infinite");
+        return HttpResponse.json([]);
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("status", { name: "Carregando…" }),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByText("Nenhum plano disponível no momento."),
+    ).toBeNull();
+  },
+});
+
+export const FalhaSimulada = meta.story({
+  beforeEach: ({ msw }) => {
+    let succeeded = false;
+    msw.use(
+      http.get("/api/v1/plans", () => {
+        if (succeeded) return HttpResponse.json([]);
+        succeeded = true;
+        return HttpResponse.json(
+          { title: "Planos indisponíveis." },
+          { status: 503 },
+        );
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Planos indisponíveis.",
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Tentar novamente" }),
+    );
     await expect(
       await canvas.findByText("Nenhum plano disponível no momento."),
     ).toBeVisible();

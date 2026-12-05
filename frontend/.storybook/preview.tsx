@@ -3,8 +3,18 @@ import addonDocs from "@storybook/addon-docs";
 import { definePreview } from "@storybook/nextjs-vite";
 import { setupWorker } from "msw/browser";
 import addonMsw from "msw-storybook-addon";
+import { STORY_FINISHED } from "storybook/internal/core-events";
+import { addons } from "storybook/preview-api";
 import { manrope } from "../src/design-system/tokens/font";
 import "../src/app/globals.css";
+
+// O verificador espera o fim da renderização, do play e dos relatórios da story.
+if (new URLSearchParams(globalThis.location?.search).has("catalogCheck")) {
+  addons.getChannel().on(STORY_FINISHED, ({ storyId, status }) => {
+    document.documentElement.dataset.catalogStory = storyId;
+    document.documentElement.dataset.catalogStatus = status;
+  });
+}
 
 const viewport = (
   name: string,
