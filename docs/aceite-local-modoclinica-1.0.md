@@ -4,6 +4,12 @@
 
 Na raiz, `docker compose up -d --build` inicia frontend, API C#, PostgreSQL e Mailpit. O site usa a porta 3000, o contrato OpenAPI usa a 8080 e o Mailpit usa a 8025. O navegador fala com `/api/v1` na origem do frontend. O frontend encaminha cookies e o cabeçalho de escrita para a API pela rede Docker.
 
+### E-mails transacionais no Resend
+
+O fluxo padrão de desenvolvimento e CI usa Mailpit. Para homologar contra o Resend, preencha `RESEND_API_KEY` e `RESEND_FROM` no `.env` ignorado pelo Git e use `docker compose -f compose.yaml -f compose.resend.yaml` em um projeto isolado, com contas sintéticas e os endereços de teste do fornecedor. `ODONTO_RESEND_PUBLIC_ORIGIN` define a origem HTTPS dos links de recuperação e convite.
+
+Na implantação, configure no backend `Mail__Provider=resend`, `Mail__ResendApiKey` via gerenciador de segredos, `Mail__From` com o remetente verificado e `App__PublicOrigin=https://modoclinica.com`. Convite, recuperação e aviso de troca de senha usam o texto gerado pelo backend. Mantenha o rastreamento de links e de abertura desligado no domínio de envio. O identificador da fila é enviado como tag `outbox_id` e como base da chave de idempotência para correlacionar tentativas no Resend.
+
 A jornada automatizada requer uma stack descartável com dados sintéticos. Use um projeto Compose exclusivo para o teste e, se as portas padrão estiverem ocupadas, ajuste `ODONTO_FRONTEND_PORT`, `ODONTO_DOTNET_PORT` e `ODONTO_MAILPIT_PORT`. Para apontar o Playwright para outras portas, ajuste `MODO_BROWSER_URL` e `MODO_MAILPIT_URL`. Informe o mesmo nome de projeto em `MODO_TEST_PROJECT` para a fixture de validade de links.
 
 ```powershell
