@@ -12,9 +12,12 @@ export function PublicShell({ children }: { children: ReactNode }) {
             Modo Clínica
           </Link>
           <nav aria-label="Site">
+            <Link href="/#produto">Produto</Link>
             <Link href="/#planos">Planos</Link>
             <Link href="/#faq">Perguntas</Link>
-            <Link href="/login">Acessar</Link>
+            <Link className="btn btn-secondary" href="/login">
+              Acessar
+            </Link>
           </nav>
         </div>
       </header>
@@ -22,8 +25,13 @@ export function PublicShell({ children }: { children: ReactNode }) {
         {children}
       </main>
       <footer className="frame footer">
-        <Link href="/privacidade">Privacidade</Link>
-        <Link href="/termos">Termos do piloto</Link>
+        <Link className="brand" href="/">
+          Modo Clínica
+        </Link>
+        <nav aria-label="Rodapé">
+          <Link href="/privacidade">Privacidade</Link>
+          <Link href="/termos">Termos do piloto</Link>
+        </nav>
       </footer>
     </>
   );

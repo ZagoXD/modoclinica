@@ -45,6 +45,7 @@ services:
     build: ./frontend
     environment:
       INTERNAL_API_URL: http://api:8080
+      MODO_PUBLIC_SITE_URL: "${MODO_PUBLIC_SITE_URL:-}"
     depends_on:
       - api
     ports:

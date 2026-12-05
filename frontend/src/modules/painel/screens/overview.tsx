@@ -26,49 +26,53 @@ export function Overview({ summary }: { summary: Dashboard }) {
           </div>
         ))}
       </dl>
-      {setup ? (
-        <Section title="Configuração inicial">
-          <ul className="records">
-            {checklist.map(({ key, href, label }) => (
-              <li key={key}>
-                <Link href={href}>{label}</Link>
-                {setup[key] ? (
-                  <Badge tone="success">Concluído</Badge>
-                ) : (
-                  <Badge>Pendente</Badge>
-                )}
-              </li>
-            ))}
-          </ul>
+      <div className="overview-workspace">
+        <Section
+          title="Consultas de hoje"
+          actions={
+            <Link className="btn btn-secondary" href="/agenda">
+              Abrir agenda
+            </Link>
+          }
+        >
+          {appointments.length ? (
+            <ul className="records">
+              {appointments.map((visit) => (
+                <li key={visit.id}>
+                  <span>
+                    {visit.patient} · {visit.dentist}
+                  </span>
+                  <small>
+                    {dateTime(visit.start, timeZone)} · {visit.unit}
+                  </small>
+                  <StatusBadge status={visit.status} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState title="Nenhuma consulta hoje." />
+          )}
         </Section>
-      ) : null}
-      <Section
-        title="Consultas de hoje"
-        actions={
-          <Link className="btn btn-secondary" href="/agenda">
-            Abrir agenda
-          </Link>
-        }
-      >
-        {appointments.length ? (
-          <ul className="records">
-            {appointments.map((visit) => (
-              <li key={visit.id}>
-                <span>
-                  {visit.patient} · {visit.dentist}
-                </span>
-                <small>
-                  {dateTime(visit.start, timeZone)} · {visit.unit}
-                </small>
-                <StatusBadge status={visit.status} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <EmptyState title="Nenhuma consulta hoje." />
-        )}
-      </Section>
-      <Notifications zone={timeZone} />
+        <div className="overview-side">
+          {setup ? (
+            <Section title="Configuração inicial">
+              <ul className="records">
+                {checklist.map(({ key, href, label }) => (
+                  <li key={key}>
+                    <Link href={href}>{label}</Link>
+                    {setup[key] ? (
+                      <Badge tone="success">Concluído</Badge>
+                    ) : (
+                      <Badge>Pendente</Badge>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          ) : null}
+          <Notifications zone={timeZone} />
+        </div>
+      </div>
     </>
   );
 }

@@ -505,6 +505,15 @@
     "cases": ["Unidade Sem Expediente"]
   },
   {
+    "story": "componentes-de-domínio-agenda-navegação-semanal--virada-de-ano",
+    "cases": ["FEV-04 navega entre semanas e volta para hoje"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-navegação-semanal--data-direta",
+    "cases": ["FEV-04 data direta e navegação de teclado"],
+    "width": 360
+  },
+  {
     "story": "módulos-site--piloto",
     "cases": ["UI-01 preços simulados e envio de interesse"]
   },

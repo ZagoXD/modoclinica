@@ -3,70 +3,12 @@
 @import "../design-system/tokens/base.css";
 @import "../design-system/tokens/components.css";
 
-.site-hero {
-  display: grid;
-  gap: 1.25rem;
-  padding: clamp(1.25rem, 6vw, 4.5rem);
-  border-radius: var(--r-card);
-  background: linear-gradient(135deg, var(--surface), var(--primary-soft));
-}
-.site-hero h1 {
-  max-width: 21ch;
-  margin: 0;
-  font-size: clamp(2rem, 5.5vw, 4.15rem);
-  line-height: 1.08;
-  text-wrap: balance;
-}
-.site-hero p {
-  max-width: 48ch;
-  margin: 0;
-  color: var(--text-2);
-}
-.site-section {
-  margin-block: clamp(1.4rem, 5vw, 3rem);
-  scroll-margin-top: 1.25rem;
-}
-.site-section h2 {
-  margin-block: 0 0.65rem;
-}
-.site-price {
-  font-size: 1.5rem;
-  font-variant-numeric: tabular-nums;
-}
-.site-faq details {
-  padding: 0.75rem 1rem;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-}
-.site-faq summary {
-  cursor: pointer;
-  font-weight: var(--fw-label);
-}
+@import "./marketing.css";
+@import "./workspace.css";
+
 .access-screen {
   width: min(100%, 34rem);
   margin-inline: auto;
-}
-
-.overview-metrics {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: var(--gap);
-  margin-block: var(--gap);
-}
-.overview-metrics > div {
-  padding: var(--pad-card);
-  border-radius: var(--r-card);
-  background: var(--surface);
-  box-shadow: var(--shadow-card);
-}
-.overview-metrics dt {
-  color: var(--text-2);
-}
-.overview-metrics dd {
-  margin-inline-start: 0;
-  font-size: var(--fs-page);
-  font-weight: var(--fw-display);
-  font-variant-numeric: tabular-nums;
 }
 
 /* Classes de layout das telas atuais. O AppShell de FE-07 e as telas de FE-09 a FE-14 as substituem. */
@@ -127,15 +69,6 @@ nav {
   font-weight: var(--fw-brand);
   letter-spacing: -0.02em;
   text-decoration: none;
-}
-.brand::before {
-  content: "";
-  display: inline-block;
-  width: 0.55em;
-  height: 0.55em;
-  margin-inline-end: 0.4em;
-  border-radius: 50%;
-  background: var(--signal);
 }
 .page {
   min-width: 0;

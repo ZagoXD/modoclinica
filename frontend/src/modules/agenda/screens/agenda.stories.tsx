@@ -411,5 +411,10 @@ export const Leitura = meta.story({
     await expect(
       canvas.queryByRole("button", { name: "Bloquear horário" }),
     ).toBeNull();
+    await userEvent.click(list.getByRole("button", { name: "Próxima semana" }));
+    await expect(
+      canvas.queryByRole("region", { name: "Consulta de Paciente QA" }),
+    ).toBeNull();
+    await expect(list.getByLabelText("Dentista")).toHaveValue("dentista-qa");
   },
 });

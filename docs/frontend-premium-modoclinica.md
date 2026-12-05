@@ -6,7 +6,7 @@ Branch de integração `feature/frontend-premium`. As mudanças de implementaç�
 
 - A landing atual mostra um texto curto, dois links e a lista simples de planos. O redesign precisa explicar a rotina resolvida, mostrar uma prévia verdadeira da estrutura do produto com dados sintéticos e orientar quem quer participar do piloto.
 - O painel já carrega indicadores, configuração, consultas e notificações. O layout atual distribui o conteúdo em linhas com hierarquia parecida. Vamos destacar a agenda do dia, agrupar indicadores e reordenar o conteúdo complementar.
-- A agenda usa um controle de data e uma lista simples. Vamos acrescentar seleção visual da semana, dia anterior e seguinte, retorno para hoje, lista diária com horários e estados e uma divisão clara entre consulta, detalhe e bloqueios.
+- A agenda usa um controle de data e uma lista simples. Vamos acrescentar seleção visual do dia, navegação entre semanas, retorno para hoje, lista diária com horários e estados e uma divisão clara entre consulta, detalhe e bloqueios.
 - Botões, campos, cartões e layouts já são compartilhados. O acabamento entrará nesses estilos e será reaproveitado nas telas existentes.
 - A metadata é genérica e falta uma política explícita de indexação. A versão vai identificar as rotas públicas e manter fora do índice as rotas de sessão e clínica. A origem pública vem da configuração do servidor.
 
@@ -29,3 +29,7 @@ A organização de planos por porte e os exemplos de agenda dos produtos do seto
 - A agenda continua operada pela clínica. Preços e limites são os da API e o contato comercial continua no fluxo de interesse do piloto.
 - Sessão, isolamento por clínica e escopo profissional continuam no contrato atual. A agenda continua usando o fuso da clínica e as consultas de mesmo origin.
 - Os exemplos comerciais não contêm dados de pacientes. As imagens são locais. O Storybook continua separado do Compose.
+
+## Configuração de SEO
+
+Defina `MODO_PUBLIC_SITE_URL` como a origem HTTPS pública, sem caminho, query ou fragmento. Quando configurada, a aplicação usa essa origem para os links canônicos e Open Graph, anuncia o sitemap em `/robots.txt` e lista em `/sitemap.xml` a landing, os termos e a página de privacidade. No ambiente local, mantenha a variável vazia. O painel e as rotas de sessão usam `noindex, nofollow` em qualquer ambiente.
