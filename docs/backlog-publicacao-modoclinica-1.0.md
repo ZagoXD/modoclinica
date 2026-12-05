@@ -64,3 +64,5 @@ Cada ambiente usa um Cloudflare Tunnel próprio, iniciado pelo host, e a instân
 | [#55](https://github.com/ZagoXD/modoclinica/issues/55) | [PRD-06.2](https://github.com/ZagoXD/modoclinica/issues/134) | Simular direitos e incidentes e decidir a abertura do piloto |
 
 Os ensaios de segurança seguem a [matriz ASVS 5.0.0](asvs-5-modoclinica.md) e os de privacidade seguem os [critérios LGPD](lgpd-modoclinica.md). Publicar evidências sanitizadas no GitHub e manter identificadores de conta, permissões detalhadas, relatórios sensíveis e segredos em armazenamento de acesso restrito.
+
+O [runbook de recuperação](runbook-restauracao-aws.md) define as metas da homologação sintética. O [registro de privacidade](operacao-lgpd-piloto.md) documenta o inventário revisado, o ensaio de incidente e as condições que mantêm bloqueado o piloto com dados reais.
