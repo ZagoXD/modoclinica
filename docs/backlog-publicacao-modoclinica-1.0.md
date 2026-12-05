@@ -8,7 +8,7 @@ O [milestone de produção](https://github.com/ZagoXD/modoclinica/milestone/2) o
 | --- | --- | --- |
 | Host | `https://dev.modoclinica.com` | `https://modoclinica.com` |
 | Gatilho de deploy | Automático após merge na `main` (`push` na branch) | Manual no GitHub Actions (`workflow_dispatch`) |
-| Dados e acesso | Identidades e dados sintéticos, acesso de homologação restrito | Dados reais após o aceite PRD-06, perfis nominativos e MFA para perfis privilegiados |
+| Dados e acesso | Dados sintéticos e site acessível. Restrição por IP prevista para uma etapa futura. | Site público. Dados reais após o aceite PRD-06, perfis nominativos e MFA para perfis privilegiados. |
 | `App__PublicOrigin` da API | `https://dev.modoclinica.com` | `https://modoclinica.com` |
 | `MODO_PUBLIC_SITE_URL` do frontend | Vazia para manter noindex | `https://modoclinica.com` na publicação |
 | E-mails | Destinatários de homologação controlados, chave Resend exclusiva por ambiente | Remetente verificado, segredo próprio e links do host público |
@@ -29,12 +29,12 @@ A AWS hospeda a aplicação e a Cloudflare administra o DNS público e a borda H
 
 Preferir contas AWS separadas para dev e prod. Se a primeira fase usar a conta Touch Grass Later para os dois ambientes, registrar a decisão e separar rede, banco, funções de execução e deploy, key ring, segredos, logs e backups. O deploy automatizado usa identidade federada do GitHub restrita ao repositório e ao ambiente. O acesso humano usa uma identidade nominativa com MFA e permissões por função. [Separação de ambientes na AWS](https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/sec_securely_operate_multi_accounts.html)
 
-Cada ambiente usa um Cloudflare Tunnel próprio, iniciado pelo host, e a instância não aceita portas de entrada. Validar HTTPS público, conexão cifrada do Tunnel, redirecionamento www e autenticação da homologação. Preservar os registros de envio do Resend em DNS-only. [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/)
+Cada ambiente usa um Cloudflare Tunnel próprio, iniciado pelo host, e a instância não aceita portas de entrada. Validar HTTPS público, conexão cifrada do Tunnel, redirecionamento www e autenticação do painel. Preservar os registros de envio do Resend em DNS-only. [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/)
 
 ## Sequência de implantação
 
 1. Confirmar conta, acesso humano e papéis, inventariar recursos e aprovar topologia, segregação e custo. Preparar a matriz ASVS e o inventário LGPD em paralelo.
-2. Implantar dev com dados sintéticos. Validar versões, migrações, rollback, isolamento do banco, DNS, TLS e acesso restrito.
+2. Implantar dev com dados sintéticos. Validar versões, migrações, rollback, isolamento do banco, DNS, TLS e sessão da aplicação.
 3. Homologar no dev o fluxo de e-mails, a recuperação de banco e chaves, o perímetro, os controles ASVS e a operação de privacidade.
 4. Disparar manualmente o workflow de prod com o SHA aprovado em dev. Validar a origem AWS. Publicar apex e www e executar smoke com dados sintéticos no ambiente final.
 5. Registrar um aceite por ambiente com versão, responsáveis, evidências, falhas e decisão. Liberar dados reais após o aceite de segurança, backup e privacidade.

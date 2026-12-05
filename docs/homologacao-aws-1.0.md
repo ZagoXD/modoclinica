@@ -1,6 +1,6 @@
 # Homologação da 1.0 na AWS
 
-Escopo inicial em Ohio, na conta de plano Free, com ambientes separados e dados sintéticos. Produção técnica usa o domínio principal com autenticação de homologação durante a avaliação. O piloto com dados reais exige decisão registrada pelos responsáveis da operação e do tratamento.
+Escopo inicial em Ohio, na conta de plano Free, com ambientes separados e homologação com dados sintéticos. Os sites de dev e produção são acessíveis publicamente. O painel exige a sessão do aplicativo. O piloto com dados reais exige decisão registrada pelos responsáveis da operação e do tratamento.
 
 Decisão do responsável pelo projeto em 5 de dezembro de 2026: manter o piloto com dados sintéticos e permanecer no plano AWS Free. O cronograma de uso de dados reais permanece dependente de aceite futuro das partes responsáveis.
 
@@ -19,7 +19,7 @@ Os papéis, bases por finalidade, tabela de retenção para dados reais, identif
 
 | Fluxo | Exercício | Evidência a registrar |
 | --- | --- | --- |
-| Perímetro e sessão | Validar certificado, HTTP para HTTPS, www, bloqueio ao acesso anônimo da homologação, mesma origem, cache e cookies | Hosts, códigos de resposta, atributos e versão. |
+| Perímetro e sessão | Validar certificado, HTTP para HTTPS, www, acesso público ao site, exigência de sessão em rotas privadas, mesma origem, cache e cookies | Hosts, códigos de resposta, atributos e versão. |
 | Resend | Enviar para endereços do simulador e confirmar convite, recuperação, aviso e devolução. Validar expiração, reuso e revogação de sessão. | Eventos e correlação por outbox_id, sem corpo ou link de recuperação. |
 | Backup e chaves | Gerar o par de backups, restaurar num destino isolado, comparar contagens e verificar leitura de dado protegido. | Timestamp, cifragem, resultado de restauração, RPO/RTO e descarte do destino. |
 | Pedido de titular | Simular solicitação, conferir identidade, requerer autorização pela clínica, gerar exportação e confirmar uso único da entrega. | ID sintético do caso, responsável, eventos de auditoria e decisão de descarte. |
@@ -36,7 +36,9 @@ Os papéis, bases por finalidade, tabela de retenção para dados reais, identif
 | Banco e chaves | Backups cifrados foram produzidos em buckets segregados e restaurados em contêineres isolados. O MFA de uma conta sintética voltou a funcionar com o segredo protegido restaurado. Medições de 93 s em dev e 89 s em prod, com ponto de recuperação nas cópias geradas pelo ensaio. O timer opera diariamente às 04:15 UTC. |
 | Direitos do titular | Dois tenants e dois registros do mesmo titular por clínica foram usados para verificar rejeição entre clínicas, verificação de identidade e download de uso único. Os perfis de teste foram desativados. |
 
-Pendências para a decisão de liberação incluem completar a matriz ASVS e corrigir ou justificar os achados, aprovar retenção e metas formais de recuperação e definir responsáveis, canal e tratamento contratual e internacional para dados reais. A decisão atual mantém a homologação protegida e sintética.
+Após os ensaios iniciais, a senha de homologação da borda foi retirada dos dois hosts. A landing e o login retornaram HTTP 200. A API de sessão retornou HTTP 401 quando acessada sem login. A restrição de dev a IPs determinados fica para uma etapa futura.
+
+Pendências para a decisão de liberação incluem completar a matriz ASVS e corrigir ou justificar os achados, aprovar retenção e metas formais de recuperação e definir responsáveis, canal e tratamento contratual e internacional para dados reais. A homologação continua com dados sintéticos.
 
 ## Matriz ASVS
 

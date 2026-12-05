@@ -26,7 +26,6 @@ export DOCKER_CONFIG="$scratch/docker"
 install -d -m 0700 "$DOCKER_CONFIG"
 
 postgres_image=postgres@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
-gateway_image=caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
 tunnel_image=cloudflare/cloudflared@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
 
 parameter() {
@@ -36,10 +35,9 @@ parameter() {
 
 db_app=$(parameter db-app)
 db_admin=$(parameter db-admin)
-gate=$(parameter gateway)
 resend=$(parameter resend)
 tunnel=$(parameter tunnel)
-[[ $db_app =~ ^[0-9a-f]{48}$ && $db_admin =~ ^[0-9a-f]{48}$ && $gate =~ ^[0-9a-f]{48}$ ]]
+[[ $db_app =~ ^[0-9a-f]{48}$ && $db_admin =~ ^[0-9a-f]{48}$ ]]
 [[ $resend == re_* && -n $tunnel ]]
 
 log_args=(--log-driver awslogs --log-opt "awslogs-region=$region" --log-opt "awslogs-group=/modoclinica/$environment")
@@ -74,27 +72,6 @@ printf '%s\n' "ASPNETCORE_ENVIRONMENT=Production" "Database__ApplyMigrations=tru
 if [[ $environment == dev ]]; then printf '%s\n' 'Mail__RecipientDomain=resend.dev' >>"$scratch/api.env"; fi
 printf '%s\n' "TUNNEL_TOKEN=$tunnel" >"$scratch/tunnel.env"
 
-if ! docker inspect gateway >/dev/null 2>&1; then
-  docker pull "$gateway_image" >/dev/null
-  gate_hash=$(docker run --rm "$gateway_image" caddy hash-password --plaintext "$gate")
-  cat >"$root/Caddyfile" <<CADDY
-{
-  admin off
-  auto_https off
-}
-:80 {
-  basic_auth {
-    homologacao $gate_hash
-  }
-  header Cache-Control "no-store"
-  reverse_proxy frontend:3000 {
-    header_up -Authorization
-  }
-}
-CADDY
-  docker run -d --name gateway --restart unless-stopped --network modo-web "${log_args[@]}" \
-    --mount "type=bind,src=$root/Caddyfile,dst=/etc/caddy/Caddyfile,readonly" "$gateway_image" >/dev/null
-fi
 if ! docker inspect tunnel >/dev/null 2>&1; then
   docker run -d --name tunnel --restart unless-stopped --network modo-web "${log_args[@]}" \
     --env-file "$scratch/tunnel.env" "$tunnel_image" tunnel --no-autoupdate run >/dev/null
