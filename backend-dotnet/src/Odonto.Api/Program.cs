@@ -36,10 +36,7 @@ if (!string.IsNullOrEmpty(keyStorage))
 builder.Services.AddSingleton<MailOutbox>();
 builder.Services.AddSingleton<AccountLinks>();
 builder.Services.AddSingleton<Mfa>();
-if (builder.Environment.IsDevelopment() && !string.IsNullOrEmpty(builder.Configuration["Mail:Host"]))
-{
-    builder.Services.AddHostedService<MailWorker>();
-}
+builder.AddTransactionalMail();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;

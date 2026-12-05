@@ -1,0 +1,7 @@
+services:
+  api:
+    environment:
+      Mail__Provider: resend
+      Mail__ResendApiKey: "${RESEND_API_KEY:?configure RESEND_API_KEY no .env}"
+      Mail__From: "${RESEND_FROM:?configure RESEND_FROM no .env}"
+      App__PublicOrigin: "${ODONTO_RESEND_PUBLIC_ORIGIN:-https://modoclinica.com}"
