@@ -57,6 +57,40 @@ Resources:
     Properties:
       LogGroupName: !Sub '/modoclinica/${Environment}'
       RetentionInDays: 14
+  DatabaseBackups:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub 'modoclinica-${AWS::AccountId}-${Environment}-database'
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - {Id: Homologacao, Status: Enabled, ExpirationInDays: 14}
+  KeyBackups:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub 'modoclinica-${AWS::AccountId}-${Environment}-keys'
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - {Id: Homologacao, Status: Enabled, ExpirationInDays: 14}
   FrontendRepository:
     Type: AWS::ECR::Repository
     Condition: IsDev
@@ -101,6 +135,11 @@ Resources:
               - Effect: Allow
                 Action: [logs:CreateLogStream, logs:PutLogEvents]
                 Resource: !GetAtt Logs.Arn
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource:
+                  - !Sub '${DatabaseBackups.Arn}/daily/*'
+                  - !Sub '${KeyBackups.Arn}/daily/*'
   HostProfile:
     Type: AWS::IAM::InstanceProfile
     Properties: {Roles: [!Ref HostRole]}

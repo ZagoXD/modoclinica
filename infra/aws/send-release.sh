@@ -11,7 +11,8 @@ api=$5
 [[ $frontend =~ ^sha256:[0-9a-f]{64}$ && $api =~ ^sha256:[0-9a-f]{64}$ ]]
 
 payload=$(base64 -w0 infra/aws/deploy.sh)
-script="printf '%s' '$payload' | base64 -d | bash -s -- '$environment' '$registry' '$frontend' '$api'"
+backup=$(base64 -w0 infra/aws/backup.sh)
+script="install -d -m 0700 /opt/modoclinica && printf '%s' '$backup' | base64 -d > /opt/modoclinica/backup.sh && printf '%s' '$payload' | base64 -d | bash -s -- '$environment' '$registry' '$frontend' '$api'"
 parameters=$(jq -cn --arg script "$script" '{commands:[$script],executionTimeout:["600"]}')
 id=$(aws ssm send-command --instance-ids "$instance" --document-name AWS-RunShellScript \
   --parameters "$parameters" --query Command.CommandId --output text)

@@ -133,3 +133,24 @@ else
   exit 1
 fi
 echo "Release implantado em $environment e smoke aprovado."
+
+account=${registry%%.*}
+cat >/etc/systemd/system/modoclinica-backup.service <<UNIT
+[Unit]
+Description=Backup cifrado da Modo Clínica
+After=docker.service
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/modoclinica/backup.sh $environment $account
+UNIT
+cat >/etc/systemd/system/modoclinica-backup.timer <<'UNIT'
+[Unit]
+Description=Backup diário da Modo Clínica
+[Timer]
+OnCalendar=*-*-* 04:15:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now modoclinica-backup.timer
