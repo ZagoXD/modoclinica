@@ -12,7 +12,7 @@ Foi acrescentado um CNAME proxied `clinica-piloto.modoclinica.com` para o túnel
 
 Para remover o alias inicial, excluir o CNAME `clinica-piloto.modoclinica.com` em **DNS → Records** e a regra de mesmo nome no túnel de dev.
 
-Em DOM-04, a zona `pokenathso.com.br` tem um CNAME com proxy ativo de `clinica.pokenathso.com.br` para `sites-dev.modoclinica.com`. Nenhuma alteração foi feita no apex ou no `www` do PokéNathso. O túnel encaminha a mesma rota pública exata de versão para os dois novos nomes em dev, preservando a validação TLS na origem. A configuração do site por clínica, renovação e desativação seguem nos critérios de DOM-04.
+Em DOM-04, a zona `pokenathso.com.br` tem um CNAME com proxy ativo de `clinica.pokenathso.com.br` para `sites-dev.modoclinica.com`. Nenhuma alteração foi feita no apex ou no `www` do PokéNathso. O túnel encaminha a mesma rota pública exata de versão para os dois novos nomes em dev, preservando a validação TLS na origem. O túnel passou à versão 7 após o domínio externo publicar o site da segunda clínica fictícia em dev. As rotas públicas restritas, TLS e isolamento foram confirmados. O ciclo de renovação continua a ser observado na operação.
 
 O hostname e seu certificado estão ativos na Cloudflare. O [endpoint no domínio externo](https://clinica.pokenathso.com.br/api/v1/version) respondeu 200 por HTTPS e apresentou um certificado válido emitido para `clinica.pokenathso.com.br`. A home, o login e a leitura de assinatura da clínica responderam 404. Dev e produção continuam respondendo na rota de versão.
 

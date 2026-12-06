@@ -21,8 +21,10 @@ const states: Record<string, string> = {
 export function WhatsAppSenderLink({ editable }: { editable: boolean }) {
   const links = useResource<ApiSchema<"SenderLink">[]>(endpoint);
   const current = links.data?.[0];
-  const canRequest = editable && links.data && (!current ||
-    current.state === "rejected" || current.state === "detached");
+  const canRequest =
+    editable &&
+    links.data &&
+    (!current || current.state === "rejected" || current.state === "detached");
   const [detaching, setDetaching] = useState(false);
   const [detachError, setDetachError] = useState<Error>();
 
@@ -39,7 +41,8 @@ export function WhatsAppSenderLink({ editable }: { editable: boolean }) {
     }
   }
 
-  if (links.error instanceof ApiError && links.error.status === 404) return null;
+  if (links.error instanceof ApiError && links.error.status === 404)
+    return null;
 
   return (
     <Card title="Vincular número existente ao WhatsApp">
@@ -56,8 +59,11 @@ export function WhatsAppSenderLink({ editable }: { editable: boolean }) {
           <p>{current.sender}</p>
           <p role="status">{states[current.state]}</p>
           {editable && !canRequest ? (
-            <Button variant="secondary" loading={detaching}
-              onClick={() => void detach(current.id)}>
+            <Button
+              variant="secondary"
+              loading={detaching}
+              onClick={() => void detach(current.id)}
+            >
               Desvincular remetente
             </Button>
           ) : null}
@@ -67,11 +73,20 @@ export function WhatsAppSenderLink({ editable }: { editable: boolean }) {
         <ActionForm
           label="Solicitar vínculo"
           fields={[
-            field("sender", "Número com código do país", { type: "tel", required: true }),
-            field("source", "Origem do remetente", { options: choices(sources), required: true }),
+            field("sender", "Número com código do país", {
+              type: "tel",
+              required: true,
+            }),
+            field("source", "Origem do remetente", {
+              options: choices(sources),
+              required: true,
+            }),
           ]}
           onSubmit={async (data) => {
-            await api(endpoint, "POST", { sender: text(data, "sender"), source: text(data, "source") });
+            await api(endpoint, "POST", {
+              sender: text(data, "sender"),
+              source: text(data, "source"),
+            });
             links.reload();
           }}
         />

@@ -17,7 +17,9 @@ export default function Page() {
       <ClinicSettings editable={editable} />
       <Units editable={editable} />
       {actor.role === "admin" ? <PhoneLineOrders editable={editable} /> : null}
-      {actor.role === "admin" ? <WhatsAppSenderLink editable={editable} /> : null}
+      {actor.role === "admin" ? (
+        <WhatsAppSenderLink editable={editable} />
+      ) : null}
       {actor.role === "admin" ? (
         <Link className="btn btn-secondary" href="/configuracoes/site">
           Gerenciar site da clínica

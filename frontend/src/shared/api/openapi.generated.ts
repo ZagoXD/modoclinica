@@ -4040,6 +4040,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/clinic/whatsapp/quota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuotaSnapshot"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -4572,10 +4607,156 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/operations/clinics/{clinicId}/whatsapp/quota/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    clinicId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AccountInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/clinics/{clinicId}/whatsapp/quota/cycles/{cycleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    clinicId: string;
+                    cycleId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QuotaReport"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    clinicId: string;
+                    cycleId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CycleInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/clinics/{clinicId}/whatsapp/quota/cycles/{cycleId}/deliveries/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    clinicId: string;
+                    cycleId: string;
+                    jobId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReconciliationInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccountInput: {
+            subaccount: null | string;
+            paused: boolean;
+        };
         Actor: {
             /** Format: uuid */
             id: string;
@@ -4862,6 +5043,14 @@ export interface components {
             quotedMonthlyCents: number | string;
             addons: components["schemas"]["CommercialAddon"][];
             canStartTestCheckout: boolean;
+        };
+        CycleInput: {
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** Format: int32 */
+            capacity: number | string;
         };
         Dashboard: {
             clinic: string;
@@ -5299,6 +5488,44 @@ export interface components {
             hostname: string;
             content: components["schemas"]["ClinicSiteContent"];
         };
+        QuotaReport: {
+            /** Format: uuid */
+            id: string;
+            subaccount: string;
+            paused: boolean;
+            /** Format: int32 */
+            capacity: number | string;
+            /** Format: int32 */
+            pendingReview: number | string;
+            /** Format: int32 */
+            accepted: number | string;
+            /** Format: int32 */
+            released: number | string;
+            /** Format: int32 */
+            costPending: number | string;
+            /** Format: int64 */
+            costMicroUsd: number | string;
+        };
+        QuotaSnapshot: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** Format: int32 */
+            capacity: number | string;
+            paused: boolean;
+            /** Format: int32 */
+            reserved: number | string;
+            /** Format: int32 */
+            pendingReview: number | string;
+            /** Format: int32 */
+            accepted: number | string;
+            /** Format: int32 */
+            available?: number | string;
+            alert?: null | string;
+        };
         Quote: {
             key: string;
             mode: string;
@@ -5325,6 +5552,12 @@ export interface components {
             /** Format: uuid */
             procedureId: string;
             mode: null | string;
+        };
+        ReconciliationInput: {
+            state: null | string;
+            /** Format: int64 */
+            costMicroUsd: null | number | string;
+            statementRef: null | string;
         };
         RecoverInput: {
             email: null | string;
