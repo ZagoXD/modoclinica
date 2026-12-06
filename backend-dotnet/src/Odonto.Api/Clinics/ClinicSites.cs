@@ -114,7 +114,8 @@ internal static class ClinicSites
         await using var db = await database.OpenConnectionAsync(http.RequestAborted);
         var row = await db.QuerySingleOrDefaultAsync<PublishedRow>("""
             SELECT s.clinic_id AS "ClinicId", s.published::text AS "Json", s.verified_at AS "VerifiedAt",
-                (SELECT max(completed_at) FROM odonto.domain_exits e WHERE e.hostname=s.hostname) AS "ReleasedAt"
+                (SELECT max(completed_at) FROM odonto.domain_exits e WHERE e.hostname=s.hostname) AS "ReleasedAt",
+                COALESCE(s.hostname=s.legacy_entitled_hostname,FALSE) AS "LegacyEntitled"
             FROM odonto.clinic_sites s JOIN odonto.clinics c ON c.id=s.clinic_id
             WHERE s.hostname=@canonical AND s.verified_at IS NOT NULL AND s.published IS NOT NULL
               AND c.state='active'
@@ -126,7 +127,8 @@ internal static class ClinicSites
         }
 
         var subscription = await BillingEndpoints.Get(db, row.ClinicId);
-        if (!BillingEndpoints.State(subscription, clock).CanOperate)
+        if (!BillingEndpoints.State(subscription, clock).CanOperate ||
+            !CanPublish(canonical, row.ClinicId, row.LegacyEntitled, row.ReleasedAt, now, configuration, environment, subscription))
         {
             throw ApiException.NotFound();
         }
@@ -149,7 +151,7 @@ internal static class ClinicSites
         data.Read(http, async (db, actor, clinic) =>
         {
             actor.RequireRole("admin");
-            return View(await ReadSite(db, clinic, null), clinic, clock.GetUtcNow(), configuration, environment);
+            return await View(db, null, await ReadSite(db, clinic, null), clinic, clock.GetUtcNow(), configuration, environment);
         });
 
     private static Task<ClinicSiteView> Draft(
@@ -166,7 +168,7 @@ internal static class ClinicSites
                 throw ApiException.NotFound();
             }
             await Audit.AddAsync(db, tx, actor, "site.draft.saved");
-            return View(await ReadSite(db, clinic, tx), clinic, clock.GetUtcNow(), configuration, environment);
+            return await View(db, tx, await ReadSite(db, clinic, tx), clinic, clock.GetUtcNow(), configuration, environment);
         });
 
     private static Task<ClinicSiteView> Publish(
@@ -188,6 +190,11 @@ internal static class ClinicSites
             {
                 throw SiteNotReady();
             }
+            var subscription = await BillingEndpoints.Get(db, clinic, tx);
+            if (!CanPublish(site.Hostname, clinic, site.LegacyEntitled, site.ReleasedAt, now, configuration, environment, subscription))
+            {
+                throw ApiException.Conflict("site_not_entitled", "Ative o adicional Site antes de publicar.");
+            }
 
             var changed = await db.ExecuteAsync("""
                 UPDATE odonto.clinic_sites SET
@@ -201,7 +208,7 @@ internal static class ClinicSites
                 throw SiteNotReady();
             }
             await Audit.AddAsync(db, tx, actor, rollback ? "site.publication.restored" : "site.published");
-            return View(await ReadSite(db, clinic, tx), clinic, now, configuration, environment);
+            return await View(db, tx, await ReadSite(db, clinic, tx), clinic, now, configuration, environment);
         });
 
     private static ApiException SiteNotReady() =>
@@ -243,7 +250,9 @@ internal static class ClinicSites
                   hostname=excluded.hostname, verified_at=excluded.verified_at,
                   published=CASE WHEN odonto.clinic_sites.hostname=excluded.hostname THEN odonto.clinic_sites.published END,
                   previous_publication=CASE WHEN odonto.clinic_sites.hostname=excluded.hostname THEN odonto.clinic_sites.previous_publication END,
-                  published_at=CASE WHEN odonto.clinic_sites.hostname=excluded.hostname THEN odonto.clinic_sites.published_at END
+                  published_at=CASE WHEN odonto.clinic_sites.hostname=excluded.hostname THEN odonto.clinic_sites.published_at END,
+                  legacy_entitled_hostname=CASE WHEN odonto.clinic_sites.hostname=excluded.hostname
+                    THEN odonto.clinic_sites.legacy_entitled_hostname END
                 """, new { clinicId, host, verifiedAt = input.Verified ? (DateTimeOffset?)now : null }, tx);
         }
         catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
@@ -252,7 +261,7 @@ internal static class ClinicSites
         }
 
         await Audit.AddAsync(db, tx, actor, "site.hostname.changed", clinicId, clinicId);
-        var result = View(await ReadSite(db, clinicId, tx), clinicId, now, configuration, environment);
+        var result = await View(db, tx, await ReadSite(db, clinicId, tx), clinicId, now, configuration, environment);
         await tx.CommitAsync(http.RequestAborted);
         return result;
     }
@@ -283,17 +292,28 @@ internal static class ClinicSites
     private static Task<SiteRow?> FindSite(NpgsqlConnection db, Guid clinic, NpgsqlTransaction? tx) =>
         db.QuerySingleOrDefaultAsync<SiteRow>("""
             SELECT s.hostname, s.verified_at AS "VerifiedAt", s.draft::text AS Draft, s.published_at AS "PublishedAt",
-                (SELECT max(completed_at) FROM odonto.domain_exits e WHERE e.hostname=s.hostname) AS "ReleasedAt"
+                (SELECT max(completed_at) FROM odonto.domain_exits e WHERE e.hostname=s.hostname) AS "ReleasedAt",
+                COALESCE(s.hostname=s.legacy_entitled_hostname,FALSE) AS "LegacyEntitled"
             FROM odonto.clinic_sites s WHERE s.clinic_id=@clinic
             """, new { clinic }, tx);
 
-    private static ClinicSiteView View(
-        SiteRow row, Guid clinic, DateTimeOffset now, IConfiguration configuration, IHostEnvironment environment)
+    private static async Task<ClinicSiteView> View(
+        NpgsqlConnection db, NpgsqlTransaction? tx, SiteRow row, Guid clinic, DateTimeOffset now,
+        IConfiguration configuration, IHostEnvironment environment)
     {
         var verified = CurrentProof(row.Hostname, clinic, row.VerifiedAt, row.ReleasedAt, now, configuration, environment);
-        return new ClinicSiteView(row.Hostname, verified, verified ? row.PublishedAt : null,
-            row.Draft is null ? null : JsonSerializer.Deserialize<ClinicSiteContent>(row.Draft, Json));
+        var subscription = await BillingEndpoints.Get(db, clinic, tx);
+        var allowed = CanPublish(row.Hostname, clinic, row.LegacyEntitled, row.ReleasedAt, now, configuration, environment, subscription);
+        return new ClinicSiteView(row.Hostname, verified, verified && allowed ? row.PublishedAt : null,
+            row.Draft is null ? null : JsonSerializer.Deserialize<ClinicSiteContent>(row.Draft, Json), allowed);
     }
+
+    internal static bool CanPublish(string? host, Guid clinic, bool legacy, DateTime? releasedAt, DateTimeOffset now,
+        IConfiguration configuration, IHostEnvironment environment, BillingEndpoints.Subscription subscription) =>
+        (legacy && releasedAt is null) ||
+        (environment.IsDevelopment() && host is not null &&
+            ApprovedFor(host, clinic, configuration["App:AssistedSiteHosts"], true, now, releasedAt)) ||
+        (Checkout.Mode(environment, configuration) != "disabled" && BillingEndpoints.HasPaidSite(subscription, now));
 
     internal static ClinicSiteContent Normalize(ClinicSiteContent content)
     {
@@ -312,11 +332,13 @@ internal static class ClinicSites
             Input.Optional(content.Address, "endereço", 220), Input.Optional(content.Services, "serviços", 850));
     }
 
-    private sealed record SiteRow(string? Hostname, DateTime? VerifiedAt, string? Draft, DateTime? PublishedAt, DateTime? ReleasedAt);
-    private sealed record PublishedRow(Guid ClinicId, string Json, DateTime? VerifiedAt, DateTime? ReleasedAt);
+    private sealed record SiteRow(string? Hostname, DateTime? VerifiedAt, string? Draft, DateTime? PublishedAt, DateTime? ReleasedAt,
+        bool LegacyEntitled);
+    private sealed record PublishedRow(Guid ClinicId, string Json, DateTime? VerifiedAt, DateTime? ReleasedAt, bool LegacyEntitled);
 }
 
 internal sealed record ClinicSiteContent(string? Name, string? Intro, string? Layout, string? Phone, string? Address, string? Services);
 internal sealed record PublishedClinicSite(string Hostname, ClinicSiteContent Content);
-internal sealed record ClinicSiteView(string? Hostname, bool Verified, DateTime? PublishedAt, ClinicSiteContent? Draft);
+internal sealed record ClinicSiteView(string? Hostname, bool Verified, DateTime? PublishedAt, ClinicSiteContent? Draft,
+    bool PublicationAllowed);
 internal sealed record SiteHost(string? Hostname, bool Verified);

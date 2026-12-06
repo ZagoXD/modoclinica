@@ -4949,6 +4949,8 @@ export interface components {
             /** Format: date-time */
             approvedAt: string;
             source: string;
+            /** Format: int32 */
+            siteMonthlyCents?: null | number | string;
         };
         BillingHistoryPage: {
             /** Format: int32 */
@@ -5048,6 +5050,8 @@ export interface components {
             cancellationState?: null | string;
             canCancel?: null | boolean;
             canManagePayment?: null | boolean;
+            /** Format: int32 */
+            siteMonthlyCents?: null | number | string;
         };
         ClinicDiagnostics: {
             /** Format: uuid */
@@ -5117,6 +5121,7 @@ export interface components {
             /** Format: date-time */
             publishedAt: null | string;
             draft: null | components["schemas"]["ClinicSiteContent"];
+            publicationAllowed: boolean;
         };
         CommercialAddon: {
             code: string;
@@ -5126,6 +5131,7 @@ export interface components {
             /** Format: int32 */
             whatsAppAllowance: null | number | string;
             requiresQuote: boolean;
+            canCheckout?: boolean;
         };
         CommercialQuoteInput: {
             plan: null | string;

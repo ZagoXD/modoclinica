@@ -130,6 +130,10 @@ internal static class BillingEndpoints
     private static DateOnly? AsDate(DateTime? value) =>
         value is { } date ? DateOnly.FromDateTime(date) : null;
 
+    internal static bool HasPaidSite(Subscription subscription, DateTimeOffset now) =>
+        !subscription.IsDemonstration && subscription.TestSitePaidUntil is { } paid &&
+        BillingRules.State(DateOnly.FromDateTime(paid), BillingCalendar.LocalDate(now)).CanOperate;
+
     internal static async Task<Subscription> Get(
         NpgsqlConnection db, Guid clinicId, NpgsqlTransaction? tx = null, bool locked = false)
     {
@@ -138,7 +142,8 @@ internal static class BillingEndpoints
                    c.time_zone AS "TimeZone", s.is_demonstration AS "IsDemonstration",
                    d.plan AS "DemonstrationPlan", CASE WHEN d.revoked_at IS NULL
                       THEN d.expires_at END AS "DemonstrationExpiresAt",
-                   s.test_paid_until::timestamp AS "TestPaidUntil"
+                   s.test_paid_until::timestamp AS "TestPaidUntil",
+                   s.test_site_paid_until::timestamp AS "TestSitePaidUntil"
             FROM odonto.subscriptions s
             JOIN odonto.clinics c ON c.id = s.clinic_id
             LEFT JOIN odonto.demonstration_grants d ON d.clinic_id = s.clinic_id
@@ -154,7 +159,8 @@ internal static class BillingEndpoints
     }
 
     internal sealed record Subscription(string Plan, DateTime? OverdueSince, long LastSequence, string TimeZone,
-        bool IsDemonstration, string? DemonstrationPlan, DateTime? DemonstrationExpiresAt, DateTime? TestPaidUntil);
+        bool IsDemonstration, string? DemonstrationPlan, DateTime? DemonstrationExpiresAt, DateTime? TestPaidUntil,
+        DateTime? TestSitePaidUntil = null);
     private sealed record OldEvent(long Sequence, string Plan, DateTime? OverdueSince);
 }
 

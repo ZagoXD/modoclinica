@@ -109,7 +109,14 @@ const historyColumns: Column<ApiSchema<"BillingHistoryEntry">>[] = [
     key: "amount",
     header: "Valor de teste",
     align: "end",
-    cell: ({ amountCents }) => money(amountCents / 100),
+    cell: ({ amountCents, siteMonthlyCents }) => (
+      <>
+        {money(amountCents / 100)}
+        {siteMonthlyCents ? (
+          <small> · Site {money(siteMonthlyCents / 100)}</small>
+        ) : null}
+      </>
+    ),
   },
   {
     key: "approved",
@@ -268,8 +275,14 @@ function TestCheckout() {
   const [busy, setBusy] = useState(false);
   const [confirmCancellation, setConfirmCancellation] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [planCode, setPlanCode] = useState("solo");
+  const [includeSite, setIncludeSite] = useState(false);
   const [attemptId] = useState(() => globalThis.crypto.randomUUID());
   const current = checkout.data;
+  const selectedPlan = offers.data?.plans.find(
+    (plan) => plan.code === planCode,
+  );
+  const siteAddon = offers.data?.addons?.find((item) => item.canCheckout);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -283,6 +296,7 @@ function TestCheckout() {
         plan: data.get("plan"),
         payerEmail: data.get("payerEmail"),
         offerVersion: offers.data.version,
+        addons: data.getAll("addons"),
       });
       checkout.reload();
     } catch (cause) {
@@ -318,6 +332,12 @@ function TestCheckout() {
       <Fault error={error ?? checkout.error ?? offers.error} />
       {offers.data?.addons?.length ? <AddonQuote offers={offers.data} /> : null}
       {checkout.pending || offers.pending ? <SkeletonText /> : null}
+      {current?.siteMonthlyCents ? (
+        <p>
+          Total de teste {money(current.amountCents / 100)}/mês, incluindo Site
+          por {money(current.siteMonthlyCents / 100)}/mês.
+        </p>
+      ) : null}
       {current?.state === "approved" ? (
         <p>Pagamento de teste aprovado.</p>
       ) : null}
@@ -426,7 +446,12 @@ function TestCheckout() {
         <form aria-label="Iniciar teste de assinatura" onSubmit={submit}>
           <Field label="Plano" required>
             {(control) => (
-              <Select {...control} name="plan">
+              <Select
+                {...control}
+                name="plan"
+                value={planCode}
+                onChange={(event) => setPlanCode(event.target.value)}
+              >
                 {offers.data?.plans?.map((plan) => (
                   <option key={plan.code} value={plan.code}>
                     {plan.name} · {money(plan.monthlyBrl)}/mês
@@ -438,6 +463,25 @@ function TestCheckout() {
           <Field label="E-mail do comprador de teste" required>
             {(control) => <Input {...control} name="payerEmail" type="email" />}
           </Field>
+          {siteAddon && siteAddon.monthlyCents !== null ? (
+            <Checkbox
+              name="addons"
+              value={siteAddon.code}
+              checked={includeSite}
+              onChange={(event) => setIncludeSite(event.target.checked)}
+              label={`Incluir Site · ${money(siteAddon.monthlyCents / 100)}/mês`}
+            />
+          ) : null}
+          {selectedPlan ? (
+            <output aria-live="polite">
+              Total mensal de teste{" "}
+              {money(
+                selectedPlan.monthlyBrl +
+                  (includeSite ? (siteAddon?.monthlyCents ?? 0) / 100 : 0),
+              )}
+              .
+            </output>
+          ) : null}
           <Button type="submit" loading={busy}>
             Iniciar checkout de teste
           </Button>

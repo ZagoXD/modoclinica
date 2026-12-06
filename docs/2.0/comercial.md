@@ -14,7 +14,7 @@ Proposta para revisão em 6 de dezembro de 2026. Valores em BRL por clínica, se
 
 Exemplos de total mensal antes do registro de domínio: Solo + Site = R$ 128. Solo + WhatsApp 300 com número próprio = R$ 138. Solo + Site + WhatsApp 300 com número próprio = R$ 187. A última combinação com linha a R$ 49 totaliza R$ 236.
 
-O catálogo e a proposta da API calculam os valores em centavos pelo plano e pela versão informados. A proposta aceita Site e uma franquia de WhatsApp. Uma linha dedicada exige uma franquia e cotação própria. Os valores ainda sem cotação ficam fora do total. O checkout de teste cobra apenas o plano base quando habilitado e rejeita pedidos que incluam adicionais.
+O catálogo e a proposta da API calculam os valores em centavos pelo plano e pela versão informados. A oferta v2 permite incluir Site na assinatura de teste por R$ 49/mês, somados ao plano em uma única recorrência em BRL. A tentativa grava separadamente o preço do adicional e o total. Uma tentativa v1 já existente continua disponível com o preço original. Uma contratação nova exige confirmação da v2. A proposta calcula combinações com WhatsApp, mas o checkout de teste aceita apenas o plano e Site. Compra, registro, renovação e transferência de domínio não integram essa recorrência.
 
 ## Modelo escolhido
 
@@ -23,7 +23,13 @@ O piloto vende **mensalidade fixa com franquia** e separa a locação de linha. 
 - Uma cobrança recorrente no Mercado Pago reúne plano, adicionais mensais e locação confirmada. Variações mantêm recibo com linhas separadas no painel. A plataforma absorve a taxa contratada do gateway. Preço, moeda e versão da oferta são fixados no pedido e na fatura. Cadastro de domínio e outras despesas avulsas, quando aprovados, têm cotação e cobrança separadas e rastreáveis. Não incluir avulsos na próxima mensalidade por padrão.
 - A franquia conta cada envio operacional aceito pela Twilio, uma vez por evento, inclusive se a entrega falhar depois. Uma falha recusada antes da aceitação libera a reserva, sem mascarar custos de processamento na conciliação. Entradas não descontam franquia do cliente, mas entram no custo da plataforma. Respostas manuais pelo painel contam como envio. Sem saldo acumulado ou excedente automático.
 - O ciclo da franquia abre quando a parcela correspondente é aprovada. Em carência pode-se consumir o saldo remanescente do ciclo anterior, sem crédito antecipado. Alertas a 80% e 100%. Atingido o teto, parar automações e mostrar ação manual no painel. Respostas recebidas continuam visíveis. Se houver pico anormal de entrada ou custo, a operação pode pausar o canal e avisar a clínica. Os demais recursos do SaaS continuam disponíveis conforme a assinatura.
-- Teto técnico por clínica e no agregado, reserva transacional por mensagem, limites por consulta e destinatário, e disjuntor de conta. Dev começa com simulador. Uma prova real usa lista de destinatários autorizados, máximo de 10 envios na sessão e teto aprovado antes de consumir saldo. Nenhuma compra de número ocorre nessa prova.
+- Teto técnico por clínica e no agregado, reserva transacional por mensagem, limites por consulta e destinatário, e disjuntor de conta. Dev começa com simulador. O ensaio real com o remetente Luma WA pode tentar até três envios ao único destinatário autorizado, de acordo com o teto aprovado. Nenhuma compra de número ocorre nessa prova.
+
+## Vigência do adicional Site
+
+O pagamento confirmado do total da oferta com Site dá vigência a partir do ciclo validado e até a data da parcela seguinte, com a carência de sete dias do plano. Parcelas tardias não encurtam a vigência. Pagamento do plano sem Site não prolonga o adicional. Ao vencer a carência, preservar o rascunho e a última revisão e retirar a projeção pública até nova aprovação. A confirmação exige o total gravado e o ciclo correspondente no simulador ou no Mercado Pago Teste.
+
+A migração preserva a publicação assistida dos pares de clínica e hostname que já publicaram `clinica-piloto.modoclinica.com` e `clinica.pokenathso.com.br`. Essa concessão termina se o domínio for substituído ou formalmente liberado. O acesso público continua condicionado à verificação vigente de DNS/TLS, à publicação e à situação da assinatura. Novas ofertas de teste só concedem acesso no simulador ou em dev. O fixture de desenvolvimento local usa uma lista explícita de hosts assistidos para ensaios de domínio.
 
 ## Cotação assistida de domínio
 

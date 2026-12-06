@@ -14,6 +14,149 @@ from whatsapp_support import set_whatsapp_local_hour
 
 
 class ReleaseContract(TestCase):
+    def test_V2_45_site_entitlement_follows_payment_and_preserves_draft_on_expiry(self):
+        clinic = ClinicFixture()
+        operator, _, _ = clinic.actor_client("operator")
+        host = "clinica-cobertura.example.test"
+        domain = f"/operations/clinics/{clinic.clinic}/site"
+        public = f"/public/clinic-sites/{host}"
+        site = "/clinic/site"
+        publication = site + "/publication"
+        checkout = "/clinic/billing/checkout"
+        paid = f"SELECT test_site_paid_until FROM odonto.subscriptions WHERE clinic_id='{clinic.clinic}';"
+        draft = {
+            "name": "Clínica com adicional",
+            "intro": "Atendimento de teste",
+            "layout": "clareza",
+        }
+        self.assertEqual(
+            operator.request(domain, "PUT", {"hostname": host, "verified": True})[0],
+            200,
+        )
+        self.assertEqual(clinic.client.request(site + "/draft", "PUT", draft)[0], 200)
+        self.assertFalse(clinic.client.request(site)[1]["publicationAllowed"])
+        status, problem = clinic.client.request(publication, "POST")
+        self.assertEqual((status, problem["code"]), (409, "site_not_entitled"))
+        self.assertEqual(Client().request(public)[0], 404)
+
+        identifier = uuid4()
+        payload = {
+            "id": str(identifier),
+            "plan": "solo",
+            "offerVersion": 2,
+            "payerEmail": "buyer@example.test",
+            "addons": ["site"],
+            "amountCents": 1,
+        }
+        status, problem = clinic.client.request(
+            checkout, "POST", dict(payload, offerVersion=1)
+        )
+        self.assertEqual((status, problem["code"]), (409, "offer_changed"))
+        self.assertEqual(clinic.client.request(checkout)[0], 204)
+        status, pending = clinic.client.request(checkout, "POST", payload)
+        self.assertEqual(
+            (
+                status,
+                pending["state"],
+                pending["amountCents"],
+                pending["siteMonthlyCents"],
+            ),
+            (200, "pending", 12800, 4900),
+        )
+        self.assertEqual(postgres(paid), "")
+        self.assertEqual(
+            clinic.client.request(checkout, "POST", dict(payload, addons=[]))[0], 409
+        )
+        self.assertEqual(
+            clinic.client.request(checkout, "POST", payload), (200, pending)
+        )
+        self.assertEqual(Client().request(public)[0], 404)
+        simulation = f"/operations/billing/checkouts/{identifier}/simulate"
+        self.assertEqual(
+            operator.request(simulation, "POST", {"state": "approved"})[0], 200
+        )
+        self.assertTrue(postgres(paid))
+        self.assertEqual(clinic.client.request(publication, "POST")[0], 200)
+        self.assertEqual(Client().request(public)[1]["content"]["name"], draft["name"])
+
+        postgres(
+            f"UPDATE odonto.subscriptions SET test_site_paid_until=CURRENT_DATE-8 WHERE clinic_id='{clinic.clinic}';"
+        )
+        self.assertEqual(Client().request(public)[0], 404)
+        after_expiry = clinic.client.request(site)[1]
+        self.assertIsNone(after_expiry["publishedAt"])
+        self.assertEqual(after_expiry["draft"]["name"], draft["name"])
+        self.assertEqual(
+            clinic.client.request(site + "/rollback", "POST")[1]["code"],
+            "site_not_entitled",
+        )
+        expired = postgres(paid)
+        base = uuid4()
+        self.assertEqual(
+            clinic.client.request(
+                checkout, "POST", dict(payload, id=str(base), addons=[])
+            )[0],
+            200,
+        )
+        self.assertEqual(
+            operator.request(
+                f"/operations/billing/checkouts/{base}/simulate",
+                "POST",
+                {"state": "approved"},
+            )[0],
+            200,
+        )
+        self.assertEqual(postgres(paid), expired)
+        self.assertEqual(Client().request(public)[0], 404)
+        renewal = uuid4()
+        self.assertEqual(
+            clinic.client.request(checkout, "POST", dict(payload, id=str(renewal)))[0],
+            200,
+        )
+        self.assertEqual(
+            operator.request(
+                f"/operations/billing/checkouts/{renewal}/simulate",
+                "POST",
+                {"state": "approved"},
+            )[0],
+            200,
+        )
+        self.assertGreater(postgres(paid), expired)
+        self.assertEqual(Client().request(public)[1]["content"]["name"], draft["name"])
+
+    def test_V2_45_legacy_offer_retry_does_not_create_or_reprice_checkout(self):
+        clinic = ClinicFixture()
+        attempt = uuid4()
+        postgres(f"""
+            INSERT INTO odonto.checkout_attempts
+                (id,clinic_id,offer_version,plan,amount_cents,payer_email,state,created_at)
+            VALUES ('{attempt}','{clinic.clinic}',1,'solo',7900,'buyer@example.test','pending',now());
+            """)
+        route = "/clinic/billing/checkout"
+        payload = {
+            "id": str(attempt),
+            "plan": "solo",
+            "offerVersion": 1,
+            "payerEmail": "buyer@example.test",
+        }
+        status, replay = clinic.client.request(route, "POST", payload)
+        self.assertEqual(
+            (status, replay["id"], replay["amountCents"]), (200, str(attempt), 7900)
+        )
+        self.assertNotIn("siteMonthlyCents", replay)
+        status, conflict = clinic.client.request(
+            route,
+            "POST",
+            dict(payload, id=str(uuid4()), offerVersion=2, addons=["site"]),
+        )
+        self.assertEqual((status, conflict["code"]), (409, "checkout_in_progress"))
+        self.assertEqual(
+            postgres(
+                f"SELECT count(*) FROM odonto.checkout_attempts WHERE clinic_id='{clinic.clinic}';"
+            ),
+            "1",
+        )
+
     def test_V2_39_billing_history_is_private_redacted_and_paginated(self):
         clinic, other = ClinicFixture(), ClinicFixture()
         reception, _, _ = clinic.actor_client("reception")
@@ -96,7 +239,7 @@ class ReleaseContract(TestCase):
                 {
                     "id": str(identifier),
                     "plan": "solo",
-                    "offerVersion": 1,
+                    "offerVersion": 2,
                     "payerEmail": "buyer@example.test",
                 },
             )[0],
@@ -122,7 +265,7 @@ class ReleaseContract(TestCase):
         self,
     ):
         clinic = ClinicFixture()
-        plan = {"plan": "solo", "offerVersion": 1}
+        plan = {"plan": "solo", "offerVersion": 2}
         path = "/clinic/billing/quote"
         status, quote = clinic.client.request(
             path, "POST", dict(plan, addons=["site", "whatsapp_300"], amountCents=1)
@@ -143,7 +286,10 @@ class ReleaseContract(TestCase):
             "/clinic/billing/checkout",
             "POST",
             dict(
-                plan, id=str(uuid4()), payerEmail="buyer@example.test", addons=["site"]
+                plan,
+                id=str(uuid4()),
+                payerEmail="buyer@example.test",
+                addons=["whatsapp_300"],
             ),
         )
         self.assertEqual(
@@ -419,11 +565,11 @@ class ReleaseContract(TestCase):
         clinic = ClinicFixture()
         operator, _, _ = clinic.actor_client("operator")
         offers = Client().request("/clinic/billing/offers")[1]
-        self.assertEqual(offers["version"], 1)
+        self.assertEqual(offers["version"], 2)
         payload = {
             "id": str(uuid4()),
             "plan": "solo",
-            "offerVersion": 1,
+            "offerVersion": 2,
             "payerEmail": "buyer@example.test",
         }
         route = "/clinic/billing/checkout"
@@ -435,7 +581,7 @@ class ReleaseContract(TestCase):
             "invalid_checkout_id",
         )
         self.assertEqual(
-            clinic.client.request(route, "POST", dict(payload, offerVersion=2))[0], 409
+            clinic.client.request(route, "POST", dict(payload, offerVersion=1))[0], 409
         )
         with ThreadPoolExecutor(max_workers=2) as workers:
             aliases = [clinic.client.copy_session(), clinic.client.copy_session()]
@@ -555,7 +701,7 @@ class ReleaseContract(TestCase):
             {
                 "id": str(identifier),
                 "plan": "solo",
-                "offerVersion": 1,
+                "offerVersion": 2,
                 "payerEmail": "buyer@example.test",
             },
         )
@@ -612,7 +758,7 @@ class ReleaseContract(TestCase):
                     "id": identifier,
                     "plan": "solo",
                     "payerEmail": "buyer@example.test",
-                    "offerVersion": 1,
+                    "offerVersion": 2,
                 },
             )[0],
             200,
@@ -661,7 +807,7 @@ class ReleaseContract(TestCase):
                 {
                     "id": attempt_id,
                     "plan": "clinic",
-                    "offerVersion": 1,
+                    "offerVersion": 2,
                     "payerEmail": "buyer@example.test",
                 },
             )
@@ -678,7 +824,7 @@ class ReleaseContract(TestCase):
                     "POST",
                     {
                         "plan": "clinic",
-                        "offerVersion": 1,
+                        "offerVersion": 2,
                         "addons": [],
                     },
                 )
@@ -689,7 +835,7 @@ class ReleaseContract(TestCase):
                     {
                         "id": str(uuid4()),
                         "plan": "clinic",
-                        "offerVersion": 1,
+                        "offerVersion": 2,
                         "payerEmail": "example@example.test",
                     },
                 )

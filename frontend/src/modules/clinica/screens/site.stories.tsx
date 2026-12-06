@@ -5,6 +5,41 @@ import { ClinicSiteEditor } from "./site";
 
 const meta = preview.meta({ title: "Módulos/Site da Clínica" });
 const root = "/api/v1/clinic/site";
+
+export const DominioVerificadoSemAdicional = meta.story({
+  render: () => <ClinicSiteEditor editable />,
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(root, () =>
+        HttpResponse.json({
+          hostname: "site.example.test",
+          verified: true,
+          publicationAllowed: false,
+          publishedAt: null,
+          draft: {
+            name: "Clínica de teste",
+            intro: "Rascunho preservado",
+            layout: "clareza",
+          },
+        }),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText("Ative o adicional Site antes de publicar."),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Salvar rascunho" }),
+    ).toBeEnabled();
+    await expect(
+      canvas.queryByRole("button", { name: "Publicar site" }),
+    ).toBeNull();
+    await expect(
+      canvas.queryByRole("button", { name: /reverter publicação/i }),
+    ).toBeNull();
+  },
+});
 const draft = {
   name: "Clínica Demo",
   intro: "A apresentação pública da clínica.",
@@ -41,6 +76,7 @@ export const EdicaoEPublicacao = meta.story({
     let state = {
       hostname: "clinica-a.example.test",
       verified: true,
+      publicationAllowed: true,
       draft,
       publishedAt: null as string | null,
     };

@@ -4778,6 +4778,15 @@
           },
           "source": {
             "type": "string"
+          },
+          "siteMonthlyCents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -5212,6 +5221,15 @@
               "null",
               "boolean"
             ]
+          },
+          "siteMonthlyCents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -5532,7 +5550,8 @@
           "hostname",
           "verified",
           "publishedAt",
-          "draft"
+          "draft",
+          "publicationAllowed"
         ],
         "type": "object",
         "properties": {
@@ -5561,6 +5580,9 @@
                 "$ref": "#/components/schemas/ClinicSiteContent"
               }
             ]
+          },
+          "publicationAllowed": {
+            "type": "boolean"
           }
         }
       },
@@ -5599,6 +5621,9 @@
             "format": "int32"
           },
           "requiresQuote": {
+            "type": "boolean"
+          },
+          "canCheckout": {
             "type": "boolean"
           }
         }

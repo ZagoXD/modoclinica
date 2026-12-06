@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Builder;
+using Odonto.Api.Billing;
 using Odonto.Api.Clinics;
 using Odonto.Api.Infrastructure;
 using Xunit;
@@ -8,6 +10,41 @@ public sealed class ClinicDomainTests
 {
     private const string Clinic = "6d67d002-73da-4c9a-83b8-09d24e792ff5";
     private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeMilliseconds(1767225602000);
+
+    [Theory]
+    [InlineData("Production", "https://modoclinica.com", false, false, false, 30, false)]
+    [InlineData("Production", "https://dev.modoclinica.com", false, false, false, 30, true)]
+    [InlineData("Production", "https://dev.modoclinica.com", false, false, true, 30, false)]
+    [InlineData("Production", "https://dev.modoclinica.com", false, false, false, -7, true)]
+    [InlineData("Production", "https://dev.modoclinica.com", false, false, false, -8, false)]
+    [InlineData("Production", "https://dev.modoclinica.com", false, false, false, null, false)]
+    [InlineData("Production", "https://modoclinica.com", true, false, false, null, true)]
+    [InlineData("Production", "https://modoclinica.com", true, true, false, null, false)]
+    [InlineData("Development", "https://localhost", false, false, false, null, true)]
+    public void SiteRightsDependOnConfirmedTestPeriodOrMatchingAssistedSite(
+        string environment, string origin, bool legacy, bool released, bool demonstration, int? days, bool allowed)
+    {
+        const string host = "site.example.test";
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = environment });
+        builder.Configuration["Billing:CheckoutMode"] = environment == "Development" ? "simulator" : "test";
+        builder.Configuration["App:PublicOrigin"] = origin;
+        builder.Configuration["App:AssistedSiteHosts"] = host;
+        var subscription = new BillingEndpoints.Subscription("solo", null, 0, "America/Sao_Paulo", demonstration,
+            null, null, null, days is { } offset
+                ? BillingCalendar.LocalDate(Now).AddDays(offset).ToDateTime(TimeOnly.MinValue) : null);
+        Assert.Equal(allowed, ClinicSites.CanPublish(host, Guid.Parse(Clinic), legacy, released ? Now.UtcDateTime : null,
+            Now, builder.Configuration, builder.Environment, subscription));
+    }
+
+    [Fact]
+    public void UnboundDomainDoesNotInheritAssistedEntitlement()
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
+        builder.Configuration["App:AssistedSiteHosts"] = "site.example.test";
+        var subscription = new BillingEndpoints.Subscription("solo", null, 0, "America/Sao_Paulo", false, null, null, null);
+        Assert.False(ClinicSites.CanPublish(null, Guid.Parse(Clinic), false, null,
+            Now, builder.Configuration, builder.Environment, subscription));
+    }
 
     [Theory]
     [InlineData("clinic.example.test..")]

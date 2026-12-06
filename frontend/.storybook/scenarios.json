@@ -324,6 +324,12 @@
     "cases": ["Checkout De Teste"]
   },
   {
+    "story": "módulos-acessos--contratacao-de-site-em-teste",
+    "cases": [
+      "V2-45 aceite da oferta com Site, valor recorrente e checkout pendente"
+    ]
+  },
+  {
     "story": "módulos-acessos--cancelamento-solicitado-no-painel",
     "cases": [
       "V2-21 confirmação, falha recuperável, pendência, revisão e cancelamento confirmado"
@@ -366,6 +372,10 @@
   {
     "story": "módulos-site-da-clínica--dominio-ainda-nao-vinculado",
     "cases": ["Dominio Ainda Nao Vinculado"]
+  },
+  {
+    "story": "módulos-site-da-clínica--dominio-verificado-sem-adicional",
+    "cases": ["V2-45 domínio verificado sem vigência paga conserva o rascunho"]
   },
   {
     "story": "módulos-site-da-clínica--edicao-e-publicacao",

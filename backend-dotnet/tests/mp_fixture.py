@@ -95,6 +95,7 @@ class Handler(BaseHTTPRequestHandler):
                 "collector_id": 7,
                 "external_reference": data["external_reference"],
                 "status": "pending",
+                "auto_recurring": data["auto_recurring"],
             }
         self.reply(
             201,

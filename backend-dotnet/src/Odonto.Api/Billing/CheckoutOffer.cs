@@ -6,7 +6,7 @@ internal sealed record CheckoutOffers(int Version, Plan[] Plans, CommercialAddon
 
 internal static class CheckoutOffer
 {
-    internal const int Version = 1;
+    internal const int Version = 2;
 
     internal static CheckoutOffers Catalog() =>
         new(Version, [BillingRules.Solo, BillingRules.Clinic], CommercialQuote.Addons);

@@ -4,9 +4,12 @@ namespace Odonto.Api.Billing;
 
 internal static class CommercialQuote
 {
+    internal const string SiteCode = "site";
+    internal const int SiteMonthlyCents = 4900;
+
     internal static readonly CommercialAddon[] Addons =
     [
-        new("site", "Site", 4900, null, false),
+        new(SiteCode, "Site", SiteMonthlyCents, null, false) { CanCheckout = true },
         new("whatsapp_300", "WhatsApp 300", 5900, 300, false),
         new("whatsapp_800", "WhatsApp 800", 13900, 800, false),
         new("dedicated_number", "Número dedicado", null, null, true)
@@ -34,11 +37,14 @@ internal static class CommercialQuote
         }
         var pricedMonthly = amount + selected.Sum(item => item.MonthlyCents ?? 0);
         return new CommercialQuoteView(input.OfferVersion, plan.Code, amount, pricedMonthly,
-            selected, selected.Length == 0);
+            selected, selected.All(item => item.CanCheckout));
     }
 }
 
-internal sealed record CommercialAddon(string Code, string Name, int? MonthlyCents, int? WhatsAppAllowance, bool RequiresQuote);
+internal sealed record CommercialAddon(string Code, string Name, int? MonthlyCents, int? WhatsAppAllowance, bool RequiresQuote)
+{
+    public bool CanCheckout { get; init; }
+}
 internal sealed record CommercialQuoteInput(string? Plan, int OfferVersion, string[]? Addons);
 internal sealed record CommercialQuoteView(int OfferVersion, string Plan, int PlanMonthlyCents, int QuotedMonthlyCents,
     CommercialAddon[] Addons, bool CanStartTestCheckout);

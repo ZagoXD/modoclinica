@@ -12,6 +12,8 @@ public sealed class CheckoutTests
 {
     [Theory]
     [InlineData("solo", null, 7900, true)]
+    [InlineData("solo", "site", 12800, true)]
+    [InlineData("clinic", "site", 19800, true)]
     [InlineData("solo", "site,whatsapp_300", 18700, false)]
     [InlineData("clinic", "whatsapp_800,dedicated_number", 28800, false)]
     public void QuotesUseCatalogPricesAndKeepUnquotedNumbersOutsideTheTotal(

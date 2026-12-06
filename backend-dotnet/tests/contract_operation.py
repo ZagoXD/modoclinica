@@ -11,7 +11,6 @@ import unittest
 from uuid import uuid4
 
 from stack_sql import compose_command, db_tool, docker, postgres
-from http_support import Client
 
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "src/Odonto.Api/Migrations"
@@ -69,6 +68,68 @@ def applied(database):
 
 
 class OperationContract(unittest.TestCase):
+    def test_V2_45_upgrade_preserves_only_the_two_existing_assisted_sites(self):
+        database = f"modo_site_{uuid4().hex[:12]}"
+        db_tool("createdb", "-U", "odonto_local", database)
+        try:
+            files = sorted(MIGRATIONS.glob("*.sql"))
+            prior = [path for path in files if path.name < "0039-site-checkout.sql"]
+            migrations = [
+                path.read_text(encoding="utf-8-sig")
+                + f"\nINSERT INTO odonto.schema_migrations(name) VALUES ('Odonto.Api.Migrations.{path.name}');"
+                for path in prior
+            ]
+            postgres(
+                "CREATE SCHEMA odonto; CREATE TABLE odonto.schema_migrations "
+                "(name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now());\n"
+                + "\n".join(migrations),
+                database,
+            )
+            clinics = [
+                (uuid4(), host)
+                for host in (
+                    "clinica-piloto.modoclinica.com",
+                    "clinica.pokenathso.com.br",
+                    "outra-clinica.example.test",
+                )
+            ]
+            for clinic, host in clinics:
+                postgres(
+                    f"""
+                    INSERT INTO odonto.clinics(id,slug,name) VALUES ('{clinic}','site-{clinic}','Clínica teste');
+                    INSERT INTO odonto.subscriptions(clinic_id,plan) VALUES ('{clinic}','solo');
+                    INSERT INTO odonto.clinic_sites(clinic_id,hostname,verified_at,published_at,published)
+                    VALUES ('{clinic}','{host}',now(),now(),'{{"name":"publicação anterior"}}');
+                    """,
+                    database,
+                )
+            with start_api(database) as upgraded:
+                ready, logs = wait_for_start_or_exit(upgraded)
+                self.assertTrue(ready, logs)
+            self.assertEqual(
+                postgres(
+                    "SELECT legacy_entitled_hostname FROM odonto.clinic_sites WHERE legacy_entitled_hostname IS NOT NULL ORDER BY 1;",
+                    database,
+                ).splitlines(),
+                ["clinica-piloto.modoclinica.com", "clinica.pokenathso.com.br"],
+            )
+            self.assertEqual(
+                postgres(
+                    "SELECT count(*) FROM odonto.clinic_sites WHERE published->>'name'='publicação anterior';",
+                    database,
+                ),
+                "3",
+            )
+            self.assertEqual(
+                postgres(
+                    "SELECT count(*) FROM odonto.subscriptions WHERE test_site_paid_until IS NOT NULL;",
+                    database,
+                ),
+                "0",
+            )
+        finally:
+            db_tool("dropdb", "--force", "-U", "odonto_local", database)
+
     def test_OP_07_synthetic_bootstrap_authenticates_distinct_roles_and_refuses_nonempty_prod(
         self,
     ):
