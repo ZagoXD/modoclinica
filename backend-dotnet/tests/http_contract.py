@@ -8,6 +8,7 @@ import hmac
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import unittest
@@ -24,7 +25,7 @@ import contract_operation
 import contract_pilot
 import contract_schedule
 from http_support import BASE, MAILPIT, Client, documented_operations, totp
-from stack_sql import postgres
+from stack_sql import compose_command, postgres
 
 
 class SessionContract(unittest.TestCase):
@@ -110,6 +111,68 @@ class SessionContract(unittest.TestCase):
                 )
                 self.assertEqual(client.request("/auth/me")[0], 401)
                 self.assertEqual(client.request("/auth/refresh", "POST")[0], 401)
+
+    def test_ID_08_refresh_cannot_reissue_a_session_revoked_during_rotation(self):
+        fixture = contract_clinic.ClinicFixture()
+        client = fixture.client
+        token_hash = hashlib.sha256(client.session_token.encode()).hexdigest().upper()
+        lock_name = f"session-renew-{uuid.uuid4()}"
+
+        def wait_for_db(condition):
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                if postgres(condition) == "t":
+                    return
+                time.sleep(0.05)
+            self.fail("Expected lock state was not reached")
+
+        with (
+            subprocess.Popen(
+                [
+                    "docker",
+                    *compose_command(),
+                    "exec",
+                    "-T",
+                    "postgres",
+                    "psql",
+                    "-XqAt",
+                    "-v",
+                    "ON_ERROR_STOP=1",
+                    "-U",
+                    "odonto_local",
+                    "-d",
+                    "odonto_v1",
+                ],
+                stdin=subprocess.PIPE,
+                text=True,
+            ) as locker,
+            concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool,
+        ):
+            try:
+                locker.stdin.write(
+                    f"SET application_name = '{lock_name}';"
+                    "BEGIN; LOCK TABLE odonto.users IN EXCLUSIVE MODE;\n"
+                )
+                locker.stdin.flush()
+                wait_for_db(
+                    "SELECT EXISTS (SELECT 1 FROM pg_locks l JOIN pg_stat_activity a "
+                    "USING (pid) WHERE l.relation = 'odonto.users'::regclass "
+                    f"AND l.mode = 'ExclusiveLock' AND l.granted AND a.application_name = '{lock_name}');"
+                )
+                refresh = pool.submit(client.request, "/auth/refresh", "POST")
+                wait_for_db(
+                    "SELECT EXISTS (SELECT 1 FROM pg_stat_activity "
+                    "WHERE wait_event_type = 'Lock' AND query LIKE "
+                    "'SELECT active FROM odonto.users%FOR UPDATE%');"
+                )
+                postgres(
+                    f"DELETE FROM odonto.sessions WHERE token_hash = '{token_hash}';"
+                )
+            finally:
+                locker.stdin.close()
+                locker.wait(timeout=10)
+            self.assertEqual(refresh.result(timeout=8)[0], 401)
+            self.assertEqual(client.request("/auth/me")[0], 401)
 
     def test_openapi_publishes_the_frontend_integration_points(self):
         server = BASE.removesuffix("/api/v1")
