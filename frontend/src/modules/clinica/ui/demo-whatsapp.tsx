@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import Link from "next/link";
-import { Button, Card, Fault, Wait } from "@/design-system";
+import { Button, Card, Fault, Field, Input, Wait } from "@/design-system";
 import { ApiError, api, type ApiSchema, useResource } from "@/shared/api";
 
 const endpoint = "/clinic/whatsapp/demo-channel";
@@ -13,18 +13,23 @@ export function DemoWhatsApp({ editable }: { editable: boolean }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<Error>();
 
-  async function change(enabled: boolean | null) {
+  async function change(enabled: boolean | null, sender?: string) {
     setSaving(true);
     setError(undefined);
     try {
       if (enabled === null) await api(endpoint, "DELETE");
-      else await api(endpoint, "PUT", { enabled });
+      else await api(endpoint, "PUT", { enabled, sender });
       channel.reload();
     } catch (cause) {
       setError(cause as Error);
     } finally {
       setSaving(false);
     }
+  }
+
+  function bind(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void change(true, String(new FormData(event.currentTarget).get("sender")));
   }
 
   if (channel.error instanceof ApiError && channel.error.status === 404)
@@ -41,7 +46,7 @@ export function DemoWhatsApp({ editable }: { editable: boolean }) {
       ) : null}
       {current ? (
         <>
-          <p>Número Twilio autorizado {current.sender}</p>
+          {current.linked ? <p>Número Twilio {current.sender}</p> : null}
           <p role="status">
             {current.linked
               ? current.enabled
@@ -52,18 +57,35 @@ export function DemoWhatsApp({ editable }: { editable: boolean }) {
           <p>
             O teste usa apenas o destinatário autorizado para esta demonstração.
           </p>
-          {editable ? (
+          {editable && current.linked ? (
             <Button
               variant="secondary"
               loading={saving}
               onClick={() => void change(!current.enabled)}
             >
-              {current.linked
-                ? current.enabled
-                  ? "Pausar WhatsApp"
-                  : "Reativar WhatsApp"
-                : "Vincular remetente"}
+              {current.enabled ? "Pausar WhatsApp" : "Reativar WhatsApp"}
             </Button>
+          ) : null}
+          {editable && !current.linked ? (
+            <form
+              aria-label="Vincular remetente da demonstração"
+              onSubmit={bind}
+            >
+              <Field label="Número Twilio com código do país" required>
+                {(control) => (
+                  <Input
+                    {...control}
+                    type="tel"
+                    name="sender"
+                    maxLength={16}
+                    required
+                  />
+                )}
+              </Field>
+              <Button type="submit" loading={saving} disabled={saving}>
+                Vincular remetente
+              </Button>
+            </form>
           ) : null}
           {editable && current.linked ? (
             <Button

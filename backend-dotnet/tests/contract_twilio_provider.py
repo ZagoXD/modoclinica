@@ -99,7 +99,7 @@ class TwilioContract(TestCase):
             )
             self.assertEqual(
                 demo.client.request(channel),
-                (200, {"sender": SENDER, "enabled": False, "linked": False}),
+                (200, {"sender": None, "enabled": False, "linked": False}),
             )
             self.assertEqual(
                 demo.client.request(channel, "PUT", {"enabled": False})[1]["linked"],
@@ -107,8 +107,18 @@ class TwilioContract(TestCase):
             )
             self.assertEqual(demo.client.request(channel, "PUT", {})[0], 400)
             self.assertEqual(
+                demo.client.request(channel, "PUT", {"enabled": True})[0], 400
+            )
+            self.assertEqual(
                 demo.client.request(
                     channel, "PUT", {"enabled": True, "sender": RECIPIENT}
+                )[0],
+                400,
+            )
+            self.assertIsNone(demo.client.request(channel)[1]["sender"])
+            self.assertEqual(
+                demo.client.request(
+                    channel, "PUT", {"enabled": True, "sender": SENDER}
                 ),
                 (200, {"sender": SENDER, "enabled": True, "linked": True}),
             )
@@ -134,6 +144,7 @@ class TwilioContract(TestCase):
             self.assertEqual(demo.client.request(channel, "DELETE")[0], 204)
             self.assertEqual(demo.client.request(channel, "DELETE")[0], 204)
             self.assertEqual(demo.client.request(channel)[1]["linked"], False)
+            self.assertIsNone(demo.client.request(channel)[1]["sender"])
             self.assertEqual(
                 postgres(f"""
                 SELECT string_agg(kind || ':' || state || ':' || (invalidated_at IS NOT NULL)::text, ',' ORDER BY kind)
@@ -151,7 +162,9 @@ class TwilioContract(TestCase):
                 "0",
             )
             self.assertEqual(
-                demo.client.request(channel, "PUT", {"enabled": True})[1]["linked"],
+                demo.client.request(
+                    channel, "PUT", {"enabled": True, "sender": SENDER}
+                )[1]["linked"],
                 True,
             )
             self.assertEqual(demo.client.request(channel, "DELETE")[0], 204)

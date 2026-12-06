@@ -24,11 +24,27 @@ export const VinculaEPausa = meta.story({
             { status: 503 },
           );
         }
-        return HttpResponse.json({ sender, enabled, linked });
+        return HttpResponse.json({
+          sender: linked ? sender : null,
+          enabled,
+          linked,
+        });
       }),
       http.put(endpoint, async ({ request }) => {
-        const input = await request.json();
-        await expect(input).toEqual({ enabled: !enabled });
+        const input = (await request.json()) as {
+          enabled: boolean;
+          sender?: string;
+        };
+        await expect(input.enabled).toBe(!enabled);
+        if (!linked && input.sender !== sender)
+          return HttpResponse.json(
+            {
+              title:
+                "Informe o número Twilio autorizado para esta demonstração.",
+            },
+            { status: 400 },
+          );
+        if (linked) await expect(input.sender).toBeUndefined();
         if (++attempts === 1)
           return HttpResponse.json(
             { title: "Canal indisponível." },
@@ -61,9 +77,20 @@ export const VinculaEPausa = meta.story({
     await expect(
       await canvas.findByText("Nenhum remetente vinculado"),
     ).toBeVisible();
-    await expect(
-      canvas.getByText("Número Twilio autorizado " + sender),
-    ).toBeVisible();
+    await expect(canvas.queryByText(sender, { exact: false })).toBeNull();
+    const number = canvas.getByRole("textbox", {
+      name: "Número Twilio com código do país",
+    });
+    await expect(number).toHaveValue("");
+    await userEvent.type(number, "+12025550102");
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Vincular remetente" }),
+    );
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Informe o número Twilio autorizado",
+    );
+    await userEvent.clear(number);
+    await userEvent.type(number, sender);
     await userEvent.click(
       canvas.getByRole("button", { name: "Vincular remetente" }),
     );
@@ -74,6 +101,7 @@ export const VinculaEPausa = meta.story({
       canvas.getByRole("button", { name: "Vincular remetente" }),
     );
     await expect(await canvas.findByText("Remetente vinculado")).toBeVisible();
+    await expect(canvas.getByText("Número Twilio " + sender)).toBeVisible();
     await expect(
       canvas.getByRole("link", { name: "Abrir caixa de WhatsApp" }),
     ).toHaveAttribute("href", "/agenda");
@@ -97,9 +125,34 @@ export const VinculaEPausa = meta.story({
     await expect(
       await canvas.findByText("Nenhum remetente vinculado"),
     ).toBeVisible();
+    await expect(canvas.queryByText(sender, { exact: false })).toBeNull();
+    await expect(
+      canvas.getByRole("textbox", { name: "Número Twilio com código do país" }),
+    ).toHaveValue("");
     await expect(
       canvas.getByRole("button", { name: "Vincular remetente" }),
     ).toBeEnabled();
+  },
+});
+
+export const SemVinculoEmLeitura = meta.story({
+  render: () => <DemoWhatsApp editable={false} />,
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(endpoint, () =>
+        HttpResponse.json({ sender: null, enabled: false, linked: false }),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText("Nenhum remetente vinculado"),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("textbox", {
+        name: "Número Twilio com código do país",
+      }),
+    ).toBeNull();
   },
 });
 

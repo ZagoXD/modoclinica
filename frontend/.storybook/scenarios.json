@@ -1095,12 +1095,19 @@
     "story": "módulos-whatsapp-da-demonstração--vincula-e-pausa",
     "cases": [
       "WAP-00 recupera falha de consulta e alteração, vincula e pausa o remetente autorizado",
+      "V2-50 campo inicia vazio, rejeita outro número e exibe apenas o número vinculado",
       "V2-51 desvincula e retorna à etapa de vínculo após falha de exclusão"
     ]
   },
   {
     "story": "módulos-whatsapp-da-demonstração--somente-leitura",
     "cases": ["WAP-00 mostra o vínculo sem permitir alteração em modo leitura"]
+  },
+  {
+    "story": "módulos-whatsapp-da-demonstração--sem-vinculo-em-leitura",
+    "cases": [
+      "V2-49 informa ausência de vínculo sem exibir número ou formulário"
+    ]
   },
   {
     "story": "módulos-whatsapp-da-demonstração--sem-concessao",

@@ -19,8 +19,8 @@ As operações abaixo compõem o contrato publicado pela stack local. O callback
 | V2-13 | `DELETE /api/v1/operations/clinics/{clinicId}/site` | Operação. Remove a verificação e interrompe a publicação. |
 | V2-14 | `PUT /api/v1/operations/clinics/{clinicId}/whatsapp` | Operação. Simulador local ou clínica de demonstração autorizada. |
 | V2-15 | `GET /api/v1/clinic/whatsapp/activity` | Administração e recepção da própria clínica. |
-| V2-49 | `GET /api/v1/clinic/whatsapp/demo-channel` | Administrador da clínica sintética autorizada com concessão vigente. Consulta o remetente já configurado pela operação. |
-| V2-50 | `PUT /api/v1/clinic/whatsapp/demo-channel` | Administrador da clínica sintética autorizada com concessão vigente. Vincula ou pausa somente o remetente configurado pela operação. |
+| V2-49 | `GET /api/v1/clinic/whatsapp/demo-channel` | Administrador da clínica sintética autorizada com concessão vigente. Exibe o número somente quando existe vínculo. |
+| V2-50 | `PUT /api/v1/clinic/whatsapp/demo-channel` | Administrador da clínica sintética autorizada com concessão vigente. O primeiro vínculo exige que o número informado corresponda ao autorizado. Pausa e reativação usam a associação existente. |
 | V2-51 | `DELETE /api/v1/clinic/whatsapp/demo-channel` | Administrador da clínica sintética autorizada com concessão vigente. Remove a associação e invalida envios ainda em fila. |
 | V2-52 | `PUT /api/v1/clinic/site/demo-domain` | Administrador da clínica sintética autorizada com concessão vigente. Vincula somente o hostname reservado e verificado pela operação. |
 | V2-53 | `DELETE /api/v1/clinic/site/demo-domain` | Administrador da clínica sintética autorizada com concessão vigente. Remove o vínculo e a publicação da demo, preservando o rascunho. |
