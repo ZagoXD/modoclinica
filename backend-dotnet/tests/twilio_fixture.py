@@ -1,6 +1,8 @@
 """Only the local WhatsApp contract can send to this Twilio fixture."""
 
 from base64 import b64encode
+from datetime import UTC, datetime, timedelta
+from email.utils import format_datetime
 import hashlib
 import hmac
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -76,13 +78,21 @@ class Handler(BaseHTTPRequestHandler):
             return
         body = self.rfile.read(int(self.headers["Content-Length"])).decode()
         fields = {key: values[0] for key, values in parse_qs(body).items()}
-        status = OUTCOMES.pop(0) if OUTCOMES else 201
+        outcome = OUTCOMES.pop(0) if OUTCOMES else 201
+        if isinstance(outcome, int):
+            outcome = {"status": outcome, "retry_after": 3}
+        status = outcome["status"]
         ATTEMPTS.append({"status": status, "at": monotonic()})
         if status == 429:
-            self.reply(429, {"code": 20429}, retry_after=3)
+            retry_after = outcome.get("retry_after")
+            if retry_after == "date":
+                retry_after = format_datetime(
+                    datetime.now(UTC) + timedelta(seconds=1), usegmt=True
+                )
+            self.reply(429, {"code": 20429}, retry_after=retry_after)
             return
-        if status != 201:
-            self.reply(status, {})
+        if status != 201 or "body" in outcome:
+            self.reply(status, outcome.get("body", {}))
             return
         global next_sid
         sid = f"SM{next_sid:032x}"

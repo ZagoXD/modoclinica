@@ -1,5 +1,6 @@
 """Real HTTP with a synthetic Twilio sender, callbacks and destination."""
 
+from datetime import timedelta
 import json
 import os
 from unittest import TestCase, main
@@ -62,6 +63,14 @@ class TwilioContract(TestCase):
         )
         self.assertEqual(status, 201, appointment)
         return appointment["id"]
+
+    def test_BIL_01_subscription_hides_checkout_when_disabled(self):
+        clinic = ClinicFixture()
+        status, subscription = clinic.client.request("/clinic/subscription")
+        self.assertEqual(status, 200, subscription)
+        self.assertEqual(subscription["plan"]["code"], "clinic")
+        self.assertNotIn("checkoutAvailable", subscription)
+        self.assertEqual(clinic.client.request("/clinic/billing/checkout")[0], 404)
 
     def test_WAP_10_rejects_bad_callback_signature_and_wrong_sender_or_account(self):
         sample = {
@@ -286,8 +295,9 @@ class TwilioContract(TestCase):
         self.assertEqual(operator.request(grant, "DELETE")[0], 204)
         self.assertEqual(callback(INBOUND, reply), 403)
 
-    def test_WAP_11_retries_explicit_429_and_retains_uncertain_outcome_for_review(self):
+    def configure_attempts(self, outcomes):
         demo = self.demo
+        demo.day += timedelta(days=7)
         operator, _, _ = demo.actor_client("operator")
         grant = f"/operations/clinics/{DEMO}/demonstration"
         config = f"/operations/clinics/{DEMO}/whatsapp"
@@ -296,7 +306,7 @@ class TwilioContract(TestCase):
             DELETE FROM odonto.whatsapp_opt_out WHERE clinic_id='{DEMO}';
             UPDATE odonto.patients SET whatsapp=true,phone='{RECIPIENT}' WHERE id='{demo.patient}';
             """)
-        fixture("reset", [429, 201, 503])
+        fixture("reset", outcomes)
         self.assertEqual(
             operator.request(
                 grant, "PUT", {"plan": "clinic", "reason": "Retentativas sintéticas"}
@@ -305,29 +315,86 @@ class TwilioContract(TestCase):
         )
         self.assertEqual(operator.request(config, "PUT", {"enabled": True})[0], 204)
 
-        def receipt(appointment):
-            return f"""
-                SELECT state || ':' || attempts FROM odonto.whatsapp_jobs
-                WHERE appointment_id='{appointment}' AND kind='receipt';
-                """
+    @staticmethod
+    def job_result(appointment, kind="receipt"):
+        return f"""
+            SELECT state || ':' || attempts FROM odonto.whatsapp_jobs
+            WHERE appointment_id='{appointment}' AND kind='{kind}';
+            """
 
+    def test_WAP_11_retries_explicit_429_and_retains_uncertain_outcome_for_review(self):
+        self.configure_attempts([429, 201, 503])
         self.assertEqual(
-            await_query(receipt(self.book()), "delivered:2"), "delivered:2"
+            await_query(self.job_result(self.book()), "delivered:2"), "delivered:2"
         )
         interrupted = self.book()
-        self.assertEqual(await_query(receipt(interrupted), "review:1"), "review:1")
+        self.assertEqual(
+            await_query(self.job_result(interrupted), "review:1"), "review:1"
+        )
         postgres(f"""
             UPDATE odonto.whatsapp_jobs SET state='sending', reserved_at=now()-interval '6 minutes'
             WHERE appointment_id='{interrupted}' AND kind='receipt';
             """)
-        self.assertEqual(await_query(receipt(interrupted), "review:1"), "review:1")
         self.assertEqual(
-            await_query(receipt(self.book()), "superseded:0"), "superseded:0"
+            await_query(self.job_result(interrupted), "review:1"), "review:1"
+        )
+        self.assertEqual(
+            await_query(self.job_result(self.book()), "superseded:0"), "superseded:0"
         )
         attempts = fixture("attempts")
         self.assertEqual([row["status"] for row in attempts], [429, 201, 503])
         self.assertGreaterEqual(attempts[1]["at"] - attempts[0]["at"], 3)
         self.assertEqual(len(sent_messages()), 1)
+
+    def test_WAP_11_http_date_and_missing_retry_header_use_backoff_before_definite_refusal(
+        self,
+    ):
+        self.configure_attempts(
+            [
+                {"status": 429, "retry_after": "date"},
+                {"status": 429},
+                400,
+            ]
+        )
+        self.assertEqual(
+            await_query(self.job_result(self.book()), "failed:3"), "failed:3"
+        )
+        attempts = fixture("attempts")
+        self.assertEqual([row["status"] for row in attempts], [429, 429, 400])
+        self.assertGreaterEqual(attempts[1]["at"] - attempts[0]["at"], 2)
+        self.assertGreaterEqual(attempts[2]["at"] - attempts[1]["at"], 4)
+        self.assertEqual(sent_messages(), [])
+
+    def test_WAP_11_retry_after_expiry_and_unknown_receipt_never_send_again(self):
+        self.configure_attempts(
+            [
+                {"status": 429, "retry_after": 100_000_000},
+                {"status": 201, "body": {"sid": ""}},
+            ]
+        )
+        self.assertEqual(
+            await_query(self.job_result(self.book()), "failed:1"), "failed:1"
+        )
+        appointment = self.book()
+        self.assertEqual(
+            await_query(self.job_result(appointment), "review:1"), "review:1"
+        )
+        postgres(f"""
+            WITH moved AS (
+              UPDATE odonto.appointments SET starts_at=now()+interval '30 minutes',
+                 ends_at=now()+interval '1 hour', busy_start=now()+interval '30 minutes', busy_end=now()+interval '1 hour'
+              WHERE id='{appointment}' RETURNING id,starts_at
+            )
+            UPDATE odonto.whatsapp_jobs j
+            SET starts_at=moved.starts_at,run_at=now()
+            FROM moved WHERE j.appointment_id=moved.id AND j.kind='reminder';
+            """)
+        self.assertEqual(
+            await_query(self.job_result(appointment, "reminder"), "superseded:0"),
+            "superseded:0",
+        )
+        self.assertEqual([row["status"] for row in fixture("attempts")], [429, 201])
+        self.assertEqual(sent_messages(), [])
 
 
 if __name__ == "__main__":
