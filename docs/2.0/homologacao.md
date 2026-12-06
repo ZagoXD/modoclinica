@@ -48,3 +48,13 @@ Testar concessão cruzada, tentativa por admin da clínica de criar a própria c
 | Produção | Ensaio Luma WA | WhatsApp real desativado no parâmetro da release. Os templates de comprovante, lembrete, alteração e cancelamento estavam pendentes de análise da Meta. Nenhuma mensagem foi enviada. |
 
 A conta AWS permaneceu no plano Free ativo. Os arquivos de acesso ficam fora do repositório. A demonstração usa o prazo padrão de 24 horas. A [issue #166](https://github.com/ZagoXD/modoclinica/issues/166) permanece aberta para emissão fiscal real.
+
+## Release `444717f`
+
+O [CI do PR #172](https://github.com/ZagoXD/modoclinica/actions/runs/47668997296) aprovou a versão final do código com 5.128/5.142 linhas (99,7%) e 2.501/2.526 ramificações (99,0%) na API. Passaram 377 testes xUnit, 670 contratos HTTP com PostgreSQL, 24 testes do Mercado Pago simulado, 9 testes do provedor WhatsApp simulado, 242 stories no catálogo e 27 casos Playwright.
+
+- No [dev implantado](https://github.com/ZagoXD/modoclinica/actions/runs/47669698903), as duas publicações piloto permaneceram disponíveis após a migração. O checkout v1 manteve a referência e a URL. Uma segunda clínica fictícia iniciou checkout v2 com plano Clínica e Site. O Mercado Pago Teste confirmou R$ 198 de recorrência, dos quais R$ 49 do Site. O cancelamento pelo painel foi confirmado pelo worker, e o pedido repetido devolveu o mesmo resultado. Nenhum pagamento foi aprovado nesse ensaio.
+- O WhatsApp simulado em dev validou vínculo, cotação, liberação, comprovante e franquia da agenda. O canal do ensaio foi desativado após a verificação. Nenhum SMS nem WhatsApp real saiu do dev.
+- A [release em produção](https://github.com/ZagoXD/modoclinica/actions/runs/47670042809) publicou o [site da clínica fictícia](https://clinica-demo.modoclinica.com/). A página respondeu 200 por HTTPS com `noindex`. `robots.txt` bloqueou rastreamento. Login, sitemap e API privada no mesmo hostname devolveram 404. Também foram demonstradas retirada e republicação do site. As contas descartáveis de validação ficaram desativadas. O banco tinha uma concessão e uma publicação, sem checkout, pagamentos, eventos de cobrança ou jobs de WhatsApp.
+
+Permanecem pendentes o login da aplicação no Mercado Pago para configurar o webhook Teste e concluir o pagamento hospedado, a nota simulada automática desse pagamento e o ensaio Luma WA após a aprovação dos templates pela Meta. Permanece o limite de três tentativas reais. A emissão fiscal oficial segue na [issue #166](https://github.com/ZagoXD/modoclinica/issues/166).
