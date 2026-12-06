@@ -123,7 +123,7 @@ v5.0.0-6.3.3,2,aplicável,parcial,parcial,MFA de administrador e operador é exi
 v5.0.0-6.3.4,2,aplicável,conforme,conforme,IdentityEndpoints e Mfa são os pontos de emissão. AccountLinks altera a credencial sem autenticar. Os contratos de identidade cobrem login e segundo fator e rotas de link e renovação de sessão.
 v5.0.0-6.3.5,3,selecionado_por_risco,pendente,pendente,Contas privilegiadas e atividade anômala.
 v5.0.0-6.3.6,3,selecionado_por_risco,pendente,pendente,Selecionado para proteger instalação do primeiro fator e recuperação privilegiada. Revisar fluxo de convite e links e gestão de recuperação.
-v5.0.0-6.3.7,3,selecionado_por_risco,pendente,pendente,Notificações de mudança de credencial e recuperação.
+v5.0.0-6.3.7,3,selecionado_por_risco,parcial,parcial,Redefinição e troca autenticada geram aviso na outbox. O contrato conferiu mensagem única e sem senha. O simulador aceitou o aviso em dev e produção. Reavaliar outros fluxos de atualização de dados de autenticação.
 v5.0.0-6.3.8,3,selecionado_por_risco,pendente,pendente,Enumeração de contas privilegiadas.
 v5.0.0-6.4.1,1,aplicável,parcial,parcial,Convite entregue com link HTTPS; expiração e uso único da recuperação comprovados.
 v5.0.0-6.4.2,1,aplicável,conforme,conforme,Rotas e formulários de credenciais usam senha e TOTP e recuperação sem perguntas ou dicas de senha.

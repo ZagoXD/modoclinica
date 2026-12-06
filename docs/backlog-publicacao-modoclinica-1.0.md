@@ -11,7 +11,7 @@ O [milestone de produção](https://github.com/ZagoXD/modoclinica/milestone/2) o
 | Dados e acesso | Dados sintéticos e site acessível. Restrição por IP prevista para uma etapa futura. | Site público. Dados reais após o aceite PRD-06, perfis nominativos e MFA para perfis privilegiados. |
 | `App__PublicOrigin` da API | `https://dev.modoclinica.com` | `https://modoclinica.com` |
 | `MODO_PUBLIC_SITE_URL` do frontend | Vazia para manter noindex | `https://modoclinica.com` na publicação |
-| E-mails | Destinatários de homologação controlados, chave Resend exclusiva por ambiente | Remetente verificado, segredo próprio e links do host público |
+| E-mails | Envios limitados a `resend.dev`, com chave Resend própria | Envios limitados a `resend.dev`, com chave Resend própria e links do host público |
 | Banco, key ring e segredos da API | Recursos e chaves de dev | Recursos e chaves de prod |
 | Tráfego de `www` | — | Redireciona para o domínio principal com caminho e query |
 
@@ -66,3 +66,12 @@ Cada ambiente usa um Cloudflare Tunnel próprio, iniciado pelo host, e a instân
 Os ensaios de segurança seguem a [matriz ASVS 5.0.0](asvs-5-modoclinica.md) e os de privacidade seguem os [critérios LGPD](lgpd-modoclinica.md). Publicar evidências sanitizadas no GitHub e manter identificadores de conta, permissões detalhadas, relatórios sensíveis e segredos em armazenamento de acesso restrito.
 
 O [runbook de recuperação](runbook-restauracao-aws.md) define as metas da homologação sintética. O [registro de privacidade](operacao-lgpd-piloto.md) documenta o inventário revisado, o ensaio de incidente e as condições que mantêm bloqueado o piloto com dados reais.
+
+## Aceites em aberto
+
+| Issue | Condição para fechamento |
+| --- | --- |
+| [#54](https://github.com/ZagoXD/modoclinica/issues/54) | Completar a verificação dos requisitos aplicáveis e selecionados na matriz ASVS e registrar o aceite da release. |
+| [#131](https://github.com/ZagoXD/modoclinica/issues/131) | Corrigir os achados bloqueantes da matriz e retestar dev e produção com dados fictícios na release aprovada. |
+| [#133](https://github.com/ZagoXD/modoclinica/issues/133) | Registrar os instrumentos aplicáveis aos fornecedores e aprovar a decisão de tratamento para as contas e os serviços adotados. Gustavo abre os chamados de AWS e Cloudflare. |
+| [#55](https://github.com/ZagoXD/modoclinica/issues/55) | Registrar a decisão de abertura após o aceite de segurança e privacidade. Até a aprovação, o provisionamento de produção segue desabilitado. |
