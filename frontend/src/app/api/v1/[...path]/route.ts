@@ -5,6 +5,7 @@ import type { NextRequest } from "next/server";
 export const dynamic = "force-dynamic";
 
 type Context = { params: Promise<{ path: string[] }> };
+const maxBodyBytes = 256 * 1024;
 const exposed = [
   "cache-control",
   "content-type",
@@ -13,6 +14,26 @@ const exposed = [
   "x-frame-options",
   "x-content-type-options",
 ];
+
+async function readBody(stream: ReadableStream<Uint8Array>) {
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return Buffer.concat(chunks, size);
+      size += value.byteLength;
+      if (size > maxBodyBytes) {
+        void reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
 
 async function forward(request: NextRequest, { params }: Context) {
   const safe = request.method === "GET";
@@ -53,10 +74,17 @@ async function forward(request: NextRequest, { params }: Context) {
     headers.set("x-odonto-proxy-proof", proof.toUpperCase());
   }
   try {
+    const body = safe || !request.body ? undefined : await readBody(request.body);
+    if (body === null) {
+      return Response.json(
+        { title: "O corpo da requisição excede 256 KiB." },
+        { status: 413, headers: { "cache-control": "no-store" } },
+      );
+    }
     const result = await fetch(upstream, {
       method: request.method,
       headers,
-      body: safe || !request.body ? undefined : await request.arrayBuffer(),
+      body,
       cache: "no-store",
       redirect: "manual",
       signal: AbortSignal.timeout(15000),

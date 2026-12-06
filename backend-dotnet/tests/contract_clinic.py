@@ -3,6 +3,7 @@
 from datetime import date, timedelta
 import concurrent.futures
 import hashlib
+import json
 import threading
 import unittest
 from urllib.parse import urlencode
@@ -108,6 +109,19 @@ class ClinicRulesContract(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.clinic = ClinicFixture()
+
+    def test_ASVS_04_rejects_oversized_json_before_persisting_a_patient(self):
+        f = self.clinic
+        name = f"Limite de corpo {uuid4().hex}"
+        body = {"name": name, "dentistId": f.dentist, "padding": ""}
+        padding = 256 * 1024 - len(json.dumps(body).encode())
+        rejected = dict(body, padding="x" * (padding + 1))
+        self.assertEqual(f.client.request("/patients", "POST", rejected)[0], 413)
+        query = f"SELECT count(*) FROM odonto.patients WHERE clinic_id='{f.clinic}' AND name='{name}';"
+        self.assertEqual(postgres(query), "0")
+        accepted = dict(body, padding="x" * padding)
+        self.assertEqual(f.client.request("/patients", "POST", accepted)[0], 201)
+        self.assertEqual(postgres(query), "1")
 
     def test_CL_03_simultaneous_duplicate_cpf_only_creates_one_patient(self):
         f = self.clinic

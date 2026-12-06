@@ -67,6 +67,8 @@ Os ensaios de segurança seguem a [matriz ASVS 5.0.0](asvs-5-modoclinica.md) e o
 
 O [runbook de recuperação](runbook-restauracao-aws.md) define as metas da homologação sintética. O [registro de privacidade](operacao-lgpd-piloto.md) documenta o inventário revisado, o ensaio de incidente e as condições que mantêm bloqueado o piloto com dados reais.
 
+O detalhamento técnico de #54 e #131 está no [backlog de remediação ASVS](backlog-asvs-modoclinica-1.0.md). A prospecção comercial pode avançar com apresentações e demonstrações em dados fictícios na arquitetura atual. A revisão contratual para tratamento de dados reais permanece no aceite de privacidade. A migração do transporte de e-mail tem validação própria.
+
 ## Aceites em aberto
 
 | Issue | Condição para fechamento |
