@@ -264,7 +264,7 @@ v5.0.0-13.1.1,2,aplicável,parcial,parcial,A homologação registra Tunnel e API
 v5.0.0-13.1.2,3,selecionado_por_risco,pendente,pendente,Selecionado por limites do plano Free e segredos e segregação do deploy. Inventariar limites de cada serviço e verificar exposição e rotação.
 v5.0.0-13.1.3,3,selecionado_por_risco,pendente,pendente,Selecionado por limites do plano Free e segredos e segregação do deploy. Inventariar limites de cada serviço e verificar exposição e rotação.
 v5.0.0-13.1.4,3,selecionado_por_risco,pendente,pendente,Selecionado por limites do plano Free e segredos e segregação do deploy. Inventariar limites de cada serviço e verificar exposição e rotação.
-v5.0.0-13.2.1,2,aplicável,não conforme,não conforme,A API usa credencial estática de PostgreSQL e o túnel e Resend dependem de tokens de fornecedor. Reavaliar identidades de serviço e opções de credenciais curtas.
+v5.0.0-13.2.1,2,aplicável,não conforme,não conforme,A API usa credencial estática de PostgreSQL e o túnel e Lettermint dependem de tokens de fornecedor. Reavaliar identidades de serviço e opções de credenciais curtas.
 v5.0.0-13.2.2,2,aplicável,parcial,parcial,AWS separa papéis e segredos por ambiente e database usa credencial própria. Revisar privilégios da role de runtime e verificar padrão de criação de segredos.
 v5.0.0-13.2.3,2,aplicável,parcial,parcial,AWS separa papéis e segredos por ambiente e database usa credencial própria. Revisar privilégios da role de runtime e verificar padrão de criação de segredos.
 v5.0.0-13.2.4,2,aplicável,parcial,parcial,Proxy usa lista de origens internas e o Lettermint tem destino HTTPS fixo sem redirecionamento. A revisão dos demais processos e dos destinos do host continua aberta.
