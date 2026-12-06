@@ -22,14 +22,14 @@ São P0 as regras de isolamento e autorização, sessão e MFA, integridade de a
 
 ## Como escolher e combinar os casos
 
-Consulte o [inventário da 1.0](inventario-testes-modoclinica.md) para os IDs das famílias de testes, suas operações e os requisitos relacionados.
+Consulte o [inventário da 1.0](1.0/inventario-testes-modoclinica.md) para os IDs das famílias de testes, suas operações e os requisitos relacionados.
 
 - Para cada regra, levantar sucesso, entradas negativas, fronteiras, estados e transições. Para ACL, incluir papel, escopo, titular/dentista e resultado da tentativa. Para concorrência e repetição, verificar primeiro e segundo efeitos no banco.
 - Usar tabelas de decisão para preços, estados e papéis. Aplicar partições de equivalência para valores, datas, textos, CPF e paginação. Usar combinações representativas em entradas independentes e cobertura completa nas interseções críticas.
 - Usar teste unitário para regras puras e datas controladas. Usar PostgreSQL real para integridade, isolamento, disputa e migrations. Usar OpenAPI e contrato HTTP para compatibilidade. Usar teste de componente para estados e comportamento do cliente. Usar navegador para jornadas que cruzam camadas.
 - Testes de propriedade verificam invariantes, como ausência de sobreposição de consultas válidas e preservação da regra de preço. Testes de mutação medem se as asserções detectam mudanças nas decisões críticas.
 - Usar fixtures pequenas, independentes e sintéticas, com relógio e seeds controláveis. Sincronizar concorrência por barreiras e esperar eventos observáveis nas jornadas. Testes de integração validam resposta, persistência e ausência de efeitos indevidos.
-- Em segurança e privacidade, verificar permissões, mascaramento, auditoria, cabeçalhos, expiração e conteúdo dos relatórios com dados sintéticos. A verificação condicionada à infraestrutura real segue no [roteiro de aceite](aceite-local-modoclinica-1.0.md#pendências-para-hospedagem-e-uso-de-dados-reais).
+- Em segurança e privacidade, verificar permissões, mascaramento, auditoria, cabeçalhos, expiração e conteúdo dos relatórios com dados sintéticos. A verificação condicionada à infraestrutura real segue no [roteiro de aceite](1.0/aceite-local-modoclinica-1.0.md#pendências-para-hospedagem-e-uso-de-dados-reais).
 
 Cada entrada da matriz deve registrar ID do caso, requisito, módulo, prioridade, papel/tenant quando aplicável, condição inicial, entrada, resultado esperado, camada, observações de estado e caminho do teste. O inventário liga requisitos a mais de uma camada somente quando cada camada verifica um risco diferente.
 
@@ -51,7 +51,7 @@ O workflow **Extended quality** roda sob demanda e semanalmente. Ele repete trê
 
 ## Próxima meta de cobertura da API
 
-A [medição consolidada](evidencias-testes-modoclinica-1.0.md#resultados-medidos) registrou 96,2% das linhas e 81,2% das ramificações. A expansão posterior superou a meta de **95% de ramificações** com casos de clínicas, agenda, pacientes, preços, privacidade e identidade. [Resultados da expansão](evidencias-testes-modoclinica-1.0.md#cobertura-ampliada)
+A [medição consolidada](1.0/evidencias-testes-modoclinica-1.0.md#resultados-medidos) registrou 96,2% das linhas e 81,2% das ramificações. A expansão posterior superou a meta de **95% de ramificações** com casos de clínicas, agenda, pacientes, preços, privacidade e identidade. [Resultados da expansão](1.0/evidencias-testes-modoclinica-1.0.md#cobertura-ampliada)
 
 Para cada cenário alcançável, vincule a decisão a um requisito e verifique o resultado e os efeitos persistidos quando aplicável. Registre os casos que exigem simulação de uma falha externa e os caminhos que a análise demonstrar serem inalcançáveis. Compare os resultados com o mesmo escopo de instrumentação. Eleve os pisos após ganhos reproduzíveis no CI.
 

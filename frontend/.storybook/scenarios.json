@@ -320,6 +320,70 @@
     "cases": ["Falha Na Assinatura Simulada"]
   },
   {
+    "story": "módulos-acessos--checkout-de-teste",
+    "cases": ["Checkout De Teste"]
+  },
+  {
+    "story": "módulos-acessos--demonstracao-ate-data",
+    "cases": ["Demonstracao Ate Data"]
+  },
+  {
+    "story": "módulos-acessos--checkout-em-revisao",
+    "cases": ["Checkout Em Revisao"]
+  },
+  {
+    "story": "módulos-acessos--checkout-recusado",
+    "cases": ["Checkout Recusado"]
+  },
+  {
+    "story": "módulos-acessos--checkout-cancelado",
+    "cases": ["Checkout Cancelado"]
+  },
+  {
+    "story": "módulos-acessos--proposta-de-adicionais",
+    "cases": ["Proposta De Adicionais"]
+  },
+  {
+    "story": "módulos-acessos--perfil-fiscal",
+    "cases": ["Perfil Fiscal"]
+  },
+  {
+    "story": "módulos-site-da-clínica--dominio-ainda-nao-vinculado",
+    "cases": ["Dominio Ainda Nao Vinculado"]
+  },
+  {
+    "story": "módulos-site-da-clínica--edicao-e-publicacao",
+    "cases": ["Edicao E Publicacao"]
+  },
+  {
+    "story": "módulos-site-da-clínica--aguardando-dominio",
+    "cases": ["Aguardando Dominio"]
+  },
+  {
+    "story": "módulos-site-da-clínica--previa-sem-dominio-verificado",
+    "cases": ["Previa Sem Dominio Verificado"]
+  },
+  {
+    "story": "módulos-site-da-clínica-apresentação--site-com-contato",
+    "cases": ["Site Com Contato"]
+  },
+  {
+    "story": "módulos-site-da-clínica-apresentação--site-sem-contato",
+    "cases": ["Site Sem Contato"]
+  },
+  {
+    "story": "módulos-cotações-de-domínio--recupera-falha-e-registra-aceite",
+    "cases": ["Recupera Falha E Registra Aceite"]
+  },
+  {
+    "story": "módulos-cotações-de-domínio--historico-em-modo-leitura",
+    "cases": ["Historico Em Modo Leitura"]
+  },
+  {
+    "story": "módulos-cotações-de-domínio--recarrega-lista-vazia",
+    "cases": ["Recarrega Lista Vazia"]
+  },
+  {
     "story": "componentes-de-domínio-acessos-ações-da-conta--convite-pendente",
     "cases": ["Convite Pendente"]
   },
@@ -842,5 +906,37 @@
     "cases": [
       "CP-04 detalhe próprio substitui o formulário e recarrega a lista"
     ]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--carregamento",
+    "cases": ["Carregamento"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--vazia",
+    "cases": ["Vazia"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--mensagens-em-leitura",
+    "cases": ["Mensagens Em Leitura"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--recupera-a-listagem",
+    "cases": ["Recupera A Listagem"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--resolucao-com-recuperacao",
+    "cases": ["Resolucao Com Recuperacao"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--pagina-e-volta",
+    "cases": ["Pagina E Volta"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--dentista-sem-caixa",
+    "cases": ["Dentista Sem Caixa"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--troca-de-clinica",
+    "cases": ["Troca De Clinica"]
   }
 ]

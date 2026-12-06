@@ -10,6 +10,7 @@ using Odonto.Api.Infrastructure;
 using Odonto.Api.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
+var seedDemo = Program.SeedDemoEnabled(builder.Environment, builder.Configuration);
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 256 * 1024);
 builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
 builder.Services.AddOpenApi("v1", options =>
@@ -37,6 +38,22 @@ if (!string.IsNullOrEmpty(keyStorage))
 builder.Services.AddSingleton<MailOutbox>();
 builder.Services.AddSingleton<AccountLinks>();
 builder.Services.AddSingleton<Mfa>();
+builder.Services.AddHttpClient<MercadoPagoTest>(client =>
+{
+    client.BaseAddress = Program.MercadoPagoOrigin(builder.Environment, builder.Configuration);
+    client.Timeout = TimeSpan.FromSeconds(8);
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddHttpClient("twilio", client =>
+{
+    client.BaseAddress = Program.TwilioOrigin(builder.Environment, builder.Configuration);
+    client.Timeout = TimeSpan.FromSeconds(8);
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddHostedService<WhatsAppDispatch>();
+var checkoutMode = Checkout.Mode(builder.Environment, builder.Configuration);
+if (checkoutMode == "test")
+{
+    builder.Services.AddHostedService<MercadoPagoInbox>();
+}
 builder.AddTransactionalMail();
 var identityOrigin = new IdentityOrigin(builder.Configuration["App:EdgeProxyKey"]);
 builder.Services.AddRateLimiter(options =>
@@ -77,9 +94,15 @@ app.Use(async (context, next) =>
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseRateLimiter();
+var twilioDemo = WhatsAppDispatch.LiveEnabled(app.Configuration);
 app.Use(async (context, next) =>
 {
+    var providerCallback = HttpMethods.IsPost(context.Request.Method) &&
+        ((checkoutMode == "test" && context.Request.Path == MercadoPagoCallback.Path) ||
+         (twilioDemo && (context.Request.Path == WhatsAppEndpoints.InboundPath ||
+                        context.Request.Path == WhatsAppEndpoints.StatusPath)));
     if (context.Request.Path.StartsWithSegments("/api/v1") &&
+        !providerCallback &&
         !(HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method) ||
           HttpMethods.IsOptions(context.Request.Method)) &&
         context.Request.Headers["X-Odonto-Request"] != "1")
@@ -95,13 +118,8 @@ if (app.Configuration.GetValue("Database:ApplyMigrations", false))
     await DatabaseMigrations.ApplyAsync(app.Services.GetRequiredService<NpgsqlDataSource>());
 }
 
-if (app.Configuration.GetValue("Database:SeedDemo", false))
+if (seedDemo)
 {
-    if (!app.Environment.IsDevelopment())
-    {
-        throw new InvalidOperationException("Demo data requires the Development environment.");
-    }
-
     await DemoSeed.ApplyAsync(app.Services.GetRequiredService<NpgsqlDataSource>());
 }
 
@@ -118,6 +136,23 @@ api.MapIdentity();
 api.MapAccountLinks();
 Mfa.Map(api);
 api.MapBilling(app.Environment.IsDevelopment());
+if (checkoutMode != "disabled")
+{
+    Checkout.Map(api, checkoutMode);
+}
+if (checkoutMode == "test")
+{
+    app.MapPost(MercadoPagoCallback.Path, MercadoPagoCallback.Receive);
+}
+if (twilioDemo)
+{
+    app.MapPost(WhatsAppEndpoints.InboundPath, WhatsAppEndpoints.Callback);
+    app.MapPost(WhatsAppEndpoints.StatusPath, WhatsAppEndpoints.Callback);
+}
+if (Program.DemonstrationRoutesEnabled(app.Environment, app.Configuration))
+{
+    Demonstration.Map(api);
+}
 api.MapInterests(Program.PublicInterestEnabled(app.Environment, app.Configuration));
 api.MapAccessManagement(Program.ClinicProvisioningEnabled(app.Environment, app.Configuration));
 api.MapClinics();
@@ -130,12 +165,37 @@ api.MapAppointments();
 api.MapLifecycle();
 api.MapDashboard();
 api.MapGovernance();
+ClinicSites.Map(api);
+DomainQuotes.Map(api);
+WhatsAppEndpoints.Map(api);
 
 await app.RunAsync();
 
 public partial class Program
 {
+    internal static Uri TwilioOrigin(IHostEnvironment environment, IConfiguration configuration) =>
+        environment.IsDevelopment() && configuration.GetValue<bool>("WhatsApp:UseLocalProviderFixture")
+            ? new Uri("http://provider-fixture:8080/") : new Uri("https://api.twilio.com/");
+
+    internal static Uri MercadoPagoOrigin(IHostEnvironment environment, IConfiguration configuration) =>
+        environment.IsDevelopment() && configuration.GetValue<bool>("Billing:UseLocalProviderFixture")
+            ? new Uri("http://provider-fixture:8080/") : new Uri("https://api.mercadopago.com/");
+
     internal static int IdentityPermitLimit(IHostEnvironment environment) => environment.IsDevelopment() ? 20 : 12;
+
+    internal static bool SeedDemoEnabled(IHostEnvironment environment, IConfiguration configuration)
+    {
+        var enabled = configuration.GetValue("Database:SeedDemo", false);
+        if (enabled && !environment.IsDevelopment())
+        {
+            throw new InvalidOperationException("Demo data requires the Development environment.");
+        }
+
+        return enabled;
+    }
+
+    internal static bool DemonstrationRoutesEnabled(IHostEnvironment environment, IConfiguration configuration) =>
+        environment.IsDevelopment() || configuration.GetValue<Guid?>("App:DemoClinicId").HasValue;
 
     internal static bool ClinicProvisioningEnabled(IHostEnvironment environment, IConfiguration configuration) =>
         environment.IsDevelopment() || configuration.GetValue("App:ClinicProvisioning", false);

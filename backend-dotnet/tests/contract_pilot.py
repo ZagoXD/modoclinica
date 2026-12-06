@@ -42,6 +42,55 @@ class PilotContract(unittest.TestCase):
         record = next(item for item in records if item["id"] == protocol)
         self.assertEqual(record["email"], email)
 
+    def test_CM_07_only_platform_operator_can_page_clinics_with_subscription(self):
+        marker = f"paginacao-{uuid4().hex}"
+        expected = set(
+            postgres(f"""
+            WITH added AS (
+                INSERT INTO odonto.clinics (id, slug, name)
+                SELECT md5('{marker}' || n)::uuid, '{marker}-' || n,
+                       'Clínica sintética com nome compartilhado'
+                FROM generate_series(1, 52) n
+                RETURNING id, slug
+            )
+            INSERT INTO odonto.subscriptions (clinic_id, plan)
+            SELECT id, CASE WHEN right(slug, 1) = '0' THEN 'solo' ELSE 'clinic' END
+            FROM added RETURNING clinic_id::text;
+            """).splitlines()
+        )
+        path = "/operations/clinics"
+        try:
+            self.assertEqual(Client().request(path)[0], 401)
+            self.assertEqual(self.clinic.client.request(path)[0], 403)
+            status, first = self.operator.request(path)
+            self.assertEqual(status, 200, first)
+            self.assertEqual(len(first), 50)
+            self.assertEqual(self.operator.request(path + "?offset=-1"), (200, first))
+            total = int(postgres("SELECT count(*) FROM odonto.subscriptions;"))
+            pages = []
+            for offset in range(0, total + 50, 50):
+                status, page = self.operator.request(f"{path}?offset={offset}")
+                self.assertEqual(status, 200, page)
+                self.assertLessEqual(len(page), 50)
+                pages.extend(page)
+            matches = [item for item in pages if item["slug"].startswith(marker)]
+            self.assertEqual(len(matches), 52)
+            self.assertEqual({item["id"] for item in matches}, expected)
+            self.assertEqual([item["id"] for item in matches], sorted(expected))
+            for item in matches:
+                self.assertEqual(set(item), {"id", "slug", "name", "state", "plan"})
+                self.assertEqual(item["state"], "active")
+                self.assertEqual(
+                    item["plan"], "solo" if item["slug"].endswith("0") else "clinic"
+                )
+        finally:
+            postgres(f"""
+                DELETE FROM odonto.subscriptions WHERE clinic_id IN (
+                    SELECT id FROM odonto.clinics WHERE slug LIKE '{marker}-%'
+                );
+                DELETE FROM odonto.clinics WHERE slug LIKE '{marker}-%';
+                """)
+
     def test_CM_07_duplicate_admin_email_rolls_back_new_clinic_and_subscription(self):
         _, _, existing_email = self.clinic.actor_client("admin")
         slug = "rollback-" + uuid4().hex

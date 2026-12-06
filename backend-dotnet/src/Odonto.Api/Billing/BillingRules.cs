@@ -1,9 +1,14 @@
+using System.Text.Json.Serialization;
 using Odonto.Api.Infrastructure;
 
 namespace Odonto.Api.Billing;
 
 public sealed record Plan(string Code, string Name, decimal MonthlyBrl, int Dentists, int Units, int Logins);
-public sealed record BillingState(string Code, int DaysOverdue, bool CanOperate, bool ShowNotice);
+public sealed record BillingState(string Code, int DaysOverdue, bool CanOperate, bool ShowNotice)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? DemonstrationExpiresAt { get; init; }
+}
 
 public static class BillingRules
 {
@@ -19,12 +24,12 @@ public static class BillingRules
 
     public static BillingState State(DateOnly? dueDate, DateOnly today)
     {
-        if (dueDate is null || today < dueDate)
+        if (dueDate is not { } due || today < due)
         {
             return new("active", 0, true, false);
         }
 
-        var days = today.DayNumber - dueDate.Value.DayNumber;
+        var days = today.DayNumber - due.DayNumber;
         return new(days switch { 0 => "active", <= 7 => "grace", _ => "suspended" },
             days, days <= 7, days is 0 or 3 or 7);
     }

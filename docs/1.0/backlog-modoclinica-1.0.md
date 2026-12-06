@@ -1,6 +1,6 @@
 # Modo Clínica 1.0 — backlog de implementação
 
-**Status:** 1.0 disponível na stack local com site e painel Next.js, API C# e dados sintéticos. O [guia de aceite](aceite-local-modoclinica-1.0.md) reúne os testes e as pendências de hospedagem. As fontes de escopo são a [especificação 1.0](especificacao-modoclinica-1.0.md), os [wireframes](wireframes-modoclinica-1.0.md), o [levantamento](levantamento-modoclinica.md) e os critérios aprovados de [LGPD](lgpd-modoclinica.md) e [ASVS](asvs-5-modoclinica.md).
+**Status:** 1.0 disponível na stack local com site e painel Next.js, API C# e dados sintéticos. O [guia de aceite](aceite-local-modoclinica-1.0.md) reúne os testes e as pendências de hospedagem. As fontes de escopo são a [especificação 1.0](especificacao-modoclinica-1.0.md), os [wireframes](wireframes-modoclinica-1.0.md), o [levantamento](../levantamento-modoclinica.md) e os critérios aprovados de [LGPD](../lgpd-modoclinica.md) e [ASVS](../asvs-5-modoclinica.md).
 
 ## Organização das entregas
 
@@ -174,7 +174,7 @@ O check de navegador integra a decisão de **CI required** para mudanças no fro
 - **Definição.** Criar a base visual e de navegação para o redesenho aprovado.
 - **Objetivo.** Garantir consistência e comportamento acessível de todas as telas novas.
 - **Escopo.** Componentes de formulário, botão, tabela, painel, modal, alerta, skeleton, spinner e estados de tela; estrutura pública, clínica e operação.
-- **Arquitetura.** Next.js/TypeScript com componentes e estilos compartilhados, layout adaptável, foco e rótulos centralizados nos padrões de UI. O site e o painel consomem a API C# em `/api/v1` pelo proxy do frontend na mesma origem. O cliente segue o OpenAPI e o [guia de integração](../backend-dotnet/README.md#integração-com-o-painel-10), incluindo UUIDs, JSON em camelCase, sessão por cookie HttpOnly e o cabeçalho `X-Odonto-Request: 1` nas requisições de escrita.
+- **Arquitetura.** Next.js/TypeScript com componentes e estilos compartilhados, layout adaptável, foco e rótulos centralizados nos padrões de UI. O site e o painel consomem a API C# em `/api/v1` pelo proxy do frontend na mesma origem. O cliente segue o OpenAPI e o [guia de integração](../../backend-dotnet/README.md#integração-com-o-painel-10), incluindo UUIDs, JSON em camelCase, sessão por cookie HttpOnly e o cabeçalho `X-Odonto-Request: 1` nas requisições de escrita.
 - **Critérios de aceite.** Exemplos públicos e autenticados demonstram carregamento, envio, sucesso, vazio e erro; teclado e foco funcionam; a 360, 768 e 1440 px textos longos não cortam botões nem ampliam o layout. Os fluxos principais do site e do painel passam no navegador com o frontend conectado à stack C# e o Django desligado. A regressão ponta a ponta é registrada na OD1-25.
 
 ### OD1-12 — Site comercial e captura de interesse
@@ -319,7 +319,7 @@ O [backlog de publicação](backlog-publicacao-modoclinica-1.0.md) detalha as se
 
 ### OD1-24 — Verificação ASVS e LGPD da 1.0
 
-- **Status:** Done no escopo local. Sessão, MFA, privacidade, proxy, dependências e resposta a incidente com evidências no [guia de segurança](../backend-dotnet/SEGURANCA-LOCAL.md). Controles de infraestrutura e uso real seguem no guia de aceite.
+- **Status:** Done no escopo local. Sessão, MFA, privacidade, proxy, dependências e resposta a incidente com evidências no [guia de segurança](../../backend-dotnet/SEGURANCA-LOCAL.md). Controles de infraestrutura e uso real seguem no guia de aceite.
 
 - **Branch** `test/od1-24-verificacao-asvs-lgpd` · **Depende de** OD1-07, OD1-08, OD1-12, OD1-21, OD1-22, OD1-23.
 - **Definição.** Consolidar a verificação de segurança e privacidade do alvo C#/Next.js.
@@ -341,7 +341,7 @@ O [backlog de publicação](backlog-publicacao-modoclinica-1.0.md) detalha as se
 
 ## Rastreabilidade
 
-A expansão de cobertura após o aceite local está no [plano de testes](plano-testes-modoclinica.md) e no [milestone de qualidade](https://github.com/ZagoXD/modoclinica/milestone/1).
+A expansão de cobertura após o aceite local está no [plano de testes](../plano-testes-modoclinica.md) e no [milestone de qualidade](https://github.com/ZagoXD/modoclinica/milestone/1).
 
 | Origem | Tarefas |
 |---|---|

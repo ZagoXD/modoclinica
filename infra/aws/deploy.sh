@@ -83,7 +83,47 @@ else
   printf '%s\n' 'App__RequireMfaForAll=true' >>"$scratch/api.env"
 fi
 printf '%s\n' "TUNNEL_TOKEN=$tunnel" >"$scratch/tunnel.env"
-printf '%s\n' "MODO_EDGE_PROXY_KEY=$proxy_key" >"$scratch/frontend.env"
+saas_hosts="$hostname"
+if [[ $environment == prod ]]; then saas_hosts="$saas_hosts,www.$hostname"; fi
+printf '%s\n' "MODO_EDGE_PROXY_KEY=$proxy_key" "MODO_SAAS_HOSTS=$saas_hosts" >"$scratch/frontend.env"
+
+# Optional environment-specific 2.0 settings. A missing parameter keeps all external effects disabled.
+if parameter release-2-0 >"$scratch/release-2-0.json" 2>"$scratch/release-2-0.err"; then
+  python3 - "$environment" "$scratch" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+environment, location = sys.argv[1:]
+directory = Path(location)
+settings = json.loads((directory / "release-2-0.json").read_text())
+common = {"App__VerifiedSiteHosts"}
+allowlist = {
+    "api": common | ({
+        "Billing__CheckoutMode", "Billing__TestAccessToken", "Billing__TestSellerId",
+        "Billing__TestWebhookSecret", "Billing__SimulationRecipient",
+    } if environment == "dev" else {
+        "App__DemoClinicId", "WhatsApp__ProductionDemoEnabled", "WhatsApp__AccountSid", "WhatsApp__AuthToken",
+        "WhatsApp__Sender", "WhatsApp__DemoRecipient", "WhatsApp__Templates__receipt",
+        "WhatsApp__Templates__reminder", "WhatsApp__Templates__reschedule", "WhatsApp__Templates__cancellation",
+    }),
+    "frontend": {"MODO_PUBLIC_CLINIC_HOSTS"},
+}
+if not isinstance(settings, dict) or settings.keys() - allowlist.keys():
+    raise SystemExit("Invalid release configuration sections.")
+for service, values in settings.items():
+    if not isinstance(values, dict) or values.keys() - allowlist[service]:
+        raise SystemExit("Invalid release configuration keys.")
+    with (directory / f"{service}.env").open("a") as target:
+        for name, value in values.items():
+            if not isinstance(value, str) or len(value) > 1024 or any(ord(char) < 32 for char in value):
+                raise SystemExit("Invalid release configuration value.")
+            target.write(f"{name}={value}\n")
+PY
+elif ! grep -q ParameterNotFound "$scratch/release-2-0.err"; then
+  echo 'Não foi possível carregar a configuração 2.0.' >&2
+  exit 1
+fi
 
 aws ecr get-login-password --region "$region" | docker login --username AWS --password-stdin "$registry" >/dev/null
 frontend="$registry/modoclinica/frontend@$frontend_digest"
@@ -143,6 +183,7 @@ start_release() {
 smoke() {
   for ((attempt=1; attempt<=45; attempt++)); do
     if curl --fail --silent --max-time 4 --cacert "$tls_dir/ca.crt" --resolve frontend:3443:127.0.0.1 \
+         --header "Host: $hostname" \
          https://frontend:3443/api/v1/version >/dev/null &&
        docker exec frontend node -e 'fetch(new URL("/health/ready",process.env.INTERNAL_API_URL),{signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))'; then return; fi
     sleep 2

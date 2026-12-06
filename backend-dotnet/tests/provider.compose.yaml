@@ -1,0 +1,19 @@
+services:
+  api:
+    environment:
+      App__PublicOrigin: https://dev.modoclinica.com
+      Billing__CheckoutMode: test
+      Billing__UseLocalProviderFixture: "true"
+      Billing__TestSellerId: "7"
+      Billing__TestAccessToken: fixture-token
+      Billing__TestWebhookSecret: fixture-mp-webhook
+    depends_on:
+      provider-fixture:
+        condition: service_started
+  provider-fixture:
+    image: python:3.12-alpine
+    command: ["python", "-B", "/provider.py"]
+    volumes:
+      - ./backend-dotnet/tests/mp_fixture.py:/provider.py:ro
+    ports:
+      - "127.0.0.1:${MODO_TEST_PROVIDER_PORT:?}:8080"

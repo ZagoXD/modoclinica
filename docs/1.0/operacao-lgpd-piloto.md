@@ -1,6 +1,6 @@
 # Operação de privacidade da 1.0
 
-Decisão de 5 de dezembro de 2026 — homologação exclusivamente com dados sintéticos. A landing e o login ficam públicos. A aplicação restringe o acesso a dados às sessões e aos papéis autorizados. Esta decisão impede a abertura do piloto real enquanto os critérios abaixo estiverem pendentes. [Critérios LGPD](lgpd-modoclinica.md) · [Homologação](homologacao-aws-1.0.md)
+Decisão de 5 de dezembro de 2026 — homologação exclusivamente com dados sintéticos. A landing e o login ficam públicos. A aplicação restringe o acesso a dados às sessões e aos papéis autorizados. Esta decisão impede a abertura do piloto real enquanto os critérios abaixo estiverem pendentes. [Critérios LGPD](../lgpd-modoclinica.md) · [Homologação](homologacao-aws-1.0.md)
 
 ## Responsável e canal de privacidade
 

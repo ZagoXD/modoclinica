@@ -57,6 +57,7 @@ internal static partial class Appointments
                 return TypedResults.Ok(edited);
             }
 
+            var scheduleChanged = moved || switched;
             var placement = await PriceEndpoints.CheckContext(db, tx, actor, clinic, context);
             switched |= placement.Plan?.Id != old.PlanId;
             Quote? quote = null;
@@ -103,7 +104,7 @@ internal static partial class Appointments
                 """, args, tx);
             var updated = await Find(db, tx, actor, clinic, id);
             await Event(db, tx, actor, clinic, id, moved ? "rescheduled" : "edited",
-                old.Status, updated.Status, null, Snapshot(old), Snapshot(updated));
+                old.Status, updated.Status, null, Snapshot(old), Snapshot(updated), scheduleChanged);
             return TypedResults.Ok(updated);
         });
     }

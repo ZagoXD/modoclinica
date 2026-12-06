@@ -1,6 +1,7 @@
 "use client";
 
 import { ClinicSettings, Units } from "@/modules/clinica";
+import Link from "next/link";
 import { useClinicPanel } from "../panel-layout";
 
 export default function Page() {
@@ -10,6 +11,11 @@ export default function Page() {
     <>
       <ClinicSettings editable={editable} />
       <Units editable={editable} />
+      {actor.role === "admin" ? (
+        <Link className="btn btn-secondary" href="/configuracoes/site">
+          Gerenciar site da clínica
+        </Link>
+      ) : null}
     </>
   );
 }

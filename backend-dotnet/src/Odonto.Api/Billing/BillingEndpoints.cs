@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Dapper;
 using Npgsql;
 using Odonto.Api.Identity;
@@ -21,12 +22,12 @@ internal static class BillingEndpoints
         NpgsqlConnection db, NpgsqlTransaction tx, Guid clinicId, TimeProvider clock)
     {
         var subscription = await Get(db, clinicId, tx, locked: true);
-        if (!BillingRules.State(AsDate(subscription.OverdueSince), Today(clock, subscription.TimeZone)).CanOperate)
+        if (!State(subscription, clock).CanOperate)
         {
             throw ApiException.Conflict("subscription_suspended", "A clínica está em modo de leitura.");
         }
 
-        return BillingRules.For(subscription.Plan);
+        return EffectivePlan(subscription);
     }
 
     internal static DateOnly Today(TimeProvider clock, string zone)
@@ -36,22 +37,21 @@ internal static class BillingEndpoints
     }
 
     private static async Task<IResult> Read(
-        HttpContext http, SessionAccess access, NpgsqlDataSource dataSource, TimeProvider clock)
+        HttpContext http, SessionAccess access, NpgsqlDataSource dataSource, TimeProvider clock,
+        IWebHostEnvironment environment, IConfiguration configuration)
     {
         var actor = await access.RequireAsync(http);
         var clinicId = actor.RequireClinic();
         await using var db = await dataSource.OpenConnectionAsync(http.RequestAborted);
         var subscription = await Get(db, clinicId);
-        var due = AsDate(subscription.OverdueSince);
-        var state = BillingRules.State(due, Today(clock, subscription.TimeZone));
         return actor.Role == "admin"
-            ? TypedResults.Ok(new SubscriptionView(BillingRules.For(subscription.Plan), state, due))
-            : TypedResults.Ok(state);
+            ? TypedResults.Ok(View(subscription, clock, Checkout.Mode(environment, configuration) != "disabled"))
+            : TypedResults.Ok(State(subscription, clock));
     }
 
     private static async Task<IResult> Simulate(
         Guid clinicId, BillingSimulation input, HttpContext http, SessionAccess access,
-        NpgsqlDataSource dataSource, TimeProvider clock)
+        NpgsqlDataSource dataSource, TimeProvider clock, IWebHostEnvironment environment, IConfiguration configuration)
     {
         var actor = await access.RequireAsync(http);
         actor.RequireRole("operator");
@@ -64,6 +64,11 @@ internal static class BillingEndpoints
         await using var db = await dataSource.OpenConnectionAsync(http.RequestAborted);
         await using var tx = await db.BeginTransactionAsync(http.RequestAborted);
         var current = await Get(db, clinicId, tx, locked: true);
+        var checkoutAvailable = Checkout.Mode(environment, configuration) != "disabled";
+        if (current.IsDemonstration)
+        {
+            throw ApiException.Conflict("demonstration_billing_disabled", "A clínica de demonstração não gera cobrança.");
+        }
         var seen = await db.QuerySingleOrDefaultAsync<OldEvent>("""
             SELECT sequence, plan, overdue_since::timestamp AS "OverdueSince"
             FROM odonto.billing_events WHERE clinic_id = @clinicId AND event_id = @EventId
@@ -76,12 +81,12 @@ internal static class BillingEndpoints
                 throw ApiException.Conflict("event_conflict", "Este evento já existe com outro conteúdo.");
             }
 
-            return TypedResults.Ok(View(current, clock));
+            return TypedResults.Ok(View(current, clock, checkoutAvailable));
         }
 
         if (input.Sequence <= current.LastSequence)
         {
-            return TypedResults.Ok(View(current, clock));
+            return TypedResults.Ok(View(current, clock, checkoutAvailable));
         }
 
         var overdueAt = input.OverdueSince?.ToDateTime(TimeOnly.MinValue);
@@ -94,25 +99,49 @@ internal static class BillingEndpoints
             """, new { clinicId, input.EventId, input.Sequence, plan.Code, overdueText }, tx);
         await Audit.AddAsync(db, tx, actor, "billing.simulated", input.EventId, clinicId);
         await tx.CommitAsync(http.RequestAborted);
-        return TypedResults.Ok(View(current with { Plan = plan.Code, OverdueSince = overdueAt }, clock));
+        return TypedResults.Ok(View(current with { Plan = plan.Code, OverdueSince = overdueAt }, clock, checkoutAvailable));
     }
 
-    private static SubscriptionView View(Subscription subscription, TimeProvider clock) =>
-        new(BillingRules.For(subscription.Plan),
-            BillingRules.State(AsDate(subscription.OverdueSince), Today(clock, subscription.TimeZone)),
-            AsDate(subscription.OverdueSince));
+    private static SubscriptionView View(Subscription subscription, TimeProvider clock, bool checkoutAvailable) =>
+        new(EffectivePlan(subscription), State(subscription, clock), AsDate(subscription.OverdueSince))
+        {
+            CheckoutAvailable = checkoutAvailable && !subscription.IsDemonstration ? true : null
+        };
+
+    private static Plan EffectivePlan(Subscription subscription) =>
+        BillingRules.For(subscription.IsDemonstration ? subscription.DemonstrationPlan ?? subscription.Plan : subscription.Plan);
+
+    internal static BillingState State(Subscription subscription, TimeProvider clock)
+    {
+        if (!subscription.IsDemonstration)
+        {
+            return subscription.TestPaidUntil is { } paid
+                ? BillingRules.State(DateOnly.FromDateTime(paid), Today(clock, "America/Sao_Paulo"))
+                : BillingRules.State(AsDate(subscription.OverdueSince), Today(clock, subscription.TimeZone));
+        }
+
+        var active = subscription.DemonstrationExpiresAt > clock.GetUtcNow().UtcDateTime;
+        return new(active ? "demonstration" : "suspended", 0, active, true)
+        {
+            DemonstrationExpiresAt = subscription.DemonstrationExpiresAt
+        };
+    }
 
     private static DateOnly? AsDate(DateTime? value) =>
         value is { } date ? DateOnly.FromDateTime(date) : null;
 
-    private static async Task<Subscription> Get(
+    internal static async Task<Subscription> Get(
         NpgsqlConnection db, Guid clinicId, NpgsqlTransaction? tx = null, bool locked = false)
     {
         var command = """
             SELECT s.plan, s.overdue_since::timestamp AS "OverdueSince", s.last_sequence AS "LastSequence",
-                   c.time_zone AS "TimeZone"
+                   c.time_zone AS "TimeZone", s.is_demonstration AS "IsDemonstration",
+                   d.plan AS "DemonstrationPlan", CASE WHEN d.revoked_at IS NULL
+                      THEN d.expires_at END AS "DemonstrationExpiresAt",
+                   s.test_paid_until::timestamp AS "TestPaidUntil"
             FROM odonto.subscriptions s
             JOIN odonto.clinics c ON c.id = s.clinic_id
+            LEFT JOIN odonto.demonstration_grants d ON d.clinic_id = s.clinic_id
             WHERE s.clinic_id = @clinicId
             """;
         if (locked)
@@ -124,9 +153,14 @@ internal static class BillingEndpoints
             ?? throw ApiException.NotFound();
     }
 
-    private sealed record Subscription(string Plan, DateTime? OverdueSince, long LastSequence, string TimeZone);
+    internal sealed record Subscription(string Plan, DateTime? OverdueSince, long LastSequence, string TimeZone,
+        bool IsDemonstration, string? DemonstrationPlan, DateTime? DemonstrationExpiresAt, DateTime? TestPaidUntil);
     private sealed record OldEvent(long Sequence, string Plan, DateTime? OverdueSince);
 }
 
 internal sealed record BillingSimulation(Guid EventId, long Sequence, string? Plan, DateOnly? OverdueSince);
-internal sealed record SubscriptionView(Plan Plan, BillingState State, DateOnly? OverdueSince);
+internal sealed record SubscriptionView(Plan Plan, BillingState State, DateOnly? OverdueSince)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? CheckoutAvailable { get; init; }
+}

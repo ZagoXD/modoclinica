@@ -74,3 +74,60 @@ test("CP-05 proxy de páginas não intercepta a API nem os arquivos estáticos",
   ])
     assert.equal(matches(path), false, path);
 });
+
+test("DOM-03 host de clínica publica somente a home e protege rotas privadas", async () => {
+  vi.stubEnv("MODO_PUBLIC_CLINIC_HOSTS", "clinica-a.example.test");
+  try {
+    const target = (path, host = "CLINICA-A.example.test:443") =>
+      new NextRequest("https://clinica-a.example.test" + path, {
+        headers: { host },
+      });
+    const home = proxy(target("/"));
+    assert.match(home.headers.get("x-middleware-rewrite"), /\/site-publico$/);
+    assert.equal(home.headers.get("x-robots-tag"), "noindex");
+    const robots = proxy(target("/robots.txt"));
+    assert.match(await robots.text(), /Disallow: \//);
+    for (const path of ["/login", "/painel", "/configuracoes", "/site-publico"])
+      assert.equal(proxy(target(path)).status, 404, path);
+    assert.equal(
+      proxy(target("/", "modoclinica.com")).headers.get("x-middleware-rewrite"),
+      null,
+    );
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test("PUB-04 hostname desconhecido não herda a entrada SaaS pelo proxy", () => {
+  vi.stubEnv("MODO_SAAS_HOSTS", "dev.modoclinica.com");
+  vi.stubEnv(
+    "MODO_PUBLIC_CLINIC_HOSTS",
+    "clinica-a.example.test, dev.modoclinica.com",
+  );
+  try {
+    const target = (path, host) =>
+      new NextRequest("https://" + host + path, {
+        headers: { host, "x-forwarded-host": "dev.modoclinica.com" },
+      });
+    for (const hostname of ["modoclinica.com", "desconhecido.example.test"]) {
+      assert.equal(proxy(target("/", hostname)).status, 404);
+      assert.equal(proxy(target("/login", hostname)).status, 404);
+    }
+    assert.equal(
+      proxy(target("/login", "DEV.MODOCLINICA.COM:443")).status,
+      200,
+    );
+    assert.match(
+      proxy(target("/", "clinica-a.example.test.")).headers.get(
+        "x-middleware-rewrite",
+      ),
+      /\/site-publico$/,
+    );
+    assert.equal(
+      proxy(target("/login", "clinica-a.example.test.")).status,
+      404,
+    );
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

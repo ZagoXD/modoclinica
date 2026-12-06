@@ -1,0 +1,284 @@
+using System.Globalization;
+using System.Text.Json;
+using Dapper;
+using Npgsql;
+using Odonto.Api.Billing;
+using Odonto.Api.Identity;
+using Odonto.Api.Infrastructure;
+
+namespace Odonto.Api.Clinics;
+
+internal static class ClinicSites
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private static readonly TimeSpan ProofValidity = TimeSpan.FromDays(30);
+
+    internal static void Map(RouteGroupBuilder api)
+    {
+        api.MapGet("/public/clinic-sites/{hostname}", Published).Produces<PublishedClinicSite>();
+        api.MapGet("/clinic/site", Read).Produces<ClinicSiteView>();
+        api.MapPut("/clinic/site/draft", Draft).Produces<ClinicSiteView>();
+        api.MapPost("/clinic/site/publication", Publish).Produces<ClinicSiteView>();
+        api.MapPost("/clinic/site/rollback", Rollback).Produces<ClinicSiteView>();
+        api.MapPut("/operations/clinics/{clinicId:guid}/site", Bind).Produces<ClinicSiteView>();
+        api.MapDelete("/operations/clinics/{clinicId:guid}/site", Pause);
+    }
+
+    internal static string Hostname(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input) || input.Length > 254)
+        {
+            throw InvalidHost();
+        }
+        string host;
+        try
+        {
+            var ascii = new IdnMapping { UseStd3AsciiRules = true }.GetAscii(input.Trim());
+            host = (ascii.EndsWith('.') ? ascii[..^1] : ascii).ToLowerInvariant();
+        }
+        catch (ArgumentException)
+        {
+            throw InvalidHost();
+        }
+
+        if (host.Length > 253 || !host.Contains('.') || Uri.CheckHostName(host) != UriHostNameType.Dns ||
+            host is "dev.modoclinica.com" or "www.modoclinica.com" or "modoclinica.com" or "sites-dev.modoclinica.com" ||
+            host.EndsWith(".localhost", StringComparison.Ordinal) || host.EndsWith(".local", StringComparison.Ordinal))
+        {
+            throw InvalidHost();
+        }
+        return host;
+    }
+
+    internal static bool ApprovedFor(string host, Guid clinic, string? approvals, bool development)
+    {
+        string? approval = null;
+        foreach (var entry in (approvals ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            var separator = entry.IndexOf('=');
+            if (!(separator < 0 ? entry.AsSpan() : entry.AsSpan(0, separator)).SequenceEqual(host))
+            {
+                continue;
+            }
+
+            if (approval is not null)
+            {
+                return false;
+            }
+
+            approval = entry;
+        }
+
+        if (approval is null)
+        {
+            return false;
+        }
+
+        return approval.Length == host.Length
+            ? development && host.EndsWith(".example.test", StringComparison.Ordinal)
+            : Guid.TryParseExact(approval.AsSpan(host.Length + 1), "D", out var id) && id == clinic;
+    }
+
+    private static bool CurrentProof(
+        string host, Guid clinic, DateTime? verifiedAt, DateTimeOffset now, IConfiguration configuration, IHostEnvironment environment) =>
+        verifiedAt is { } date && date <= now.UtcDateTime && date > (now - ProofValidity).UtcDateTime &&
+        ApprovedFor(host, clinic, configuration["App:VerifiedSiteHosts"], environment.IsDevelopment());
+
+    private static ApiException InvalidHost() =>
+        ApiException.Invalid("invalid_hostname", "Informe apenas um hostname público e disponível.");
+
+    private static async Task<IResult> Published(
+        string hostname, NpgsqlDataSource database, HttpContext http, TimeProvider clock,
+        IConfiguration configuration, IWebHostEnvironment environment)
+    {
+        var canonical = Hostname(hostname);
+        await using var db = await database.OpenConnectionAsync(http.RequestAborted);
+        var row = await db.QuerySingleOrDefaultAsync<PublishedRow>("""
+            SELECT s.clinic_id AS "ClinicId", s.published::text AS "Json", s.verified_at AS "VerifiedAt"
+            FROM odonto.clinic_sites s JOIN odonto.clinics c ON c.id=s.clinic_id
+            WHERE s.hostname=@canonical AND s.verified_at IS NOT NULL AND s.published IS NOT NULL
+              AND c.state='active'
+            """, new { canonical }) ?? throw ApiException.NotFound();
+        if (!CurrentProof(canonical, row.ClinicId, row.VerifiedAt, clock.GetUtcNow(), configuration, environment))
+        {
+            throw ApiException.NotFound();
+        }
+
+        var subscription = await BillingEndpoints.Get(db, row.ClinicId);
+        if (!BillingEndpoints.State(subscription, clock).CanOperate)
+        {
+            throw ApiException.NotFound();
+        }
+
+        return TypedResults.Ok(new PublishedClinicSite(canonical, JsonSerializer.Deserialize<ClinicSiteContent>(row.Json, Json)!));
+    }
+
+    private static Task<ClinicSiteView> Read(
+        HttpContext http, ClinicData data, TimeProvider clock, IConfiguration configuration, IWebHostEnvironment environment) =>
+        data.Read(http, async (db, actor, clinic) =>
+        {
+            actor.RequireRole("admin");
+            return View(await ReadSite(db, clinic, null), clinic, clock.GetUtcNow(), configuration, environment);
+        });
+
+    private static Task<ClinicSiteView> Draft(
+        ClinicSiteContent input, HttpContext http, ClinicData data, TimeProvider clock,
+        IConfiguration configuration, IWebHostEnvironment environment) =>
+        data.Write(http, ["admin"], async (db, tx, actor, clinic, _) =>
+        {
+            var draft = JsonSerializer.Serialize(Normalize(input), Json);
+            var count = await db.ExecuteAsync("""
+                UPDATE odonto.clinic_sites SET draft=CAST(@draft AS jsonb) WHERE clinic_id=@clinic
+                """, new { clinic, draft }, tx);
+            if (count == 0)
+            {
+                throw ApiException.NotFound();
+            }
+            await Audit.AddAsync(db, tx, actor, "site.draft.saved");
+            return View(await ReadSite(db, clinic, tx), clinic, clock.GetUtcNow(), configuration, environment);
+        });
+
+    private static Task<ClinicSiteView> Publish(
+        HttpContext http, ClinicData data, TimeProvider clock, IConfiguration configuration, IWebHostEnvironment environment) =>
+        ChangePublication(http, data, clock, configuration, environment, false);
+
+    private static Task<ClinicSiteView> Rollback(
+        HttpContext http, ClinicData data, TimeProvider clock, IConfiguration configuration, IWebHostEnvironment environment) =>
+        ChangePublication(http, data, clock, configuration, environment, true);
+
+    private static Task<ClinicSiteView> ChangePublication(
+        HttpContext http, ClinicData data, TimeProvider clock, IConfiguration configuration,
+        IHostEnvironment environment, bool rollback) =>
+        data.Write(http, ["admin"], async (db, tx, actor, clinic, _) =>
+        {
+            var now = clock.GetUtcNow();
+            var site = await FindSite(db, clinic, tx);
+            if (site is null || !CurrentProof(site.Hostname, clinic, site.VerifiedAt, now, configuration, environment))
+            {
+                throw SiteNotReady();
+            }
+
+            var changed = await db.ExecuteAsync("""
+                UPDATE odonto.clinic_sites SET
+                    published=CASE WHEN @rollback THEN previous_publication ELSE draft END,
+                    previous_publication=published, published_at=@now
+                WHERE clinic_id=@clinic
+                  AND (CASE WHEN @rollback THEN previous_publication ELSE draft END) IS NOT NULL
+                """, new { clinic, rollback, now }, tx);
+            if (changed == 0)
+            {
+                throw SiteNotReady();
+            }
+            await Audit.AddAsync(db, tx, actor, rollback ? "site.publication.restored" : "site.published");
+            return View(await ReadSite(db, clinic, tx), clinic, now, configuration, environment);
+        });
+
+    private static ApiException SiteNotReady() =>
+        ApiException.Conflict("site_not_ready", "Verifique o domínio e a revisão antes de publicar.");
+
+    private static async Task<ClinicSiteView> Bind(
+        Guid clinicId, SiteHost input, HttpContext http, SessionAccess access, IConfiguration configuration,
+        NpgsqlDataSource database, TimeProvider clock, IWebHostEnvironment environment)
+    {
+        var actor = await access.RequireAsync(http);
+        actor.RequireRole("operator");
+        var host = Hostname(input.Hostname);
+        if (input.Verified && !ApprovedFor(host, clinicId, configuration["App:VerifiedSiteHosts"], environment.IsDevelopment()))
+        {
+            throw ApiException.Conflict("site_not_verified", "A operação ainda não verificou o DNS e o certificado deste hostname.");
+        }
+        await using var db = await database.OpenConnectionAsync(http.RequestAborted);
+        await using var tx = await db.BeginTransactionAsync(http.RequestAborted);
+        await BillingEndpoints.RequireOperational(db, tx, clinicId, clock);
+        var now = clock.GetUtcNow();
+        if (!input.Verified && await FindSite(db, clinicId, tx) is { PublishedAt: not null } current &&
+            current.Hostname != host && CurrentProof(current.Hostname, clinicId, current.VerifiedAt, now, configuration, environment))
+        {
+            throw ApiException.Conflict("site_replacement_unverified", "Verifique o novo domínio antes de substituir o site publicado.");
+        }
+
+        try
+        {
+            await db.ExecuteAsync("""
+                INSERT INTO odonto.clinic_sites (clinic_id,hostname,verified_at)
+                VALUES (@clinicId,@host,@verifiedAt)
+                ON CONFLICT (clinic_id) DO UPDATE SET
+                  hostname=excluded.hostname, verified_at=excluded.verified_at,
+                  published=CASE WHEN odonto.clinic_sites.hostname=excluded.hostname THEN odonto.clinic_sites.published END,
+                  previous_publication=CASE WHEN odonto.clinic_sites.hostname=excluded.hostname THEN odonto.clinic_sites.previous_publication END,
+                  published_at=CASE WHEN odonto.clinic_sites.hostname=excluded.hostname THEN odonto.clinic_sites.published_at END
+                """, new { clinicId, host, verifiedAt = input.Verified ? (DateTimeOffset?)now : null }, tx);
+        }
+        catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            throw ApiException.Conflict("hostname_in_use", "O hostname já está vinculado.");
+        }
+
+        await Audit.AddAsync(db, tx, actor, "site.hostname.changed", clinicId, clinicId);
+        var result = View(await ReadSite(db, clinicId, tx), clinicId, now, configuration, environment);
+        await tx.CommitAsync(http.RequestAborted);
+        return result;
+    }
+
+    private static async Task<IResult> Pause(
+        Guid clinicId, HttpContext http, SessionAccess access, NpgsqlDataSource database)
+    {
+        var actor = await access.RequireAsync(http);
+        actor.RequireRole("operator");
+        await using var db = await database.OpenConnectionAsync(http.RequestAborted);
+        await using var tx = await db.BeginTransactionAsync(http.RequestAborted);
+        await BillingEndpoints.Get(db, clinicId, tx, locked: true);
+        var changed = await db.ExecuteAsync("""
+            UPDATE odonto.clinic_sites SET verified_at=NULL
+            WHERE clinic_id=@clinicId AND verified_at IS NOT NULL
+            """, new { clinicId }, tx);
+        if (changed != 0)
+        {
+            await Audit.AddAsync(db, tx, actor, "site.paused", clinicId, clinicId);
+        }
+        await tx.CommitAsync(http.RequestAborted);
+        return TypedResults.NoContent();
+    }
+
+    private static async Task<SiteRow> ReadSite(NpgsqlConnection db, Guid clinic, NpgsqlTransaction? tx) =>
+        await FindSite(db, clinic, tx) ?? throw ApiException.NotFound();
+
+    private static Task<SiteRow?> FindSite(NpgsqlConnection db, Guid clinic, NpgsqlTransaction? tx) =>
+        db.QuerySingleOrDefaultAsync<SiteRow>("""
+            SELECT hostname, verified_at AS "VerifiedAt", draft::text AS Draft, published_at AS "PublishedAt"
+            FROM odonto.clinic_sites WHERE clinic_id=@clinic
+            """, new { clinic }, tx);
+
+    private static ClinicSiteView View(
+        SiteRow row, Guid clinic, DateTimeOffset now, IConfiguration configuration, IHostEnvironment environment)
+    {
+        var verified = CurrentProof(row.Hostname, clinic, row.VerifiedAt, now, configuration, environment);
+        return new ClinicSiteView(row.Hostname, verified, verified ? row.PublishedAt : null,
+            row.Draft is null ? null : JsonSerializer.Deserialize<ClinicSiteContent>(row.Draft, Json));
+    }
+
+    internal static ClinicSiteContent Normalize(ClinicSiteContent content)
+    {
+        var contact = Input.Optional(content.Phone, "telefone", 16);
+        if (contact is not null && (contact.Length < 9 || contact[0] != '+' || contact[1] == '0' ||
+                !contact.Skip(1).All(char.IsAsciiDigit)))
+        {
+            throw ApiException.Invalid("invalid_phone", "Informe um telefone no formato internacional.");
+        }
+        if (content.Layout is not ("clareza" or "essencial"))
+        {
+            throw ApiException.Invalid("invalid_layout", "Selecione um layout disponível.");
+        }
+        return new ClinicSiteContent(Input.Required(content.Name, "nome", 120),
+            Input.Required(content.Intro, "apresentação", 600), content.Layout, contact,
+            Input.Optional(content.Address, "endereço", 220), Input.Optional(content.Services, "serviços", 850));
+    }
+
+    private sealed record SiteRow(string Hostname, DateTime? VerifiedAt, string? Draft, DateTime? PublishedAt);
+    private sealed record PublishedRow(Guid ClinicId, string Json, DateTime? VerifiedAt);
+}
+
+internal sealed record ClinicSiteContent(string? Name, string? Intro, string? Layout, string? Phone, string? Address, string? Services);
+internal sealed record PublishedClinicSite(string Hostname, ClinicSiteContent Content);
+internal sealed record ClinicSiteView(string Hostname, bool Verified, DateTime? PublishedAt, ClinicSiteContent? Draft);
+internal sealed record SiteHost(string? Hostname, bool Verified);

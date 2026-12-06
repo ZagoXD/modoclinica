@@ -266,3 +266,428 @@ export const FalhaNaAssinaturaSimulada = meta.story({
     await expect(canvas.queryByText(/Dias em atraso/)).toBeNull();
   },
 });
+
+export const CheckoutDeTeste = meta.story({
+  render: () => <Subscription allowed />,
+  beforeEach: ({ msw }) => {
+    let rejected = true;
+    let attempt: object | undefined;
+    msw.use(
+      http.get("/api/v1/clinic/subscription", () =>
+        HttpResponse.json({
+          ...subscription,
+          state: {
+            code: "active",
+            canOperate: true,
+            daysOverdue: 0,
+            showNotice: false,
+          },
+          checkoutAvailable: true,
+        }),
+      ),
+      http.get("/api/v1/clinic/billing/offers", () =>
+        HttpResponse.json({ version: 1, plans: [subscription.plan] }),
+      ),
+      http.get("/api/v1/clinic/billing/checkout", () =>
+        attempt
+          ? HttpResponse.json(attempt)
+          : new HttpResponse(null, { status: 204 }),
+      ),
+      http.post("/api/v1/clinic/billing/checkout", async ({ request }) => {
+        if (rejected) {
+          rejected = false;
+          return HttpResponse.json(
+            { title: "Checkout temporariamente indisponível." },
+            { status: 503 },
+          );
+        }
+        const input = (await request.json()) as {
+          id: string;
+          payerEmail: string;
+        };
+        if (input.payerEmail !== "comprador@example.test") {
+          return HttpResponse.json(
+            { title: "Comprador de teste inválido." },
+            { status: 400 },
+          );
+        }
+        attempt = {
+          id: input.id,
+          plan: "solo",
+          state: "pending",
+          amountCents: 7900,
+          checkoutUrl: "https://www.mercadopago.com.br/subscriptions/checkout",
+        };
+        return HttpResponse.json(attempt);
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const buyer = await canvas.findByRole("textbox", {
+      name: "E-mail do comprador de teste",
+    });
+    await userEvent.type(buyer, "comprador@example.test");
+    const start = canvas.getByRole("button", {
+      name: "Iniciar checkout de teste",
+    });
+    await userEvent.click(start);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Checkout temporariamente indisponível.",
+    );
+    await userEvent.click(start);
+    await expect(
+      await canvas.findByText("Aguardando confirmação de pagamento."),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("link", { name: "Abrir Mercado Pago" }),
+    ).toHaveAttribute("href", expect.stringContaining("mercadopago.com.br"));
+  },
+});
+
+export const DemonstracaoAteData = meta.story({
+  render: () => <Subscription allowed />,
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get("/api/v1/clinic/subscription", () =>
+        HttpResponse.json({
+          ...subscription,
+          state: {
+            code: "demonstration",
+            canOperate: true,
+            daysOverdue: 0,
+            showNotice: true,
+            demonstrationExpiresAt: "2026-12-06T15:00:00Z",
+          },
+        }),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("heading", { name: "Plano de demonstração" }),
+    ).toBeVisible();
+    await expect(canvas.getByText(/Sem cobrança. Acesso até/)).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: /checkout/i }),
+    ).toBeNull();
+  },
+});
+
+export const CheckoutEmRevisao = meta.story({
+  render: () => <Subscription allowed />,
+  beforeEach: ({ msw }) => {
+    let state = "review";
+    msw.use(
+      http.get("/api/v1/clinic/subscription", () =>
+        HttpResponse.json({
+          ...subscription,
+          state: {
+            code: "active",
+            canOperate: true,
+            daysOverdue: 0,
+            showNotice: false,
+          },
+          checkoutAvailable: true,
+        }),
+      ),
+      http.get("/api/v1/clinic/billing/offers", async () => {
+        await delay(50);
+        return HttpResponse.json({ version: 1, plans: [subscription.plan] });
+      }),
+      http.get("/api/v1/clinic/billing/checkout", () => {
+        const result = {
+          id: "fixture",
+          plan: "solo",
+          amountCents: 7900,
+          state,
+        };
+        state = state === "review" ? "pending" : "approved";
+        return HttpResponse.json(result);
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(/Checkout em verificação/),
+    ).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Atualizar status" }),
+    );
+    await expect(
+      await canvas.findByText(/Aguardando confirmação/),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("link", { name: "Abrir Mercado Pago" }),
+    ).toBeNull();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Atualizar status" }),
+    );
+    await expect(
+      await canvas.findByText(/Pagamento de teste aprovado/),
+    ).toBeVisible();
+  },
+});
+
+export const CheckoutRecusado = meta.story({
+  render: () => <Subscription allowed />,
+  beforeEach: ({ msw, parameters }) => {
+    let state =
+      parameters.checkoutState === "cancelled" ? "cancelled" : "rejected";
+    msw.use(
+      http.get("/api/v1/clinic/subscription", () =>
+        HttpResponse.json({
+          ...subscription,
+          state: {
+            code: "active",
+            canOperate: true,
+            daysOverdue: 0,
+            showNotice: false,
+          },
+          checkoutAvailable: true,
+        }),
+      ),
+      http.get("/api/v1/clinic/billing/offers", () =>
+        HttpResponse.json({ version: 1, plans: [subscription.plan] }),
+      ),
+      http.get("/api/v1/clinic/billing/checkout", () =>
+        HttpResponse.json({
+          id: "previous",
+          plan: "solo",
+          amountCents: 7900,
+          state,
+        }),
+      ),
+      http.post("/api/v1/clinic/billing/checkout", async ({ request }) => {
+        const input = (await request.json()) as { id: string };
+        if (!input.id || input.id === "previous")
+          return HttpResponse.json(
+            { title: "Identificador já utilizado." },
+            { status: 409 },
+          );
+        state = "pending";
+        return HttpResponse.json({ id: input.id, state });
+      }),
+    );
+  },
+  play: async ({ canvas, parameters }) => {
+    await expect(
+      await canvas.findByText(
+        parameters.checkoutState === "cancelled"
+          ? /Assinatura de teste cancelada/
+          : /Pagamento de teste recusado/,
+      ),
+    ).toBeVisible();
+    await userEvent.type(
+      canvas.getByRole("textbox", { name: "E-mail do comprador de teste" }),
+      "test_payer@testuser.com",
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Iniciar checkout de teste" }),
+    );
+    await expect(
+      await canvas.findByText(/Aguardando confirmação/),
+    ).toBeVisible();
+  },
+});
+
+export const CheckoutCancelado = CheckoutRecusado.extend({
+  parameters: { checkoutState: "cancelled" },
+});
+
+export const PropostaDeAdicionais = meta.story({
+  render: () => <Subscription allowed />,
+  beforeEach: ({ msw }) => {
+    const site = {
+      code: "site",
+      name: "Site",
+      monthlyCents: 4900,
+      requiresQuote: false,
+      whatsAppAllowance: null,
+    };
+    const number = {
+      code: "dedicated_number",
+      name: "Número dedicado",
+      monthlyCents: null,
+      requiresQuote: true,
+      whatsAppAllowance: null,
+    };
+    msw.use(
+      http.get("/api/v1/clinic/subscription", () =>
+        HttpResponse.json({
+          ...subscription,
+          state: {
+            code: "active",
+            canOperate: true,
+            daysOverdue: 0,
+            showNotice: false,
+          },
+          checkoutAvailable: true,
+        }),
+      ),
+      http.get("/api/v1/clinic/billing/offers", () =>
+        HttpResponse.json({
+          version: 1,
+          plans: [subscription.plan],
+          addons: [site, number],
+        }),
+      ),
+      http.get(
+        "/api/v1/clinic/billing/checkout",
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+      http.post("/api/v1/clinic/billing/quote", async ({ request }) => {
+        const input = (await request.json()) as {
+          plan: string;
+          offerVersion: number;
+          addons: string[];
+        };
+        await delay(200);
+        if (input.addons.includes("dedicated_number")) {
+          return HttpResponse.json(
+            { title: "Escolha uma franquia WhatsApp para incluir uma linha." },
+            { status: 400 },
+          );
+        }
+        const amount =
+          input.offerVersion === 1 && input.addons.includes("site")
+            ? 12800
+            : 7900;
+        return HttpResponse.json({
+          offerVersion: 1,
+          plan: input.plan,
+          planMonthlyCents: 7900,
+          quotedMonthlyCents: amount,
+          addons: amount === 12800 ? [site] : [],
+          canStartTestCheckout: amount === 7900,
+        });
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const form = within(
+      await canvas.findByRole("form", { name: "Proposta de adicionais" }),
+    );
+    const site = form.getByRole("checkbox", { name: /^Site/ });
+    const number = form.getByRole("checkbox", {
+      name: /Número dedicado.*sob cotação/,
+    });
+    const calculate = form.getByRole("button", { name: "Calcular proposta" });
+    await userEvent.click(site);
+    await userEvent.click(number);
+    await userEvent.click(calculate);
+    await expect(calculate).toHaveAttribute("aria-busy", "true");
+    await expect(await form.findByRole("alert")).toHaveTextContent(
+      "Escolha uma franquia WhatsApp",
+    );
+    await userEvent.click(number);
+    await userEvent.click(calculate);
+    await expect(
+      await form.findByText(/128,00 por mês. Proposta sem cobrança/),
+    ).toBeVisible();
+    await expect(form.queryByRole("alert")).toBeNull();
+    await userEvent.click(site);
+    await expect(form.queryByText(/128,00 por mês/)).toBeNull();
+  },
+});
+
+export const PerfilFiscal = meta.story({
+  render: () => <Subscription allowed />,
+  beforeEach: ({ msw }) => {
+    let firstRead = true;
+    let fiscalProfile: Record<string, string> | undefined;
+    msw.use(
+      http.get("/api/v1/clinic/subscription", () =>
+        HttpResponse.json({
+          ...subscription,
+          state: {
+            code: "active",
+            canOperate: true,
+            daysOverdue: 0,
+            showNotice: false,
+          },
+          checkoutAvailable: true,
+        }),
+      ),
+      http.get("/api/v1/clinic/billing/offers", () =>
+        HttpResponse.json({
+          version: 1,
+          plans: [subscription.plan],
+          addons: [],
+        }),
+      ),
+      http.get(
+        "/api/v1/clinic/billing/checkout",
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+      http.get("/api/v1/clinic/billing/profile", () => {
+        if (firstRead) {
+          firstRead = false;
+          return HttpResponse.json(
+            { title: "Perfil fiscal temporariamente indisponível." },
+            { status: 503 },
+          );
+        }
+        return fiscalProfile
+          ? HttpResponse.json(fiscalProfile)
+          : new HttpResponse(null, { status: 204 });
+      }),
+      http.put("/api/v1/clinic/billing/profile", async ({ request }) => {
+        const entered = (await request.json()) as Record<string, string>;
+        await delay(200);
+        if (
+          entered.documentType !== "cnpj" ||
+          entered.taxId !== "12.ABC.345/01DE-35"
+        ) {
+          return HttpResponse.json(
+            { title: "Informe um CNPJ válido." },
+            { status: 400 },
+          );
+        }
+        fiscalProfile = { ...entered, taxId: "12ABC34501DE35" };
+        return HttpResponse.json(fiscalProfile);
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const toggle = await canvas.findByRole("button", { name: "Dados fiscais" });
+    await userEvent.click(toggle);
+    const section = within(
+      await canvas.findByRole("region", { name: "Dados fiscais da clínica" }),
+    );
+    await expect(await section.findByRole("alert")).toHaveTextContent(
+      "Perfil fiscal temporariamente indisponível.",
+    );
+    await userEvent.click(
+      section.getByRole("button", { name: "Tentar carregar novamente" }),
+    );
+    await userEvent.type(
+      await section.findByLabelText("Nome fiscal"),
+      "Clínica Sintética",
+    );
+    await userEvent.type(
+      section.getByLabelText("E-mail fiscal"),
+      "fiscal@clinic.example.test",
+    );
+    const number = section.getByLabelText("Número do documento");
+    await userEvent.type(number, "123");
+    const save = section.getByRole("button", { name: "Salvar dados fiscais" });
+    await userEvent.click(save);
+    await expect(save).toHaveAttribute("aria-busy", "true");
+    await expect(await section.findByRole("alert")).toHaveTextContent(
+      "Informe um CNPJ válido.",
+    );
+    await userEvent.clear(number);
+    await userEvent.type(number, "12.ABC.345/01DE-35");
+    await userEvent.click(save);
+    await expect(await section.findByRole("status")).toHaveTextContent(
+      "Dados fiscais salvos.",
+    );
+    await expect(
+      await section.findByLabelText("Número do documento"),
+    ).toHaveValue("12ABC34501DE35");
+    await userEvent.click(toggle);
+    await expect(
+      canvas.queryByRole("region", { name: "Dados fiscais da clínica" }),
+    ).toBeNull();
+  },
+});

@@ -1,6 +1,6 @@
 # Modo Clínica — especificação funcional e técnica 1.0
 
-A 1.0 fecha a operação local do site principal e do painel clínico, com API ASP.NET Core em C#, PostgreSQL, frontend Next.js redesenhado e CI obrigatório nos PRs. O [levantamento do produto](levantamento-modoclinica.md) fundamenta a decisão. Em caso de divergência sobre lançamento e cobrança, vale esta especificação. Os wireframes, os contratos dos fluxos e as referências de [LGPD](lgpd-modoclinica.md) e [ASVS 5.0.0](asvs-5-modoclinica.md) foram aprovados pelo responsável pelo produto. A equipe deverá demonstrar os controles aplicáveis na validação.
+A 1.0 fecha a operação local do site principal e do painel clínico, com API ASP.NET Core em C#, PostgreSQL, frontend Next.js redesenhado e CI obrigatório nos PRs. O [levantamento do produto](../levantamento-modoclinica.md) fundamenta a decisão. Em caso de divergência sobre lançamento e cobrança, vale esta especificação. Os wireframes, os contratos dos fluxos e as referências de [LGPD](../lgpd-modoclinica.md) e [ASVS 5.0.0](../asvs-5-modoclinica.md) foram aprovados pelo responsável pelo produto. A equipe deverá demonstrar os controles aplicáveis na validação.
 
 ## 1. Limites e decisões
 
@@ -227,7 +227,7 @@ O workflow GitHub Actions roda em pull requests e no push de `main`. Os jobs sã
 | Unitários | Regras puras de preço, duração, intervalos, estados de agenda, direitos do plano e adaptação de payloads do frontend. Usar relógio controlado e fixtures sem banco. |
 | Integração | Subir PostgreSQL real, aplicar migrações em banco vazio, testar API, autorização e corrida da agenda por requisições concorrentes. Incluir contrato HTTP com fixtures fixas e seed de duas clínicas. [Microsoft sobre testes de integração](https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests?view=aspnetcore-10.0) |
 | Ponta a ponta | Navegador automatizado para convite, acesso, recuperação pelo link do Mailpit, criação de dentista sem login, cadastro de paciente, agendamento, remarcação, suspensão simulada e ausência de checkout. Cobrir link vencido, já usado, e-mail desconhecido, conta inativa e revogação de sessão. Guardar relatórios e traces sanitizados quando falhar. |
-| Segurança | Verificar dependências e segredos conforme [ASVS](asvs-5-modoclinica.md). Evidência manual complementa os controles não automatizáveis. |
+| Segurança | Verificar dependências e segredos conforme [ASVS](../asvs-5-modoclinica.md). Evidência manual complementa os controles não automatizáveis. |
 
 A suíte de referência Django é histórica. O Compose e o CI do produto usam a API C#. Para fechar a 1.0, o alvo C#/Next.js deve ter todos os checks da tabela, executados conforme as áreas afetadas. Validar a proteção do GitHub com PR de teste, uma execução verde e uma falha controlada que impeça o merge.
 

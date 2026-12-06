@@ -21,6 +21,9 @@ import contract_clinic
 import contract_identity
 import contract_operation
 import contract_pilot
+import contract_release
+import contract_site_domains
+import contract_domain_quotes
 import contract_schedule
 from http_support import BASE, MAILPIT, Client, documented_operations, totp
 from stack_sql import compose_command, postgres
@@ -117,6 +120,14 @@ class SessionContract(unittest.TestCase):
                 self.assertEqual(client.request("/auth/refresh", "POST")[0], 401)
 
     def test_ID_08_refresh_cannot_reissue_a_session_revoked_during_rotation(self):
+        self.check_refresh_during_revocation(deactivate=False)
+
+    def test_ID_05_refresh_cannot_reissue_session_of_user_deactivated_during_rotation(
+        self,
+    ):
+        self.check_refresh_during_revocation(deactivate=True)
+
+    def check_refresh_during_revocation(self, *, deactivate):
         fixture = contract_clinic.ClinicFixture()
         client = fixture.client
         token_hash = hashlib.sha256(client.session_token.encode()).hexdigest().upper()
@@ -169,14 +180,33 @@ class SessionContract(unittest.TestCase):
                     "WHERE wait_event_type = 'Lock' AND query LIKE "
                     "'SELECT active FROM odonto.users%FOR UPDATE%');"
                 )
-                postgres(
-                    f"DELETE FROM odonto.sessions WHERE token_hash = '{token_hash}';"
-                )
+                if deactivate:
+                    locker.stdin.write(
+                        f"UPDATE odonto.users SET active=false WHERE id='{fixture.actor}'; COMMIT;\n"
+                    )
+                    locker.stdin.flush()
+                else:
+                    postgres(
+                        f"DELETE FROM odonto.sessions WHERE token_hash = '{token_hash}';"
+                    )
             finally:
                 locker.stdin.close()
                 locker.wait(timeout=10)
             self.assertEqual(refresh.result(timeout=8)[0], 401)
             self.assertEqual(client.request("/auth/me")[0], 401)
+            if deactivate:
+                self.assertEqual(
+                    postgres(
+                        f"SELECT active::text FROM odonto.users WHERE id='{fixture.actor}';"
+                    ),
+                    "false",
+                )
+                self.assertEqual(
+                    postgres(
+                        f"SELECT token_hash FROM odonto.sessions WHERE user_id='{fixture.actor}';"
+                    ),
+                    token_hash,
+                )
 
     def test_openapi_publishes_the_frontend_integration_points(self):
         server = BASE.removesuffix("/api/v1")
@@ -1030,6 +1060,9 @@ def load_tests(loader, tests, pattern):
     tests.addTests(loader.loadTestsFromModule(contract_identity))
     tests.addTests(loader.loadTestsFromModule(contract_operation))
     tests.addTests(loader.loadTestsFromModule(contract_pilot))
+    tests.addTests(loader.loadTestsFromModule(contract_release))
+    tests.addTests(loader.loadTestsFromModule(contract_site_domains))
+    tests.addTests(loader.loadTestsFromModule(contract_domain_quotes))
     tests.addTests(loader.loadTestsFromModule(contract_schedule))
     return reverse_suite(tests) if os.environ.get("MODO_HTTP_REVERSE") == "1" else tests
 

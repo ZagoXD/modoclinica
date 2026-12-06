@@ -12,6 +12,8 @@ PERIOD = {"from": "2026-01-10T00:00:00Z", "until": "2026-01-11T00:00:00Z"}
 PUBLIC_OPERATIONS = {
     ("GET", "/version"),
     ("GET", "/plans"),
+    ("GET", "/clinic/billing/offers"),
+    ("GET", "/public/clinic-sites/{hostname}"),
     ("POST", "/interests"),
     ("POST", "/auth/login"),
     ("POST", "/auth/logout"),  # Idempotent cleanup with or without a session.
@@ -195,6 +197,9 @@ class RoleBoundaryContract(unittest.TestCase):
 
 
 ADMIN_ROUTES = {
+    "V2-16",
+    "V2-17",
+    "V2-18",
     "ID-02",
     "ID-03",
     "ID-04",

@@ -1,0 +1,35 @@
+# Operações HTTP adicionadas na 2.0
+
+As operações abaixo compõem o contrato publicado pela stack local. O callback externo do Mercado Pago só é registrado no modo Teste em dev e exige a assinatura do fornecedor.
+
+| Caso | Operação | Acesso |
+| --- | --- | --- |
+| V2-01 | `GET /api/v1/clinic/billing/offers` | Catálogo da oferta de teste. |
+| V2-02 | `GET /api/v1/clinic/billing/checkout` | Administrador da própria clínica. |
+| V2-03 | `POST /api/v1/clinic/billing/checkout` | Administrador da própria clínica, fora do tenant de demonstração. |
+| V2-04 | `POST /api/v1/operations/billing/checkouts/{id}/simulate` | Operação, somente com o simulador local. |
+| V2-05 | `PUT /api/v1/operations/clinics/{clinicId}/demonstration` | Operação e clínica sintética identificada na configuração. |
+| V2-06 | `DELETE /api/v1/operations/clinics/{clinicId}/demonstration` | Operação e clínica sintética identificada na configuração. |
+| V2-07 | `GET /api/v1/public/clinic-sites/{hostname}` | Projeção pública de hostname publicado e verificado. |
+| V2-08 | `GET /api/v1/clinic/site` | Administrador da própria clínica. |
+| V2-09 | `PUT /api/v1/clinic/site/draft` | Administrador da própria clínica com site associado. |
+| V2-10 | `POST /api/v1/clinic/site/publication` | Administrador da própria clínica com domínio verificado. |
+| V2-11 | `POST /api/v1/clinic/site/rollback` | Administrador da própria clínica com uma publicação anterior. |
+| V2-12 | `PUT /api/v1/operations/clinics/{clinicId}/site` | Operação com confirmação controlada de DNS e TLS. |
+| V2-13 | `DELETE /api/v1/operations/clinics/{clinicId}/site` | Operação. Remove a verificação e interrompe a publicação. |
+| V2-14 | `PUT /api/v1/operations/clinics/{clinicId}/whatsapp` | Operação. Simulador local ou clínica de demonstração autorizada. |
+| V2-15 | `GET /api/v1/clinic/whatsapp/activity` | Administração e recepção da própria clínica. |
+| V2-16 | `POST /api/v1/clinic/billing/quote` | Administrador. Calcula a proposta informativa sem cadastrar assinatura nem cobrar. |
+| V2-17 | `GET /api/v1/clinic/billing/profile` | Administrador. Lê o perfil fiscal da própria clínica, quando cadastrado. |
+| V2-18 | `PUT /api/v1/clinic/billing/profile` | Administrador. Atualiza o perfil fiscal sem refazer os snapshots de tentativas anteriores. |
+| V2-19 | `GET /api/v1/clinic/whatsapp/inbox` | Administração e recepção da própria clínica. Lista as mensagens abertas e não expiradas, em ordem de chegada. |
+| V2-20 | `PUT /api/v1/clinic/whatsapp/inbox/{id}/resolve` | Administração e recepção da própria clínica quando a operação está disponível. Marca o item como resolvido de forma idempotente. |
+| PUB-07 | `GET /api/v1/clinic/site/quotes` | Administrador. Consulta as cotações de domínio da própria clínica. |
+| PUB-08 | `POST /api/v1/clinic/site/quotes/{quoteId}/accept` | Administrador fora da demonstração. Registra o aceite da versão vigente. |
+| PUB-09 | `POST /api/v1/operations/clinics/{clinicId}/site/quotes` | Operação. Registra nova cotação avulsa para a clínica. |
+| PUB-10 | `POST /api/v1/operations/clinics/{clinicId}/site/quotes/{quoteId}/settlement` | Operação. Registra a conferência de uma cobrança avulsa aceita. |
+| PUB-11 | `DELETE /api/v1/operations/clinics/{clinicId}/site/quotes/{quoteId}` | Operação. Retira uma cotação sem conciliação. |
+
+Callbacks de status e inbound da Twilio são habilitados em produção exclusivamente para o ensaio configurado, com assinatura, conta, remetente, destinatário e concessão válidos.
+
+A caixa humana classifica texto recebido como `message` e botões de confirmação sem associação inequívoca como `confirmation_review`. No piloto sintético, o contato e o texto ficam cifrados por clínica e expiram em sete dias. Comandos de saída continuam no opt-out. A visualização e a resolução permanecem internas.

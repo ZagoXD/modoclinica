@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Odonto.Api.Billing;
 using Odonto.Api.Infrastructure;
 using Xunit;
@@ -33,6 +34,21 @@ public sealed class BillingRulesTests
     {
         Assert.Equal(new BillingState("active", 0, true, false),
             BillingRules.State(null, new DateOnly(2026, 12, 3)));
+    }
+
+    [Fact]
+    public void WritesExpirationOnlyForATimedDemonstration()
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        var expiry = new DateTime(2026, 12, 7, 12, 0, 0, DateTimeKind.Utc);
+        var normal = new BillingState("active", 0, true, false);
+        var demonstration = normal with { Code = "demonstration", DemonstrationExpiresAt = expiry };
+
+        using var regularJson = JsonDocument.Parse(JsonSerializer.Serialize(normal, options));
+        using var demoJson = JsonDocument.Parse(JsonSerializer.Serialize(demonstration, options));
+
+        Assert.False(regularJson.RootElement.TryGetProperty("demonstrationExpiresAt", out _));
+        Assert.Equal(expiry, demoJson.RootElement.GetProperty("demonstrationExpiresAt").GetDateTime());
     }
 
     [Theory]

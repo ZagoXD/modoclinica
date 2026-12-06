@@ -1,6 +1,6 @@
 # Modo Clínica
 
-Use o [plano de qualidade](docs/plano-testes-modoclinica.md) e o [aceite local](docs/aceite-local-modoclinica-1.0.md) para alinhar a implementação aos requisitos. A stack do produto usa Next.js, C#, PostgreSQL e Mailpit.
+Use o [plano de qualidade](docs/plano-testes-modoclinica.md) e o [aceite local](docs/1.0/aceite-local-modoclinica-1.0.md) para alinhar a implementação aos requisitos. A stack do produto usa Next.js, C#, PostgreSQL e Mailpit.
 
 ## Contrato obrigatório de testes
 

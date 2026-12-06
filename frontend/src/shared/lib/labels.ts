@@ -5,6 +5,7 @@ export const statuses: Record<string, string> = {
   cancelled: "Cancelada",
   absent: "Falta",
   active: "Ativo",
+  demonstration: "Demonstração",
   grace: "Em carência",
   suspended: "Suspenso",
   draft: "Rascunho",

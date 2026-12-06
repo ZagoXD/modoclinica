@@ -39,7 +39,7 @@ Use `down --volumes` somente no projeto descartável de aceite. O exercício ind
 | F09, W07 | Direitos do titular e acesso diagnóstico | Playwright percorre protocolo e download. O contrato HTTP testa a exportação de uso único, trilha e revogação da concessão. |
 | OD1-23 | Saúde, carga, restauração e resposta a incidente | O ensaio usa PostgreSQL e Docker locais e registra contagens, p95 e retorno da prontidão após falha. |
 
-O [contrato HTTP C#](../backend-dotnet/tests/http_contract.py) e a [suíte Playwright](../frontend/tests/pilot.spec.ts) usam fixtures distintas. Execute cada suíte em seu próprio projeto Compose. O frontend pode ser customizado nas telas de `frontend/src/modules`, nos componentes de `frontend/src/design-system` e em `frontend/src/app/globals.css`, conforme o [plano do frontend](plano-frontend-modoclinica.md#estrutura-alvo).
+O [contrato HTTP C#](../../backend-dotnet/tests/http_contract.py) e a [suíte Playwright](../../frontend/tests/pilot.spec.ts) usam fixtures distintas. Execute cada suíte em seu próprio projeto Compose. O frontend pode ser customizado nas telas de `frontend/src/modules`, nos componentes de `frontend/src/design-system` e em `frontend/src/app/globals.css`, conforme o [plano do frontend](plano-frontend-modoclinica.md#estrutura-alvo).
 
 ## Pendências para hospedagem e uso de dados reais
 
@@ -56,6 +56,6 @@ O [backlog de publicação](backlog-publicacao-modoclinica-1.0.md) detalha as ta
 | [PRD-05](https://github.com/ZagoXD/modoclinica/issues/54) | ASVS no ambiente implantado | Matriz dos controles aplicáveis, evidências e correção dos achados bloqueantes. |
 | [PRD-06](https://github.com/ZagoXD/modoclinica/issues/55) | LGPD e preparação para dados reais | Aprovações, fornecedores, retenção, teste de direitos e comunicação de incidentes. |
 
-A escolha da hospedagem começa em [PRD-01](https://github.com/ZagoXD/modoclinica/issues/51). O inventário de privacidade pode avançar em paralelo. Use dados sintéticos para homologar o ambiente implantado antes de liberar dados reais. A [matriz de segurança local](../backend-dotnet/SEGURANCA-LOCAL.md) registra as evidências existentes, e o [milestone de testes](https://github.com/ZagoXD/modoclinica/milestone/1) acompanha a expansão da regressão.
+A escolha da hospedagem começa em [PRD-01](https://github.com/ZagoXD/modoclinica/issues/51). O inventário de privacidade pode avançar em paralelo. Use dados sintéticos para homologar o ambiente implantado antes de liberar dados reais. A [matriz de segurança local](../../backend-dotnet/SEGURANCA-LOCAL.md) registra as evidências existentes, e o [milestone de testes](https://github.com/ZagoXD/modoclinica/milestone/1) acompanha a expansão da regressão.
 
 A cobrança segue simulada. Domínio próprio de clínica, Mercado Pago, WhatsApp, IA e prontuário pertencem às versões previstas na [especificação](especificacao-modoclinica-1.0.md).

@@ -3,7 +3,7 @@ import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
-// Gate de cobertura do plano do frontend (docs/plano-frontend-modoclinica.md#cobertura-mínima-de-95).
+// Gate de cobertura do plano do frontend (docs/1.0/plano-frontend-modoclinica.md#cobertura-mínima-de-95).
 const sobOGate = [
   "src/proxy.ts",
   "src/app/api/**",
