@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -10,6 +11,27 @@ namespace Odonto.Tests;
 
 public sealed class PilotRouteTests
 {
+    [Theory]
+    [InlineData("Development", "odonto_session", false, "local")]
+    [InlineData("Production", "__Host-odonto_session", true, "public")]
+    [InlineData("Staging", "__Host-odonto_session", true, "public")]
+    public void SessionCookieUsesTheHostPrefixAndRejectsLegacyCookiesOutsideDevelopment(
+        string environment, string name, bool secure, string expectedToken)
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = environment });
+        var http = new DefaultHttpContext();
+        http.Request.Headers.Cookie = "odonto_session=local; __Host-odonto_session=public";
+
+        Assert.Equal(name, SessionAccess.CookieName(builder.Environment));
+        Assert.Equal(expectedToken, SessionAccess.RequestToken(http, builder.Environment));
+        var options = IdentityEndpoints.SessionCookie(builder.Environment);
+        Assert.Equal(secure, options.Secure);
+        Assert.True(options.HttpOnly);
+        Assert.Equal(SameSiteMode.Strict, options.SameSite);
+        Assert.Equal("/", options.Path);
+        Assert.Null(options.Domain);
+    }
+
     [Theory]
     [InlineData("Development", 20)]
     [InlineData("Production", 12)]

@@ -6,9 +6,10 @@ using Odonto.Api.Infrastructure;
 
 namespace Odonto.Api.Identity;
 
-internal sealed class SessionAccess(NpgsqlDataSource dataSource, TimeProvider clock)
+internal sealed class SessionAccess(NpgsqlDataSource dataSource, TimeProvider clock, IWebHostEnvironment environment)
 {
-    internal const string Cookie = "odonto_session";
+    private const string LocalCookie = "odonto_session";
+    private const string SecureCookie = "__Host-odonto_session";
     internal static readonly TimeSpan AbsoluteLifetime = TimeSpan.FromHours(8);
     internal static readonly TimeSpan InactivityTimeout = TimeSpan.FromMinutes(30);
 
@@ -17,9 +18,15 @@ internal sealed class SessionAccess(NpgsqlDataSource dataSource, TimeProvider cl
     internal static string Hash(string token) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
+    internal static string CookieName(IHostEnvironment environment) =>
+        environment.IsDevelopment() ? LocalCookie : SecureCookie;
+
+    internal static string? RequestToken(HttpContext http, IHostEnvironment environment) =>
+        http.Request.Cookies[CookieName(environment)];
+
     internal async Task<Actor> RequireAsync(HttpContext http)
     {
-        var token = http.Request.Cookies[Cookie];
+        var token = RequestToken(http, environment);
         if (token is null || token.Length != 64)
         {
             throw ApiException.Unauthorized();

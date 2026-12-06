@@ -90,7 +90,7 @@ internal static class IdentityEndpoints
             DELETE FROM odonto.sessions
             WHERE token_hash = @hash AND user_id = @id AND expires_at > @now
             RETURNING expires_at
-            """, new { hash = SessionAccess.Hash(http.Request.Cookies[SessionAccess.Cookie]!), actor.Id, now },
+            """, new { hash = SessionAccess.Hash(SessionAccess.RequestToken(http, environment)!), actor.Id, now },
             transaction);
         if (expires is null)
         {
@@ -106,7 +106,7 @@ internal static class IdentityEndpoints
     private static async Task<IResult> Logout(
         HttpContext http, NpgsqlDataSource dataSource, IWebHostEnvironment environment)
     {
-        var token = http.Request.Cookies[SessionAccess.Cookie];
+        var token = SessionAccess.RequestToken(http, environment);
         if (token is { Length: 64 })
         {
             await using var connection = await dataSource.OpenConnectionAsync(http.RequestAborted);
@@ -114,7 +114,7 @@ internal static class IdentityEndpoints
                 new { hash = SessionAccess.Hash(token) });
         }
 
-        http.Response.Cookies.Delete(SessionAccess.Cookie, SessionCookie(environment));
+        http.Response.Cookies.Delete(SessionAccess.CookieName(environment), SessionCookie(environment));
         return TypedResults.NoContent();
     }
 
@@ -124,7 +124,7 @@ internal static class IdentityEndpoints
     {
         var token = SessionAccess.NewToken();
         var expires = absoluteExpiry ?? now + SessionAccess.AbsoluteLifetime;
-        var previousToken = http.Request.Cookies[SessionAccess.Cookie];
+        var previousToken = SessionAccess.RequestToken(http, environment);
         var previousHash = previousToken is { Length: 64 } ? SessionAccess.Hash(previousToken) : null;
         await connection.ExecuteAsync("""
             DELETE FROM odonto.sessions WHERE token_hash = @previousHash;
@@ -133,11 +133,11 @@ internal static class IdentityEndpoints
             """, new { previousHash, hash = SessionAccess.Hash(token), userId, expires, now }, transaction);
         var options = SessionCookie(environment);
         options.Expires = expires;
-        http.Response.Cookies.Append(SessionAccess.Cookie, token, options);
+        http.Response.Cookies.Append(SessionAccess.CookieName(environment), token, options);
         http.Response.Headers.CacheControl = "no-store";
     }
 
-    private static CookieOptions SessionCookie(IWebHostEnvironment environment) => new()
+    internal static CookieOptions SessionCookie(IWebHostEnvironment environment) => new()
     {
         HttpOnly = true,
         Secure = !environment.IsDevelopment(),
