@@ -70,6 +70,10 @@ Na Agenda, administração e recepção veem saldo, envios em revisão, alerta a
 
 ## Recuperação da linha dedicada no simulador
 
-Em Development, a operação pode simular estoque indisponível, preço atualizado, compra recusada, timeout antes ou depois da compra e recusa do registro do WhatsApp. O preço atualizado abre outra versão da cotação para aceite da clínica. O pedido e o registro sintético de compra têm armazenamento separado. Uma compra com resultado incerto só pode ser repetida quando a consulta ao registro comprovar que a tentativa anterior não criou a linha.
+No ambiente local e no dev com simulador habilitado, a operação pode simular estoque indisponível, preço atualizado, compra recusada, timeout antes ou depois da compra e recusa do registro do WhatsApp. O preço atualizado abre outra versão da cotação para aceite da clínica. O pedido e o registro sintético de compra têm armazenamento separado. Uma compra com resultado incerto só pode ser repetida quando a consulta ao registro comprovar que a tentativa anterior não criou a linha.
 
 Após rejeição de registro, o pedido mantém a referência e o preço cotado para revisão e liberação. A linha permanece inativa para mensagens. Uma liberação com resposta incerta retorna HTTP 202. Na repetição, a operação consulta o registro e encerra com HTTP 204 quando a liberação foi confirmada ou quando a repetição sintética a conclui. Essas operações atualizam registros locais.
+
+## Simulador no dev implantado
+
+O dev da AWS pode habilitar `WhatsApp__HostedSimulationEnabled` no parâmetro privado `release-2-0`. A API mantém a configuração de hospedagem `Production`. A disponibilidade do simulador exige o endereço exato `https://dev.modoclinica.com`. O ambiente de produção comercial não aceita a chave. Os vínculos e a franquia continuam sintéticos, e o envio simulado não usa credenciais da Twilio nem consome o limite da demo Luma WA.

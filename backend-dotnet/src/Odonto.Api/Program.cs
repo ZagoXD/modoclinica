@@ -173,7 +173,7 @@ ClinicSites.Map(api);
 DomainQuotes.Map(api);
 DomainExits.Map(api);
 WhatsAppEndpoints.Map(api);
-if (app.Environment.IsDevelopment())
+if (WhatsAppDispatch.SimulationEnabled(app.Environment, app.Configuration))
 {
     PhoneLineOrders.Map(api);
     WhatsAppSenderLinks.Map(api);
