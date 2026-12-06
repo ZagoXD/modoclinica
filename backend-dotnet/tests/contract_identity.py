@@ -92,6 +92,12 @@ class PasswordChangeContract(unittest.TestCase):
                 status, problem = current.request(path, "POST", payload)
                 self.assertEqual((status, problem["code"]), (400, expected))
         self.assertEqual(other.request("/auth/me")[0], 200)
+        self.assertEqual(
+            postgres(
+                f"SELECT count(*) FROM odonto.mail_outbox WHERE recipient='{email}';"
+            ),
+            "0",
+        )
         self.assertEqual(current.request(path, "POST", body)[0], 204)
         self.assertEqual(current.request("/auth/me")[0], 401)
         self.assertEqual(other.request("/auth/me")[0], 401)
@@ -115,6 +121,23 @@ class PasswordChangeContract(unittest.TestCase):
             ),
             key,
         )
+
+        def change_notices():
+            return [
+                item
+                for item in mailbox("messages")["messages"]
+                if any(recipient["Address"] == email for recipient in item["To"])
+            ]
+
+        notices = await_condition(
+            "Password change notice not delivered", change_notices
+        )
+        self.assertEqual(len(notices), 1)
+        self.assertEqual(notices[0]["Subject"], "Senha alterada")
+        text = mailbox("message/" + notices[0]["ID"])["Text"]
+        self.assertIn("as sessões anteriores foram encerradas", text)
+        self.assertNotIn(original_password, text)
+        self.assertNotIn(new_password, text)
 
 
 class LinkUseContract(unittest.TestCase):

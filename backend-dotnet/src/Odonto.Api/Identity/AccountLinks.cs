@@ -119,9 +119,7 @@ internal static class AccountLinkEndpoints
             new Actor(user.Id, user.ClinicId, null, user.Role, false), $"auth.{purpose}.completed");
         if (purpose == "reset")
         {
-            await mail.Enqueue(connection, transaction, user.Email, "Senha alterada",
-                "Sua senha foi alterada e as sessões anteriores foram encerradas.",
-                now, now.AddHours(1));
+            await mail.NotifyPasswordChange(connection, transaction, user.Email, now);
         }
 
         await transaction.CommitAsync(http.RequestAborted);
