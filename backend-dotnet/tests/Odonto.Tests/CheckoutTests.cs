@@ -147,14 +147,14 @@ public sealed class CheckoutTests
 
     [Theory]
     [InlineData(false, "BRL", 71, "71", true)]
-    [InlineData(true, "BRL", 71, "71", false)]
+    [InlineData(true, "BRL", 71, "71", true)]
     [InlineData(null, "BRL", 71, "71", false)]
     [InlineData(false, "USD", 71, "71", false)]
     [InlineData(false, "BRL", 72, "71", false)]
-    public void TestPaymentRequiresSellerCurrencyAndAnExplicitTestFlag(bool? live, string currency, long collector,
+    public void TestPaymentRequiresSellerCurrencyAndAKnownProviderMode(bool? live, string currency, long collector,
         string expectedSeller, bool accepted)
     {
         var payment = new MercadoPagoCallback.TestPayment("approved", live, collector, currency, 79, null);
-        Assert.Equal(accepted, MercadoPagoCallback.MatchesTestPayment(payment, expectedSeller));
+        Assert.Equal(accepted, MercadoPagoCallback.HasExpectedPaymentIdentity(payment, expectedSeller));
     }
 }

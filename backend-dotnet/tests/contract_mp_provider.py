@@ -495,7 +495,8 @@ class MercadoPagoContract(TestCase):
                     "/authorized_payments/1901": invoice_for(identifier.hex, 1911),
                     "/v1/payments/1911": {
                         "status": "approved",
-                        "live_mode": False,
+                        "live_mode": True,
+                        "payer": {"email": "test_payer@testuser.com"},
                         "collector_id": 7,
                         "currency_id": "BRL",
                         "transaction_amount": 79,
@@ -549,6 +550,8 @@ class MercadoPagoContract(TestCase):
         for index, change in enumerate(
             (
                 {"live_mode": True},
+                {"live_mode": True, "payer": {"email": "another@testuser.com"}},
+                {"live_mode": None},
                 {"collector_id": 8},
                 {"currency_id": "USD"},
                 {"transaction_amount": 80},
@@ -577,8 +580,8 @@ class MercadoPagoContract(TestCase):
                 200,
             )
             self.assertEqual(notify(str(index)), 204)
-        outcome = "SELECT count(*) FROM odonto.checkout_provider_inbox WHERE resource_id BETWEEN '2901' AND '2906' AND state='review';"
-        self.assertEqual(await_query(outcome, "6"), "6")
+        outcome = "SELECT count(*) FROM odonto.checkout_provider_inbox WHERE resource_id BETWEEN '2901' AND '2908' AND state='review';"
+        self.assertEqual(await_query(outcome, "8"), "8")
         self.assertEqual(
             clinic.client.request("/clinic/billing/checkout")[1]["state"], "pending"
         )

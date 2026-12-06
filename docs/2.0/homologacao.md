@@ -57,4 +57,10 @@ O [CI do PR #172](https://github.com/ZagoXD/modoclinica/actions/runs/47668997296
 - O WhatsApp simulado em dev validou vínculo, cotação, liberação, comprovante e franquia da agenda. O canal do ensaio foi desativado após a verificação. Nenhum SMS nem WhatsApp real saiu do dev.
 - A [release em produção](https://github.com/ZagoXD/modoclinica/actions/runs/47670042809) publicou o [site da clínica fictícia](https://clinica-demo.modoclinica.com/). A página respondeu 200 por HTTPS com `noindex`. `robots.txt` bloqueou rastreamento. Login, sitemap e API privada no mesmo hostname devolveram 404. Também foram demonstradas retirada e republicação do site. As contas descartáveis de validação ficaram desativadas. O banco tinha uma concessão e uma publicação, sem checkout, pagamentos, eventos de cobrança ou jobs de WhatsApp.
 
-Permanecem pendentes o login da aplicação no Mercado Pago para configurar o webhook Teste e concluir o pagamento hospedado, a nota simulada automática desse pagamento e o ensaio Luma WA após a aprovação dos templates pela Meta. Permanece o limite de três tentativas reais. A emissão fiscal oficial segue na [issue #166](https://github.com/ZagoXD/modoclinica/issues/166).
+## Ensaio externo de 6 de dezembro de 2026
+
+- O simulador do Mercado Pago enviou o evento assinado de planos e assinaturas para dev e recebeu HTTP 204. A configuração está na aplicação da conta vendedora de teste.
+- O checkout hospedado confirmou uma parcela fictícia de R$ 149. O ensaio usou o endereço exato do comprador de teste, o cartão fictício e a conta vendedora marcada pelo provedor como `test_user`. Com um endereço diferente, o checkout recusou a tentativa. A API de consulta retornou `approved` com `live_mode: true`; a conciliação exige a confirmação autenticada do vendedor de teste e compara o e-mail do comprador com o checkout quando recebe esse indicador. O gatilho e a deduplicação da nota simulada foram cobertos em contrato HTTP com PostgreSQL.
+- A Twilio confirmou `delivered` para uma mensagem de homologação em texto livre do Luma WA ao destinatário autorizado. A mensagem de entrada abriu a janela de atendimento. Foi usada uma das três mensagens autorizadas. A entrega dos templates de agenda depende da aprovação da Meta.
+
+A emissão fiscal oficial segue na [issue #166](https://github.com/ZagoXD/modoclinica/issues/166).
