@@ -36,8 +36,9 @@ wait_for_https() {
 
 wait_for_https
 verify_frontend_origin "$container" /login
-docker exec "$container" node -e 'fetch("http://127.0.0.1:3000/login",{headers:{host:process.env.MODO_SAAS_HOSTS},signal:AbortSignal.timeout(3000)})
-  .then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))'
+docker exec "$container" node -e 'const req=require("node:http").get({hostname:"127.0.0.1",port:3000,path:"/login",
+  headers:{host:process.env.MODO_SAAS_HOSTS}},r=>{r.resume();process.exitCode=r.statusCode===200?0:1});
+  req.on("error",()=>{process.exitCode=1});req.setTimeout(3000,()=>req.destroy());'
 
 rm "$scratch/tls/frontend/allow-http"
 docker restart --time 2 "$container" >/dev/null
