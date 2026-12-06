@@ -18,6 +18,8 @@ internal static class WhatsAppEndpoints
     internal static void Map(RouteGroupBuilder api)
     {
         api.MapPut("/operations/clinics/{clinicId:guid}/whatsapp", Configure);
+        api.MapGet("/clinic/whatsapp/demo-channel", ReadDemoChannel);
+        api.MapPut("/clinic/whatsapp/demo-channel", UpdateDemoChannel);
         api.MapGet("/clinic/whatsapp/activity", Activity);
         WhatsAppInbox.Map(api);
     }
@@ -44,6 +46,62 @@ internal static class WhatsAppEndpoints
             throw ApiException.Forbidden();
         }
 
+        await SaveChannel(db, tx, actor, clinicId, sender, mode, input.Enabled, clock.GetUtcNow());
+        await tx.CommitAsync(http.RequestAborted);
+        return TypedResults.NoContent();
+    }
+
+    private static Task<DemoWhatsAppChannel> ReadDemoChannel(HttpContext http, ClinicData data,
+        IConfiguration configuration, TimeProvider clock) => data.Read(http, async (db, actor, clinic) =>
+    {
+        actor.RequireRole("admin");
+        var sender = DemoSender(clinic, configuration);
+        var subscription = await BillingEndpoints.Get(db, clinic);
+        if (!BillingEndpoints.HasActiveDemonstration(subscription, clock.GetUtcNow()))
+        {
+            throw ApiException.NotFound();
+        }
+
+        var enabled = await db.QuerySingleAsync<bool>("""
+            SELECT EXISTS (SELECT 1 FROM odonto.whatsapp_channels
+                WHERE clinic_id=@clinic AND sender=@sender AND mode='production_demo' AND enabled)
+            """, new { clinic, sender });
+        return new DemoWhatsAppChannel(sender, enabled);
+    });
+
+    private static async Task<DemoWhatsAppChannel> UpdateDemoChannel(DemoWhatsAppInput input, HttpContext http,
+        SessionAccess access, NpgsqlDataSource database, IConfiguration configuration, TimeProvider clock)
+    {
+        var actor = await access.RequireAsync(http);
+        actor.RequireRole("admin");
+        var clinic = actor.RequireClinic();
+        var sender = DemoSender(clinic, configuration);
+        if (input.Enabled is not bool enabled)
+        {
+            throw ApiException.Invalid("invalid_channel_state", "Informe se o canal deve ficar ativo.");
+        }
+        await using var db = await database.OpenConnectionAsync(http.RequestAborted);
+        await using var tx = await db.BeginTransactionAsync(http.RequestAborted);
+        var subscription = await BillingEndpoints.Get(db, clinic, tx, locked: true);
+        var now = clock.GetUtcNow();
+        if (!BillingEndpoints.HasActiveDemonstration(subscription, now))
+        {
+            throw ApiException.NotFound();
+        }
+
+        await SaveChannel(db, tx, actor, clinic, sender, "production_demo", enabled, now);
+        await tx.CommitAsync(http.RequestAborted);
+        return new DemoWhatsAppChannel(sender, enabled);
+    }
+
+    internal static string DemoSender(Guid clinic, IConfiguration configuration) =>
+        Demonstration.IsConfiguredClinic(configuration, clinic) && WhatsAppDispatch.LiveEnabled(configuration) &&
+        configuration["WhatsApp:Sender"] is { Length: > 0 } sender
+            ? sender : throw ApiException.NotFound();
+
+    private static async Task SaveChannel(NpgsqlConnection db, NpgsqlTransaction tx, Actor actor,
+        Guid clinicId, string sender, string mode, bool enabled, DateTimeOffset now)
+    {
         try
         {
             await db.ExecuteAsync("""
@@ -51,7 +109,7 @@ internal static class WhatsAppEndpoints
                 VALUES (@clinicId,@sender,@mode,@Enabled,@now)
                 ON CONFLICT (clinic_id) DO UPDATE SET sender=excluded.sender,mode=excluded.mode,
                    enabled=excluded.enabled,changed_at=excluded.changed_at
-                """, new { clinicId, sender, mode, input.Enabled, now = clock.GetUtcNow() }, tx);
+                """, new { clinicId, sender, mode, enabled, now }, tx);
         }
         catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
         {
@@ -59,8 +117,6 @@ internal static class WhatsAppEndpoints
         }
 
         await Audit.AddAsync(db, tx, actor, "whatsapp.channel.updated", clinicId, clinicId);
-        await tx.CommitAsync(http.RequestAborted);
-        return TypedResults.NoContent();
     }
 
     internal static string ChannelMode(Guid clinicId, IConfiguration configuration, IHostEnvironment environment)
@@ -234,4 +290,6 @@ internal static class WhatsAppEndpoints
 }
 
 internal sealed record ChannelInput(string? Sender, bool Enabled);
+internal sealed record DemoWhatsAppInput(bool? Enabled);
+internal sealed record DemoWhatsAppChannel(string Sender, bool Enabled);
 internal sealed record WhatsAppActivity(long Id, Guid AppointmentId, string Kind, string State, DateTime RunAt);

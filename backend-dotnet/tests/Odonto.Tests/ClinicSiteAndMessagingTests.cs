@@ -67,6 +67,32 @@ public sealed class ClinicSiteAndMessagingTests
     }
 
     [Theory]
+    [InlineData(false, true, "+12025550101", null)]
+    [InlineData(true, false, "+12025550101", null)]
+    [InlineData(true, true, null, null)]
+    [InlineData(true, true, "", null)]
+    [InlineData(true, true, "+12025550101", "+12025550101")]
+    public void DemoSenderRequiresAnEnabledChannelAndAProvisionedNumber(
+        bool configuredClinic, bool enabled, string? sender, string? expected)
+    {
+        var clinic = Guid.NewGuid();
+        var configuration = new ConfigurationManager();
+        configuration["App:PublicOrigin"] = "https://modoclinica.com";
+        configuration["App:DemoClinicId"] = (configuredClinic ? clinic : Guid.NewGuid()).ToString();
+        configuration["WhatsApp:ProductionDemoEnabled"] = enabled.ToString();
+        configuration["WhatsApp:Sender"] = sender;
+
+        if (expected is null)
+        {
+            Assert.Equal(404, Assert.Throws<ApiException>(() => WhatsAppEndpoints.DemoSender(clinic, configuration)).Status);
+        }
+        else
+        {
+            Assert.Equal(expected, WhatsAppEndpoints.DemoSender(clinic, configuration));
+        }
+    }
+
+    [Theory]
     [InlineData("Development", null, null, true)]
     [InlineData("Production", "https://dev.modoclinica.com", true, true)]
     [InlineData("Production", "https://dev.modoclinica.com", false, false)]

@@ -3427,6 +3427,52 @@
         }
       }
     },
+    "/api/v1/clinic/whatsapp/demo-channel": {
+      "get": {
+        "tags": [
+          "WhatsAppEndpoints"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoWhatsAppChannel"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "WhatsAppEndpoints"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoWhatsAppInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoWhatsAppChannel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/clinic/whatsapp/activity": {
       "get": {
         "tags": [
@@ -5848,6 +5894,35 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "DemoWhatsAppChannel": {
+        "required": [
+          "sender",
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "sender": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DemoWhatsAppInput": {
+        "required": [
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },

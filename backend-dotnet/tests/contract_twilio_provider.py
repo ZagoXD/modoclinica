@@ -74,6 +74,54 @@ class TwilioContract(TestCase):
         self.assertNotIn("checkoutAvailable", subscription)
         self.assertEqual(clinic.client.request("/clinic/billing/checkout")[0], 404)
 
+    def test_WAP_00_demo_admin_can_toggle_only_the_provisioned_sender(self):
+        demo = self.demo
+        operator, _, _ = demo.actor_client("operator")
+        reception, _, _ = demo.actor_client("reception")
+        outsider = ClinicFixture().client
+        grant = f"/operations/clinics/{DEMO}/demonstration"
+        channel = "/clinic/whatsapp/demo-channel"
+        self.assertEqual(demo.client.request(channel)[0], 404)
+        self.assertEqual(outsider.request(channel)[0], 404)
+        self.assertEqual(outsider.request(channel, "PUT", {"enabled": True})[0], 404)
+        self.assertEqual(
+            operator.request(grant, "PUT", {"plan": "clinic", "reason": "Painel demo"})[
+                0
+            ],
+            200,
+        )
+        try:
+            self.assertEqual(reception.request(channel)[0], 403)
+            self.assertEqual(
+                reception.request(channel, "PUT", {"enabled": True})[0], 403
+            )
+            self.assertEqual(
+                demo.client.request(channel),
+                (200, {"sender": SENDER, "enabled": False}),
+            )
+            self.assertEqual(demo.client.request(channel, "PUT", {})[0], 400)
+            self.assertEqual(
+                demo.client.request(
+                    channel, "PUT", {"enabled": True, "sender": RECIPIENT}
+                ),
+                (200, {"sender": SENDER, "enabled": True}),
+            )
+            self.assertEqual(
+                demo.client.request(channel), (200, {"sender": SENDER, "enabled": True})
+            )
+            self.assertEqual(
+                demo.client.request(channel, "PUT", {"enabled": False}),
+                (200, {"sender": SENDER, "enabled": False}),
+            )
+            self.assertEqual(
+                demo.client.request(channel),
+                (200, {"sender": SENDER, "enabled": False}),
+            )
+        finally:
+            self.assertEqual(operator.request(grant, "DELETE")[0], 204)
+        self.assertEqual(demo.client.request(channel)[0], 404)
+        self.assertEqual(demo.client.request(channel, "PUT", {"enabled": True})[0], 404)
+
     def test_WAP_08_routes_unmatched_inbound_to_the_tenant_inbox_and_resolves_once(
         self,
     ):
