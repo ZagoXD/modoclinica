@@ -19,6 +19,7 @@ internal static class Checkout
     internal static void Map(RouteGroupBuilder api, string mode)
     {
         BillingProfiles.Map(api);
+        BillingHistory.Map(api);
         api.MapGet(ClinicPath + "/offers", () => TypedResults.Ok(CheckoutOffer.Catalog()));
         api.MapPost(ClinicPath + "/quote", (CommercialQuoteInput input, HttpContext http, ClinicData data) =>
         {
@@ -154,9 +155,10 @@ internal static class Checkout
         var state = mode == "simulator" ? "pending" : "creating";
         var created = await db.QuerySingleOrDefaultAsync<CheckoutRecord>("""
             INSERT INTO odonto.checkout_attempts
-              (id,clinic_id,offer_version,plan,amount_cents,payer_email,state,created_at,protected_billing_profile)
+              (id,clinic_id,offer_version,plan,amount_cents,payer_email,state,created_at,protected_billing_profile,reconcile_after)
             VALUES (@Id,@clinicId,@OfferVersion,@plan,@amount,@email,@state,@now,
-                (SELECT protected_profile FROM odonto.billing_profiles WHERE clinic_id=@clinicId))
+                (SELECT protected_profile FROM odonto.billing_profiles WHERE clinic_id=@clinicId),
+                CASE WHEN @state='creating' THEN @now+interval '30 seconds' ELSE @now END)
             ON CONFLICT DO NOTHING RETURNING
             """ + " " + Columns, new { input.Id, clinicId, input.OfferVersion, plan, amount, email, state, now = clock.GetUtcNow() }, tx)
             ?? throw ApiException.Conflict("invalid_checkout_id", "Use um novo identificador de contratação.");
@@ -185,10 +187,11 @@ internal static class Checkout
             ProviderId = hosted?.Id
         };
         var stored = await db.QuerySingleOrDefaultAsync<CheckoutRecord>("""
-            UPDATE odonto.checkout_attempts SET state=@State, checkout_url=@CheckoutUrl, provider_id=@ProviderId
+            UPDATE odonto.checkout_attempts SET state=@State, checkout_url=@CheckoutUrl, provider_id=@ProviderId,
+                reconcile_after=@reconcileAt
             WHERE id=@Id AND state='creating'
             RETURNING
-            """ + " " + Columns, update);
+            """ + " " + Columns, new { update.Id, update.State, update.CheckoutUrl, update.ProviderId, reconcileAt = clock.GetUtcNow() });
         var current = stored ?? await ByReference(db, null, created.Id) ?? throw ApiException.NotFound();
         return TypedResults.Ok(ToView(current));
     }
@@ -283,7 +286,9 @@ internal static class Checkout
             SELECT a.id,a.plan,a.amount_cents AS "AmountCents",a.state,a.checkout_url AS "CheckoutUrl",
                    CASE WHEN a.state='cancelled' AND r.state IS NOT NULL THEN 'cancelled' ELSE r.state END AS "CancellationState",
                    NULLIF(@canCancel AND a.provider_id IS NOT NULL AND a.state IN ('pending','approved')
-                       AND NOT s.is_demonstration AND r.state IS DISTINCT FROM 'pending',FALSE) AS "CanCancel"
+                       AND NOT s.is_demonstration AND r.state IS DISTINCT FROM 'pending',FALSE) AS "CanCancel",
+                   NULLIF(@canCancel AND a.provider_id IS NOT NULL AND a.state='approved'
+                       AND NOT s.is_demonstration AND r.state IS NULL,FALSE) AS "CanManagePayment"
             FROM odonto.checkout_attempts a
             JOIN odonto.subscriptions s ON s.clinic_id=a.clinic_id
             LEFT JOIN odonto.checkout_cancellation_requests r ON r.checkout_id=a.id
@@ -311,5 +316,6 @@ internal sealed record CheckoutInput(Guid Id, string? Plan, int OfferVersion, st
 internal sealed record CheckoutSimulation(string? State);
 internal sealed record CheckoutView(Guid Id, string Plan, int AmountCents, string State, string? CheckoutUrl,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CancellationState = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? CanCancel = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? CanCancel = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? CanManagePayment = null);
 internal sealed record CheckoutCancellationView(Guid CheckoutId, string State);

@@ -461,6 +461,149 @@ export const CancelamentoSolicitadoNoPainel = meta.story({
   },
 });
 
+const historySubscription = {
+  ...subscription,
+  checkoutAvailable: true,
+  state: {
+    code: "active",
+    canOperate: true,
+    daysOverdue: 0,
+    showNotice: false,
+  },
+};
+
+export const HistoricoDeFaturamento = meta.story({
+  render: () => <Subscription allowed />,
+  beforeEach: ({ msw }) => {
+    let secondPageUnavailable = true;
+    msw.use(
+      http.get("/api/v1/clinic/subscription", () =>
+        HttpResponse.json(historySubscription),
+      ),
+      http.get("/api/v1/clinic/billing/offers", () =>
+        HttpResponse.json({ version: 1, plans: [subscription.plan] }),
+      ),
+      http.get("/api/v1/clinic/billing/checkout", () =>
+        HttpResponse.json({
+          id: "historico-teste",
+          plan: "solo",
+          amountCents: 7900,
+          state: "approved",
+          canManagePayment: true,
+        }),
+      ),
+      http.get("/api/v1/clinic/billing/history", ({ request }) => {
+        const page = Number(new URL(request.url).searchParams.get("page"));
+        if (page === 2 && secondPageUnavailable) {
+          secondPageUnavailable = false;
+          return HttpResponse.json(
+            { title: "Histórico temporariamente indisponível." },
+            { status: 503 },
+          );
+        }
+        return HttpResponse.json({
+          page,
+          hasMore: page === 1,
+          entries: [
+            {
+              checkoutId: "historico-teste",
+              competence: page === 1 ? "2026-12" : "2026-11",
+              plan: page === 1 ? "solo" : "clinic",
+              amountCents: page === 1 ? 7900 : 14900,
+              approvedAt: "2026-12-01T12:00:00Z",
+              source: page === 1 ? "mercado_pago_test" : "simulator",
+            },
+          ],
+        });
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const link = await canvas.findByRole("link", {
+      name: "Abrir conta do Mercado Pago",
+    });
+    await expect(link).toHaveAttribute(
+      "href",
+      "https://www.mercadopago.com.br/",
+    );
+    await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(
+      canvas.getByText(/Confira o resultado no Mercado Pago/),
+    ).toBeVisible();
+    const toggle = canvas.getByRole("button", {
+      name: "Histórico de pagamentos de teste",
+    });
+    await userEvent.click(toggle);
+    const table = within(
+      await canvas.findByRole("table", {
+        name: "Pagamentos confirmados em teste",
+      }),
+    );
+    await expect(await table.findByText("12/2026")).toBeVisible();
+    await expect(table.getByText("Mercado Pago Teste")).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Página anterior" }),
+    ).toBeDisabled();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Próxima página" }),
+    );
+    await expect(
+      await table.findByText("Histórico temporariamente indisponível."),
+    ).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Tentar novamente" }),
+    );
+    await expect(await table.findByText("11/2026")).toBeVisible();
+    await expect(table.getByText("Simulador local")).toBeVisible();
+    await expect(table.getByRole("cell", { name: "Clínica" })).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Próxima página" }),
+    ).toBeDisabled();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Página anterior" }),
+    );
+    await expect(await table.findByText("12/2026")).toBeVisible();
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(canvas.queryByRole("table")).toBeNull();
+  },
+});
+
+export const HistoricoDeFaturamentoVazio = meta.story({
+  render: () => <Subscription allowed />,
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get("/api/v1/clinic/subscription", () =>
+        HttpResponse.json(historySubscription),
+      ),
+      http.get("/api/v1/clinic/billing/offers", () =>
+        HttpResponse.json({ version: 1, plans: [subscription.plan] }),
+      ),
+      http.get(
+        "/api/v1/clinic/billing/checkout",
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+      http.get("/api/v1/clinic/billing/history", () =>
+        HttpResponse.json({ page: 1, hasMore: false, entries: [] }),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", {
+        name: "Histórico de pagamentos de teste",
+      }),
+    );
+    await expect(
+      await canvas.findByText("Nenhum pagamento de teste confirmado."),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("link", { name: "Abrir conta do Mercado Pago" }),
+    ).toBeNull();
+    await expect(canvas.queryByRole("navigation")).toBeNull();
+  },
+});
+
 export const DemonstracaoAteData = meta.story({
   render: () => <Subscription allowed />,
   beforeEach: ({ msw }) => {

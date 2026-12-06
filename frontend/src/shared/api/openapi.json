@@ -184,6 +184,40 @@
         }
       }
     },
+    "/api/v1/clinic/billing/history": {
+      "get": {
+        "tags": [
+          "BillingHistory"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingHistoryPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/clinic/billing/offers": {
       "get": {
         "tags": [
@@ -4667,6 +4701,71 @@
           }
         }
       },
+      "BillingHistoryEntry": {
+        "required": [
+          "checkoutId",
+          "plan",
+          "amountCents",
+          "competence",
+          "approvedAt",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "checkoutId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "amountCents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "competence": {
+            "type": "string"
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      },
+      "BillingHistoryPage": {
+        "required": [
+          "page",
+          "hasMore",
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "page": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillingHistoryEntry"
+            }
+          }
+        }
+      },
       "BillingProfile": {
         "required": [
           "legalName",
@@ -5061,6 +5160,12 @@
             ]
           },
           "canCancel": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "canManagePayment": {
             "type": [
               "null",
               "boolean"
@@ -8619,6 +8724,9 @@
     },
     {
       "name": "BillingProfiles"
+    },
+    {
+      "name": "BillingHistory"
     },
     {
       "name": "Checkout"
