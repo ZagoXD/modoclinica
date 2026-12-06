@@ -6,7 +6,7 @@ Decisão de 5 de dezembro de 2026 — homologação exclusivamente com dados sin
 
 O responsável pelo Modo Clínica e pela decisão de abertura do piloto é Gustavo Luiz Conceicao Zago, titular da empresa 64.406.839 GUSTAVO LUIZ CONCEICAO ZAGO (Gustavo Dev), CNPJ 64.406.839/0001-07. O canal informado para privacidade é `skyziinxd@gmail.com`. A identidade do controlador dos dados de atendimento e o tratamento das solicitações de cada clínica serão definidos no contrato. No ensaio, as clínicas participantes são fictícias.
 
-O e-mail de simulação `MC-LGPD-SIM-001` foi enviado ao canal indicado e localizado na caixa de entrada em 5 de dezembro de 2026. A mensagem usou dados fictícios. Ainda falta exercitar a resposta a um pedido de titular e a comunicação interna de incidente com os papéis designados.
+O e-mail de simulação `MC-LGPD-SIM-001` foi enviado ao canal indicado e localizado na caixa de entrada em 5 de dezembro de 2026. A instrução na mensagem pedia a devolução do protocolo pela conversa do projeto. Gustavo devolveu o protocolo nessa conversa e assumiu a coordenação de incidentes do Modo Clínica, incluindo recebimento do alerta, escalonamento e autorização das comunicações da operação. A confirmação comprova a entrega desse aviso sintético ao canal informado.
 
 ## Inventário para revisão
 
@@ -36,9 +36,9 @@ Referência para bases, direitos, segurança e transferência. [Texto vigente da
 | --- | --- |
 | Detecção | A operação recebe um alerta simulado de acesso indevido a uma exportação, registra a ciência, preserva a trilha em destino restrito e delimita a clínica e o período. |
 | Contenção | A operação encerra a sessão associada e bloqueia a exportação afetada. O exercício cobre confirmação do download pela trilha, expiração e ausência de promessas sobre o que ainda está sob investigação. |
-| Escalonamento | A operação repassa o registro ao papel de controlador da clínica em até 24 h como meta operacional. O contato e o recebimento são representados no exercício por registros simulados. |
+| Escalonamento | Gustavo recebe o alerta como responsável pela operação. A operação informa sem demora injustificada a clínica controladora pelos contatos registrados no contrato. A meta interna de registro e escalação é de até 24 h. O recebimento pela clínica fictícia é representado no exercício. |
 | Decisão | Como hipótese, uma exportação odontológica de dados reais acessada por terceiro pode causar risco relevante. O controlador avalia o caso e, se o critério se confirmar, comunica ANPD e titulares no prazo aplicável. O exercício não transmite comunicações. |
-| Encerramento | Registrar evidências, horários, responsáveis, critério de comunicação e medidas corretivas. Reavaliar sessões e trilhas antes de retomar a operação. Repetir com os responsáveis e canais oficiais antes do piloto real. |
+| Encerramento | Registrar evidências, horários, responsáveis, critério de comunicação e medidas corretivas. Reavaliar sessões e trilhas antes de retomar a operação. Antes da entrada de uma clínica real, identificar seu contato responsável, canal seguro e forma de confirmação do recebimento. |
 
 Para incidentes sujeitos à comunicação, a regra geral é três dias úteis a partir da ciência pelo controlador de que o incidente afetou dados pessoais. Os prazos e critérios do regulamento aplicável devem constar do registro. [Canal e orientação oficial da ANPD](https://www.gov.br/anpd/pt-br/canais_atendimento/agente-de-tratamento/comunicado-de-incidente-de-seguranca-cis)
 
@@ -46,7 +46,28 @@ Para incidentes sujeitos à comunicação, a regra geral é três dias úteis a 
 
 O ensaio original na AWS usou dois tenants e dois vínculos do mesmo titular. Verificou isolamento, identidade e descarga única da exportação. Na repetição com PostgreSQL real em stack descartável, `python backend-dotnet/tests/run_stack.py --port 18240 http -v -k GV_` verificou 47 casos, incluindo verificação anterior à resolução, exportação expirada e revogação de suporte. O destino e seus volumes foram descartados. A comprovação de entrega por canal oficial exige o ensaio com o controlador designado. [Evidência da AWS](homologacao-aws-1.0.md)
 
-O ensaio de 5 de dezembro em dev e produção também verificou a sequência de abertura, identificação, exportação e resolução, com trilha de auditoria e descarte dos cadastros de teste. O retorno foi validado pelo cliente de teste da API. A resposta pelo canal oficial e o escalonamento do incidente aos responsáveis continuam como etapas operacionais. [Ensaio AWS](homologacao-aws-1.0.md#ensaio-de-clínicas-fictícias-nos-ambientes-implantados)
+O ensaio de 5 de dezembro em dev e produção também verificou a sequência de abertura, identificação, exportação e resolução, com trilha de auditoria e descarte dos cadastros de teste. O cliente de teste da API recebeu a exportação. A devolução do protocolo `MC-LGPD-SIM-001` completou a prova de comunicação da simulação. O exercício de mesa identificou Gustavo como responsável da operação e representou a clínica controladora por um papel fictício. A repetição dos 47 contratos GV confirmou isolamento, rejeição de exportação vencida e revogação de suporte em sessão existente. [Ensaio AWS](homologacao-aws-1.0.md#ensaio-de-clínicas-fictícias-nos-ambientes-implantados)
+
+## Política de retenção e descarte para a abertura
+
+Os prazos abaixo são decisões operacionais para configurar e verificar antes do primeiro dado pessoal de cliente. As obrigações legais e as instruções documentadas do controlador prevalecem sobre prazos propostos pela operação. O provisionamento público permanece desabilitado durante a homologação.
+
+| Registro | Regra proposta e motivo | Aplicação |
+| --- | --- | --- |
+| Interesse comercial | Manter captação fechada durante a homologação. Quando ativada com finalidade e aviso definidos, descartar em 90 dias após o último contato, salvo vínculo contratual ou retenção fundamentada. | Habilitar junto com a rotina de expurgo e forma de oposição ou retirada, conforme a base definida. |
+| Sessões, convites e recuperação | Encerrar sessões pelo limite de 30 minutos de inatividade e oito horas de duração total. Consumir links uma vez e limitar sua validade pela finalidade. Expurgar artefatos expirados da base ativa e comprovantes com segredos. | O bloqueio de sessões e links vencidos está implementado. Confirmar expurgo de linhas expiradas e filas nos dois ambientes antes da abertura. |
+| Contas de equipe, pacientes, notas e agenda | A clínica define a guarda por finalidade e manda suspender, devolver ou descartar o registro. Na saída, usar até 30 dias para disponibilizar exportação acordada. Após a confirmação da entrega ou vencimento da janela, excluir conforme instrução e exceções registradas. | Registrar controlador e responsável, instrução de guarda, data de exclusão e exceções. Submeter histórico com conteúdo clínico a análise própria. |
+| Protocolo de titular e suporte | Guardar evidência mínima de recebimento, decisão, confirmação de entrega e data por 12 meses após encerramento, sujeito a exceção fundamentada. Eliminar o arquivo temporário de exportação após uso único ou expiração. | A trilha retém protocolo e eventos. Validar descarte do arquivo na estação e rotina de expurgo do protocolo fechado. |
+| Backups e logs operacionais | Backups e logs operacionais da homologação expiram em 14 dias. Separar registros de acesso sujeitos a guarda legal dos logs de diagnóstico. | Antes de disponibilizar o serviço comercial, verificar incidência do art. 15 do Marco Civil e implementar guarda de seis meses para a categoria aplicável. Restaurar em destino isolado e reaplicar exclusões antes de expor a base. |
+| Incidentes reais com dados pessoais | Manter registro por pelo menos cinco anos, inclusive quando a comunicação for dispensada, respeitando hipóteses de prazo maior. | Guardar o registro em área restrita com justificativa, cronologia e comprovantes, usando conteúdo mínimo. |
+
+[Marco Civil da Internet, art. 15](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l12965.htm) · [Resolução ANPD nº 15/2024](https://bibliotecadigital.mj.gov.br/bitstream/1/12879/2/RES_ANPD_2024_15.html)
+
+## Decisão de abertura
+
+Gustavo confirmou a responsabilidade de incidentes e autorizou preparar e implementar os controles conforme o inventário. A decisão para a implantação atual é manter somente dados sintéticos. O resultado da homologação técnica, do retorno do protocolo e do exercício de mesa sustenta esse modo de operação. A migração para atendimento de clientes depende do aceite ASVS, do mecanismo válido de transferência para a topologia e os fornecedores efetivos e do anexo de tratamento aprovado por clínica.
+
+Para contas da plataforma e execução do serviço, registrar a base contratual quando aplicável e documentar separadamente os controles de segurança e obrigações legais. Para dados odontológicos, a clínica registra a hipótese aplicável do art. 11 e a finalidade antes de importar. Para menores, documentar o melhor interesse e a verificação da representação conforme a finalidade e a base. O contrato deve fixar as instruções da clínica, a trilha e os limites do suporte, a guarda, o descarte, os suboperadores, a cooperação em pedidos e o escalonamento de incidentes.
 
 ## Condições de abertura
 
