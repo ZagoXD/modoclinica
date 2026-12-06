@@ -52,7 +52,7 @@ internal sealed class MercadoPagoTest(HttpClient client, IConfiguration configur
         }
 
         using var request = Request(HttpMethod.Put, path);
-        request.Content = JsonContent.Create(new { status = "canceled" });
+        request.Content = JsonContent.Create(new { status = "cancelled" });
         using var response = await client.SendAsync(request, cancellationToken);
         var updated = response.IsSuccessStatusCode
             ? await response.Content.ReadFromJsonAsync<ProviderSubscription>(cancellationToken)
