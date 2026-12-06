@@ -68,6 +68,8 @@ Os prazos abaixo são decisões operacionais para configurar e verificar antes d
 
 A verificação de configuração confirmou que os dois buckets de cada ambiente para banco e chaves têm cifragem SSE-S3, bloqueio completo de acesso público e regra de expiração de 14 dias. Os grupos CloudWatch dos dois ambientes têm retenção de 14 dias. A [homologação AWS](homologacao-aws-1.0.md) guarda a evidência da restauração anterior em ambiente isolado.
 
+O timer `modoclinica-retention.timer` executa o expurgo de artefatos temporários a cada 15 minutos e recupera uma execução perdida. A migração limita cada lote a 500 linhas por tabela e não espera linhas em uso. O expurgo alcança sessões com vencimento absoluto, convites e redefinições expirados, desafios MFA vencidos, exportações vencidas, solicitações de recuperação com uma hora ou mais e e-mails pendentes vencidos. A API descarta solicitações antigas na fila de recuperação e permite pedir um link novo mesmo antes do próximo lote. Protocolos, auditoria e cadastros seguem as regras de guarda próprias.
+
 ## Decisão de abertura
 
 Gustavo confirmou a responsabilidade de incidentes e autorizou preparar e implementar os controles conforme o inventário. A decisão para a implantação atual é manter somente dados sintéticos. O resultado da homologação técnica, do retorno do protocolo e do exercício de mesa sustenta esse modo de operação. A migração para atendimento de clientes depende do aceite ASVS, do mecanismo válido de transferência para a topologia e os fornecedores efetivos e do anexo de tratamento aprovado por clínica.

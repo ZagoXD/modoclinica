@@ -5,6 +5,7 @@ import unittest
 from uuid import uuid4
 
 from contract_clinic import ClinicFixture
+from stack_sql import postgres
 
 
 class ClinicConfigurationContract(unittest.TestCase):
@@ -561,6 +562,51 @@ class CatalogDecisionContract(unittest.TestCase):
 
 
 class PrivacyDecisionContract(unittest.TestCase):
+    def test_GV_07_expiry_cleanup_preserves_live_artifacts_and_privacy_protocols(self):
+        clinic = ClinicFixture()
+        old, live = (str(uuid4()) for _ in range(2))
+        result = postgres(f"""
+            BEGIN;
+            INSERT INTO odonto.privacy_requests (id, clinic_id, patient_ids, kind, status)
+            VALUES ('{old}', '{clinic.clinic}', ARRAY['{clinic.patient}'::uuid], 'access', 'verified'),
+                   ('{live}', '{clinic.clinic}', ARRAY['{clinic.patient}'::uuid], 'access', 'verified');
+            INSERT INTO odonto.privacy_exports (request_id, clinic_id, protected_payload, expires_at)
+            VALUES ('{old}', '{clinic.clinic}', 'synthetic-expired', now()),
+                   ('{live}', '{clinic.clinic}', 'synthetic-live', now() + interval '1 minute');
+            INSERT INTO odonto.account_links (token_hash, user_id, purpose, expires_at, created_at)
+            VALUES ('{old}', '{clinic.actor}', 'reset', now(), now() - interval '30 minutes'),
+                   ('{live}', '{clinic.actor}', 'invite', now() + interval '1 hour', now());
+            INSERT INTO odonto.mfa_challenges (user_id, token_hash, expires_at)
+            VALUES ('{clinic.actor}', '{old}', now());
+            INSERT INTO odonto.sessions (token_hash, user_id, expires_at)
+            VALUES ('{old}', '{clinic.actor}', now());
+            INSERT INTO odonto.recovery_requests (id, email, requested_at)
+            VALUES ('{old}', '{old}@example.test', now() - interval '1 hour'),
+                   ('{live}', '{live}@example.test', now());
+            INSERT INTO odonto.mail_outbox
+                (id, recipient, subject, protected_body, next_attempt_at, expires_at)
+            VALUES ('{old}', '{old}@example.test', 'QA', 'expired', now(), now()),
+                   ('{live}', '{live}@example.test', 'QA', 'live', now(), now() + interval '1 hour');
+            DO $$ BEGIN
+              PERFORM odonto.purge_transient_data(now());
+              PERFORM odonto.purge_transient_data(now());
+            END $$;
+            SELECT
+              (SELECT count(*) FROM odonto.privacy_requests WHERE id IN ('{old}', '{live}')),
+              (SELECT count(*) FROM odonto.privacy_exports WHERE request_id = '{live}'),
+              (SELECT count(*) FROM odonto.privacy_exports WHERE request_id = '{old}'),
+              (SELECT count(*) FROM odonto.account_links WHERE token_hash = '{live}'),
+              (SELECT count(*) FROM odonto.account_links WHERE token_hash = '{old}'),
+              (SELECT count(*) FROM odonto.mfa_challenges WHERE token_hash = '{old}'),
+              (SELECT count(*) FROM odonto.sessions WHERE token_hash = '{old}'),
+              (SELECT count(*) FROM odonto.recovery_requests WHERE id = '{old}'),
+              (SELECT count(*) FROM odonto.recovery_requests WHERE id = '{live}'),
+              (SELECT count(*) FROM odonto.mail_outbox WHERE id = '{old}'),
+              (SELECT count(*) FROM odonto.mail_outbox WHERE id = '{live}');
+            ROLLBACK;
+        """)
+        self.assertEqual(result, "2|1|0|1|0|0|0|0|1|0|1")
+
     def test_GV_03_privacy_rejects_invalid_purpose_and_unknown_subject(self):
         f = ClinicFixture()
         path = "/privacy/requests"

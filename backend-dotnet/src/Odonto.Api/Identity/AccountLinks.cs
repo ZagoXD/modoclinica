@@ -60,7 +60,9 @@ internal static class AccountLinkEndpoints
         await using var connection = await database.OpenConnectionAsync(http.RequestAborted);
         await connection.ExecuteAsync("""
             INSERT INTO odonto.recovery_requests (id, email, requested_at) VALUES (@id, @email, @now)
-            ON CONFLICT (email) DO NOTHING
+            ON CONFLICT (email) DO UPDATE
+            SET id = excluded.id, requested_at = excluded.requested_at
+            WHERE odonto.recovery_requests.requested_at <= excluded.requested_at - interval '1 hour'
             """, new { id = Guid.NewGuid(), email, now = clock.GetUtcNow() });
         return TypedResults.StatusCode(StatusCodes.Status202Accepted);
     }
