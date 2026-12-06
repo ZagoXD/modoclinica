@@ -1026,38 +1026,26 @@
   },
   {
     "story": "módulos-linha-dedicada--estoque-indisponivel",
-    "cases": [
-      "WAP-04 informa falta de estoque"
-    ]
+    "cases": ["WAP-04 informa falta de estoque"]
   },
   {
     "story": "módulos-linha-dedicada--compra-recusada",
-    "cases": [
-      "WAP-05 informa recusa definitiva antes da compra"
-    ]
+    "cases": ["WAP-05 informa recusa definitiva antes da compra"]
   },
   {
     "story": "módulos-linha-dedicada--compra-em-analise",
-    "cases": [
-      "WAP-05 exibe resultado pendente de conciliação"
-    ]
+    "cases": ["WAP-05 exibe resultado pendente de conciliação"]
   },
   {
     "story": "módulos-linha-dedicada--registro-recusado",
-    "cases": [
-      "WAP-05 exibe linha com registro recusado"
-    ]
+    "cases": ["WAP-05 exibe linha com registro recusado"]
   },
   {
     "story": "módulos-linha-dedicada--liberacao-pendente",
-    "cases": [
-      "WAP-05 indica liberação ainda sem confirmação"
-    ]
+    "cases": ["WAP-05 indica liberação ainda sem confirmação"]
   },
   {
     "story": "módulos-linha-dedicada--solicitacao-sem-cotacao",
-    "cases": [
-      "WAP-04 pedido sem oferta ainda não exibe preço"
-    ]
+    "cases": ["WAP-04 pedido sem oferta ainda não exibe preço"]
   }
 ]
