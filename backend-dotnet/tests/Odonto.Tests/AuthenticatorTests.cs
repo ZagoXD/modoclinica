@@ -18,14 +18,15 @@ public sealed class AuthenticatorTests
     }
 
     [Theory]
-    [InlineData(0, null, 1L)]
+    [InlineData(0, null, null)]
+    [InlineData(29, null, null)]
     [InlineData(30, null, 1L)]
-    [InlineData(60, null, 1L)]
-    [InlineData(89, 0L, 1L)]
+    [InlineData(60, null, null)]
+    [InlineData(89, 0L, null)]
     [InlineData(59, 1L, null)]
     [InlineData(60, 2L, null)]
     [InlineData(90, null, null)]
-    public void AllowsOneAdjacentStepAndNeverReusesAnAcceptedStep(long seconds, long? last, long? expected)
+    public void AcceptsOnlyTheCurrentThirtySecondStepAndNeverReusesIt(long seconds, long? last, long? expected)
     {
         var key = Encoding.ASCII.GetBytes("12345678901234567890");
         Assert.Equal(expected, Authenticator.Verify(key, "287082", DateTimeOffset.FromUnixTimeSeconds(seconds), last));

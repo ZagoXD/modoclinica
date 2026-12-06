@@ -30,6 +30,9 @@ def documented_operations():
 
 
 def totp(secret):
+    remaining = 30 - time.time() % 30
+    if remaining < 2:
+        time.sleep(remaining + 0.1)
     time_step = int(time.time()) // 30
     digest = hmac.new(
         base64.b32decode(secret), time_step.to_bytes(8, "big"), hashlib.sha1
