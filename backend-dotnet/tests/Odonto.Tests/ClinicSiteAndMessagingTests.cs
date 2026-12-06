@@ -14,6 +14,34 @@ namespace Odonto.Tests;
 public sealed class ClinicSiteAndMessagingTests
 {
     [Theory]
+    [InlineData("intro")]
+    [InlineData("services")]
+    [InlineData("address")]
+    [InlineData("phone")]
+    public void AClinicCanHideEachPublicSiteSection(string section)
+    {
+        var draft = new ClinicSiteContent("Clínica", "Atendimento", "clareza", null, null, null, [section]);
+        Assert.Equal(new[] { section }, ClinicSites.Normalize(draft).HiddenSections);
+    }
+
+    [Fact]
+    public void HiddenSectionsRejectUnknownDuplicateOrExcessEntries()
+    {
+        var draft = new ClinicSiteContent("Clínica", "Atendimento", "clareza", null, null, null);
+        Assert.Null(ClinicSites.Normalize(draft with { HiddenSections = [] }).HiddenSections);
+        string[][] invalid = [
+            ["intro", "services", "address", "phone", "other"],
+            ["phone", "phone"],
+            ["other"],
+        ];
+        foreach (var sections in invalid)
+        {
+            var error = Assert.Throws<ApiException>(() => ClinicSites.Normalize(draft with { HiddenSections = sections }));
+            Assert.Equal("invalid_site_sections", error.Code);
+        }
+    }
+
+    [Theory]
     [InlineData(" CLINICA.example.test. ", "clinica.example.test")]
     [InlineData("clínica.example.test", "xn--clnica-4va.example.test")]
     public void CanonicalHostnamesAreStable(string value, string expected)

@@ -62,7 +62,18 @@ class SessionContract(unittest.TestCase):
 
     def test_ID_08_refresh_rotates_cookie_and_revokes_the_old_session(self):
         current = Client()
-        self.assertEqual(current.login("recepcao@clinica.example.test")[0], 204)
+        self.assertEqual(
+            current.request(
+                "/auth/login",
+                "POST",
+                {
+                    "email": "recepcao@clinica.example.test",
+                    "password": "Demo-local-only-2026!",
+                    "remember": True,
+                },
+            )[0],
+            204,
+        )
         identity = current.request("/auth/me")
         self.assertEqual(identity[0], 200)
         previous = current.copy_session()
@@ -1078,6 +1089,42 @@ def reverse_suite(suite):
         reverse_suite(test) if isinstance(test, unittest.TestSuite) else test
         for test in reversed(list(suite))
     )
+
+
+class WhatsAppPreferencesContract(unittest.TestCase):
+    def test_V2_56_quotes_are_unavailable_when_live_twilio_is_disabled(self):
+        fixture = contract_clinic.ClinicFixture()
+        admin, _, _ = fixture.actor_client(
+            "admin", clinic_id="10000000-0000-4000-8000-000000000002"
+        )
+        self.assertEqual(
+            admin.request("/clinic/whatsapp/production-lines/quote?area=16")[0],
+            404,
+        )
+
+    def test_V2_54_only_clinic_admin_can_read_or_update_preferences(self):
+        clinic = contract_clinic.ClinicFixture()
+        outsider = contract_clinic.ClinicFixture()
+        receptionist, _, _ = clinic.actor_client("reception")
+        path = "/clinic/whatsapp/preferences"
+        self.assertEqual(receptionist.request(path)[0], 403)
+        self.assertEqual(
+            receptionist.request(path, "PUT", {"disabledKinds": []})[0], 403
+        )
+        for disabled in (None, ["receipt", "receipt"], ["invalid"]):
+            self.assertEqual(
+                clinic.client.request(path, "PUT", {"disabledKinds": disabled})[0], 400
+            )
+        settings = {"disabledKinds": ["receipt", "reminder"]}
+        self.assertEqual(clinic.client.request(path, "PUT", settings), (200, settings))
+        self.assertEqual(clinic.client.request(path), (200, settings))
+        self.assertEqual(outsider.client.request(path), (200, {"disabledKinds": []}))
+        self.assertEqual(
+            outsider.client.request("/clinic/whatsapp/production-lines/quote?area=16")[
+                0
+            ],
+            404,
+        )
 
 
 if __name__ == "__main__":

@@ -186,3 +186,40 @@ export const SemConcessao = meta.story({
     );
   },
 });
+
+export const VinculoComCortesia = meta.story({
+  render: () => <DemoWhatsApp editable complimentary />,
+  beforeEach: ({ msw }) => {
+    let linked = false;
+    msw.use(
+      http.get(endpoint, () =>
+        HttpResponse.json({
+          sender: linked ? sender : null,
+          enabled: linked,
+          linked,
+        }),
+      ),
+      http.put(endpoint, async ({ request }) => {
+        await expect(await request.json()).toEqual({ sender, enabled: true });
+        linked = true;
+        return HttpResponse.json({ sender, enabled: true, linked });
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("heading", { name: /^WhatsApp$/ }),
+    ).toBeVisible();
+    await expect(
+      await canvas.findByRole("form", { name: "Vincular remetente" }),
+    ).toBeVisible();
+    await userEvent.type(
+      canvas.getByRole("textbox", { name: "Número Twilio com código do país" }),
+      sender,
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Vincular remetente" }),
+    );
+    await expect(await canvas.findByText("Remetente vinculado")).toBeVisible();
+  },
+});

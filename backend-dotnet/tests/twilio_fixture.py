@@ -20,6 +20,7 @@ INBOUND = "/api/v1/webhooks/twilio/inbound"
 MESSAGES = []
 ATTEMPTS = []
 OUTCOMES = []
+LOCAL_PRICE = ["4.25"]
 next_sid = 1
 
 
@@ -58,10 +59,52 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200, MESSAGES)
         elif self.path == "/fixtures/attempts":
             self.reply(200, ATTEMPTS)
+        elif self.path.startswith(
+            f"/2010-04-01/Accounts/{ACCOUNT}/AvailablePhoneNumbers/BR/Local.json"
+        ):
+            area = parse_qs(self.path.split("?", 1)[1])["Contains"][0][3:5]
+            if area == "19":
+                self.reply(503, {})
+            elif area == "20":
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"malformed")
+            elif area == "18":
+                self.reply(200, {"available_phone_numbers": []})
+            else:
+                self.reply(
+                    200,
+                    {
+                        "available_phone_numbers": [
+                            {"phone_number": None},
+                            {"phone_number": "+12125550101"},
+                            {"phone_number": f"+55{area}40002001"},
+                        ]
+                    },
+                )
+        elif self.path == "/v1/PhoneNumbers/Countries/BR":
+            self.reply(
+                200,
+                {
+                    "price_unit": "USD",
+                    "phone_number_prices": [
+                        {"number_type": "mobile", "current_price": "7.5"},
+                        *(
+                            {"number_type": "local", "current_price": value}
+                            for value in LOCAL_PRICE
+                        ),
+                    ],
+                },
+            )
         else:
             self.reply(404, {})
 
     def do_POST(self):
+        if self.path == "/fixtures/local-price":
+            body = self.rfile.read(int(self.headers["Content-Length"]))
+            LOCAL_PRICE[:] = json.loads(body)
+            self.reply(200, {})
+            return
         if self.path == "/fixtures/reset":
             body = self.rfile.read(int(self.headers["Content-Length"]))
             MESSAGES.clear()

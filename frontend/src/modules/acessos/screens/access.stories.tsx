@@ -1061,3 +1061,35 @@ export const PerfilFiscal = meta.story({
     ).toBeNull();
   },
 });
+
+export const CortesiaAtiva = meta.story({
+  render: () => <Subscription allowed />,
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get("/api/v1/clinic/subscription", () =>
+        HttpResponse.json({
+          ...subscription,
+          state: {
+            code: "demonstration",
+            canOperate: true,
+            daysOverdue: 0,
+            showNotice: false,
+            accessCoupon: "CORTESIA30",
+            demonstrationExpiresAt: "2027-01-05T15:00:00Z",
+          },
+        }),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("heading", {
+        name: /^Plano e assinatura$/,
+      }),
+    ).toBeVisible();
+    await expect(canvas.getByText("Cupom ativo")).toBeVisible();
+    await expect(
+      canvas.getByText(/Cortesia de 30 dias. Acesso até/),
+    ).toBeVisible();
+  },
+});

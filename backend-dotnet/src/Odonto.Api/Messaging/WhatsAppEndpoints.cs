@@ -22,8 +22,37 @@ internal static class WhatsAppEndpoints
         api.MapPut("/clinic/whatsapp/demo-channel", UpdateDemoChannel);
         api.MapDelete("/clinic/whatsapp/demo-channel", DetachDemo).Produces(204);
         api.MapGet("/clinic/whatsapp/activity", Activity);
+        api.MapGet("/clinic/whatsapp/preferences", ReadPreferences);
+        api.MapPut("/clinic/whatsapp/preferences", UpdatePreferences);
         WhatsAppInbox.Map(api);
     }
+
+    private static Task<WhatsAppPreferences> ReadPreferences(HttpContext http, ClinicData data) =>
+        data.Read(http, async (db, actor, clinic) =>
+        {
+            actor.RequireRole("admin");
+            return new WhatsAppPreferences(await db.QuerySingleAsync<string[]>(
+                "SELECT whatsapp_disabled_kinds FROM odonto.clinics WHERE id=@clinic", new { clinic }));
+        });
+
+    private static Task<WhatsAppPreferences> UpdatePreferences(WhatsAppPreferences input, HttpContext http, ClinicData data) =>
+        data.Write(http, ["admin"], async (db, tx, actor, clinic, _) =>
+        {
+            var disabled = input.DisabledKinds;
+            if (disabled is null || disabled.Length > 4 || disabled.Distinct(StringComparer.Ordinal).Count() != disabled.Length ||
+                disabled.Any(kind => kind is not ("receipt" or "reminder" or "reschedule" or "cancellation")))
+            {
+                throw ApiException.Invalid("invalid_whatsapp_preferences", "Confira os tipos de aviso de WhatsApp.");
+            }
+
+            await db.ExecuteAsync("""
+                UPDATE odonto.clinics SET whatsapp_disabled_kinds=@disabled WHERE id=@clinic;
+                UPDATE odonto.whatsapp_jobs SET state='superseded',invalidated_at=transaction_timestamp()
+                WHERE clinic_id=@clinic AND state='pending' AND kind=ANY(@disabled);
+                """, new { clinic, disabled }, tx);
+            await Audit.AddAsync(db, tx, actor, "whatsapp.preferences.updated", clinic);
+            return new WhatsAppPreferences(disabled);
+        });
 
     private static async Task<IResult> Configure(
         Guid clinicId, ChannelInput input, HttpContext http, SessionAccess access,
@@ -343,4 +372,5 @@ internal static class WhatsAppEndpoints
 internal sealed record ChannelInput(string? Sender, bool Enabled);
 internal sealed record DemoWhatsAppInput(bool? Enabled, string? Sender);
 internal sealed record DemoWhatsAppChannel(string? Sender, bool Enabled, bool Linked);
+internal sealed record WhatsAppPreferences(string[]? DisabledKinds);
 internal sealed record WhatsAppActivity(long Id, Guid AppointmentId, string Kind, string State, DateTime RunAt);

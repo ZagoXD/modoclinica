@@ -33,6 +33,11 @@ class ReleaseContract(TestCase):
             operator.request(domain, "PUT", {"hostname": host, "verified": True})[0],
             200,
         )
+        bad_sections = dict(draft, hiddenSections=["intro", "intro"])
+        self.assertEqual(
+            clinic.client.request(site + "/draft", "PUT", bad_sections)[0], 400
+        )
+        draft["hiddenSections"] = ["phone", "services"]
         self.assertEqual(clinic.client.request(site + "/draft", "PUT", draft)[0], 200)
         self.assertFalse(clinic.client.request(site)[1]["publicationAllowed"])
         status, problem = clinic.client.request(publication, "POST")
@@ -96,6 +101,10 @@ class ReleaseContract(TestCase):
             (str(identifier), 12800, 4900),
         )
         self.assertEqual(clinic.client.request(publication, "POST")[0], 200)
+        self.assertEqual(
+            Client().request(public)[1]["content"]["hiddenSections"],
+            draft["hiddenSections"],
+        )
         self.assertEqual(Client().request(public)[1]["content"]["name"], draft["name"])
 
         postgres(
@@ -511,6 +520,54 @@ class ReleaseContract(TestCase):
         self.assertEqual(changes["reminder"], "superseded")
         self.assertIn(changes["cancellation"], {"pending", "simulated"})
 
+    def test_V2_55_preferences_skip_new_work_and_cancel_disabled_pending_work(self):
+        clinic = ClinicFixture()
+        set_whatsapp_local_hour(clinic.clinic, 12)
+        operator, _, _ = clinic.actor_client("operator")
+        self.assertEqual(
+            operator.request(
+                f"/operations/clinics/{clinic.clinic}/whatsapp",
+                "PUT",
+                {"sender": "+5511999992228", "enabled": True},
+            )[0],
+            204,
+        )
+        postgres(
+            f"UPDATE odonto.patients SET whatsapp=true WHERE id='{clinic.patient}';"
+        )
+        path = "/clinic/whatsapp/preferences"
+        self.assertEqual(
+            clinic.client.request(path, "PUT", {"disabledKinds": ["receipt"]})[0], 200
+        )
+        status, availability = clinic.availability()
+        self.assertEqual(status, 200)
+        status, appointment = clinic.client.request(
+            "/appointments",
+            "POST",
+            {
+                "context": clinic.context(),
+                "start": availability["slots"][0]["start"],
+                "quoteKey": availability["quote"]["key"],
+            },
+        )
+        self.assertEqual(status, 201, appointment)
+        jobs = f"FROM odonto.whatsapp_jobs WHERE appointment_id='{appointment['id']}'"
+        self.assertEqual(
+            postgres("SELECT kind || ':' || state " + jobs), "reminder:pending"
+        )
+        self.assertEqual(
+            clinic.client.request(path, "PUT", {"disabledKinds": ["reminder"]})[0], 200
+        )
+        self.assertEqual(
+            postgres("SELECT kind || ':' || state " + jobs), "reminder:superseded"
+        )
+        self.assertEqual(
+            clinic.client.request(path, "PUT", {"disabledKinds": []})[0], 200
+        )
+        self.assertEqual(
+            postgres("SELECT kind || ':' || state " + jobs), "reminder:superseded"
+        )
+
     def test_WAP_06_delivery_waits_for_local_opening_and_moving_supersedes_pending_jobs(
         self,
     ):
@@ -913,4 +970,44 @@ class ReleaseContract(TestCase):
         finally:
             postgres(f"""DELETE FROM odonto.checkout_attempts WHERE id='{attempt_id}';
                 DELETE FROM odonto.demonstration_grants WHERE clinic_id='{target}';
+                UPDATE odonto.subscriptions SET is_demonstration=false WHERE clinic_id='{target}';""")
+
+    def test_V2_05_access_coupon_runs_for_30_days_once_and_blocks_writes_at_expiry(
+        self,
+    ):
+        target = "10000000-0000-4000-8000-000000000002"
+        fixture = ClinicFixture()
+        operator, _, _ = fixture.actor_client("operator")
+        admin, _, _ = fixture.actor_client("admin", clinic_id=target)
+        path = f"/operations/clinics/{target}/demonstration"
+        grant = {"plan": "clinic", "reason": "Cortesia", "couponCode": "cortesia30"}
+        try:
+            self.assertEqual(
+                operator.request(path, "PUT", dict(grant, couponCode="invalid"))[0], 400
+            )
+            self.assertEqual(operator.request(path, "PUT", grant)[0], 200)
+            self.assertEqual(operator.request(path, "PUT", grant)[0], 409)
+            self.assertEqual(
+                postgres(
+                    f"SELECT extract(epoch FROM expires_at-starts_at)::bigint FROM odonto.demonstration_grants WHERE clinic_id='{target}';"
+                ),
+                str(30 * 86400),
+            )
+            state = admin.request("/clinic/subscription")[1]["state"]
+            self.assertTrue(state["canOperate"])
+            self.assertFalse(state["showNotice"])
+            self.assertEqual(state["accessCoupon"], "CORTESIA30")
+            postgres(f"""UPDATE odonto.demonstration_grants SET starts_at=now()-interval '30 days', expires_at=now()
+                WHERE clinic_id='{target}';""")
+            state = admin.request("/clinic/subscription")[1]["state"]
+            self.assertFalse(state["canOperate"])
+            self.assertEqual(state["code"], "suspended")
+            self.assertEqual(
+                admin.request(
+                    "/clinic/whatsapp/preferences", "PUT", {"disabledKinds": []}
+                )[0],
+                409,
+            )
+        finally:
+            postgres(f"""DELETE FROM odonto.demonstration_grants WHERE clinic_id='{target}';
                 UPDATE odonto.subscriptions SET is_demonstration=false WHERE clinic_id='{target}';""")

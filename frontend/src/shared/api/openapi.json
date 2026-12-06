@@ -3544,6 +3544,52 @@
         }
       }
     },
+    "/api/v1/clinic/whatsapp/preferences": {
+      "get": {
+        "tags": [
+          "WhatsAppEndpoints"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppPreferences"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "WhatsAppEndpoints"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatsAppPreferences"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppPreferences"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/clinic/whatsapp/inbox": {
       "get": {
         "tags": [
@@ -3599,6 +3645,34 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/clinic/whatsapp/production-lines/quote": {
+      "get": {
+        "tags": [
+          "TwilioLineQuotes"
+        ],
+        "parameters": [
+          {
+            "name": "area",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwilioLineQuote"
+                }
+              }
+            }
           }
         }
       }
@@ -5038,6 +5112,12 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "accessCoupon": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -5643,6 +5723,15 @@
               "null",
               "string"
             ]
+          },
+          "hiddenSections": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -5937,6 +6026,12 @@
             ]
           },
           "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "couponCode": {
             "type": [
               "null",
               "string"
@@ -6910,6 +7005,10 @@
               "null",
               "string"
             ]
+          },
+          "remember": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -8679,6 +8778,30 @@
           }
         }
       },
+      "TwilioLineQuote": {
+        "required": [
+          "number",
+          "monthly",
+          "currency"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "monthly": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          }
+        }
+      },
       "UnitCalendarView": {
         "required": [
           "weekly",
@@ -8955,6 +9078,23 @@
             "format": "date-time"
           }
         }
+      },
+      "WhatsAppPreferences": {
+        "required": [
+          "disabledKinds"
+        ],
+        "type": "object",
+        "properties": {
+          "disabledKinds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
       }
     }
   },
@@ -9024,6 +9164,9 @@
     },
     {
       "name": "WhatsAppInbox"
+    },
+    {
+      "name": "TwilioLineQuotes"
     },
     {
       "name": "PhoneLineOrders"

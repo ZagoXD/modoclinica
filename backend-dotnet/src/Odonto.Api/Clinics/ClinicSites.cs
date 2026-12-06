@@ -399,9 +399,15 @@ internal static class ClinicSites
         {
             throw ApiException.Invalid("invalid_layout", "Selecione um layout disponível.");
         }
+        var hidden = content.HiddenSections ?? [];
+        if (hidden.Length > 4 || hidden.Distinct(StringComparer.Ordinal).Count() != hidden.Length ||
+            hidden.Any(section => section is not ("intro" or "services" or "address" or "phone")))
+        {
+            throw ApiException.Invalid("invalid_site_sections", "Confira as seções do site.");
+        }
         return new ClinicSiteContent(Input.Required(content.Name, "nome", 120),
             Input.Required(content.Intro, "apresentação", 600), content.Layout, contact,
-            Input.Optional(content.Address, "endereço", 220), Input.Optional(content.Services, "serviços", 850));
+            Input.Optional(content.Address, "endereço", 220), Input.Optional(content.Services, "serviços", 850), hidden.Length == 0 ? null : hidden);
     }
 
     private sealed record SiteRow(string? Hostname, DateTime? VerifiedAt, string? Draft, DateTime? PublishedAt, DateTime? ReleasedAt,
@@ -409,7 +415,9 @@ internal static class ClinicSites
     private sealed record PublishedRow(Guid ClinicId, string Json, DateTime? VerifiedAt, DateTime? ReleasedAt, bool LegacyEntitled);
 }
 
-internal sealed record ClinicSiteContent(string? Name, string? Intro, string? Layout, string? Phone, string? Address, string? Services);
+internal sealed record ClinicSiteContent(string? Name, string? Intro, string? Layout, string? Phone, string? Address, string? Services,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string[]? HiddenSections = null);
 internal sealed record PublishedClinicSite(string Hostname, ClinicSiteContent Content);
 internal sealed record ClinicSiteView(string? Hostname, bool Verified, DateTime? PublishedAt, ClinicSiteContent? Draft,
     bool PublicationAllowed);

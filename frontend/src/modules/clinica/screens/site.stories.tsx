@@ -91,7 +91,9 @@ export const EdicaoEPublicacao = meta.story({
             { status: 503 },
           );
         }
-        state = { ...state, draft: (await request.json()) as typeof draft };
+        const next = (await request.json()) as typeof draft;
+        await expect(next).toMatchObject({ hiddenSections: ["intro"] });
+        state = { ...state, draft: next };
         return HttpResponse.json(state);
       }),
       http.post(root + "/rollback", () => {
@@ -108,6 +110,10 @@ export const EdicaoEPublicacao = meta.story({
     const name = await canvas.findByRole("textbox", { name: "Nome público" });
     await userEvent.clear(name);
     await userEvent.type(name, "Clínica Demo Editada");
+    await userEvent.click(
+      canvas.getByRole("checkbox", { name: "Exibir apresentação" }),
+    );
+
     await userEvent.click(
       canvas.getByRole("button", { name: "Salvar rascunho" }),
     );
@@ -361,5 +367,50 @@ export const DemoComDominioEmLeitura = meta.story({
     await expect(
       canvas.queryByRole("button", { name: "Desvincular domínio" }),
     ).toBeNull();
+  },
+});
+
+export const DominioComCortesia = meta.story({
+  render: () => <ClinicSiteEditor editable demoDomain complimentary />,
+  beforeEach: ({ msw }) => {
+    const host = "demo-site.example.test";
+    let hostname: string | null = null;
+    const snapshot = () => ({
+      hostname,
+      verified: Boolean(hostname),
+      publicationAllowed: Boolean(hostname),
+      draft,
+    });
+    msw.use(
+      http.get(root, () => HttpResponse.json(snapshot())),
+      http.put(root + "/demo-domain", async ({ request }) => {
+        await expect(await request.json()).toEqual({ hostname: host });
+        hostname = host;
+        return HttpResponse.json(snapshot());
+      }),
+      http.put(root + "/draft", async ({ request }) => {
+        await expect(await request.json()).not.toHaveProperty("hiddenSections");
+        return HttpResponse.json(snapshot());
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("form", { name: "Vincular domínio" }),
+    ).toBeVisible();
+    await userEvent.type(
+      canvas.getByRole("textbox", { name: "Domínio da clínica" }),
+      "demo-site.example.test",
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Vincular domínio" }),
+    );
+    await expect(
+      await canvas.findByText(/demo-site.example.test · Domínio verificado/),
+    ).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Salvar rascunho" }),
+    );
+    await expect(await canvas.findByText("Rascunho salvo")).toBeVisible();
   },
 });

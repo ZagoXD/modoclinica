@@ -57,13 +57,13 @@ internal static class IdentityEndpoints
         if (RequiresMfa(account.Role, configuration))
         {
             var challenge = await mfa.Begin(connection, transaction, account.Id, email, account.HasMfa,
-                clock.GetUtcNow());
+                clock.GetUtcNow(), input.Remember);
             await transaction.CommitAsync(http.RequestAborted);
             http.Response.Headers.CacheControl = "no-store";
             return TypedResults.Json(challenge, statusCode: StatusCodes.Status202Accepted);
         }
 
-        await IssueSession(http, connection, transaction, account.Id, clock.GetUtcNow(), environment);
+        await IssueSession(http, connection, transaction, account.Id, clock.GetUtcNow(), environment, remember: input.Remember);
         await Audit.AddAsync(connection, transaction,
             new Actor(account.Id, account.ClinicId, null, account.Role, false), "auth.login");
         await transaction.CommitAsync(http.RequestAborted);
@@ -99,12 +99,20 @@ internal static class IdentityEndpoints
             SELECT u.email, u.password_hash AS "PasswordHash"
             FROM odonto.users u JOIN odonto.sessions s ON s.user_id = u.id
             WHERE u.id = @id AND u.active AND u.password_hash IS NOT NULL
-              AND s.token_hash = @hash AND s.expires_at > @now AND s.last_seen_at > @idleSince
+              AND s.token_hash = @hash AND s.expires_at > @now
+              AND s.last_seen_at > CASE WHEN s.remember THEN @rememberedSince ELSE @idleSince END
               AND (u.clinic_id IS NULL OR EXISTS (
                   SELECT 1 FROM odonto.clinics c WHERE c.id = u.clinic_id AND c.state = 'active'
               ))
             FOR UPDATE OF u, s
-            """, new { actor.Id, hash, now, idleSince = now - SessionAccess.InactivityTimeout }, tx);
+            """, new
+        {
+            actor.Id,
+            hash,
+            now,
+            idleSince = now - SessionAccess.InactivityTimeout,
+            rememberedSince = now - SessionAccess.RememberedInactivity
+        }, tx);
         if (account is null)
         {
             throw ApiException.Unauthorized();
@@ -152,7 +160,7 @@ internal static class IdentityEndpoints
         var previous = await connection.QuerySingleOrDefaultAsync<SessionRefresh>("""
             DELETE FROM odonto.sessions
             WHERE token_hash = @hash AND user_id = @id AND expires_at > @now
-            RETURNING expires_at AS "ExpiresAt", mfa_verified AS "MfaVerified"
+            RETURNING expires_at AS "ExpiresAt", mfa_verified AS "MfaVerified", remember
             """, new { hash = SessionAccess.Hash(SessionAccess.RequestToken(http, environment)!), actor.Id, now },
             transaction);
         if (previous is null)
@@ -161,7 +169,7 @@ internal static class IdentityEndpoints
         }
 
         await IssueSession(http, connection, transaction, actor.Id, now, environment,
-            new DateTimeOffset(previous.ExpiresAt, TimeSpan.Zero), previous.MfaVerified);
+            new DateTimeOffset(previous.ExpiresAt, TimeSpan.Zero), previous.MfaVerified, previous.Remember);
         await transaction.CommitAsync(http.RequestAborted);
         return TypedResults.NoContent();
     }
@@ -184,19 +192,19 @@ internal static class IdentityEndpoints
     internal static async Task IssueSession(
         HttpContext http, NpgsqlConnection connection, NpgsqlTransaction transaction,
         Guid userId, DateTimeOffset now, IWebHostEnvironment environment, DateTimeOffset? absoluteExpiry = null,
-        bool mfaVerified = false)
+        bool mfaVerified = false, bool remember = false)
     {
         var token = SessionAccess.NewToken();
-        var expires = absoluteExpiry ?? now + SessionAccess.AbsoluteLifetime;
+        var expires = absoluteExpiry ?? now + (remember ? SessionAccess.RememberedLifetime : SessionAccess.AbsoluteLifetime);
         var previousToken = SessionAccess.RequestToken(http, environment);
         var previousHash = previousToken is { Length: 64 } ? SessionAccess.Hash(previousToken) : null;
         await connection.ExecuteAsync("""
             DELETE FROM odonto.sessions WHERE token_hash = @previousHash;
-            INSERT INTO odonto.sessions (token_hash, user_id, expires_at, created_at, last_seen_at, mfa_verified)
-            VALUES (@hash, @userId, @expires, @now, @now, @mfaVerified)
-            """, new { previousHash, hash = SessionAccess.Hash(token), userId, expires, now, mfaVerified }, transaction);
+            INSERT INTO odonto.sessions (token_hash, user_id, expires_at, created_at, last_seen_at, mfa_verified, remember)
+            VALUES (@hash, @userId, @expires, @now, @now, @mfaVerified, @remember)
+            """, new { previousHash, hash = SessionAccess.Hash(token), userId, expires, now, mfaVerified, remember }, transaction);
         var options = SessionCookie(environment);
-        options.Expires = expires;
+        options.Expires = remember ? expires : null;
         http.Response.Cookies.Append(SessionAccess.CookieName(environment), token, options);
         http.Response.Headers.CacheControl = "no-store";
     }
@@ -219,8 +227,8 @@ internal static class IdentityEndpoints
     private sealed record LoginAccount(Guid Id, Guid? ClinicId, string Role, string? PasswordHash,
         bool HasMfa, bool Active);
     private sealed record PasswordAccount(string Email, string PasswordHash);
-    private sealed record SessionRefresh(DateTime ExpiresAt, bool MfaVerified);
+    private sealed record SessionRefresh(DateTime ExpiresAt, bool MfaVerified, bool Remember);
 }
 
-internal sealed record LoginInput(string? Email, string? Password);
+internal sealed record LoginInput(string? Email, string? Password, bool Remember = false);
 internal sealed record ChangePasswordInput(string? CurrentPassword, string? Password, string? Confirmation);

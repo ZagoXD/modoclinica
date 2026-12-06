@@ -66,6 +66,36 @@ class TwilioContract(TestCase):
         self.assertEqual(status, 201, appointment)
         return appointment["id"]
 
+    def test_V2_56_production_quote_uses_current_stock_and_price(self):
+        operator, _, _ = self.demo.actor_client("operator")
+        grant = f"/operations/clinics/{DEMO}/demonstration"
+        self.assertEqual(
+            operator.request(
+                grant, "PUT", {"plan": "clinic", "reason": "Cotação sintética"}
+            )[0],
+            200,
+        )
+        try:
+            path = "/clinic/whatsapp/production-lines/quote?area="
+            self.assertEqual(self.demo.client.request(path.split("?")[0])[0], 400)
+            for area in ("", "1", "01", "AB"):
+                self.assertEqual(self.demo.client.request(path + area)[0], 400)
+            self.assertEqual(self.demo.client.request(path + "18")[0], 409)
+            self.assertEqual(self.demo.client.request(path + "19")[0], 503)
+            self.assertEqual(self.demo.client.request(path + "20")[0], 503)
+            self.assertEqual(
+                self.demo.client.request(path + "16"),
+                (200, {"number": "+551640002001", "monthly": 4.25, "currency": "USD"}),
+            )
+            for pricing in ([], ["not-a-price"]):
+                fixture("local-price", pricing)
+                self.assertEqual(self.demo.client.request(path + "16")[0], 503)
+            self.assertEqual(operator.request(grant, "DELETE")[0], 204)
+            self.assertEqual(self.demo.client.request(path + "16")[0], 409)
+        finally:
+            fixture("local-price", ["4.25"])
+            self.assertEqual(operator.request(grant, "DELETE")[0], 204)
+
     def test_BIL_01_subscription_hides_checkout_when_disabled(self):
         clinic = ClinicFixture()
         status, subscription = clinic.client.request("/clinic/subscription")

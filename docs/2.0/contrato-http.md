@@ -24,6 +24,9 @@ As operações abaixo compõem o contrato publicado pela stack local. O callback
 | V2-51 | `DELETE /api/v1/clinic/whatsapp/demo-channel` | Administrador da clínica sintética autorizada com concessão vigente. Remove a associação e invalida envios ainda em fila. |
 | V2-52 | `PUT /api/v1/clinic/site/demo-domain` | Administrador da clínica sintética autorizada com concessão vigente. Vincula somente o hostname reservado e verificado pela operação. |
 | V2-53 | `DELETE /api/v1/clinic/site/demo-domain` | Administrador da clínica sintética autorizada com concessão vigente. Remove o vínculo e a publicação da demo, preservando o rascunho. |
+| V2-54 | `GET /api/v1/clinic/whatsapp/preferences` | Administrador da própria clínica. Consulta os tipos de aviso desativados. |
+| V2-55 | `PUT /api/v1/clinic/whatsapp/preferences` | Administrador da própria clínica com acesso operacional. Aplica a preferência e invalida avisos desativados em fila. |
+| V2-56 | `GET /api/v1/clinic/whatsapp/production-lines/quote` | Administrador da clínica autorizada com acesso operacional. Consulta disponibilidade e mensalidade na Twilio. |
 | V2-16 | `POST /api/v1/clinic/billing/quote` | Administrador. Calcula a proposta informativa sem cadastrar assinatura nem cobrar. |
 | V2-17 | `GET /api/v1/clinic/billing/profile` | Administrador. Lê o perfil fiscal da própria clínica, quando cadastrado. |
 | V2-18 | `PUT /api/v1/clinic/billing/profile` | Administrador. Atualiza o perfil fiscal sem refazer os snapshots de tentativas anteriores. |

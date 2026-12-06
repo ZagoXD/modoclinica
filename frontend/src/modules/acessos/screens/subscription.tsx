@@ -25,9 +25,11 @@ export function Subscription({ allowed }: { allowed: boolean }) {
   return (
     <Card
       title={
-        subscription.data?.state.code === "demonstration"
-          ? "Plano de demonstração"
-          : "Plano e assinatura simulada"
+        subscription.data?.state.accessCoupon
+          ? "Plano e assinatura"
+          : subscription.data?.state.code === "demonstration"
+            ? "Plano de demonstração"
+            : "Plano e assinatura simulada"
       }
     >
       {subscription.pending ? <SkeletonText /> : null}
@@ -40,12 +42,18 @@ export function Subscription({ allowed }: { allowed: boolean }) {
             <Badge
               tone={subscription.data.state.canOperate ? "info" : "warning"}
             >
-              {statuses[subscription.data.state.code]}
+              {subscription.data.state.accessCoupon &&
+              subscription.data.state.canOperate
+                ? "Cupom ativo"
+                : statuses[subscription.data.state.code]}
             </Badge>
           </p>
           {subscription.data.state.demonstrationExpiresAt ? (
             <p>
-              Sem cobrança. Acesso até{" "}
+              {subscription.data.state.accessCoupon
+                ? "Cortesia de 30 dias. "
+                : "Sem cobrança. "}
+              Acesso até{" "}
               {dateTime(
                 subscription.data.state.demonstrationExpiresAt,
                 "America/Sao_Paulo",

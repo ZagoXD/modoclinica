@@ -3921,6 +3921,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/clinic/whatsapp/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WhatsAppPreferences"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["WhatsAppPreferences"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WhatsAppPreferences"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/clinic/whatsapp/inbox": {
         parameters: {
             query?: never;
@@ -3986,6 +4044,43 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinic/whatsapp/production-lines/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    area?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TwilioLineQuote"];
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -5118,6 +5213,7 @@ export interface components {
             showNotice: boolean;
             /** Format: date-time */
             demonstrationExpiresAt?: null | string;
+            accessCoupon?: null | string;
         };
         BlockInput: {
             /** Format: uuid */
@@ -5246,6 +5342,7 @@ export interface components {
             phone: null | string;
             address: null | string;
             services: null | string;
+            hiddenSections?: null | string[];
         };
         ClinicSiteView: {
             hostname: null | string;
@@ -5311,6 +5408,7 @@ export interface components {
         DemonstrationInput: {
             plan: null | string;
             reason: null | string;
+            couponCode?: null | string;
         };
         DemonstrationView: {
             plan: string;
@@ -5533,6 +5631,8 @@ export interface components {
         LoginInput: {
             email: null | string;
             password: null | string;
+            /** @default false */
+            remember: boolean;
         };
         Metrics: {
             /** Format: int32 */
@@ -5954,6 +6054,12 @@ export interface components {
             dentist: string;
             unit: string;
         };
+        TwilioLineQuote: {
+            number: string;
+            /** Format: double */
+            monthly: number | string;
+            currency: string;
+        };
         UnitCalendarView: {
             weekly: components["schemas"]["WeeklyHours"][];
             exceptions: components["schemas"]["DayHours"][];
@@ -6018,6 +6124,9 @@ export interface components {
             body: null | string;
             /** Format: date-time */
             receivedAt: string;
+        };
+        WhatsAppPreferences: {
+            disabledKinds: null | string[];
         };
     };
     responses: never;

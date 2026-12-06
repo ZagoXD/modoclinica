@@ -1,9 +1,14 @@
 import { api, type ApiSchema } from "@/shared/api";
 
-export function startSession(email: string, password: string) {
+export function startSession(
+  email: string,
+  password: string,
+  remember: boolean,
+) {
   return api<ApiSchema<"MfaChallenge"> | undefined>("/auth/login", "POST", {
     email,
     password,
+    ...(remember ? { remember } : {}),
   });
 }
 
