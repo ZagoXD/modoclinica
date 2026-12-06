@@ -1,8 +1,8 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using Odonto.Api.Billing;
 using Dapper;
 using Npgsql;
+using Odonto.Api.Billing;
 using Odonto.Api.Identity;
 using Odonto.Api.Infrastructure;
 
