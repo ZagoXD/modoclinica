@@ -61,6 +61,19 @@ class SessionContract(unittest.TestCase):
         identity = current.request("/auth/me")
         self.assertEqual(identity[0], 200)
         previous = current.copy_session()
+        token_hash = (
+            hashlib.sha256(next(iter(previous.cookies)).value.encode())
+            .hexdigest()
+            .upper()
+        )
+        original_expiry = int(
+            postgres(
+                "UPDATE odonto.sessions SET expires_at = "
+                "date_trunc('second', now()) + interval '15 minutes' "
+                f"WHERE token_hash = '{token_hash}' "
+                "RETURNING extract(epoch FROM expires_at)::bigint;"
+            )
+        )
         self.assertEqual(current.request("/auth/refresh", "POST"), (204, None))
         header = current.response_headers["Set-Cookie"].lower()
         self.assertIn("httponly", header)
@@ -68,6 +81,7 @@ class SessionContract(unittest.TestCase):
         self.assertNotEqual(
             next(iter(previous.cookies)).value, next(iter(current.cookies)).value
         )
+        self.assertEqual(original_expiry, next(iter(current.cookies)).expires)
         self.assertEqual(previous.request("/auth/me")[0], 401)
         self.assertEqual(previous.request("/auth/refresh", "POST")[0], 401)
         self.assertEqual(current.request("/auth/me"), identity)
@@ -80,34 +94,16 @@ class SessionContract(unittest.TestCase):
         self.assertEqual(previous.request("/auth/me")[0], 401)
         self.assertEqual(previous.request("/auth/logout", "POST"), (204, None))
 
-    def test_ID_08_refresh_preserves_the_original_absolute_expiry(self):
-        client = Client()
-        self.assertEqual(client.login("recepcao@clinica.example.test")[0], 204)
-        first_cookie = next(iter(client.cookies))
-        token_hash = hashlib.sha256(first_cookie.value.encode()).hexdigest().upper()
-        original_expiry = int(
-            postgres(
-                "UPDATE odonto.sessions SET expires_at = "
-                "date_trunc('second', now()) + interval '15 minutes' "
-                f"WHERE token_hash = '{token_hash}' "
-                "RETURNING extract(epoch FROM expires_at)::bigint;"
-            )
-        )
-        self.assertEqual(client.request("/auth/refresh", "POST"), (204, None))
-        refreshed_cookie = next(iter(client.cookies))
-        self.assertNotEqual(first_cookie.value, refreshed_cookie.value)
-        self.assertEqual(original_expiry, refreshed_cookie.expires)
-
     def test_ID_08_rejects_inactive_and_absolutely_expired_sessions(self):
         for field, cutoff in (
             ("last_seen_at", "interval '31 minutes'"),
             ("expires_at", "interval '1 second'"),
         ):
             with self.subTest(field=field):
-                client = Client()
-                self.assertEqual(client.login("recepcao@clinica.example.test")[0], 204)
-                token = next(iter(client.cookies)).value
-                token_hash = hashlib.sha256(token.encode()).hexdigest().upper()
+                client = contract_clinic.ClinicFixture().client
+                token_hash = (
+                    hashlib.sha256(client.session_token.encode()).hexdigest().upper()
+                )
                 postgres(
                     f"UPDATE odonto.sessions SET {field} = now() - {cutoff} "
                     f"WHERE token_hash = '{token_hash}';"
