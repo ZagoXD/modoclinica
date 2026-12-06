@@ -74,7 +74,8 @@ async function forward(request: NextRequest, { params }: Context) {
     headers.set("x-odonto-proxy-proof", proof.toUpperCase());
   }
   try {
-    const body = safe || !request.body ? undefined : await readBody(request.body);
+    const body =
+      safe || !request.body ? undefined : await readBody(request.body);
     if (body === null) {
       return Response.json(
         { title: "O corpo da requisição excede 256 KiB." },
