@@ -67,3 +67,9 @@ A aprovação fica registrada separadamente do canal de envio. O vínculo real e
 A operação associa uma subconta sintética exclusiva da clínica e abre ciclos sem sobreposição. As transações da fila reservam por agendamento de envio e mantêm cada crédito ocupado até aceite ou recusa definitiva. Respostas incertas entram em revisão, com reserva preservada e sem novo envio automático. Assinatura suspensa, falta de consentimento, opt-out, agendamento inválido e horário inelegível são avaliados antes da reserva.
 
 Na Agenda, administração e recepção veem saldo, envios em revisão, alerta a partir de 80% e bloqueio ao atingir o teto. A operação pode pausar a subconta. A conciliação local registra o custo em milionésimos de dólar com uma referência por item, incluindo eventual custo de tentativa recusada. As referências impedem duplicação no relatório. Subcontas, saldo e cobranças reais continuam sujeitos ao fluxo comercial e à homologação do provedor. O teto da demonstração real continua independente.
+
+## Recuperação da linha dedicada no simulador
+
+Em Development, a operação pode simular estoque indisponível, preço atualizado, compra recusada, timeout antes ou depois da compra e recusa do registro do WhatsApp. O preço atualizado abre outra versão da cotação para aceite da clínica. O pedido e o registro sintético de compra têm armazenamento separado. Uma compra com resultado incerto só pode ser repetida quando a consulta ao registro comprovar que a tentativa anterior não criou a linha.
+
+Após rejeição de registro, o pedido mantém a referência e o preço cotado para revisão e liberação. A linha permanece inativa para mensagens. Uma liberação com resposta incerta retorna HTTP 202. Na repetição, a operação consulta o registro e encerra com HTTP 204 quando a liberação foi confirmada ou quando a repetição sintética a conclui. Essas operações atualizam registros locais.

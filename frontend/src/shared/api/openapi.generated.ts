@@ -4004,6 +4004,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    clinicId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LineOrder"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}": {
         parameters: {
             query?: never;
@@ -4026,8 +4064,15 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description OK */
-                200: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No Content */
+                204: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -5273,6 +5318,9 @@ export interface components {
             documentsApproved: boolean;
             /** Format: int32 */
             maximumMonthlyCents: number | string;
+            /** Format: int32 */
+            inventoryMonthlyCents?: null | number | string;
+            simulation?: null | string;
         };
         LineRequest: {
             areaCode: null | string;

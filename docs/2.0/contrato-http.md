@@ -30,7 +30,8 @@ As operações abaixo compõem o contrato publicado pela stack local. O callback
 | V2-24 | `POST /api/v1/clinic/whatsapp/line-orders/{id}/accept` | Administrador. Aceita a versão vigente da cotação local. |
 | V2-25 | `POST /api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/quote` | Operação. Publica ou renova cotação simulada. |
 | V2-26 | `POST /api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/provision` | Operação. Simula provisionamento após aceite, conferência e limite. |
-| V2-27 | `DELETE /api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}` | Operação. Encerra a solicitação local de forma idempotente. |
+| V2-27 | `DELETE /api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}` | Operação. Encerra a solicitação local de forma idempotente. Retorna 202 se faltar confirmar a liberação e 204 ao concluir. |
+| V2-40 | `POST /api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/reconcile` | Operação. Consulta o registro independente do simulador antes de autorizar nova tentativa. |
 | PUB-07 | `GET /api/v1/clinic/site/quotes` | Administrador. Consulta as cotações de domínio da própria clínica. |
 | PUB-08 | `POST /api/v1/clinic/site/quotes/{quoteId}/accept` | Administrador fora da demonstração. Registra o aceite da versão vigente. |
 | PUB-09 | `POST /api/v1/operations/clinics/{clinicId}/site/quotes` | Operação. Registra nova cotação avulsa para a clínica. |
