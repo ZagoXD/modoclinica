@@ -33,6 +33,11 @@ class ReleaseContract(TestCase):
             operator.request(domain, "PUT", {"hostname": host, "verified": True})[0],
             200,
         )
+        bad_sections = dict(draft, hiddenSections=["intro", "intro"])
+        self.assertEqual(
+            clinic.client.request(site + "/draft", "PUT", bad_sections)[0], 400
+        )
+        draft["hiddenSections"] = ["phone", "services"]
         self.assertEqual(clinic.client.request(site + "/draft", "PUT", draft)[0], 200)
         self.assertFalse(clinic.client.request(site)[1]["publicationAllowed"])
         status, problem = clinic.client.request(publication, "POST")
@@ -96,6 +101,10 @@ class ReleaseContract(TestCase):
             (str(identifier), 12800, 4900),
         )
         self.assertEqual(clinic.client.request(publication, "POST")[0], 200)
+        self.assertEqual(
+            Client().request(public)[1]["content"]["hiddenSections"],
+            draft["hiddenSections"],
+        )
         self.assertEqual(Client().request(public)[1]["content"]["name"], draft["name"])
 
         postgres(
@@ -913,4 +922,43 @@ class ReleaseContract(TestCase):
         finally:
             postgres(f"""DELETE FROM odonto.checkout_attempts WHERE id='{attempt_id}';
                 DELETE FROM odonto.demonstration_grants WHERE clinic_id='{target}';
+                UPDATE odonto.subscriptions SET is_demonstration=false WHERE clinic_id='{target}';""")
+
+    def test_V2_05_access_coupon_runs_for_30_days_once_and_blocks_writes_at_expiry(
+        self,
+    ):
+        target = "10000000-0000-4000-8000-000000000002"
+        fixture = ClinicFixture(target)
+        operator, _, _ = fixture.actor_client("operator")
+        path = f"/operations/clinics/{target}/demonstration"
+        grant = {"plan": "clinic", "reason": "Cortesia", "couponCode": "cortesia30"}
+        try:
+            self.assertEqual(
+                operator.request(path, "PUT", dict(grant, couponCode="invalid"))[0], 400
+            )
+            self.assertEqual(operator.request(path, "PUT", grant)[0], 200)
+            self.assertEqual(operator.request(path, "PUT", grant)[0], 409)
+            self.assertEqual(
+                postgres(
+                    f"SELECT extract(epoch FROM expires_at-starts_at)::bigint FROM odonto.demonstration_grants WHERE clinic_id='{target}';"
+                ),
+                str(30 * 86400),
+            )
+            state = fixture.client.request("/clinic/subscription")[1]["state"]
+            self.assertTrue(state["canOperate"])
+            self.assertFalse(state["showNotice"])
+            self.assertEqual(state["accessCoupon"], "CORTESIA30")
+            postgres(f"""UPDATE odonto.demonstration_grants SET starts_at=now()-interval '30 days', expires_at=now()
+                WHERE clinic_id='{target}';""")
+            state = fixture.client.request("/clinic/subscription")[1]["state"]
+            self.assertFalse(state["canOperate"])
+            self.assertEqual(state["code"], "suspended")
+            self.assertEqual(
+                fixture.client.request(
+                    "/clinic/whatsapp/preferences", "PUT", {"disabledKinds": []}
+                )[0],
+                409,
+            )
+        finally:
+            postgres(f"""DELETE FROM odonto.demonstration_grants WHERE clinic_id='{target}';
                 UPDATE odonto.subscriptions SET is_demonstration=false WHERE clinic_id='{target}';""")

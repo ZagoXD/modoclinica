@@ -7,7 +7,13 @@ import { ApiError, api, type ApiSchema, useResource } from "@/shared/api";
 
 const endpoint = "/clinic/whatsapp/demo-channel";
 
-export function DemoWhatsApp({ editable }: { editable: boolean }) {
+export function DemoWhatsApp({
+  editable,
+  complimentary = false,
+}: {
+  editable: boolean;
+  complimentary?: boolean;
+}) {
   const channel = useResource<ApiSchema<"DemoWhatsAppChannel">>(endpoint);
   const current = channel.data;
   const [saving, setSaving] = useState(false);
@@ -36,7 +42,7 @@ export function DemoWhatsApp({ editable }: { editable: boolean }) {
     return null;
 
   return (
-    <Card title="WhatsApp da demonstração">
+    <Card title={complimentary ? "WhatsApp" : "WhatsApp da demonstração"}>
       {channel.pending ? <Wait>Carregando remetente…</Wait> : null}
       <Fault error={channel.error ?? error} />
       {channel.error ? (
@@ -55,7 +61,9 @@ export function DemoWhatsApp({ editable }: { editable: boolean }) {
               : "Nenhum remetente vinculado"}
           </p>
           <p>
-            O teste usa apenas o destinatário autorizado para esta demonstração.
+            {complimentary
+              ? "Envios disponíveis para o destinatário autorizado da clínica."
+              : "O teste usa apenas o destinatário autorizado para esta demonstração."}
           </p>
           {editable && current.linked ? (
             <Button
@@ -68,7 +76,11 @@ export function DemoWhatsApp({ editable }: { editable: boolean }) {
           ) : null}
           {editable && !current.linked ? (
             <form
-              aria-label="Vincular remetente da demonstração"
+              aria-label={
+                complimentary
+                  ? "Vincular remetente"
+                  : "Vincular remetente da demonstração"
+              }
               onSubmit={bind}
             >
               <Field label="Número Twilio com código do país" required>

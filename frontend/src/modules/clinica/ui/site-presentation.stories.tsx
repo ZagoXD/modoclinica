@@ -46,3 +46,25 @@ export const SiteSemContato = meta.story({
     await expect(canvas.queryByRole("link")).toBeNull();
   },
 });
+
+export const SecoesOcultas = meta.story({
+  args: {
+    content: {
+      name: "Clínica Demo",
+      layout: "essencial",
+      intro: "Apresentação oculta",
+      services: "Avaliação",
+      address: "Rua da Clínica",
+      phone: "+551140002001",
+      hiddenSections: ["intro", "phone", "services", "address"],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("heading", { name: "Clínica Demo" }),
+    ).toBeVisible();
+    await expect(canvas.queryByText("Apresentação oculta")).toBeNull();
+    await expect(canvas.queryByRole("heading", { level: 2 })).toBeNull();
+    await expect(canvas.queryByRole("link")).toBeNull();
+  },
+});

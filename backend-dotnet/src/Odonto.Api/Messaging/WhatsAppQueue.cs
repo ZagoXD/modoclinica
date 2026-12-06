@@ -33,7 +33,7 @@ internal static class WhatsAppQueue
 
         var schedule = await db.QuerySingleOrDefaultAsync<AppointmentSchedule>("""
             SELECT a.starts_at AS "StartsAt", c.time_zone AS "TimeZone",
-                   transaction_timestamp() AS "Now", p.phone
+                   transaction_timestamp() AS "Now", p.phone, c.whatsapp_disabled_kinds AS "DisabledKinds"
             FROM odonto.appointments a JOIN odonto.whatsapp_channels w ON w.clinic_id=a.clinic_id AND w.enabled
             JOIN odonto.clinics c ON c.id=a.clinic_id
             JOIN odonto.patients p ON p.clinic_id=a.clinic_id AND p.id=a.patient_id
@@ -56,10 +56,10 @@ internal static class WhatsAppQueue
         await db.ExecuteAsync("""
             INSERT INTO odonto.whatsapp_jobs (clinic_id,appointment_id,kind,starts_at,run_at)
             VALUES (@clinic,@appointment,@kind,@StartsAt,@runAt)
-            """, jobs.Where(job => job.runAt.HasValue), tx);
+            """, jobs.Where(job => job.runAt.HasValue && !schedule.DisabledKinds.Contains(job.kind)), tx);
     }
 
-    private sealed record AppointmentSchedule(DateTime StartsAt, string TimeZone, DateTime Now, string Phone);
+    private sealed record AppointmentSchedule(DateTime StartsAt, string TimeZone, DateTime Now, string Phone, string[] DisabledKinds);
 
     internal static string? NormalizeDestination(string? value)
     {

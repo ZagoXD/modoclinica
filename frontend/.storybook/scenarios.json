@@ -1156,5 +1156,37 @@
   {
     "story": "módulos-linha-dedicada--solicitacao-sem-cotacao",
     "cases": ["WAP-04 pedido sem oferta ainda não exibe preço"]
+  },
+  {
+    "story": "módulos-acesso-login--manter-conectado",
+    "cases": ["sessão persistente com consentimento"]
+  },
+  {
+    "story": "módulos-site-da-clínica-apresentação--secoes-ocultas",
+    "cases": ["ocultar módulos do site"]
+  },
+  {
+    "story": "módulos-notificações-por-whatsapp--desativa-e-lida-com-falha",
+    "cases": ["alteração dos avisos", "erro e nova tentativa"]
+  },
+  {
+    "story": "módulos-notificações-por-whatsapp--somente-leitura",
+    "cases": ["preferências somente leitura"]
+  },
+  {
+    "story": "módulos-cotação-twilio--consulta-e-corrige-ddd",
+    "cases": ["cotação de estoque e preço", "falha e nova consulta"]
+  },
+  {
+    "story": "módulos-cotação-twilio--acesso-encerrado",
+    "cases": ["cotação bloqueada"]
+  },
+  {
+    "story": "módulos-acessos--cortesia-ativa",
+    "cases": ["cortesia ativa com data de vencimento"]
+  },
+  {
+    "story": "módulos-notificações-por-whatsapp--recupera-consulta",
+    "cases": ["recuperação da consulta"]
   }
 ]

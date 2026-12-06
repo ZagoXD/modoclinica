@@ -13,6 +13,8 @@ internal sealed class SessionAccess(NpgsqlDataSource dataSource, TimeProvider cl
     private const string SecureCookie = "__Host-odonto_session";
     internal static readonly TimeSpan AbsoluteLifetime = TimeSpan.FromHours(8);
     internal static readonly TimeSpan InactivityTimeout = TimeSpan.FromMinutes(30);
+    internal static readonly TimeSpan RememberedLifetime = TimeSpan.FromDays(7);
+    internal static readonly TimeSpan RememberedInactivity = TimeSpan.FromHours(24);
 
     internal static string NewToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 
@@ -41,12 +43,20 @@ internal sealed class SessionAccess(NpgsqlDataSource dataSource, TimeProvider cl
             FROM odonto.users u
             LEFT JOIN odonto.clinics c ON c.id = u.clinic_id
             WHERE u.id = s.user_id AND s.token_hash = @hash
-              AND s.expires_at > @now AND s.last_seen_at > @idleSince AND u.active
+              AND s.expires_at > @now AND s.last_seen_at > CASE WHEN s.remember THEN @rememberedSince ELSE @idleSince END
+              AND u.active
               AND (NOT @requireMfa OR s.mfa_verified)
               AND (u.clinic_id IS NULL OR c.state = 'active')
             RETURNING u.id, u.clinic_id AS "ClinicId", u.dentist_id AS "DentistId", u.role,
                       u.notes_access AS "NotesAccess"
-            """, new { hash = Hash(token), now, idleSince = now - InactivityTimeout, requireMfa = IdentityEndpoints.RequiresMfaForAll(configuration) },
+            """, new
+        {
+            hash = Hash(token),
+            now,
+            idleSince = now - InactivityTimeout,
+            rememberedSince = now - RememberedInactivity,
+            requireMfa = IdentityEndpoints.RequiresMfaForAll(configuration)
+        },
             cancellationToken: http.RequestAborted)) ?? throw ApiException.Unauthorized();
     }
 }

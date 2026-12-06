@@ -91,7 +91,9 @@ export const EdicaoEPublicacao = meta.story({
             { status: 503 },
           );
         }
-        state = { ...state, draft: (await request.json()) as typeof draft };
+        const next = (await request.json()) as typeof draft;
+        await expect(next).toMatchObject({ hiddenSections: ["intro"] });
+        state = { ...state, draft: next };
         return HttpResponse.json(state);
       }),
       http.post(root + "/rollback", () => {
@@ -108,6 +110,10 @@ export const EdicaoEPublicacao = meta.story({
     const name = await canvas.findByRole("textbox", { name: "Nome público" });
     await userEvent.clear(name);
     await userEvent.type(name, "Clínica Demo Editada");
+    await userEvent.click(
+      canvas.getByRole("checkbox", { name: "Apresentação" }),
+    );
+
     await userEvent.click(
       canvas.getByRole("button", { name: "Salvar rascunho" }),
     );

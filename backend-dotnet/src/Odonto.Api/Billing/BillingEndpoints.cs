@@ -124,9 +124,10 @@ internal static class BillingEndpoints
         }
 
         var active = HasActiveDemonstration(subscription, clock.GetUtcNow());
-        return new(active ? "demonstration" : "suspended", 0, active, true)
+        return new(active ? "demonstration" : "suspended", 0, active, !active || subscription.CouponCode is null)
         {
-            DemonstrationExpiresAt = subscription.DemonstrationExpiresAt
+            DemonstrationExpiresAt = subscription.DemonstrationExpiresAt,
+            AccessCoupon = subscription.CouponCode
         };
     }
 
@@ -149,7 +150,7 @@ internal static class BillingEndpoints
                    d.plan AS "DemonstrationPlan", CASE WHEN d.revoked_at IS NULL
                       THEN d.expires_at END AS "DemonstrationExpiresAt",
                    s.test_paid_until::timestamp AS "TestPaidUntil",
-                   s.test_site_paid_until::timestamp AS "TestSitePaidUntil"
+                   s.test_site_paid_until::timestamp AS "TestSitePaidUntil", d.coupon_code AS "CouponCode"
             FROM odonto.subscriptions s
             JOIN odonto.clinics c ON c.id = s.clinic_id
             LEFT JOIN odonto.demonstration_grants d ON d.clinic_id = s.clinic_id
@@ -166,7 +167,7 @@ internal static class BillingEndpoints
 
     internal sealed record Subscription(string Plan, DateTime? OverdueSince, long LastSequence, string TimeZone,
         bool IsDemonstration, string? DemonstrationPlan, DateTime? DemonstrationExpiresAt, DateTime? TestPaidUntil,
-        DateTime? TestSitePaidUntil = null);
+        DateTime? TestSitePaidUntil = null, string? CouponCode = null);
     private sealed record OldEvent(long Sequence, string Plan, DateTime? OverdueSince);
 }
 

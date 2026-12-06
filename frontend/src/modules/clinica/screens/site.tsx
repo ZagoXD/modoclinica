@@ -5,6 +5,7 @@ import {
   Alert,
   Button,
   Card,
+  Checkbox,
   Fault,
   Field,
   Input,
@@ -17,15 +18,23 @@ import { SitePresentation } from "../ui/site-presentation";
 import { DomainExits } from "./domain-exits";
 
 const root = "/clinic/site";
+const sections = [
+  ["intro", "Apresentação"],
+  ["services", "Serviços"],
+  ["address", "Endereço"],
+  ["phone", "Telefone"],
+];
 
 export function ClinicSiteEditor({
   editable,
   includeDomainExits = false,
   demoDomain = false,
+  complimentary = false,
 }: {
   editable: boolean;
   includeDomainExits?: boolean;
   demoDomain?: boolean;
+  complimentary?: boolean;
 }) {
   const site = useResource<ApiSchema<"ClinicSiteView">>(root);
   const [error, setError] = useState<Error>();
@@ -53,12 +62,17 @@ export function ClinicSiteEditor({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const visible = data.getAll("visibleSection");
+    data.delete("visibleSection");
+    const hiddenSections = sections
+      .map(([id]) => id)
+      .filter((id) => !visible.includes(id));
     void change("Rascunho salvo", () =>
-      api(
-        root + "/draft",
-        "PUT",
-        Object.fromEntries(new FormData(event.currentTarget)),
-      ),
+      api(root + "/draft", "PUT", {
+        ...Object.fromEntries(data),
+        hiddenSections: hiddenSections.length ? hiddenSections : undefined,
+      }),
     );
   }
 
@@ -105,10 +119,21 @@ export function ClinicSiteEditor({
               <p>Nenhum domínio vinculado.</p>
               {editable ? (
                 <form
-                  aria-label="Vincular domínio da demonstração"
+                  aria-label={
+                    complimentary
+                      ? "Vincular domínio"
+                      : "Vincular domínio da demonstração"
+                  }
                   onSubmit={bindDomain}
                 >
-                  <Field label="Domínio reservado para a demonstração" required>
+                  <Field
+                    label={
+                      complimentary
+                        ? "Domínio da clínica"
+                        : "Domínio reservado para a demonstração"
+                    }
+                    required
+                  >
                     {(control) => (
                       <Input
                         {...control}
@@ -214,6 +239,21 @@ export function ClinicSiteEditor({
                   />
                 )}
               </Field>
+              <fieldset
+                disabled={!editable}
+                key={draft?.hiddenSections?.join(",") ?? ""}
+              >
+                <legend>Seções publicadas</legend>
+                {sections.map(([id, label]) => (
+                  <Checkbox
+                    key={id}
+                    name="visibleSection"
+                    value={id}
+                    label={label}
+                    defaultChecked={!draft?.hiddenSections?.includes(id)}
+                  />
+                ))}
+              </fieldset>
               {editable ? (
                 <Button
                   type="submit"

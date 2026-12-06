@@ -8,6 +8,9 @@ public sealed record BillingState(string Code, int DaysOverdue, bool CanOperate,
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTime? DemonstrationExpiresAt { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AccessCoupon { get; init; }
 }
 
 public static class BillingRules

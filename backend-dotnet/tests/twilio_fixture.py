@@ -58,6 +58,35 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200, MESSAGES)
         elif self.path == "/fixtures/attempts":
             self.reply(200, ATTEMPTS)
+        elif self.path.startswith(
+            f"/2010-04-01/Accounts/{ACCOUNT}/AvailablePhoneNumbers/BR/Local.json"
+        ):
+            area = parse_qs(self.path.split("?", 1)[1])["Contains"][0][3:5]
+            if area == "19":
+                self.reply(503, {})
+            elif area == "18":
+                self.reply(200, {"available_phone_numbers": []})
+            else:
+                self.reply(
+                    200,
+                    {
+                        "available_phone_numbers": [
+                            {"phone_number": "+12125550101"},
+                            {"phone_number": f"+55{area}40002001"},
+                        ]
+                    },
+                )
+        elif self.path == "/v1/PhoneNumbers/Countries/BR":
+            self.reply(
+                200,
+                {
+                    "price_unit": "USD",
+                    "phone_number_prices": [
+                        {"number_type": "mobile", "current_price": "7.5"},
+                        {"number_type": "local", "current_price": "4.25"},
+                    ],
+                },
+            )
         else:
             self.reply(404, {})
 

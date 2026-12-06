@@ -63,7 +63,8 @@ internal sealed class WhatsAppDispatch(
         var job = await db.QuerySingleOrDefaultAsync<Delivery>("""
             SELECT j.kind,j.starts_at AS "StartsAt",c.name AS "ClinicName",w.sender,w.mode,w.enabled,
                    a.status,p.phone,p.whatsapp,p.age_group AS "AgeGroup",p.state AS "PatientState",
-                   j.attempts,(j.starts_at=a.starts_at AND j.invalidated_at IS NULL) AS "IsCurrent"
+                   j.attempts,(j.starts_at=a.starts_at AND j.invalidated_at IS NULL
+                       AND NOT (j.kind=ANY(c.whatsapp_disabled_kinds))) AS "IsCurrent"
             FROM odonto.whatsapp_jobs j JOIN odonto.whatsapp_channels w ON w.clinic_id=j.clinic_id
             JOIN odonto.appointments a ON a.id=j.appointment_id AND a.clinic_id=j.clinic_id
             JOIN odonto.clinics c ON c.id=j.clinic_id
