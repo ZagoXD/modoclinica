@@ -20,6 +20,7 @@ INBOUND = "/api/v1/webhooks/twilio/inbound"
 MESSAGES = []
 ATTEMPTS = []
 OUTCOMES = []
+LOCAL_PRICE = ["4.25"]
 next_sid = 1
 
 
@@ -75,6 +76,7 @@ class Handler(BaseHTTPRequestHandler):
                     200,
                     {
                         "available_phone_numbers": [
+                            {"phone_number": None},
                             {"phone_number": "+12125550101"},
                             {"phone_number": f"+55{area}40002001"},
                         ]
@@ -87,7 +89,10 @@ class Handler(BaseHTTPRequestHandler):
                     "price_unit": "USD",
                     "phone_number_prices": [
                         {"number_type": "mobile", "current_price": "7.5"},
-                        {"number_type": "local", "current_price": "4.25"},
+                        *(
+                            {"number_type": "local", "current_price": value}
+                            for value in LOCAL_PRICE
+                        ),
                     ],
                 },
             )
@@ -95,6 +100,11 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(404, {})
 
     def do_POST(self):
+        if self.path == "/fixtures/local-price":
+            body = self.rfile.read(int(self.headers["Content-Length"]))
+            LOCAL_PRICE[:] = json.loads(body)
+            self.reply(200, {})
+            return
         if self.path == "/fixtures/reset":
             body = self.rfile.read(int(self.headers["Content-Length"]))
             MESSAGES.clear()

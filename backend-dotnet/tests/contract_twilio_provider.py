@@ -77,6 +77,7 @@ class TwilioContract(TestCase):
         )
         try:
             path = "/clinic/whatsapp/production-lines/quote?area="
+            self.assertEqual(self.demo.client.request(path.split("?")[0])[0], 400)
             for area in ("", "1", "01", "AB"):
                 self.assertEqual(self.demo.client.request(path + area)[0], 400)
             self.assertEqual(self.demo.client.request(path + "18")[0], 409)
@@ -86,7 +87,13 @@ class TwilioContract(TestCase):
                 self.demo.client.request(path + "16"),
                 (200, {"number": "+551640002001", "monthly": 4.25, "currency": "USD"}),
             )
+            for pricing in ([], ["not-a-price"]):
+                fixture("local-price", pricing)
+                self.assertEqual(self.demo.client.request(path + "16")[0], 503)
+            self.assertEqual(operator.request(grant, "DELETE")[0], 204)
+            self.assertEqual(self.demo.client.request(path + "16")[0], 409)
         finally:
+            fixture("local-price", ["4.25"])
             self.assertEqual(operator.request(grant, "DELETE")[0], 204)
 
     def test_BIL_01_subscription_hides_checkout_when_disabled(self):
