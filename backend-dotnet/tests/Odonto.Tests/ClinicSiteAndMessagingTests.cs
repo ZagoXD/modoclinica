@@ -88,6 +88,34 @@ public sealed class ClinicSiteAndMessagingTests
     }
 
     [Theory]
+    [InlineData("Development", null, false, false, false, "simulator")]
+    [InlineData("Production", "https://dev.modoclinica.com", true, true, true, "simulator")]
+    [InlineData("Production", "https://dev.modoclinica.com", false, true, true, null)]
+    [InlineData("Production", "https://modoclinica.com", true, true, true, "production_demo")]
+    [InlineData("Production", "https://modoclinica.com", true, true, false, null)]
+    [InlineData("Production", "https://modoclinica.com", true, false, true, null)]
+    public void WhatsAppChannelModeRejectsConfigurationOutsideTheAllowedEnvironment(
+        string environment, string? origin, bool simulate, bool live, bool demoClinic, string? expected)
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = environment });
+        var clinic = Guid.NewGuid();
+        builder.Configuration["App:PublicOrigin"] = origin;
+        builder.Configuration["App:DemoClinicId"] = (demoClinic ? clinic : Guid.NewGuid()).ToString();
+        builder.Configuration["WhatsApp:HostedSimulationEnabled"] = simulate.ToString();
+        builder.Configuration["WhatsApp:ProductionDemoEnabled"] = live.ToString();
+
+        if (expected is null)
+        {
+            var error = Assert.Throws<ApiException>(() => WhatsAppEndpoints.ChannelMode(clinic, builder.Configuration, builder.Environment));
+            Assert.Equal(404, error.Status);
+        }
+        else
+        {
+            Assert.Equal(expected, WhatsAppEndpoints.ChannelMode(clinic, builder.Configuration, builder.Environment));
+        }
+    }
+
+    [Theory]
     [InlineData("Development", true, "provider-fixture")]
     [InlineData("Development", false, "api.twilio.com")]
     [InlineData("Production", true, "api.twilio.com")]
