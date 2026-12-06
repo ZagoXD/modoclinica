@@ -3229,6 +3229,137 @@
         }
       }
     },
+    "/api/v1/clinic/site/exits": {
+      "get": {
+        "tags": [
+          "DomainExits"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DomainExitView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "DomainExits"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DomainExitInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainExitView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/clinics/{clinicId}/site/exits": {
+      "get": {
+        "tags": [
+          "DomainExits"
+        ],
+        "parameters": [
+          {
+            "name": "clinicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DomainExitView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/clinics/{clinicId}/site/exits/{id}/complete": {
+      "post": {
+        "tags": [
+          "DomainExits"
+        ],
+        "parameters": [
+          {
+            "name": "clinicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DomainExitCompletion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainExitView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/operations/clinics/{clinicId}/whatsapp": {
       "put": {
         "tags": [
@@ -3339,6 +3470,215 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/clinic/whatsapp/line-orders": {
+      "get": {
+        "tags": [
+          "PhoneLineOrders"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LineOrder"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "PhoneLineOrders"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineOrder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/clinic/whatsapp/line-orders/{id}/accept": {
+      "post": {
+        "tags": [
+          "PhoneLineOrders"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LineOfferVersion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineOrder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/quote": {
+      "post": {
+        "tags": [
+          "PhoneLineOrders"
+        ],
+        "parameters": [
+          {
+            "name": "clinicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineOrder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/provision": {
+      "post": {
+        "tags": [
+          "PhoneLineOrders"
+        ],
+        "parameters": [
+          {
+            "name": "clinicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LineProvisioning"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineOrder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}": {
+      "delete": {
+        "tags": [
+          "PhoneLineOrders"
+        ],
+        "parameters": [
+          {
+            "name": "clinicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
           }
         }
       }
@@ -4846,7 +5186,10 @@
         "type": "object",
         "properties": {
           "hostname": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "verified": {
             "type": "boolean"
@@ -5359,6 +5702,72 @@
           }
         }
       },
+      "DomainExitCompletion": {
+        "required": [
+          "registrarReference"
+        ],
+        "type": "object",
+        "properties": {
+          "registrarReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DomainExitInput": {
+        "required": [
+          "id",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DomainExitView": {
+        "required": [
+          "id",
+          "hostname",
+          "kind",
+          "requestedAt",
+          "completedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "DomainQuoteAcceptance": {
         "required": [
           "version"
@@ -5791,6 +6200,120 @@
           },
           "active": {
             "type": "boolean"
+          }
+        }
+      },
+      "LineOfferVersion": {
+        "required": [
+          "offerVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "offerVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "LineOrder": {
+        "required": [
+          "id",
+          "areaCode",
+          "state",
+          "offerVersion",
+          "monthlyCents",
+          "setupCents",
+          "expiresAt",
+          "providerReference"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "areaCode": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "offerVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "monthlyCents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "setupCents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "providerReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "LineProvisioning": {
+        "required": [
+          "documentsApproved",
+          "maximumMonthlyCents"
+        ],
+        "type": "object",
+        "properties": {
+          "documentsApproved": {
+            "type": "boolean"
+          },
+          "maximumMonthlyCents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "LineRequest": {
+        "required": [
+          "areaCode"
+        ],
+        "type": "object",
+        "properties": {
+          "areaCode": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -7729,10 +8252,16 @@
       "name": "DomainQuotes"
     },
     {
+      "name": "DomainExits"
+    },
+    {
       "name": "WhatsAppEndpoints"
     },
     {
       "name": "WhatsAppInbox"
+    },
+    {
+      "name": "PhoneLineOrders"
     },
     {
       "name": "IdentityEndpoints"
