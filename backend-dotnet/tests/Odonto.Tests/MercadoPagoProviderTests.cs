@@ -143,6 +143,7 @@ public sealed class MercadoPagoProviderTests
     }
 
     [Theory]
+    [InlineData("authorized", "cancelled", 200, "Confirmed")]
     [InlineData("authorized", "canceled", 200, "Confirmed")]
     [InlineData("pending", "authorized", 200, "Eligible")]
     [InlineData("paused", "canceled", 503, "Pending")]
@@ -167,7 +168,7 @@ public sealed class MercadoPagoProviderTests
 
             Assert.Equal(HttpMethod.Put, request.Method);
             using var body = JsonDocument.Parse(request.Content!.ReadAsStream());
-            Assert.Equal("canceled", body.RootElement.GetProperty("status").GetString());
+            Assert.Equal("cancelled", body.RootElement.GetProperty("status").GetString());
             Assert.Single(body.RootElement.EnumerateObject());
             return SubscriptionResponse((HttpStatusCode)statusCode, responseStatus);
         });
