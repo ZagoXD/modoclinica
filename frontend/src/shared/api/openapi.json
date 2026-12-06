@@ -3244,6 +3244,65 @@
         }
       }
     },
+    "/api/v1/clinic/whatsapp/inbox": {
+      "get": {
+        "tags": [
+          "WhatsAppInbox"
+        ],
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WhatsAppInboxItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/clinic/whatsapp/inbox/{id}/resolve": {
+      "put": {
+        "tags": [
+          "WhatsAppInbox"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "tags": [
@@ -7249,6 +7308,38 @@
             "format": "date-time"
           }
         }
+      },
+      "WhatsAppInboxItem": {
+        "required": [
+          "id",
+          "kind",
+          "phone",
+          "body",
+          "receivedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "body": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       }
     }
   },
@@ -7309,6 +7400,9 @@
     },
     {
       "name": "WhatsAppEndpoints"
+    },
+    {
+      "name": "WhatsAppInbox"
     },
     {
       "name": "IdentityEndpoints"

@@ -46,6 +46,8 @@ A fila agenda no fuso vigente da clínica. Comprovantes e correções aguardam a
 
 A demonstração reserva cada tentativa de rede dentro de um teto persistente de três. O worker retenta somente quando recebe HTTP 429, respeita a espera indicada pelo provedor e revalida a consulta antes de reenviar. Timeout, erro 5xx ou interrupção com resultado incerto mantêm a reserva e vão para revisão. O teto conta tentativas de rede no piloto. A franquia comercial por ciclo, a personalização da janela e a caixa humana permanecem no backlog. [Twilio sobre 429](https://www.twilio.com/docs/api/errors/20429)
 
+A caixa humana da Agenda recebe texto e confirmações ambíguas do callback assinado. Recepção e administração consultam as pendências da própria clínica e registram a resolução. O piloto preserva apenas o contato e o texto cifrados por sete dias, sem baixar anexos. A resolução não envia mensagens. O envio humano pelo painel e a franquia comercial dependem das etapas seguintes.
+
 ## Ensaio com o que já existe
 
 Local e CI usam simulador e relógio controlável. Em dev, o Sandbox da conta paga **My first Twilio account** valida inbound, outbound e callbacks com o celular aderente e limite explícito. O remetente **Luma WA**, já online, pode validar o caminho de produção com destinatário sintético autorizado depois de rotacionar credenciais e aprovar templates apropriados. Manter voz/SMS e os webhooks legados até validar o caminho de troca. A passagem para clientes externos depende do fluxo Tech Provider, limites, credenciais segregadas e aplicação dos requisitos de LGPD, ASVS e política do canal.

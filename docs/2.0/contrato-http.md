@@ -22,6 +22,8 @@ As operações abaixo compõem o contrato publicado pela stack local. O callback
 | V2-16 | `POST /api/v1/clinic/billing/quote` | Administrador. Calcula a proposta informativa sem cadastrar assinatura nem cobrar. |
 | V2-17 | `GET /api/v1/clinic/billing/profile` | Administrador. Lê o perfil fiscal da própria clínica, quando cadastrado. |
 | V2-18 | `PUT /api/v1/clinic/billing/profile` | Administrador. Atualiza o perfil fiscal sem refazer os snapshots de tentativas anteriores. |
+| V2-19 | `GET /api/v1/clinic/whatsapp/inbox` | Administração e recepção da própria clínica. Lista as mensagens abertas e não expiradas, em ordem de chegada. |
+| V2-20 | `PUT /api/v1/clinic/whatsapp/inbox/{id}/resolve` | Administração e recepção da própria clínica quando a operação está disponível. Marca o item como resolvido de forma idempotente. |
 | PUB-07 | `GET /api/v1/clinic/site/quotes` | Administrador. Consulta as cotações de domínio da própria clínica. |
 | PUB-08 | `POST /api/v1/clinic/site/quotes/{quoteId}/accept` | Administrador fora da demonstração. Registra o aceite da versão vigente. |
 | PUB-09 | `POST /api/v1/operations/clinics/{clinicId}/site/quotes` | Operação. Registra nova cotação avulsa para a clínica. |
@@ -29,3 +31,5 @@ As operações abaixo compõem o contrato publicado pela stack local. O callback
 | PUB-11 | `DELETE /api/v1/operations/clinics/{clinicId}/site/quotes/{quoteId}` | Operação. Retira uma cotação sem conciliação. |
 
 Callbacks de status e inbound da Twilio são habilitados em produção exclusivamente para o ensaio configurado, com assinatura, conta, remetente, destinatário e concessão válidos.
+
+A caixa humana classifica texto recebido como `message` e botões de confirmação sem associação inequívoca como `confirmation_review`. No piloto sintético, o contato e o texto ficam cifrados por clínica e expiram em sete dias. Comandos de saída continuam no opt-out. A visualização e a resolução permanecem internas.

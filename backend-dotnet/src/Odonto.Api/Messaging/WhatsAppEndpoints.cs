@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Dapper;
+using Microsoft.AspNetCore.DataProtection;
 using Npgsql;
 using Odonto.Api.Billing;
 using Odonto.Api.Clinics;
@@ -18,6 +19,7 @@ internal static class WhatsAppEndpoints
     {
         api.MapPut("/operations/clinics/{clinicId:guid}/whatsapp", Configure);
         api.MapGet("/clinic/whatsapp/activity", Activity);
+        WhatsAppInbox.Map(api);
     }
 
     private static async Task<IResult> Configure(
@@ -77,7 +79,8 @@ internal static class WhatsAppEndpoints
         });
 
     internal static async Task<IResult> Callback(
-        HttpContext http, NpgsqlDataSource database, IConfiguration configuration, TimeProvider clock)
+        HttpContext http, NpgsqlDataSource database, IConfiguration configuration, TimeProvider clock,
+        IDataProtectionProvider keys)
     {
         var request = http.Request;
         if (!request.HasFormContentType || request.QueryString.HasValue ||
@@ -147,24 +150,15 @@ internal static class WhatsAppEndpoints
             }
             else if (form["ButtonPayload"] == "confirmar_horario")
             {
-                var updated = await db.QuerySingleOrDefaultAsync<Guid?>("""
-                    WITH changed AS (
-                        UPDATE odonto.appointments a SET status='confirmed'
-                        FROM odonto.whatsapp_jobs j
-                        WHERE j.clinic_id=@clinicId AND j.kind IN ('receipt','reminder','reschedule')
-                          AND j.provider_sid=@original AND j.invalidated_at IS NULL
-                          AND a.clinic_id=j.clinic_id AND a.id=j.appointment_id AND a.starts_at=j.starts_at
-                          AND a.status='scheduled' AND a.starts_at>@now
-                        RETURNING a.id
-                    )
-                    INSERT INTO odonto.appointment_events (clinic_id,appointment_id,action,previous_status,status)
-                    SELECT @clinicId,id,'whatsapp_confirmed','scheduled','confirmed' FROM changed
-                    RETURNING appointment_id
-                    """, new { clinicId, original = form["OriginalRepliedMessageSid"].ToString(), now }, tx);
-                if (updated.HasValue)
+                var original = form["OriginalRepliedMessageSid"].ToString();
+                if (!await ConfirmAppointment(db, tx, clinicId.Value, original, recipient, now))
                 {
-                    await DashboardEndpoints.NotifyAppointment(db, tx, clinicId.Value, updated.Value, "confirmed");
+                    await WhatsAppInbox.Enqueue(db, tx, clinicId.Value, sid, "confirmation_review", recipient, body, keys, now);
                 }
+            }
+            else if (body.Length > 0)
+            {
+                await WhatsAppInbox.Enqueue(db, tx, clinicId.Value, sid, "message", recipient, body, keys, now);
             }
         }
         else if (inserted == 1 && status is "delivered" or "read" or "failed" or "undelivered")
@@ -179,6 +173,40 @@ internal static class WhatsAppEndpoints
         await tx.CommitAsync(http.RequestAborted);
         return inbound ? TypedResults.Text("<Response/>", "application/xml") : TypedResults.NoContent();
     }
+
+    private static async Task<bool> ConfirmAppointment(
+        NpgsqlConnection db, NpgsqlTransaction tx, Guid clinic, string original, string recipient, DateTimeOffset now)
+    {
+        var target = await db.QuerySingleOrDefaultAsync<ConfirmationTarget>("""
+            SELECT a.id,a.status,p.phone
+            FROM odonto.whatsapp_jobs j
+            JOIN odonto.appointments a ON a.clinic_id=j.clinic_id AND a.id=j.appointment_id AND a.starts_at=j.starts_at
+            JOIN odonto.patients p ON p.clinic_id=a.clinic_id AND p.id=a.patient_id
+            WHERE j.clinic_id=@clinic AND j.kind IN ('receipt','reminder','reschedule')
+              AND j.provider_sid=@original AND j.invalidated_at IS NULL AND j.state IN ('accepted','delivered')
+              AND a.status IN ('scheduled','confirmed') AND a.starts_at>@now
+              AND p.whatsapp AND p.state='active' AND p.age_group='adult'
+              AND NOT EXISTS (SELECT 1 FROM odonto.whatsapp_opt_out WHERE clinic_id=@clinic AND phone=@recipient)
+            """, new { clinic, original, recipient, now }, tx);
+        if (target is null || WhatsAppQueue.NormalizeDestination(target.Phone) != recipient)
+        {
+            return false;
+        }
+
+        if (target.Status == "scheduled")
+        {
+            await db.ExecuteAsync("""
+                UPDATE odonto.appointments SET status='confirmed' WHERE clinic_id=@clinic AND id=@Id;
+                INSERT INTO odonto.appointment_events (clinic_id,appointment_id,action,previous_status,status)
+                VALUES (@clinic,@Id,'whatsapp_confirmed','scheduled','confirmed');
+                """, new { clinic, target.Id }, tx);
+            await DashboardEndpoints.NotifyAppointment(db, tx, clinic, target.Id, "confirmed");
+        }
+
+        return true;
+    }
+
+    private sealed record ConfirmationTarget(Guid Id, string Status, string? Phone);
 
     internal static bool Authentic(string url, IFormCollection form, string? signature, string? token)
     {

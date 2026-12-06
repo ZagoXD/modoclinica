@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 import json
+from concurrent.futures import ThreadPoolExecutor
 import os
 from unittest import TestCase, main
 from urllib.error import HTTPError
@@ -71,6 +72,125 @@ class TwilioContract(TestCase):
         self.assertEqual(subscription["plan"]["code"], "clinic")
         self.assertNotIn("checkoutAvailable", subscription)
         self.assertEqual(clinic.client.request("/clinic/billing/checkout")[0], 404)
+
+    def test_WAP_08_routes_unmatched_inbound_to_the_tenant_inbox_and_resolves_once(
+        self,
+    ):
+        demo = self.demo
+        operator, _, _ = demo.actor_client("operator")
+        reception, _, _ = demo.actor_client("reception")
+        dentist, _, _ = demo.actor_client("dentist", demo.dentist)
+        outsider = ClinicFixture().client
+        grant = f"/operations/clinics/{DEMO}/demonstration"
+        config = f"/operations/clinics/{DEMO}/whatsapp"
+        inbox = "/clinic/whatsapp/inbox"
+        self.assertEqual(
+            operator.request(
+                grant, "PUT", {"plan": "clinic", "reason": "Caixa humana sintética"}
+            )[0],
+            200,
+        )
+        self.assertEqual(operator.request(config, "PUT", {"enabled": True})[0], 204)
+
+        message_sid = "SM" + "e" * 32
+        review_sid = "SM" + "f" * 32
+        fields = {
+            "AccountSid": ACCOUNT,
+            "From": "whatsapp:" + RECIPIENT,
+            "To": "whatsapp:" + SENDER,
+            "MessageSid": message_sid,
+            "Body": "Solicitação sintética de remarcação.",
+        }
+        self.assertEqual(callback(INBOUND, fields, token="different-token"), 403)
+        self.assertEqual(reception.request(inbox), (200, []))
+        self.assertEqual(callback(INBOUND, fields), 200)
+        self.assertEqual(
+            callback(INBOUND, dict(fields, Body="Duplicata que deve ser ignorada")), 200
+        )
+        self.assertEqual(
+            callback(
+                INBOUND,
+                dict(
+                    fields,
+                    MessageSid=review_sid,
+                    Body="",
+                    ButtonPayload="confirmar_horario",
+                    OriginalRepliedMessageSid="SM" + "9" * 32,
+                ),
+            ),
+            200,
+        )
+        self.assertEqual(
+            callback(INBOUND, dict(fields, MessageSid="SM" + "4" * 32, Body=" ")), 200
+        )
+        self.assertEqual(
+            callback(INBOUND, dict(fields, MessageSid="SM" + "5" * 32, Body="SAIR")),
+            200,
+        )
+
+        status, rows = reception.request(inbox)
+        self.assertEqual(status, 200, rows)
+        self.assertEqual(
+            [item["kind"] for item in rows], ["message", "confirmation_review"]
+        )
+        self.assertEqual(
+            (rows[0]["body"], rows[0]["phone"]), (fields["Body"], RECIPIENT)
+        )
+        self.assertIsNone(rows[1]["body"])
+        self.assertEqual(demo.client.request(inbox + "?offset=-1"), (200, rows))
+        self.assertEqual(demo.client.request(inbox + "?offset=1"), (200, rows[1:]))
+        self.assertEqual(dentist.request(inbox)[0], 403)
+        self.assertEqual(operator.request(inbox)[0], 403)
+        self.assertEqual(outsider.request(inbox), (200, []))
+        encrypted = postgres(
+            f"SELECT protected_message FROM odonto.whatsapp_inbox WHERE message_sid='{message_sid}';"
+        )
+        self.assertNotIn(fields["Body"], encrypted)
+        self.assertNotIn(RECIPIENT, encrypted)
+
+        item_id = rows[0]["id"]
+        resolve = f"{inbox}/{item_id}/resolve"
+        self.assertEqual(outsider.request(resolve, "PUT")[0], 404)
+        self.assertEqual(dentist.request(resolve, "PUT")[0], 403)
+        with ThreadPoolExecutor(max_workers=2) as concurrent:
+            responses = [
+                concurrent.submit(account.request, resolve, "PUT")
+                for account in (reception, demo.client)
+            ]
+            self.assertEqual([attempt.result()[0] for attempt in responses], [204, 204])
+        self.assertEqual(
+            postgres(f"""
+            SELECT count(*) FROM odonto.audit
+            WHERE clinic_id='{DEMO}' AND object_id='{item_id}' AND action='whatsapp.inbox.resolved';
+            """),
+            "1",
+        )
+        self.assertEqual(reception.request(inbox), (200, rows[1:]))
+
+        postgres(f"""
+            UPDATE odonto.whatsapp_inbox SET received_at=now()-interval '8 days', expires_at=now()-interval '1 day'
+            WHERE message_sid='{review_sid}';
+            """)
+        self.assertEqual(reception.request(inbox), (200, []))
+        self.assertEqual(
+            reception.request(f"{inbox}/{rows[1]['id']}/resolve", "PUT")[0], 404
+        )
+        self.assertEqual(
+            postgres(f"""
+            SELECT count(*) FROM odonto.whatsapp_inbox WHERE message_sid='{review_sid}';
+            """),
+            "1",
+        )
+        postgres("SELECT odonto.purge_transient_data(now());")
+        self.assertEqual(
+            postgres(f"""
+            SELECT count(*) FROM odonto.whatsapp_inbox WHERE message_sid='{review_sid}';
+            """),
+            "0",
+        )
+        self.assertEqual(sent_messages(), [])
+        self.assertEqual(operator.request(grant, "DELETE")[0], 204)
+        postgres(f"DELETE FROM odonto.whatsapp_opt_out WHERE clinic_id='{DEMO}';")
 
     def test_WAP_10_rejects_bad_callback_signature_and_wrong_sender_or_account(self):
         sample = {
@@ -185,6 +305,47 @@ class TwilioContract(TestCase):
               AND a.status='scheduled';
             """)
         self.assertTrue(active_receipt)
+        postgres(
+            f"UPDATE odonto.patients SET phone='+12025550103' WHERE id='{demo.patient}';"
+        )
+        changed_phone = "SM" + "7" * 32
+        self.assertEqual(
+            callback(
+                INBOUND,
+                dict(
+                    reply,
+                    MessageSid=changed_phone,
+                    OriginalRepliedMessageSid=active_receipt,
+                ),
+            ),
+            200,
+        )
+        self.assertEqual(
+            postgres(f"""
+            SELECT kind FROM odonto.whatsapp_inbox WHERE clinic_id='{DEMO}' AND message_sid='{changed_phone}';
+            """),
+            "confirmation_review",
+        )
+        self.assertEqual(
+            postgres(f"""
+            SELECT status FROM odonto.appointments
+            WHERE id=(SELECT appointment_id FROM odonto.whatsapp_jobs WHERE provider_sid='{active_receipt}');
+            """),
+            "scheduled",
+        )
+        postgres(
+            f"UPDATE odonto.patients SET phone='{RECIPIENT}' WHERE id='{demo.patient}';"
+        )
+        self.assertEqual(
+            callback(INBOUND, dict(reply, MessageSid="SM" + "6" * 32)), 200
+        )
+        self.assertEqual(
+            postgres(f"""
+            SELECT count(*) FROM odonto.whatsapp_inbox
+            WHERE clinic_id='{DEMO}' AND message_sid='SM66666666666666666666666666666666';
+            """),
+            "0",
+        )
         self.assertEqual(
             callback(
                 INBOUND,

@@ -906,5 +906,37 @@
     "cases": [
       "CP-04 detalhe próprio substitui o formulário e recarrega a lista"
     ]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--carregamento",
+    "cases": ["Carregamento"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--vazia",
+    "cases": ["Vazia"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--mensagens-em-leitura",
+    "cases": ["Mensagens Em Leitura"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--recupera-a-listagem",
+    "cases": ["Recupera A Listagem"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--resolucao-com-recuperacao",
+    "cases": ["Resolucao Com Recuperacao"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--pagina-e-volta",
+    "cases": ["Pagina E Volta"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--dentista-sem-caixa",
+    "cases": ["Dentista Sem Caixa"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--troca-de-clinica",
+    "cases": ["Troca De Clinica"]
   }
 ]
