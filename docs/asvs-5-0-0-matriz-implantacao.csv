@@ -274,9 +274,9 @@ v5.0.0-13.3.1,2,aplicável,parcial,parcial,SSM SecureString segrega credenciais 
 v5.0.0-13.3.2,2,aplicável,parcial,parcial,SSM SecureString segrega credenciais e EBS guarda key ring por ambiente. Revisar artefatos e testar acessos negativos entre papéis e ambientes.
 v5.0.0-13.3.3,3,não selecionado,não selecionado,não selecionado,A prioridade adicional do piloto é segregação de chaves e restauração com cópias cifradas. Proteção de memória e módulos criptográficos isolados requerem avaliação de plataforma antes de expandir a hospedagem.
 v5.0.0-13.3.4,3,selecionado_por_risco,pendente,pendente,Selecionado por limites do plano Free e segredos e segregação do deploy. Inventariar limites de cada serviço e verificar exposição e rotação.
-v5.0.0-13.4.1,1,aplicável,parcial,parcial,Deploy usa imagens de publicação e ASPNETCORE_ENVIRONMENT Production com OpenAPI privado. Inspecionar conteúdos da imagem e exposição de rotas e arquivos.
-v5.0.0-13.4.2,2,aplicável,parcial,parcial,Deploy usa imagens de publicação e ASPNETCORE_ENVIRONMENT Production com OpenAPI privado. Inspecionar conteúdos da imagem e exposição de rotas e arquivos.
-v5.0.0-13.4.3,2,aplicável,parcial,parcial,Deploy usa imagens de publicação e ASPNETCORE_ENVIRONMENT Production com OpenAPI privado. Inspecionar conteúdos da imagem e exposição de rotas e arquivos.
+v5.0.0-13.4.1,1,aplicável,conforme,conforme,Imagens de frontend e API implantadas sem diretórios .git ou .svn na área da aplicação. Inspeção em dev e produção registrada na homologação AWS.
+v5.0.0-13.4.2,2,aplicável,conforme,conforme,Next.js e ASP.NET Core em modo de produção. PostgreSQL registra a partir de warning e Cloudflare Tunnel executa sem opções de depuração. Inspeção em dev e produção.
+v5.0.0-13.4.3,2,aplicável,conforme,conforme,Next.js serve os assets da aplicação sem listagem e a API não habilita navegação de diretórios. URLs de índices de assets retornaram HTTP 404 em dev e produção.
 v5.0.0-13.4.4,2,aplicável,conforme,conforme,TRACE retornou HTTP 405 nos dois hosts públicos.
 v5.0.0-13.4.5,2,aplicável,conforme,conforme,OpenAPI e endpoints de saúde e métricas retornaram HTTP 404 em ambos os hosts. Sondas da aplicação são executadas na instância.
 v5.0.0-13.4.6,3,selecionado_por_risco,pendente,pendente,Selecionado por limites do plano Free e segredos e segregação do deploy. Inventariar limites de cada serviço e verificar exposição e rotação.
@@ -286,7 +286,7 @@ v5.0.0-14.1.2,2,aplicável,parcial,parcial,Inventário LGPD registra categorias 
 v5.0.0-14.2.1,1,aplicável,parcial,parcial,PR 155 tira o token da query em novos links de convite e redefinição. Links antigos seguem válidos até expirar. Ensaio no navegador verificou a entrega do token do convite só no corpo do POST. Revisar as demais URLs de dados sensíveis.
 v5.0.0-14.2.2,2,aplicável,parcial,parcial,No-store e ausência de rastreadores nos fluxos amostrados estão verificados. Cobrir toda a matriz de dados e expurgo e contratos de terceiros.
 v5.0.0-14.2.3,2,aplicável,parcial,parcial,No-store e ausência de rastreadores nos fluxos amostrados estão verificados. Cobrir toda a matriz de dados e expurgo e contratos de terceiros.
-v5.0.0-14.2.4,2,aplicável,parcial,parcial,No-store e ausência de rastreadores nos fluxos amostrados estão verificados. Cobrir toda a matriz de dados e expurgo e contratos de terceiros.
+v5.0.0-14.2.4,2,aplicável,parcial,parcial,No-store e ausência de rastreadores nos fluxos amostrados. Expurgo de sessão e link e exportação validado em dev e produção. Completar a matriz de dados e os contratos de terceiros.
 v5.0.0-14.2.5,3,selecionado_por_risco,pendente,pendente,Cache e dados sensíveis.
 v5.0.0-14.2.6,3,selecionado_por_risco,pendente,pendente,Minimização dos dados retornados.
 v5.0.0-14.2.7,3,selecionado_por_risco,pendente,pendente,Retenção e descarte dos dados sensíveis.
