@@ -511,7 +511,27 @@ class MercadoPagoContract(TestCase):
     ):
         clinic = ClinicFixture()
         identifier = uuid4()
-        self.assertEqual(self.checkout(clinic, identifier)[1]["state"], "pending")
+        buyer = "conflicting_cancel@testuser.com"
+        contract = {
+            "id": identifier.hex,
+            "collector_id": 7,
+            "external_reference": str(identifier),
+            "status": "pending",
+            "init_point": "https://www.mercadopago.com.br/subscriptions/checkout",
+        }
+        query = urlencode({"payer_email": buyer})
+        self.assertEqual(
+            fixture({f"/preapproval/search?{query}": {"results": [contract]}}), 200
+        )
+        status, started = self.checkout(clinic, identifier, buyer)
+        self.assertEqual(status, 200, started)
+        self.assertEqual(started["id"], str(identifier))
+        if started["state"] == "review":
+            postgres(
+                f"UPDATE odonto.checkout_attempts SET reconcile_after=now() WHERE id='{identifier}';"
+            )
+        state = f"SELECT state FROM odonto.checkout_attempts WHERE id='{identifier}';"
+        self.assertEqual(await_query(state, "pending"), "pending", started)
         cases = {
             "fixturemissingcancel": "checkout_unavailable",
             "fixtureorphanedcancel": "checkout_unavailable",
