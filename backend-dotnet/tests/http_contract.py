@@ -87,9 +87,15 @@ class SessionContract(unittest.TestCase):
         self.assertEqual(previous.request("/auth/refresh", "POST")[0], 401)
         self.assertEqual(current.request("/auth/me"), identity)
 
-    def test_ID_09_logout_revokes_existing_session_at_the_server(self):
+    def test_ID_09_login_and_logout_revoke_the_previous_session_at_the_server(self):
+        original = contract_clinic.ClinicFixture().client
+        self.assertEqual(original.request("/auth/me")[0], 200)
         current = Client()
+        current.session_token = original.session_token
         self.assertEqual(current.login("recepcao@consultorio.example.test")[0], 204)
+        current.session_token = None
+        self.assertEqual(current.request("/auth/me")[0], 200)
+        self.assertEqual(original.request("/auth/me")[0], 401)
         previous = current.copy_session()
         self.assertEqual(current.request("/auth/logout", "POST"), (204, None))
         self.assertEqual(previous.request("/auth/me")[0], 401)
