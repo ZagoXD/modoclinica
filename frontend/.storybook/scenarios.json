@@ -1188,5 +1188,16 @@
   {
     "story": "módulos-notificações-por-whatsapp--recupera-consulta",
     "cases": ["recuperação da consulta"]
+  },
+  {
+    "story": "módulos-whatsapp-da-demonstração--vinculo-com-cortesia",
+    "cases": ["primeiro vínculo em produção com cortesia"]
+  },
+  {
+    "story": "módulos-site-da-clínica--dominio-com-cortesia",
+    "cases": [
+      "vínculo em produção com cortesia",
+      "rascunho com todas as seções visíveis"
+    ]
   }
 ]

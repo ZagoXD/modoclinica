@@ -369,3 +369,48 @@ export const DemoComDominioEmLeitura = meta.story({
     ).toBeNull();
   },
 });
+
+export const DominioComCortesia = meta.story({
+  render: () => <ClinicSiteEditor editable demoDomain complimentary />,
+  beforeEach: ({ msw }) => {
+    const host = "demo-site.example.test";
+    let hostname: string | null = null;
+    const snapshot = () => ({
+      hostname,
+      verified: Boolean(hostname),
+      publicationAllowed: Boolean(hostname),
+      draft,
+    });
+    msw.use(
+      http.get(root, () => HttpResponse.json(snapshot())),
+      http.put(root + "/demo-domain", async ({ request }) => {
+        await expect(await request.json()).toEqual({ hostname: host });
+        hostname = host;
+        return HttpResponse.json(snapshot());
+      }),
+      http.put(root + "/draft", async ({ request }) => {
+        await expect(await request.json()).not.toHaveProperty("hiddenSections");
+        return HttpResponse.json(snapshot());
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("form", { name: "Vincular domínio" }),
+    ).toBeVisible();
+    await userEvent.type(
+      canvas.getByRole("textbox", { name: "Domínio da clínica" }),
+      "demo-site.example.test",
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Vincular domínio" }),
+    );
+    await expect(
+      await canvas.findByText(/demo-site.example.test · Domínio verificado/),
+    ).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Salvar rascunho" }),
+    );
+    await expect(await canvas.findByText("Rascunho salvo")).toBeVisible();
+  },
+});
