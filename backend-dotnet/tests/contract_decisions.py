@@ -487,6 +487,31 @@ class PatientDecisionContract(unittest.TestCase):
             [("Nota", None), ("Adendo administrativo", original["id"])],
         )
 
+    def test_PA_10_original_author_can_append_a_correction_without_editing_history(
+        self,
+    ):
+        clinic = ClinicFixture()
+        notes = f"/patients/{clinic.patient}/notes"
+        author, _, _ = clinic.actor_client("dentist", clinic.dentist)
+        original_body = "Registro sintético original"
+        status, original = author.request(notes, "POST", {"body": original_body})
+        self.assertEqual(status, 201, original)
+        correction = "Correção pelo titular"
+        status, added = author.request(
+            notes, "POST", {"body": correction, "parentId": original["id"]}
+        )
+        self.assertEqual(status, 201, added)
+        self.assertEqual(
+            {
+                item["id"]: (item["body"], item["parentId"])
+                for item in author.request(notes)[1]
+            },
+            {
+                original["id"]: (original_body, None),
+                added["id"]: (correction, original["id"]),
+            },
+        )
+
 
 class CatalogDecisionContract(unittest.TestCase):
     def test_PC_08_catalog_rejects_missing_updates_and_inactive_plan_parent(self):
@@ -559,6 +584,54 @@ class CatalogDecisionContract(unittest.TestCase):
             (1, 2),
         )
         self.assertTrue(unrestricted["setup"]["units"])
+
+    def test_AT_03_dashboard_projects_today_appointments_within_role_and_clinic_scope(
+        self,
+    ):
+        own, foreign = ClinicFixture(), ClinicFixture()
+        own_dentist, _, _ = own.actor_client("dentist", own.dentist)
+        other_dentist, _, _ = own.actor_client("dentist", own.other_dentist)
+        booked = []
+        for fixture in (own, foreign):
+            status, availability = fixture.availability()
+            self.assertEqual(status, 200, availability)
+            status, appointment = fixture.client.request(
+                "/appointments",
+                "POST",
+                {
+                    "context": fixture.context(),
+                    "start": availability["slots"][0]["start"],
+                    "quoteKey": availability["quote"]["key"],
+                },
+            )
+            self.assertEqual(status, 201, appointment)
+            booked.append(appointment["id"])
+        postgres(f"""
+            UPDATE odonto.appointments SET
+                starts_at=(date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') +
+                           interval '12 hours') AT TIME ZONE 'America/Sao_Paulo',
+                ends_at=(date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') +
+                         interval '12 hours 30 minutes') AT TIME ZONE 'America/Sao_Paulo',
+                busy_start=(date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') +
+                            interval '12 hours') AT TIME ZONE 'America/Sao_Paulo',
+                busy_end=(date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') +
+                          interval '12 hours 30 minutes') AT TIME ZONE 'America/Sao_Paulo'
+            WHERE id IN ('{booked[0]}','{booked[1]}');
+            """)
+        for client in (own.client, own_dentist):
+            status, dashboard = client.request("/dashboard/summary")
+            self.assertEqual(status, 200, dashboard)
+            self.assertEqual(dashboard["metrics"]["today"], 1)
+            (appointment,) = dashboard["appointments"]
+            self.assertEqual(appointment["id"], booked[0])
+            self.assertEqual(appointment["status"], "scheduled")
+            self.assertEqual(
+                (appointment["patient"], appointment["dentist"], appointment["unit"]),
+                ("Paciente QA", "Dentista A", "Unidade QA"),
+            )
+        self.assertEqual(
+            other_dentist.request("/dashboard/summary")[1]["appointments"], []
+        )
 
 
 class PrivacyDecisionContract(unittest.TestCase):

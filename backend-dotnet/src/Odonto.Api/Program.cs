@@ -10,6 +10,7 @@ using Odonto.Api.Infrastructure;
 using Odonto.Api.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
+var seedDemo = Program.SeedDemoEnabled(builder.Environment, builder.Configuration);
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 256 * 1024);
 builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
 builder.Services.AddOpenApi("v1", options =>
@@ -117,13 +118,8 @@ if (app.Configuration.GetValue("Database:ApplyMigrations", false))
     await DatabaseMigrations.ApplyAsync(app.Services.GetRequiredService<NpgsqlDataSource>());
 }
 
-if (app.Configuration.GetValue("Database:SeedDemo", false))
+if (seedDemo)
 {
-    if (!app.Environment.IsDevelopment())
-    {
-        throw new InvalidOperationException("Demo data requires the Development environment.");
-    }
-
     await DemoSeed.ApplyAsync(app.Services.GetRequiredService<NpgsqlDataSource>());
 }
 
@@ -153,7 +149,7 @@ if (twilioDemo)
     app.MapPost(WhatsAppEndpoints.InboundPath, WhatsAppEndpoints.Callback);
     app.MapPost(WhatsAppEndpoints.StatusPath, WhatsAppEndpoints.Callback);
 }
-if (app.Environment.IsDevelopment() || app.Configuration.GetValue<Guid?>("App:DemoClinicId").HasValue)
+if (Program.DemonstrationRoutesEnabled(app.Environment, app.Configuration))
 {
     Demonstration.Map(api);
 }
@@ -185,6 +181,20 @@ public partial class Program
             ? new Uri("http://provider-fixture:8080/") : new Uri("https://api.mercadopago.com/");
 
     internal static int IdentityPermitLimit(IHostEnvironment environment) => environment.IsDevelopment() ? 20 : 12;
+
+    internal static bool SeedDemoEnabled(IHostEnvironment environment, IConfiguration configuration)
+    {
+        var enabled = configuration.GetValue("Database:SeedDemo", false);
+        if (enabled && !environment.IsDevelopment())
+        {
+            throw new InvalidOperationException("Demo data requires the Development environment.");
+        }
+
+        return enabled;
+    }
+
+    internal static bool DemonstrationRoutesEnabled(IHostEnvironment environment, IConfiguration configuration) =>
+        environment.IsDevelopment() || configuration.GetValue<Guid?>("App:DemoClinicId").HasValue;
 
     internal static bool ClinicProvisioningEnabled(IHostEnvironment environment, IConfiguration configuration) =>
         environment.IsDevelopment() || configuration.GetValue("App:ClinicProvisioning", false);

@@ -14,7 +14,7 @@ PILOT_CLINIC = "30000000-0000-4000-8000-000000000002"
 
 
 @contextmanager
-def start_api(database):
+def start_api(database, *, environment="Development", seed_demo=False):
     name = f"{compose_command()[-1]}-migration-{uuid4().hex[:8]}"
     try:
         docker(
@@ -25,7 +25,9 @@ def start_api(database):
             "--name",
             name,
             "-e",
-            "Database__SeedDemo=false",
+            f"ASPNETCORE_ENVIRONMENT={environment}",
+            "-e",
+            f"Database__SeedDemo={str(seed_demo).lower()}",
             "-e",
             "ConnectionStrings__Odonto=Host=postgres;Database="
             + database
@@ -62,6 +64,22 @@ def applied(database):
 
 
 class OperationContract(unittest.TestCase):
+    def test_OP_01_production_demo_seed_fails_before_changing_the_schema(self):
+        database = f"modo_invalid_seed_{uuid4().hex[:12]}"
+        db_tool("createdb", "-U", "odonto_local", database)
+        try:
+            with start_api(
+                database, environment="Production", seed_demo=True
+            ) as container:
+                started, logs = wait_for_start_or_exit(container)
+                self.assertFalse(started, logs)
+                self.assertIn("Demo data requires the Development environment.", logs)
+            self.assertEqual(
+                postgres("SELECT to_regnamespace('odonto') IS NULL;", database), "t"
+            )
+        finally:
+            db_tool("dropdb", "--force", "-U", "odonto_local", database)
+
     def test_OP_01_fresh_schema_matches_ordered_migration_inventory(self):
         expected = [
             f"Odonto.Api.Migrations.{path.name}"

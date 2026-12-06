@@ -54,6 +54,46 @@ public sealed class PilotRouteTests
     }
 
     [Theory]
+    [InlineData("Development", false, false)]
+    [InlineData("Development", true, true)]
+    [InlineData("Production", false, false)]
+    public void SyntheticFixturesMustBeEnabledInDevelopment(string environment, bool enabled, bool expected)
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = environment });
+        builder.Configuration["Database:SeedDemo"] = enabled.ToString();
+
+        Assert.Equal(expected, Program.SeedDemoEnabled(builder.Environment, builder.Configuration));
+    }
+
+    [Theory]
+    [InlineData("Staging")]
+    [InlineData("Production")]
+    public void SyntheticFixturesAreRejectedInDeployedEnvironments(string environment)
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = environment });
+        builder.Configuration["Database:SeedDemo"] = "true";
+
+        Assert.Throws<InvalidOperationException>(() =>
+            Program.SeedDemoEnabled(builder.Environment, builder.Configuration));
+    }
+
+    [Theory]
+    [InlineData("Development", false, true)]
+    [InlineData("Staging", false, false)]
+    [InlineData("Production", false, false)]
+    [InlineData("Production", true, true)]
+    public void DeployedDemonstrationsRequireAnExplicitClinic(string environment, bool configured, bool expected)
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = environment });
+        if (configured)
+        {
+            builder.Configuration["App:DemoClinicId"] = Guid.NewGuid().ToString();
+        }
+
+        Assert.Equal(expected, Program.DemonstrationRoutesEnabled(builder.Environment, builder.Configuration));
+    }
+
+    [Theory]
     [InlineData("Development", null, true)]
     [InlineData("Development", false, false)]
     [InlineData("Production", null, false)]

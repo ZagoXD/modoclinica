@@ -15,7 +15,14 @@ from uuid import uuid4
 
 from contract_clinic import ClinicFixture
 from http_support import Client, MAILPIT
-from stack_sql import compose_command, db_tool, docker, postgres
+from stack_sql import (
+    compose_command,
+    db_tool,
+    docker,
+    postgres,
+    postgres_transaction,
+    wait_for_postgres,
+)
 
 
 def await_condition(description, check, seconds=18):
@@ -481,6 +488,83 @@ class IdentityDecisionContract(unittest.TestCase):
                 status, problem = client.request("/auth/mfa/verify", "POST", body)
                 self.assertEqual((status, problem.get("code")), (401, "invalid_mfa"))
                 self.assertIsNone(client.response_headers.get("Set-Cookie"))
+
+    def test_ID_01_mfa_challenge_without_secret_cannot_issue_session(self):
+        clinic = ClinicFixture()
+        _, user, _ = clinic.actor_client("admin")
+        client = Client()
+        token = token_hex(32).upper()
+        digest = hashlib.sha256(token.encode()).hexdigest().upper()
+        postgres(f"""
+            DELETE FROM odonto.sessions WHERE user_id='{user}';
+            INSERT INTO odonto.mfa_challenges (user_id, token_hash, expires_at)
+            VALUES ('{user}', '{digest}', now()+interval '5 minutes');
+            """)
+        status, response = client.request(
+            "/auth/mfa/verify", "POST", {"challenge": token, "code": "012345"}
+        )
+        self.assertEqual((status, response["code"]), (401, "invalid_mfa"))
+        self.assertIsNone(client.response_headers.get("Set-Cookie"))
+        self.assertEqual(
+            postgres(f"SELECT count(*) FROM odonto.sessions WHERE user_id='{user}';"),
+            "0",
+        )
+        self.assertEqual(
+            postgres(
+                f"SELECT count(*) FROM odonto.mfa_recovery_codes WHERE user_id='{user}';"
+            ),
+            "0",
+        )
+
+    def test_ID_01_superseded_challenge_cannot_issue_session_while_waiting_for_user_lock(
+        self,
+    ):
+        clinic = ClinicFixture()
+        _, user, _ = clinic.actor_client("admin")
+        client = Client()
+        token = token_hex(32).upper()
+        digest = hashlib.sha256(token.encode()).hexdigest().upper()
+        postgres(f"""
+            DELETE FROM odonto.sessions WHERE user_id='{user}';
+            INSERT INTO odonto.mfa_challenges (user_id, token_hash, expires_at)
+            VALUES ('{user}', '{digest}', now()+interval '5 minutes');
+            """)
+        lock_name = f"mfa-revoke-{uuid4()}"
+        with (
+            ThreadPoolExecutor(max_workers=1) as pool,
+            postgres_transaction() as execute,
+        ):
+            execute(
+                f"SET application_name = '{lock_name}'; "
+                f"SELECT id FROM odonto.users WHERE id='{user}' FOR UPDATE;"
+            )
+            wait_for_postgres(
+                "SELECT EXISTS (SELECT 1 FROM pg_stat_activity "
+                f"WHERE application_name = '{lock_name}' AND state='idle in transaction' "
+                "AND query LIKE '%FOR UPDATE%');",
+                "The test transaction did not lock the user",
+            )
+            request = pool.submit(
+                client.request,
+                "/auth/mfa/verify",
+                "POST",
+                {"challenge": token, "code": "012345"},
+            )
+            wait_for_postgres(
+                "SELECT EXISTS (SELECT 1 FROM pg_stat_activity "
+                "WHERE wait_event_type='Lock' AND query LIKE '%mfa_challenges%FOR UPDATE OF u%');",
+                "The verifier had not reached the user lock",
+            )
+            execute(
+                f"DELETE FROM odonto.mfa_challenges WHERE user_id='{user}'; COMMIT;"
+            )
+            status, problem = request.result(timeout=8)
+        self.assertEqual((status, problem["code"]), (401, "invalid_mfa"))
+        self.assertIsNone(client.response_headers.get("Set-Cookie"))
+        self.assertEqual(
+            postgres(f"SELECT count(*) FROM odonto.sessions WHERE user_id='{user}';"),
+            "0",
+        )
 
     def test_CM_07_operator_rejects_malformed_slugs_before_provisioning(self):
         f = ClinicFixture()
