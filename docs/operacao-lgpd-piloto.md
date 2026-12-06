@@ -47,6 +47,8 @@ O ensaio original na AWS usou dois tenants e dois vínculos do mesmo titular. Ve
 
 ## Condições de abertura
 
+O ensaio de 5 de dezembro em dev e produção também verificou a sequência de abertura, identificação, exportação e resolução, com trilha de auditoria e descarte dos cadastros de teste. O retorno foi validado pelo cliente de teste da API. A resposta pelo canal oficial e o escalonamento do incidente aos responsáveis continuam como etapas operacionais. [Ensaio AWS](homologacao-aws-1.0.md#ensaio-de-clínicas-fictícias-nos-ambientes-implantados)
+
 - Identificar controlador, operador e os responsáveis nominados pela aplicação, pelas clínicas e pela resposta a incidentes. Publicar o aviso de privacidade e testar o canal do titular com prova de recebimento e resposta.
 - Aprovar bases, menores, contrato de tratamento, acesso operacional, prazos de retenção, descarte, fornecedores e mecanismo de transferências.
 - Repetir pedido de titular e incidente com os responsáveis oficiais. Registrar protocolo, decisão e evidência de entrega por canal autorizado.

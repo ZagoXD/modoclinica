@@ -124,10 +124,13 @@ internal static class IdentityEndpoints
     {
         var token = SessionAccess.NewToken();
         var expires = absoluteExpiry ?? now + SessionAccess.AbsoluteLifetime;
+        var previousToken = http.Request.Cookies[SessionAccess.Cookie];
+        var previousHash = previousToken is { Length: 64 } ? SessionAccess.Hash(previousToken) : null;
         await connection.ExecuteAsync("""
+            DELETE FROM odonto.sessions WHERE token_hash = @previousHash;
             INSERT INTO odonto.sessions (token_hash, user_id, expires_at, created_at, last_seen_at)
             VALUES (@hash, @userId, @expires, @now, @now)
-            """, new { hash = SessionAccess.Hash(token), userId, expires, now }, transaction);
+            """, new { previousHash, hash = SessionAccess.Hash(token), userId, expires, now }, transaction);
         var options = SessionCookie(environment);
         options.Expires = expires;
         http.Response.Cookies.Append(SessionAccess.Cookie, token, options);

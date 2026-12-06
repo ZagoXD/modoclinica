@@ -17,7 +17,7 @@ A topologia serve ao período de homologação com dados sintéticos e orçament
 ## Parâmetros operacionais
 
 - GitHub Environments `dev` e `prod` limitados a `main`, cada um com `AWS_DEPLOY_ROLE` e `AWS_INSTANCE_ID`. A autenticação usa OIDC com o subject imutável do repositório e o ambiente exato.
-- Credenciais de banco, Tunnel e Resend ficam em parâmetros SSM SecureString separados por ambiente. A role da instância só lê a configuração do seu ambiente. O Tunnel encaminha o hostname diretamente para `http://frontend:3000` na rede Docker. A landing e a página de login são públicas. O painel e as operações privadas da API exigem a sessão do aplicativo.
+- Credenciais de banco, Tunnel e Resend ficam em parâmetros SSM SecureString separados por ambiente. A role da instância só lê a configuração do seu ambiente. O Tunnel encaminha o hostname para `https://frontend:3443` na rede Docker. A landing e a página de login são públicas. O painel e as operações privadas da API exigem a sessão do aplicativo.
 - Merge na `main` publica imagens ARM64 com tags imutáveis por SHA e registra os digests aprovados pelo smoke de dev. O workflow manual de produção recupera os mesmos digests com base no SHA informado.
 - A recuperação automática do deploy volta às imagens anteriores se o smoke falhar. Migrações devem ser retrocompatíveis com a versão anterior. Alterações irreversíveis exigem exercício de restauração antes da promoção.
 - O timer diário `modoclinica-backup.timer` grava o dump e as chaves em buckets S3 separados, cifrados e com bloqueio de acesso público. Use o [runbook de restauração](../../docs/runbook-restauracao-aws.md) para escolher um par completo e verificar sua integridade. A retenção de 14 dias vale para a homologação sintética.
