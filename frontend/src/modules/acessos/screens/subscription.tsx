@@ -12,7 +12,7 @@ import {
   Select,
   SkeletonText,
 } from "@/design-system";
-import { api, type ApiSchema, useResource } from "@/shared/api";
+import { api, ApiError, type ApiSchema, useResource } from "@/shared/api";
 import { useSubscription } from "../api/access";
 import { dateTime, money, statuses } from "@/shared/lib";
 
@@ -209,17 +209,16 @@ function TestCheckout() {
     }
   }
 
-  async function cancelCheckout() {
-    if (!current) return;
+  async function cancelCheckout(checkoutId: string) {
     setError(undefined);
     setCancelling(true);
     try {
-      await api(`/clinic/billing/checkouts/${current.id}/cancel`, "POST");
+      await api(`/clinic/billing/checkouts/${checkoutId}/cancel`, "POST");
       setConfirmCancellation(false);
       checkout.reload();
     } catch (cause) {
       setError(
-        cause instanceof Error
+        cause instanceof ApiError
           ? cause
           : new Error("Não foi possível solicitar o cancelamento."),
       );
@@ -293,7 +292,7 @@ function TestCheckout() {
             <Button
               variant="danger"
               loading={cancelling}
-              onClick={cancelCheckout}
+              onClick={() => void cancelCheckout(current.id)}
             >
               Confirmar cancelamento
             </Button>
