@@ -138,6 +138,172 @@
         }
       }
     },
+    "/api/v1/clinic/billing/offers": {
+      "get": {
+        "tags": [
+          "Odonto.Api"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutOffers"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/clinic/billing/checkout": {
+      "get": {
+        "tags": [
+          "Odonto.Api"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Checkout"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/billing/checkouts/{id}/simulate": {
+      "post": {
+        "tags": [
+          "Checkout"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutSimulation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/clinics/{clinicId}/demonstration": {
+      "put": {
+        "tags": [
+          "Demonstration"
+        ],
+        "parameters": [
+          {
+            "name": "clinicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemonstrationInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemonstrationView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Demonstration"
+        ],
+        "parameters": [
+          {
+            "name": "clinicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/interests": {
       "post": {
         "tags": [
@@ -2582,6 +2748,237 @@
         }
       }
     },
+    "/api/v1/public/clinic-sites/{hostname}": {
+      "get": {
+        "tags": [
+          "ClinicSites"
+        ],
+        "parameters": [
+          {
+            "name": "hostname",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishedClinicSite"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/clinic/site": {
+      "get": {
+        "tags": [
+          "ClinicSites"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicSiteView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/clinic/site/draft": {
+      "put": {
+        "tags": [
+          "ClinicSites"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicSiteContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicSiteView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/clinic/site/publication": {
+      "post": {
+        "tags": [
+          "ClinicSites"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicSiteView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/clinic/site/rollback": {
+      "post": {
+        "tags": [
+          "ClinicSites"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicSiteView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/clinics/{clinicId}/site": {
+      "put": {
+        "tags": [
+          "ClinicSites"
+        ],
+        "parameters": [
+          {
+            "name": "clinicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteHost"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicSiteView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ClinicSites"
+        ],
+        "parameters": [
+          {
+            "name": "clinicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/operations/clinics/{clinicId}/whatsapp": {
+      "put": {
+        "tags": [
+          "WhatsAppEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "clinicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/clinic/whatsapp/activity": {
+      "get": {
+        "tags": [
+          "WhatsAppEndpoints"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WhatsAppActivity"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "tags": [
@@ -3230,6 +3627,13 @@
           },
           "showNotice": {
             "type": "boolean"
+          },
+          "demonstrationExpiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -3328,6 +3732,132 @@
             ]
           },
           "confirmation": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ChannelInput": {
+        "required": [
+          "sender",
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "sender": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CheckoutInput": {
+        "required": [
+          "id",
+          "plan",
+          "offerVersion",
+          "payerEmail"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plan": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "offerVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "payerEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CheckoutOffers": {
+        "required": [
+          "version",
+          "plans"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Plan"
+            }
+          }
+        }
+      },
+      "CheckoutSimulation": {
+        "required": [
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CheckoutView": {
+        "required": [
+          "id",
+          "plan",
+          "amountCents",
+          "state",
+          "checkoutUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "amountCents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "checkoutUrl": {
             "type": [
               "null",
               "string"
@@ -3598,6 +4128,89 @@
           }
         }
       },
+      "ClinicSiteContent": {
+        "required": [
+          "name",
+          "intro",
+          "layout",
+          "phone",
+          "address",
+          "services"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "intro": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "layout": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "services": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ClinicSiteView": {
+        "required": [
+          "hostname",
+          "verified",
+          "publishedAt",
+          "draft"
+        ],
+        "type": "object",
+        "properties": {
+          "hostname": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "publishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "draft": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ClinicSiteContent"
+              }
+            ]
+          }
+        }
+      },
       "Dashboard": {
         "required": [
           "clinic",
@@ -3667,6 +4280,43 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "DemonstrationInput": {
+        "required": [
+          "plan",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DemonstrationView": {
+        "required": [
+          "plan",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -5123,6 +5773,21 @@
           }
         }
       },
+      "PublishedClinicSite": {
+        "required": [
+          "hostname",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "hostname": {
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ClinicSiteContent"
+          }
+        }
+      },
       "Quote": {
         "required": [
           "key",
@@ -5436,6 +6101,24 @@
           }
         }
       },
+      "SiteHost": {
+        "required": [
+          "hostname",
+          "verified"
+        ],
+        "type": "object",
+        "properties": {
+          "hostname": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        }
+      },
       "Slot": {
         "required": [
           "start",
@@ -5521,6 +6204,12 @@
               "string"
             ],
             "format": "date"
+          },
+          "checkoutAvailable": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -5896,6 +6585,40 @@
             "format": "int32"
           }
         }
+      },
+      "WhatsAppActivity": {
+        "required": [
+          "id",
+          "appointmentId",
+          "kind",
+          "state",
+          "runAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "appointmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "runAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       }
     }
   },
@@ -5908,6 +6631,12 @@
     },
     {
       "name": "BillingEndpoints"
+    },
+    {
+      "name": "Checkout"
+    },
+    {
+      "name": "Demonstration"
     },
     {
       "name": "InterestEndpoints"
@@ -5938,6 +6667,12 @@
     },
     {
       "name": "GovernanceEndpoints"
+    },
+    {
+      "name": "ClinicSites"
+    },
+    {
+      "name": "WhatsAppEndpoints"
     },
     {
       "name": "IdentityEndpoints"

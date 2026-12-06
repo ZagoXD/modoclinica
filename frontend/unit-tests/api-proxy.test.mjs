@@ -52,6 +52,69 @@ function request(method, options = {}) {
   );
 }
 
+test("DOM-03 a API de um site público rejeita sessão e escrita", async (t) => {
+  vi.stubEnv("MODO_PUBLIC_CLINIC_HOSTS", "clinica-a.example.test");
+  const headers = { host: "clinica-a.example.test" };
+  try {
+    const fetch = t.mock.method(globalThis, "fetch", async () =>
+      Response.json({}),
+    );
+    assert.equal(
+      (
+        await GET(
+          request("GET", { headers }),
+          params(["clinic", "subscription"]),
+        )
+      ).status,
+      404,
+    );
+    assert.equal(
+      (await POST(request("POST", { headers }), params(["version"]))).status,
+      404,
+    );
+    assert.equal(
+      (await GET(request("GET", { headers }), params(["version"]))).status,
+      200,
+    );
+    assert.equal(fetch.mock.callCount(), 1);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+for (const [endpoint, authHeader] of [
+  ["webhooks/mercadopago", "x-signature"],
+  ["webhooks/twilio/inbound", "x-twilio-signature"],
+  ["webhooks/twilio/status", "x-twilio-signature"],
+]) {
+  test(`V2 proxy de callback encaminha apenas a assinatura do fornecedor: ${endpoint}`, async (t) => {
+    const fetch = t.mock.method(globalThis, "fetch", async () =>
+      Response.json({}),
+    );
+    const response = await POST(
+      request("POST", {
+        headers: {
+          cookie: "odonto_session=synthetic",
+          "x-request-id": "fixture",
+          "x-odonto-request": "1",
+          [authHeader]: "fixture-signature",
+        },
+        body: "fixture",
+      }),
+      params(endpoint.split("/")),
+    );
+    assert.equal(response.status, 200);
+    const actual = fetch.mock.calls[0].arguments[1].headers;
+    assert.equal(actual.get(authHeader), "fixture-signature");
+    assert.equal(actual.has("cookie"), false);
+    assert.equal(actual.has("x-odonto-request"), false);
+    assert.equal(
+      actual.get("x-request-id"),
+      endpoint.includes("mercadopago") ? "fixture" : null,
+    );
+  });
+}
+
 test("ASVS-04 encaminha exatamente 256 KiB de JSON em bytes", async (t) => {
   const fetch = t.mock.method(globalThis, "fetch", async () =>
     Response.json({}),

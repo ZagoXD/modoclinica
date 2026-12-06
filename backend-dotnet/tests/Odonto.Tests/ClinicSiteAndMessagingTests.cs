@@ -1,0 +1,102 @@
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Primitives;
+using Odonto.Api.Clinics;
+using Odonto.Api.Infrastructure;
+using Odonto.Api.Messaging;
+using Xunit;
+
+namespace Odonto.Tests;
+
+public sealed class ClinicSiteAndMessagingTests
+{
+    [Theory]
+    [InlineData(" CLINICA.example.test. ", "clinica.example.test")]
+    [InlineData("clínica.example.test", "xn--clnica-4va.example.test")]
+    public void CanonicalHostnamesAreStable(string value, string expected)
+    {
+        Assert.Equal(expected, ClinicSites.Hostname(value));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(" ")]
+    [InlineData("localhost")]
+    [InlineData("*.example.test")]
+    [InlineData("192.0.2.3")]
+    [InlineData("https://example.test")]
+    [InlineData("example.test/x")]
+    [InlineData("example.test:80")]
+    [InlineData("modoclinica.com")]
+    [InlineData("dev.modoclinica.com")]
+    [InlineData("sites-dev.modoclinica.com")]
+    [InlineData("www.modoclinica.com")]
+    public void SitesDoNotClaimReservedOrInvalidHosts(string? value)
+    {
+        Assert.Equal("invalid_hostname", Assert.Throws<ApiException>(() => ClinicSites.Hostname(value)).Code);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("  ", null)]
+    [InlineData("01999", null)]
+    [InlineData("0 111 222 333 444 555", null)]
+    [InlineData("11 99999-2222", "+5511999992222")]
+    [InlineData("(16) 3333-4444", "+551633334444")]
+    [InlineData("+5516999992222", "+5516999992222")]
+    public void RecipientsUseInternationalPhoneNumbers(string? raw, string? expected)
+    {
+        Assert.Equal(expected, WhatsAppQueue.NormalizeDestination(raw));
+    }
+
+    [Theory]
+    [InlineData("https://dev.modoclinica.com", true, false)]
+    [InlineData("https://modoclinica.com", false, false)]
+    [InlineData("https://modoclinica.com", true, true)]
+    public void LiveWhatsAppIsLimitedToTheExplicitProductionDemo(string origin, bool enabled, bool expected)
+    {
+        var configuration = new ConfigurationManager();
+        configuration["App:PublicOrigin"] = origin;
+        configuration["WhatsApp:ProductionDemoEnabled"] = enabled.ToString();
+        Assert.Equal(expected, WhatsAppDispatch.LiveEnabled(configuration));
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("HX", false)]
+    [InlineData("SM00000000000000000000000000000000", false)]
+    [InlineData("HX0000000000000000000000000000000z", false)]
+    [InlineData("HX00000000000000000000000000000001", true)]
+    public void OnlyAValidContentSidCanBeDispatched(string? value, bool expected)
+    {
+        var configuration = new ConfigurationManager();
+        configuration["WhatsApp:Templates:receipt"] = value;
+        Assert.Equal(expected, WhatsAppDispatch.TryTemplate("receipt", configuration, out var sid));
+        Assert.Equal(value, sid);
+    }
+
+    [Fact]
+    public void CallbackSignatureUsesTheExactHttpsUrlAndSortedFormFields()
+    {
+        const string url = "https://modoclinica.com/api/v1/webhooks/twilio/status";
+        const string token = "test-fixture-token";
+        var form = new FormCollection(new Dictionary<string, StringValues>
+        {
+            ["To"] = "fixture-destination",
+            ["MessageSid"] = "fixture-sid",
+        });
+        var data = Encoding.UTF8.GetBytes(url + "MessageSidfixture-sidTofixture-destination");
+        var signature = Convert.ToBase64String(HMACSHA1.HashData(Encoding.UTF8.GetBytes(token), data));
+        Assert.True(WhatsAppEndpoints.Authentic(url, form, signature, token));
+        Assert.False(WhatsAppEndpoints.Authentic(url + "/", form, signature, token));
+        Assert.False(WhatsAppEndpoints.Authentic(url, form, null, token));
+        Assert.False(WhatsAppEndpoints.Authentic(url, form, signature, null));
+        var duplicate = new FormCollection(new Dictionary<string, StringValues>
+        {
+            ["To"] = new StringValues(["first", "second"])
+        });
+        Assert.False(WhatsAppEndpoints.Authentic(url, duplicate, signature, token));
+    }
+}

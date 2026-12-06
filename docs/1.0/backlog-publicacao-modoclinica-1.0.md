@@ -25,7 +25,7 @@ Em ambos os ambientes, o navegador chama `/api/v1` na mesma origem. O frontend N
 
 ## Topologia de homologação no plano Free
 
-A AWS hospeda a aplicação e a Cloudflare administra o DNS público e a borda HTTPS. A decisão da PRD-01.1 para homologação sintética usa duas instâncias EC2 ARM64 em Ohio (`us-east-2`), uma por ambiente. Elas usam ECR para as imagens, Systems Manager e SecureString para configuração, CloudWatch para logs e S3 para os backups segregados. O PostgreSQL opera em rede interna e o key ring persiste em EBS cifrado, com cópia em bucket próprio. A AWS limita este uso ao saldo e à validade do plano Free. [Infraestrutura AWS](../infra/aws/README.md) · [Plano AWS Free](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html)
+A AWS hospeda a aplicação e a Cloudflare administra o DNS público e a borda HTTPS. A decisão da PRD-01.1 para homologação sintética usa duas instâncias EC2 ARM64 em Ohio (`us-east-2`), uma por ambiente. Elas usam ECR para as imagens, Systems Manager e SecureString para configuração, CloudWatch para logs e S3 para os backups segregados. O PostgreSQL opera em rede interna e o key ring persiste em EBS cifrado, com cópia em bucket próprio. A AWS limita este uso ao saldo e à validade do plano Free. [Infraestrutura AWS](../../infra/aws/README.md) · [Plano AWS Free](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html)
 
 Preferir contas AWS separadas para dev e prod. Se a primeira fase usar a conta Touch Grass Later para os dois ambientes, registrar a decisão e separar rede, banco, funções de execução e deploy, key ring, segredos, logs e backups. O deploy automatizado usa identidade federada do GitHub restrita ao repositório e ao ambiente. O acesso humano usa uma identidade nominativa com MFA e permissões por função. [Separação de ambientes na AWS](https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/sec_securely_operate_multi_accounts.html)
 
@@ -63,9 +63,9 @@ Cada ambiente usa um Cloudflare Tunnel próprio, iniciado pelo host, e a instân
 | [#55](https://github.com/ZagoXD/modoclinica/issues/55) | [PRD-06.1](https://github.com/ZagoXD/modoclinica/issues/133) | Revisar inventário, fornecedores e documentação LGPD |
 | [#55](https://github.com/ZagoXD/modoclinica/issues/55) | [PRD-06.2](https://github.com/ZagoXD/modoclinica/issues/134) | Simular direitos e incidentes e decidir a abertura do piloto |
 
-Os ensaios de segurança seguem a [matriz ASVS 5.0.0](asvs-5-modoclinica.md) e os de privacidade seguem os [critérios LGPD](lgpd-modoclinica.md). Publicar evidências sanitizadas no GitHub e manter identificadores de conta, permissões detalhadas, relatórios sensíveis e segredos em armazenamento de acesso restrito.
+Os ensaios de segurança seguem a [matriz ASVS 5.0.0](../asvs-5-modoclinica.md) e os de privacidade seguem os [critérios LGPD](../lgpd-modoclinica.md). Publicar evidências sanitizadas no GitHub e manter identificadores de conta, permissões detalhadas, relatórios sensíveis e segredos em armazenamento de acesso restrito.
 
-O [runbook de recuperação](runbook-restauracao-aws.md) define as metas da homologação sintética. O [registro de privacidade](operacao-lgpd-piloto.md) documenta o inventário revisado, o ensaio de incidente e as condições que mantêm bloqueado o piloto com dados reais.
+O [runbook de recuperação](../runbook-restauracao-aws.md) define as metas da homologação sintética. O [registro de privacidade](operacao-lgpd-piloto.md) documenta o inventário revisado, o ensaio de incidente e as condições que mantêm bloqueado o piloto com dados reais.
 
 O detalhamento técnico de #54 e #131 está no [backlog de remediação ASVS](backlog-asvs-modoclinica-1.0.md). A prospecção comercial pode avançar com apresentações e demonstrações em dados fictícios na arquitetura atual. A revisão contratual para tratamento de dados reais permanece no aceite de privacidade. A migração do transporte de e-mail tem validação própria.
 

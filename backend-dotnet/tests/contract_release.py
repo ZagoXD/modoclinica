@@ -1,0 +1,331 @@
+"""Checkout, fiscal simulation and demonstration grants in a synthetic stack."""
+
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, timedelta
+from time import monotonic, sleep
+from unittest import TestCase
+from uuid import uuid4
+
+from contract_clinic import ClinicFixture
+from contract_identity import mailbox
+from http_support import Client
+from stack_sql import postgres
+
+
+class ReleaseContract(TestCase):
+    def test_V2_07_public_site_projects_only_the_verified_published_revision(self):
+        clinic = ClinicFixture()
+        other = ClinicFixture()
+        operator, _, _ = clinic.actor_client("operator")
+        reception, _, _ = clinic.actor_client("reception")
+        host = "clinica-a.example.test"
+        domain = f"/operations/clinics/{clinic.clinic}/site"
+        public = f"/public/clinic-sites/{host}"
+        draft = {
+            "name": "Clínica teste",
+            "intro": "Primeira apresentação",
+            "layout": "clareza",
+            "phone": "+5511900000000",
+            "address": "Rua Exemplo",
+            "services": "Serviços de teste",
+        }
+        self.assertEqual(reception.request("/clinic/site")[0], 403)
+        self.assertEqual(clinic.client.request("/clinic/site")[0], 404)
+        self.assertEqual(Client().request(public)[0], 404)
+        self.assertEqual(
+            clinic.client.request(domain, "PUT", {"hostname": host})[0], 403
+        )
+        self.assertEqual(
+            operator.request(
+                domain, "PUT", {"hostname": "unknown.example.test", "verified": True}
+            )[0],
+            409,
+        )
+        self.assertEqual(
+            operator.request(
+                domain, "PUT", {"hostname": "https://example.test", "verified": False}
+            )[0],
+            400,
+        )
+        self.assertEqual(
+            operator.request(
+                domain, "PUT", {"hostname": host.upper() + ".", "verified": False}
+            )[0],
+            200,
+        )
+        self.assertEqual(
+            operator.request(
+                f"/operations/clinics/{other.clinic}/site", "PUT", {"hostname": host}
+            )[0],
+            409,
+        )
+        self.assertEqual(
+            clinic.client.request(
+                "/clinic/site/draft", "PUT", dict(draft, layout="bad")
+            )[0],
+            400,
+        )
+        self.assertEqual(
+            clinic.client.request("/clinic/site/draft", "PUT", dict(draft, phone="1"))[
+                0
+            ],
+            400,
+        )
+        self.assertEqual(
+            clinic.client.request("/clinic/site/draft", "PUT", draft)[0], 200
+        )
+        self.assertEqual(
+            other.client.request("/clinic/site/draft", "PUT", draft)[0], 404
+        )
+        self.assertEqual(
+            clinic.client.request("/clinic/site/publication", "POST")[0], 409
+        )
+        self.assertEqual(
+            operator.request(domain, "PUT", {"hostname": host, "verified": True})[0],
+            200,
+        )
+        self.assertEqual(
+            clinic.client.request("/clinic/site/publication", "POST")[0], 200
+        )
+        self.assertEqual(
+            Client().request(public), (200, {"hostname": host, "content": draft})
+        )
+        self.assertEqual(clinic.client.request("/clinic/site/rollback", "POST")[0], 409)
+        revised = dict(draft, intro="Segunda apresentação")
+        self.assertEqual(
+            clinic.client.request("/clinic/site/draft", "PUT", revised)[0], 200
+        )
+        self.assertEqual(Client().request(public)[1]["content"], draft)
+        self.assertEqual(
+            clinic.client.request("/clinic/site/publication", "POST")[0], 200
+        )
+        self.assertEqual(Client().request(public)[1]["content"], revised)
+        self.assertEqual(clinic.client.request("/clinic/site/rollback", "POST")[0], 200)
+        self.assertEqual(Client().request(public)[1]["content"], draft)
+        self.assertEqual(operator.request(domain, "DELETE")[0], 204)
+        self.assertEqual(Client().request(public)[0], 404)
+
+    def test_V2_14_whatsapp_simulator_respects_opt_in_and_cancellation(self):
+        clinic = ClinicFixture()
+        other = ClinicFixture()
+        operator, _, _ = clinic.actor_client("operator")
+        sender = "+5511999992222"
+        body = {"sender": sender, "enabled": True}
+        config = f"/operations/clinics/{clinic.clinic}/whatsapp"
+        self.assertEqual(clinic.client.request(config, "PUT", body)[0], 403)
+        self.assertEqual(
+            operator.request(config, "PUT", dict(body, sender="123"))[0], 400
+        )
+        self.assertEqual(operator.request(config, "PUT", body)[0], 204)
+        self.assertEqual(
+            operator.request(
+                f"/operations/clinics/{other.clinic}/whatsapp", "PUT", body
+            )[0],
+            409,
+        )
+        postgres(
+            f"UPDATE odonto.patients SET whatsapp=true WHERE id='{clinic.patient}';"
+        )
+        status, availability = clinic.availability()
+        self.assertEqual(status, 200, availability)
+        status, appointment = clinic.client.request(
+            "/appointments",
+            "POST",
+            {
+                "context": clinic.context(),
+                "start": availability["slots"][0]["start"],
+                "quoteKey": availability["quote"]["key"],
+            },
+        )
+        self.assertEqual(status, 201, appointment)
+        route = "/clinic/whatsapp/activity"
+        deadline = monotonic() + 8
+        while monotonic() < deadline:
+            activity = {
+                entry["kind"]: entry["state"]
+                for entry in clinic.client.request(route)[1]
+            }
+            if activity.get("receipt") == "simulated":
+                break
+            sleep(0.2)
+        self.assertEqual(activity, {"receipt": "simulated", "reminder": "pending"})
+        self.assertEqual(other.client.request(route), (200, []))
+        self.assertEqual(
+            clinic.client.request(
+                f"/appointments/{appointment['id']}/status",
+                "POST",
+                {
+                    "action": "cancel",
+                    "reason": "Cancelamento sintético",
+                },
+            )[0],
+            200,
+        )
+        changes = {
+            entry["kind"]: entry["state"] for entry in clinic.client.request(route)[1]
+        }
+        self.assertEqual(changes["reminder"], "superseded")
+        self.assertIn(changes["cancellation"], {"pending", "simulated"})
+
+    def test_V2_03_checkout_is_idempotent_and_fiscal_simulation_is_sent_once(self):
+        clinic = ClinicFixture()
+        operator, _, _ = clinic.actor_client("operator")
+        offers = Client().request("/clinic/billing/offers")[1]
+        self.assertEqual(offers["version"], 1)
+        payload = {
+            "id": str(uuid4()),
+            "plan": "solo",
+            "offerVersion": 1,
+            "payerEmail": "buyer@example.test",
+        }
+        route = "/clinic/billing/checkout"
+        self.assertEqual(clinic.client.request(route), (204, None))
+        self.assertEqual(
+            clinic.client.request(route, "POST", dict(payload, offerVersion=2))[0], 409
+        )
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            aliases = [clinic.client.copy_session(), clinic.client.copy_session()]
+            for alias in aliases:
+                alias.session_token = clinic.client.session_token
+            results = list(
+                workers.map(lambda c: c.request(route, "POST", payload), aliases)
+            )
+        self.assertEqual(results[0], results[1])
+        status, pending = results[0]
+        self.assertEqual(status, 200, pending)
+        self.assertEqual((pending["state"], pending["amountCents"]), ("pending", 7900))
+        self.assertEqual(
+            clinic.client.request(route, "POST", dict(payload, plan="clinic"))[0], 409
+        )
+        other = ClinicFixture()
+        self.assertEqual(other.client.request(route), (204, None))
+        self.assertEqual(other.client.request(route, "POST", payload)[0], 409)
+        simulation = f"/operations/billing/checkouts/{pending['id']}/simulate"
+        self.assertEqual(
+            clinic.client.request(simulation, "POST", {"state": "approved"})[0], 403
+        )
+        self.assertEqual(operator.request(simulation, "POST", {"state": "bad"})[0], 400)
+        self.assertEqual(
+            operator.request(simulation, "POST", {"state": "pending"})[1]["state"],
+            "pending",
+        )
+        for _ in range(2):
+            status, result = operator.request(simulation, "POST", {"state": "approved"})
+            self.assertEqual(status, 200, result)
+            self.assertEqual(result["state"], "approved")
+        self.assertEqual(
+            clinic.client.request("/clinic/subscription")[1]["plan"]["code"], "solo"
+        )
+        deadline = monotonic() + 8
+        found = []
+        while not found and monotonic() < deadline:
+            listing = mailbox("search?query=to:billing-test@example.test")
+            found = [
+                message
+                for record in listing.get("messages", [])
+                if (message := mailbox(f"message/{record['ID']}"))["Text"].find(
+                    pending["id"]
+                )
+                >= 0
+            ]
+            if not found:
+                sleep(0.2)
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0]["Subject"], "[SIMULAÇÃO] Nota fiscal de teste")
+        self.assertIn("Sem valor fiscal", found[0]["Text"])
+        self.assertEqual(
+            postgres(
+                f"SELECT count(*) FROM odonto.checkout_test_payments WHERE checkout_id='{pending['id']}';"
+            ),
+            "1",
+        )
+
+    def test_V2_04_rejected_payment_does_not_activate_or_emit(self):
+        clinic = ClinicFixture()
+        operator, _, _ = clinic.actor_client("operator")
+        identifier = str(uuid4())
+        self.assertEqual(
+            clinic.client.request(
+                "/clinic/billing/checkout",
+                "POST",
+                {
+                    "id": identifier,
+                    "plan": "solo",
+                    "payerEmail": "buyer@example.test",
+                    "offerVersion": 1,
+                },
+            )[0],
+            200,
+        )
+        path = f"/operations/billing/checkouts/{identifier}/simulate"
+        self.assertEqual(
+            operator.request(path, "POST", {"state": "rejected"})[1]["state"],
+            "rejected",
+        )
+        self.assertEqual(
+            operator.request(path, "POST", {"state": "approved"})[1]["state"],
+            "rejected",
+        )
+        self.assertEqual(
+            clinic.client.request("/clinic/subscription")[1]["plan"]["code"], "clinic"
+        )
+        self.assertEqual(
+            postgres(
+                f"SELECT count(*) FROM odonto.checkout_test_payments WHERE checkout_id='{identifier}';"
+            ),
+            "0",
+        )
+
+    def test_V2_05_demo_writes_stop_on_expiry_or_revocation(self):
+        clinic = ClinicFixture()
+        operator, _, _ = clinic.actor_client("operator")
+        target = "10000000-0000-4000-8000-000000000002"
+        path = f"/operations/clinics/{target}/demonstration"
+        grant = {"plan": "clinic", "reason": "Apresentação sintética"}
+        self.assertEqual(clinic.client.request(path, "PUT", grant)[0], 403)
+        self.assertEqual(operator.request(path, "DELETE")[0], 404)
+        self.assertEqual(
+            operator.request(
+                f"/operations/clinics/{clinic.clinic}/demonstration", "PUT", grant
+            )[0],
+            404,
+        )
+        self.assertEqual(operator.request(path, "PUT", dict(grant, reason=""))[0], 400)
+        viewer = Client()
+        self.assertEqual(viewer.login("recepcao@consultorio.example.test")[0], 204)
+        try:
+            for reason in ("expirada", "revogada"):
+                self.assertEqual(operator.request(path, "PUT", grant)[0], 200)
+                state = viewer.request("/dashboard/summary")[1]["billing"]
+                self.assertEqual(state["code"], "demonstration")
+                self.assertTrue(state["canOperate"])
+                self.assertIn("demonstrationExpiresAt", state)
+                billing_path = f"/operations/clinics/{target}/subscription"
+                billing = {
+                    "eventId": str(uuid4()),
+                    "sequence": 400,
+                    "plan": "solo",
+                    "overdueSince": (date.today() - timedelta(days=9)).isoformat(),
+                }
+                self.assertEqual(operator.request(billing_path, "PUT", billing)[0], 409)
+                if reason == "expirada":
+                    postgres(f"""UPDATE odonto.demonstration_grants
+                        SET starts_at=now()-interval '2 hours', expires_at=now()-interval '1 hour'
+                        WHERE clinic_id='{target}';""")
+                else:
+                    self.assertEqual(operator.request(path, "DELETE")[0], 204)
+                    self.assertEqual(operator.request(path, "DELETE")[0], 204)
+                self.assertFalse(
+                    viewer.request("/dashboard/summary")[1]["billing"]["canOperate"]
+                )
+                self.assertEqual(
+                    viewer.request(
+                        "/appointments",
+                        "POST",
+                        {"context": clinic.context(), "start": "2027-01-01T12:00:00Z"},
+                    )[0],
+                    409,
+                )
+        finally:
+            postgres(f"""DELETE FROM odonto.demonstration_grants WHERE clinic_id='{target}';
+                UPDATE odonto.subscriptions SET is_demonstration=false WHERE clinic_id='{target}';""")

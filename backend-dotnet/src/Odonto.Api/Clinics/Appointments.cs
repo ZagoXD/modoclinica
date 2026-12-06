@@ -3,6 +3,7 @@ using Dapper;
 using Npgsql;
 using Odonto.Api.Identity;
 using Odonto.Api.Infrastructure;
+using Odonto.Api.Messaging;
 
 namespace Odonto.Api.Clinics;
 
@@ -194,6 +195,7 @@ internal static partial class Appointments
         }, tx);
         await Audit.AddAsync(db, tx, actor, $"appointment.{action}", id);
         await DashboardEndpoints.NotifyAppointment(db, tx, clinic, id, action);
+        await WhatsAppQueue.RecordAppointment(db, tx, clinic, id, action, status);
     }
 }
 

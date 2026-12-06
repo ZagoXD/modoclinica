@@ -27,4 +27,4 @@ O limitador de autenticação usa o endereço que a borda Cloudflare atribui à 
 - Em `dev.modoclinica.com`, administrador e operador usam e-mail e senha enquanto o ambiente trabalha com dados sintéticos. A exceção exige configuração explícita e a origem exata de dev. Os testes locais e a produção continuam exigindo MFA para esses perfis.
 - Os alarmes de status da EC2 ficam no CloudWatch por ambiente. Durante a decisão por homologação sintética, a transição de estado pode ser conferida no histórico do alarme. Os resultados de deploy e rollback ficam nas execuções do GitHub Actions.
 
-Confira o [backlog de publicação](../../docs/backlog-publicacao-modoclinica-1.0.md) para os critérios de homologação e abertura a dados reais.
+Confira o [backlog de publicação](../../docs/1.0/backlog-publicacao-modoclinica-1.0.md) para os critérios de homologação e abertura a dados reais.

@@ -150,6 +150,6 @@ Os testes HTTP de autorização usam os IDs da tabela com os sufixos `requires_s
 
 A base reproduzível é o commit de implantação local [`771277e`](https://github.com/ZagoXD/modoclinica/commit/771277e60ea7a11eb8d877cc079df021280b91d6). A [execução de referência](https://github.com/ZagoXD/modoclinica/actions/runs/47320887084) cobre 15 casos xUnit, oito casos HTTP, cinco jornadas de navegador e seis casos do seletor. Cada caso HTTP pode conter várias asserções. Os resultados desta base registram contagem, sucesso e duração por suíte. A medição de linhas e ramificações e o histórico de flakiness ainda precisam de instrumentação.
 
-O caso de publicação do OpenAPI compara as operações reais de desenvolvimento com a tabela deste documento. Adições e remoções exigem atualizar a tabela e associar a regra aos casos da tarefa correspondente. Encontre os comandos e a sequência no [plano de qualidade](plano-testes-modoclinica.md).
+O caso de publicação do OpenAPI compara as operações reais de desenvolvimento com a tabela deste documento. Adições e remoções exigem atualizar a tabela e associar a regra aos casos da tarefa correspondente. Encontre os comandos e a sequência no [plano de qualidade](../plano-testes-modoclinica.md).
 
 A fundação OD1-01–05 entra nos casos de CI, contrato, isolamento e operação. As tarefas OD1-24 e OD1-25 também dependem do aceite e da evidência do ambiente, conforme o [backlog](backlog-modoclinica-1.0.md).

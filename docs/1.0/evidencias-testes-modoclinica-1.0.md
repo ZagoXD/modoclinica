@@ -1,6 +1,6 @@
 # Evidências de qualidade da Modo Clínica 1.0
 
-O [inventário](inventario-testes-modoclinica.md) registra 89 operações HTTP e associa as famílias de testes a requisitos, fluxos e regras de permissão. O [plano de qualidade](plano-testes-modoclinica.md) contém os comandos locais e a política de revisão. Os números da suíte contam execuções independentes, incluindo cada combinação parametrizada com resultado próprio.
+O [inventário](inventario-testes-modoclinica.md) registra 89 operações HTTP e associa as famílias de testes a requisitos, fluxos e regras de permissão. O [plano de qualidade](../plano-testes-modoclinica.md) contém os comandos locais e a política de revisão. Os números da suíte contam execuções independentes, incluindo cada combinação parametrizada com resultado próprio.
 
 ## Resultados medidos
 

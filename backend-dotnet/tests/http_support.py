@@ -16,15 +16,17 @@ from urllib.request import HTTPCookieProcessor, Request, build_opener
 
 BASE = os.environ.get("ODONTO_API_URL", "http://127.0.0.1:8080/api/v1")
 MAILPIT = os.environ.get("ODONTO_MAILPIT_URL", "http://127.0.0.1:8025")
-INVENTORY = (
-    Path(__file__).resolve().parents[2] / "docs/inventario-testes-modoclinica.md"
+INVENTORIES = (
+    "docs/1.0/inventario-testes-modoclinica.md",
+    "docs/2.0/contrato-http.md",
 )
 
 
 def documented_operations():
+    root = Path(__file__).resolve().parents[2]
     return re.findall(
-        r"^\| ([A-Z]+-\d+) \| `(GET|POST|PUT|DELETE|PATCH) /api/v1([^\x60]+)`",
-        INVENTORY.read_text(encoding="utf-8"),
+        r"^\| ([A-Z][A-Z0-9]*-\d+) \| `(GET|POST|PUT|DELETE|PATCH) /api/v1([^\x60]+)`",
+        "\n".join((root / name).read_text(encoding="utf-8") for name in INVENTORIES),
         re.MULTILINE,
     )
 

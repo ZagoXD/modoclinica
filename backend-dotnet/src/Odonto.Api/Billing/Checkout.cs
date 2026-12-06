@@ -1,0 +1,228 @@
+using System.Globalization;
+using Dapper;
+using Npgsql;
+using Odonto.Api.Identity;
+using Odonto.Api.Infrastructure;
+using Odonto.Api.Messaging;
+
+namespace Odonto.Api.Billing;
+
+internal static class Checkout
+{
+    private const string ClinicPath = "/clinic/billing";
+    private const string Columns = """
+        id, clinic_id AS "ClinicId", offer_version AS "OfferVersion", plan, amount_cents AS "AmountCents",
+        payer_email AS "PayerEmail", state, provider_id AS "ProviderId", checkout_url AS "CheckoutUrl"
+        """;
+
+    internal static void Map(RouteGroupBuilder api, string mode)
+    {
+        api.MapGet(ClinicPath + "/offers", () => TypedResults.Ok(CheckoutOffer.Catalog()));
+        api.MapGet(ClinicPath + "/checkout", async (
+            HttpContext http, SessionAccess access, NpgsqlDataSource database) =>
+        {
+            var actor = await RequireAdmin(http, access);
+            await using var db = await database.OpenConnectionAsync(http.RequestAborted);
+            var item = await Latest(db, actor.RequireClinic());
+            return item is null ? Results.NoContent() : Results.Ok(ToView(item));
+        }).Produces<CheckoutView>();
+        api.MapPost(ClinicPath + "/checkout", Start).Produces<CheckoutView>();
+        if (mode == "simulator")
+        {
+            api.MapPost("/operations/billing/checkouts/{id:guid}/simulate", Simulate).Produces<CheckoutView>();
+        }
+    }
+
+    internal static string Mode(IHostEnvironment environment, IConfiguration configuration)
+    {
+        var requested = configuration["Billing:CheckoutMode"];
+        if (environment.IsDevelopment() && requested is null or "simulator")
+        {
+            return "simulator";
+        }
+
+        return requested == "test" && configuration["App:PublicOrigin"] == "https://dev.modoclinica.com"
+            ? "test" : "disabled";
+    }
+
+    private static async Task<IResult> Start(
+        CheckoutInput input, HttpContext http, SessionAccess access, NpgsqlDataSource database,
+        IWebHostEnvironment environment, IConfiguration configuration, MercadoPagoTest provider, TimeProvider clock)
+    {
+        var actor = await RequireAdmin(http, access);
+        var clinicId = actor.RequireClinic();
+        if (input.Id == Guid.Empty)
+        {
+            throw ApiException.Invalid("invalid_checkout_id", "Informe um identificador de contratação.");
+        }
+
+        var email = Input.Email(input.PayerEmail);
+        var amount = CheckoutOffer.AmountCents(input.Plan, input.OfferVersion);
+        var plan = BillingRules.For(input.Plan).Code;
+        var mode = Mode(environment, configuration);
+        if (mode == "test" && !email.EndsWith("@testuser.com", StringComparison.Ordinal))
+        {
+            throw ApiException.Invalid("test_payer_required", "Use um endereço de comprador de teste do Mercado Pago.");
+        }
+        await using var db = await database.OpenConnectionAsync(http.RequestAborted);
+        await using var tx = await db.BeginTransactionAsync(http.RequestAborted);
+        var subscription = await BillingEndpoints.Get(db, clinicId, tx, locked: true);
+        if (subscription.IsDemonstration)
+        {
+            throw ApiException.Conflict("demonstration_billing_disabled", "A clínica de demonstração não gera cobrança.");
+        }
+
+        var existing = await Read(db, tx, clinicId, input.Id) ?? await db.QuerySingleOrDefaultAsync<CheckoutRecord>(
+            "SELECT " + Columns + """
+             FROM odonto.checkout_attempts WHERE clinic_id=@clinicId AND state IN ('creating','pending','review')
+            """, new { clinicId }, tx);
+        if (existing is not null)
+        {
+            if (existing.Plan != plan || existing.OfferVersion != input.OfferVersion || existing.PayerEmail != email)
+            {
+                throw ApiException.Conflict("checkout_in_progress", "Já existe uma tentativa com outra oferta ou pagador.");
+            }
+
+            return TypedResults.Ok(ToView(existing));
+        }
+
+        var state = mode == "simulator" ? "pending" : "creating";
+        var created = await db.QuerySingleOrDefaultAsync<CheckoutRecord>("""
+            INSERT INTO odonto.checkout_attempts
+              (id,clinic_id,offer_version,plan,amount_cents,payer_email,state,created_at)
+            VALUES (@Id,@clinicId,@OfferVersion,@plan,@amount,@email,@state,@now)
+            ON CONFLICT DO NOTHING RETURNING
+            """ + " " + Columns, new { input.Id, clinicId, input.OfferVersion, plan, amount, email, state, now = clock.GetUtcNow() }, tx)
+            ?? throw ApiException.Conflict("invalid_checkout_id", "Use um novo identificador de contratação.");
+        await Audit.AddAsync(db, tx, actor, "billing.checkout.started", created.Id);
+        await tx.CommitAsync(http.RequestAborted);
+        if (mode == "simulator")
+        {
+            return TypedResults.Ok(ToView(created));
+        }
+
+        ProviderCheckout? hosted;
+        try
+        {
+            hosted = await provider.Create(created, new Uri("https://dev.modoclinica.com"), http.RequestAborted);
+        }
+        catch (Exception error) when (error is HttpRequestException or OperationCanceledException or
+            System.Text.Json.JsonException or ApiException)
+        {
+            hosted = null;
+        }
+
+        var update = created with
+        {
+            State = hosted is null ? "review" : "pending",
+            CheckoutUrl = hosted?.InitPoint,
+            ProviderId = hosted?.Id
+        };
+        await db.ExecuteAsync("""
+            UPDATE odonto.checkout_attempts SET state=@State, checkout_url=@CheckoutUrl, provider_id=@ProviderId
+            WHERE id=@Id
+            """, update);
+        return TypedResults.Ok(ToView(update));
+    }
+
+    private static async Task<IResult> Simulate(
+        Guid id, CheckoutSimulation input, HttpContext http, SessionAccess access,
+        IConfiguration configuration, NpgsqlDataSource database, MailOutbox mail, TimeProvider clock)
+    {
+        var actor = await access.RequireAsync(http);
+        actor.RequireRole("operator");
+        if (input.State is not ("approved" or "rejected" or "pending"))
+        {
+            throw ApiException.Invalid("invalid_payment_state", "Informe um resultado de teste válido.");
+        }
+
+        await using var db = await database.OpenConnectionAsync(http.RequestAborted);
+        await using var tx = await db.BeginTransactionAsync(http.RequestAborted);
+        var clinicId = await db.QuerySingleOrDefaultAsync<Guid?>(
+            "SELECT clinic_id FROM odonto.checkout_attempts WHERE id=@id", new { id }, tx)
+            ?? throw ApiException.NotFound();
+        var subscription = await BillingEndpoints.Get(db, clinicId, tx, locked: true);
+        if (subscription.IsDemonstration)
+        {
+            throw ApiException.Conflict("demonstration_billing_disabled", "A clínica de demonstração não gera cobrança.");
+        }
+
+        var attempt = await Read(db, tx, clinicId, id) ?? throw ApiException.NotFound();
+        if (attempt.State != "pending")
+        {
+            return TypedResults.Ok(ToView(attempt));
+        }
+
+        if (input.State == "approved")
+        {
+            await Approve(db, tx, attempt, "simulated:" + id, clock.GetUtcNow(), configuration, mail);
+            await Audit.AddAsync(db, tx, actor, "billing.checkout.simulated", id, clinicId);
+        }
+        else if (input.State == "rejected")
+        {
+            await db.ExecuteAsync("UPDATE odonto.checkout_attempts SET state='rejected' WHERE id=@id", new { id }, tx);
+        }
+
+        await tx.CommitAsync(http.RequestAborted);
+        return TypedResults.Ok(ToView(attempt with { State = input.State }));
+    }
+
+    internal static async Task Approve(NpgsqlConnection db, NpgsqlTransaction tx, CheckoutRecord attempt,
+        string reference, DateTimeOffset approvedAt, IConfiguration configuration, MailOutbox mail)
+    {
+        var local = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(approvedAt, "America/Sao_Paulo");
+        var competence = new DateOnly(local.Year, local.Month, 1);
+        var competenceText = competence.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var updated = await db.ExecuteAsync("""
+            INSERT INTO odonto.checkout_test_payments (reference,checkout_id,competence,approved_at)
+            VALUES (@reference,@Id,CAST(@competenceText AS date),@approvedAt) ON CONFLICT DO NOTHING
+            """, new { reference, attempt.Id, competenceText, approvedAt }, tx);
+        if (updated == 0)
+        {
+            return;
+        }
+
+        await db.ExecuteAsync("""
+            UPDATE odonto.checkout_attempts SET state='approved' WHERE id=@Id;
+            UPDATE odonto.subscriptions SET plan=@Plan, overdue_since=NULL
+                WHERE clinic_id=@ClinicId AND NOT is_demonstration;
+            """, attempt, tx);
+        var recipient = configuration["Billing:SimulationRecipient"];
+        if (!string.IsNullOrWhiteSpace(recipient))
+        {
+            var amount = (attempt.AmountCents / 100m).ToString("C", CultureInfo.GetCultureInfo("pt-BR"));
+            var body = FormattableString.Invariant(
+                $"Sem valor fiscal. Referência de teste: {attempt.Id}. Competência: {competence:MM/yyyy}. Plano: {attempt.Plan}. Valor simulado: {amount}.");
+            await mail.Enqueue(db, tx, recipient, "[SIMULAÇÃO] Nota fiscal de teste",
+                body, approvedAt, approvedAt.AddHours(24));
+        }
+    }
+
+    internal static Task<CheckoutRecord?> ByProviderId(NpgsqlConnection db, string providerId) =>
+        db.QuerySingleOrDefaultAsync<CheckoutRecord>("SELECT " + Columns +
+            " FROM odonto.checkout_attempts WHERE provider_id=@providerId", new { providerId });
+
+    private static Task<CheckoutRecord?> Latest(NpgsqlConnection db, Guid clinicId) =>
+        db.QueryFirstOrDefaultAsync<CheckoutRecord>("SELECT " + Columns +
+            " FROM odonto.checkout_attempts WHERE clinic_id=@clinicId ORDER BY created_at DESC,id DESC LIMIT 1", new { clinicId });
+
+    private static Task<CheckoutRecord?> Read(NpgsqlConnection db, NpgsqlTransaction tx, Guid clinicId, Guid id) =>
+        db.QuerySingleOrDefaultAsync<CheckoutRecord>("SELECT " + Columns +
+            " FROM odonto.checkout_attempts WHERE clinic_id=@clinicId AND id=@id", new { clinicId, id }, tx);
+
+    private static async Task<Actor> RequireAdmin(HttpContext http, SessionAccess access)
+    {
+        var actor = await access.RequireAsync(http);
+        actor.RequireRole("admin");
+        return actor;
+    }
+
+    private static CheckoutView ToView(CheckoutRecord attempt) =>
+        new(attempt.Id, attempt.Plan, attempt.AmountCents, attempt.State, attempt.CheckoutUrl);
+}
+
+internal sealed record CheckoutRecord(Guid Id, Guid ClinicId, int OfferVersion, string Plan,
+    int AmountCents, string PayerEmail, string State, string? ProviderId, string? CheckoutUrl);
+internal sealed record CheckoutInput(Guid Id, string? Plan, int OfferVersion, string? PayerEmail);
+internal sealed record CheckoutSimulation(string? State);
+internal sealed record CheckoutView(Guid Id, string Plan, int AmountCents, string State, string? CheckoutUrl);

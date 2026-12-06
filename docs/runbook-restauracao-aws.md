@@ -27,7 +27,7 @@ As metas valem para o volume sintético atual. Uma execução perdida pode exced
 
 ## Custódia e rotação
 
-O key ring ativo fica no volume cifrado da instância e sua cópia em bucket distinto do banco. Preservar as chaves antigas enquanto houver dados ou backups que dependam delas. Após rotação, conferir leitura de uma amostra antiga e outra nova antes de aposentar chaves. A recuperação usa o par da mesma captura. Se houver suspeita de comprometimento, tratar o acesso ao par como incidente e coordenar a rotação com a operação. [Arquitetura e evidências](homologacao-aws-1.0.md)
+O key ring ativo fica no volume cifrado da instância e sua cópia em bucket distinto do banco. Preservar as chaves antigas enquanto houver dados ou backups que dependam delas. Após rotação, conferir leitura de uma amostra antiga e outra nova antes de aposentar chaves. A recuperação usa o par da mesma captura. Se houver suspeita de comprometimento, tratar o acesso ao par como incidente e coordenar a rotação com a operação. [Arquitetura e evidências](1.0/homologacao-aws-1.0.md)
 
 ## Resultado de 5 de dezembro de 2026
 

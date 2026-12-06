@@ -266,3 +266,221 @@ export const FalhaNaAssinaturaSimulada = meta.story({
     await expect(canvas.queryByText(/Dias em atraso/)).toBeNull();
   },
 });
+
+export const CheckoutDeTeste = meta.story({
+  render: () => <Subscription allowed />,
+  beforeEach: ({ msw }) => {
+    let rejected = true;
+    let attempt: object | undefined;
+    msw.use(
+      http.get("/api/v1/clinic/subscription", () =>
+        HttpResponse.json({
+          ...subscription,
+          state: {
+            code: "active",
+            canOperate: true,
+            daysOverdue: 0,
+            showNotice: false,
+          },
+          checkoutAvailable: true,
+        }),
+      ),
+      http.get("/api/v1/clinic/billing/offers", () =>
+        HttpResponse.json({ version: 1, plans: [subscription.plan] }),
+      ),
+      http.get("/api/v1/clinic/billing/checkout", () =>
+        attempt
+          ? HttpResponse.json(attempt)
+          : new HttpResponse(null, { status: 204 }),
+      ),
+      http.post("/api/v1/clinic/billing/checkout", async ({ request }) => {
+        if (rejected) {
+          rejected = false;
+          return HttpResponse.json(
+            { title: "Checkout temporariamente indisponível." },
+            { status: 503 },
+          );
+        }
+        const input = (await request.json()) as {
+          id: string;
+          payerEmail: string;
+        };
+        if (input.payerEmail !== "comprador@example.test") {
+          return HttpResponse.json(
+            { title: "Comprador de teste inválido." },
+            { status: 400 },
+          );
+        }
+        attempt = {
+          id: input.id,
+          plan: "solo",
+          state: "pending",
+          amountCents: 7900,
+          checkoutUrl: "https://www.mercadopago.com.br/subscriptions/checkout",
+        };
+        return HttpResponse.json(attempt);
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const buyer = await canvas.findByRole("textbox", {
+      name: "E-mail do comprador de teste",
+    });
+    await userEvent.type(buyer, "comprador@example.test");
+    const start = canvas.getByRole("button", {
+      name: "Iniciar checkout de teste",
+    });
+    await userEvent.click(start);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Checkout temporariamente indisponível.",
+    );
+    await userEvent.click(start);
+    await expect(
+      await canvas.findByText("Aguardando confirmação de pagamento."),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("link", { name: "Abrir Mercado Pago" }),
+    ).toHaveAttribute("href", expect.stringContaining("mercadopago.com.br"));
+  },
+});
+
+export const DemonstracaoAteData = meta.story({
+  render: () => <Subscription allowed />,
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get("/api/v1/clinic/subscription", () =>
+        HttpResponse.json({
+          ...subscription,
+          state: {
+            code: "demonstration",
+            canOperate: true,
+            daysOverdue: 0,
+            showNotice: true,
+            demonstrationExpiresAt: "2026-12-06T15:00:00Z",
+          },
+        }),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("heading", { name: "Plano de demonstração" }),
+    ).toBeVisible();
+    await expect(canvas.getByText(/Sem cobrança. Acesso até/)).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: /checkout/i }),
+    ).toBeNull();
+  },
+});
+
+export const CheckoutEmRevisao = meta.story({
+  render: () => <Subscription allowed />,
+  beforeEach: ({ msw }) => {
+    let state = "review";
+    msw.use(
+      http.get("/api/v1/clinic/subscription", () =>
+        HttpResponse.json({
+          ...subscription,
+          state: {
+            code: "active",
+            canOperate: true,
+            daysOverdue: 0,
+            showNotice: false,
+          },
+          checkoutAvailable: true,
+        }),
+      ),
+      http.get("/api/v1/clinic/billing/offers", async () => {
+        await delay(50);
+        return HttpResponse.json({ version: 1, plans: [subscription.plan] });
+      }),
+      http.get("/api/v1/clinic/billing/checkout", () => {
+        const result = {
+          id: "fixture",
+          plan: "solo",
+          amountCents: 7900,
+          state,
+        };
+        state = state === "review" ? "pending" : "approved";
+        return HttpResponse.json(result);
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(/Checkout em verificação/),
+    ).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Atualizar status" }),
+    );
+    await expect(
+      await canvas.findByText(/Aguardando confirmação/),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("link", { name: "Abrir Mercado Pago" }),
+    ).toBeNull();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Atualizar status" }),
+    );
+    await expect(
+      await canvas.findByText(/Pagamento de teste aprovado/),
+    ).toBeVisible();
+  },
+});
+
+export const CheckoutRecusado = meta.story({
+  render: () => <Subscription allowed />,
+  beforeEach: ({ msw }) => {
+    let state = "rejected";
+    msw.use(
+      http.get("/api/v1/clinic/subscription", () =>
+        HttpResponse.json({
+          ...subscription,
+          state: {
+            code: "active",
+            canOperate: true,
+            daysOverdue: 0,
+            showNotice: false,
+          },
+          checkoutAvailable: true,
+        }),
+      ),
+      http.get("/api/v1/clinic/billing/offers", () =>
+        HttpResponse.json({ version: 1, plans: [subscription.plan] }),
+      ),
+      http.get("/api/v1/clinic/billing/checkout", () =>
+        HttpResponse.json({
+          id: "previous",
+          plan: "solo",
+          amountCents: 7900,
+          state,
+        }),
+      ),
+      http.post("/api/v1/clinic/billing/checkout", async ({ request }) => {
+        const input = (await request.json()) as { id: string };
+        if (!input.id || input.id === "previous")
+          return HttpResponse.json(
+            { title: "Identificador já utilizado." },
+            { status: 409 },
+          );
+        state = "pending";
+        return HttpResponse.json({ id: input.id, state });
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(/Pagamento de teste recusado/),
+    ).toBeVisible();
+    await userEvent.type(
+      canvas.getByRole("textbox", { name: "E-mail do comprador de teste" }),
+      "test_payer@testuser.com",
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Iniciar checkout de teste" }),
+    );
+    await expect(
+      await canvas.findByText(/Aguardando confirmação/),
+    ).toBeVisible();
+  },
+});

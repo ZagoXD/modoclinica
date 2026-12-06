@@ -320,6 +320,34 @@
     "cases": ["Falha Na Assinatura Simulada"]
   },
   {
+    "story": "módulos-acessos--checkout-de-teste",
+    "cases": ["Checkout De Teste"]
+  },
+  {
+    "story": "módulos-acessos--demonstracao-ate-data",
+    "cases": ["Demonstracao Ate Data"]
+  },
+  {
+    "story": "módulos-acessos--checkout-em-revisao",
+    "cases": ["Checkout Em Revisao"]
+  },
+  {
+    "story": "módulos-acessos--checkout-recusado",
+    "cases": ["Checkout Recusado"]
+  },
+  {
+    "story": "módulos-site-da-clínica--dominio-ainda-nao-vinculado",
+    "cases": ["Dominio Ainda Nao Vinculado"]
+  },
+  {
+    "story": "módulos-site-da-clínica--edicao-e-publicacao",
+    "cases": ["Edicao E Publicacao"]
+  },
+  {
+    "story": "módulos-site-da-clínica--aguardando-dominio",
+    "cases": ["Aguardando Dominio"]
+  },
+  {
     "story": "componentes-de-domínio-acessos-ações-da-conta--convite-pendente",
     "cases": ["Convite Pendente"]
   },

@@ -12,7 +12,10 @@ def select(paths):
     for path in paths:
         if path == "frontend/src/shared/api/openapi.json":
             return SUITES
-        if path == "docs/inventario-testes-modoclinica.md":
+        if path in {
+            "docs/1.0/inventario-testes-modoclinica.md",
+            "docs/2.0/contrato-http.md",
+        }:
             suites.add("dotnet")
             continue
         if path == "README.md" or path.startswith("docs/"):

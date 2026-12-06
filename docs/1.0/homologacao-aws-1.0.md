@@ -13,7 +13,7 @@ Decisão do responsável pelo projeto em 5 de dezembro de 2026: manter o piloto 
 | Lettermint | E-mail e texto das mensagens transacionais, status de entrega e devoluções | Processamento de dados de e-mail na União Europeia segundo o contrato do fornecedor. | Homologação com destinatários de simulação. Revisão da topologia completa permanece no aceite do piloto. [Inventário](operacao-lgpd-piloto.md#fornecedores) |
 | GitHub | Código, CI, resultados de testes e deployments | Serviço gerenciado | Restringir evidências públicas a dados sintéticos, sem relatórios sensíveis, tokens ou credenciais. |
 
-Os papéis, bases por finalidade, tabela de retenção para dados reais, identificação pública e canal de atendimento devem ser aprovados pelos responsáveis. O inventário detalha os fluxos, os fornecedores, os critérios de abertura e o exercício de incidente. O runbook registra retenção sintética, RPO e RTO. [Operação de privacidade](operacao-lgpd-piloto.md) · [Recuperação AWS](runbook-restauracao-aws.md)
+Os papéis, bases por finalidade, tabela de retenção para dados reais, identificação pública e canal de atendimento devem ser aprovados pelos responsáveis. O inventário detalha os fluxos, os fornecedores, os critérios de abertura e o exercício de incidente. O runbook registra retenção sintética, RPO e RTO. [Operação de privacidade](operacao-lgpd-piloto.md) · [Recuperação AWS](../runbook-restauracao-aws.md)
 
 ## Ensaios e evidências
 
@@ -44,7 +44,7 @@ Pendências para a abertura a dados reais incluem completar a matriz ASVS e corr
 
 Na revisão de 5 de dezembro de 2026, a regra geral de redirecionamento HTTP foi substituída por regras de borda seletivas. O Cloudflare recusou `/api` e `/api/v1/version` em HTTP com status 403 e sem redirecionamento em dev, produção e no alias `www`. A página `/login` continuou com redirecionamento 301 para HTTPS e preservou a query. A API respondeu 200 por HTTPS em dev e produção. O plano da zona permaneceu gratuito. [Controle ASVS 4.1.2](asvs-5-0-0-matriz-implantacao.csv) · [Regras HTTPS da Cloudflare](https://developers.cloudflare.com/use-cases/solutions/encrypt-all-keep-site-secure/)
 
-A [matriz por requisito](asvs-5-0-0-matriz-implantacao.csv) enumera os 345 identificadores da distribuição ASVS 5.0.0, incluindo 70 de nível 1, 183 de nível 2 e 92 de nível 3 para seleção por risco. A matriz usa as colunas de aplicabilidade, estados por ambiente e evidência. A aprovação depende dos resultados registrados individualmente e de justificativa para itens inaplicáveis, conforme o [plano ASVS](asvs-5-modoclinica.md). [Arquivos oficiais OWASP](https://asvs.owasp.org/downloads/)
+A [matriz por requisito](asvs-5-0-0-matriz-implantacao.csv) enumera os 345 identificadores da distribuição ASVS 5.0.0, incluindo 70 de nível 1, 183 de nível 2 e 92 de nível 3 para seleção por risco. A matriz usa as colunas de aplicabilidade, estados por ambiente e evidência. A aprovação depende dos resultados registrados individualmente e de justificativa para itens inaplicáveis, conforme o [plano ASVS](../asvs-5-modoclinica.md). [Arquivos oficiais OWASP](https://asvs.owasp.org/downloads/)
 
 ### TLS entre frontend, API e PostgreSQL
 
@@ -58,17 +58,17 @@ Em 5 de dezembro de 2026, a release `6d057e4fe1126a4c04fce67e97c8911a6ef50b58` a
 
 Nos dois ambientes, a sondagem da origem na rede Docker negociou TLS 1.3 com certificado e nome verificados. Os testes recusaram a conexão sem a CA ou com nome incorreto. Após a troca de rota, removemos o arquivo de migração e confirmamos a recusa de conexões na porta HTTP 3000. Landing, login, versão e planos responderam 200 pelo domínio público. A sessão anônima respondeu 401. Os logins sintéticos de administrador e operador também passaram em dev. AWS e Cloudflare permaneceram nos planos gratuitos. [Dev](https://github.com/ZagoXD/modoclinica/actions/runs/47585233612) · [Produção](https://github.com/ZagoXD/modoclinica/actions/runs/47585553010)
 
-Os dois saltos HTTP entre serviços internos agora exigem TLS, o que atende ao requisito v5.0.0-12.3.3 para a topologia homologada. O Cloudflare adiciona a CA de origem ao conjunto padrão do conector. A revisão de confiança restrita do requisito v5.0.0-12.3.4 e a avaliação dos demais controles permanecem abertas. [Parâmetros de origem](https://developers.cloudflare.com/tunnel/reference/origin-parameters/) · [Configuração e rotação](../infra/aws/README.md#tls-da-origem-frontend-api-e-postgresql)
+Os dois saltos HTTP entre serviços internos agora exigem TLS, o que atende ao requisito v5.0.0-12.3.3 para a topologia homologada. O Cloudflare adiciona a CA de origem ao conjunto padrão do conector. A revisão de confiança restrita do requisito v5.0.0-12.3.4 e a avaliação dos demais controles permanecem abertas. [Parâmetros de origem](https://developers.cloudflare.com/tunnel/reference/origin-parameters/) · [Configuração e rotação](../../infra/aws/README.md#tls-da-origem-frontend-api-e-postgresql)
 
 A revisão de perímetro registrou HTTPS com certificado validado e TLS 1.2, redirecionamento HTTP, CSP com nonce na página de login, sessão anônima com HTTP 401 e `Cache-Control: no-store` e OpenAPI público com HTTP 404 em dev e prod. Ambos os security groups têm zero regras de entrada. A política de runtime tem apenas `s3:PutObject` para os prefixos dos backups. Referências de execução anteriores à melhoria de backup: [dev](https://github.com/ZagoXD/modoclinica/actions/runs/47577939917) e [prod](https://github.com/ZagoXD/modoclinica/actions/runs/47578143828).
 
-O recorte de nível 3 já selecionado prioriza credenciais privilegiadas, validade do MFA, revogação, autorização de objetos, custódia de chaves, minimização e trilha de falhas. O resultado de cada controle selecionado exige sua própria verificação. OIDC de deploy permanece sob revisão de infraestrutura. A aplicação usa sessões opacas e não implementa login OAuth nem WebRTC nesta versão. [Plano ASVS](asvs-5-modoclinica.md)
+O recorte de nível 3 já selecionado prioriza credenciais privilegiadas, validade do MFA, revogação, autorização de objetos, custódia de chaves, minimização e trilha de falhas. O resultado de cada controle selecionado exige sua própria verificação. OIDC de deploy permanece sob revisão de infraestrutura. A aplicação usa sessões opacas e não implementa login OAuth nem WebRTC nesta versão. [Plano ASVS](../asvs-5-modoclinica.md)
 
 ## Decisões de encerramento
 
 | Issues | Decisão e motivo |
 | --- | --- |
-| PRD-04 e PRD-04.2 | Encerrar a homologação sintética de recuperação. A gravação separada do manifesto permite rejeitar pares incompletos e a restauração em destino descartável protege as bases em operação. As metas adotadas usam o timer e o volume atuais. [Runbook](runbook-restauracao-aws.md) |
+| PRD-04 e PRD-04.2 | Encerrar a homologação sintética de recuperação. A gravação separada do manifesto permite rejeitar pares incompletos e a restauração em destino descartável protege as bases em operação. As metas adotadas usam o timer e o volume atuais. [Runbook](../runbook-restauracao-aws.md) |
 | PRD-05, PRD-05.1 e PRD-05.2 | TLS verificado entre Cloudflare Tunnel, frontend, API e PostgreSQL em dev e produção. O aceite integral permanece aberto pelos demais requisitos e pela revisão do conjunto de confiança do conector. [Matriz ASVS](asvs-5-0-0-matriz-implantacao.csv) |
 | PRD-06, PRD-06.1 e PRD-06.2 | Manter o piloto sintético e a abertura real em aberto. A captação pública na AWS fica suspensa para evitar tratamento de contatos antes de validar a finalidade, retenção e canal. O cadastro de clínicas em produção fica suspenso. A aprovação exige responsáveis nominados, contratos e ensaio com confirmação de entrega, além dos controles técnicos. [Operação de privacidade](operacao-lgpd-piloto.md) |
 

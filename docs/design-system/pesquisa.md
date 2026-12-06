@@ -69,4 +69,4 @@ As cores de estado (sucesso, alerta, erro, info) são separadas das cores de sé
 
 ## Próximos passos
 
-A aplicação no app segue o [plano do frontend](../plano-frontend-modoclinica.md): tokens em CSS, componentes do design system com Storybook e telas reorganizadas por módulo.
+A aplicação no app segue o [plano do frontend](../1.0/plano-frontend-modoclinica.md): tokens em CSS, componentes do design system com Storybook e telas reorganizadas por módulo.

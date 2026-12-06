@@ -25,7 +25,10 @@ class ScopeTests(unittest.TestCase):
         self.assertEqual(select(["README.md", "docs/backlog.md"]), set())
 
     def test_openapi_inventory_is_a_backend_test_input(self):
-        self.assertEqual(select(["docs/inventario-testes-modoclinica.md"]), {"dotnet"})
+        self.assertEqual(
+            select(["docs/1.0/inventario-testes-modoclinica.md"]), {"dotnet"}
+        )
+        self.assertEqual(select(["docs/2.0/contrato-http.md"]), {"dotnet"})
 
     def test_openapi_snapshot_requires_published_backend_and_frontend_types(self):
         self.assertEqual(select(["frontend/src/shared/api/openapi.json"]), SUITES)

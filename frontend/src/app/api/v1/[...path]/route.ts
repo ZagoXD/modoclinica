@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import type { NextRequest } from "next/server";
+import { clinicSiteHost } from "@/shared/lib/clinic-site-host";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +60,22 @@ async function forward(request: NextRequest, { params }: Context) {
   }
 
   const { path } = await params;
+  if (
+    clinicSiteHost(request.headers.get("host")) &&
+    (request.method !== "GET" || path.join("/") !== "version")
+  ) {
+    return new Response(null, {
+      status: 404,
+      headers: { "cache-control": "no-store" },
+    });
+  }
+  const mercadoPagoCallback =
+    request.method === "POST" && path.join("/") === "webhooks/mercadopago";
+  const twilioCallback =
+    request.method === "POST" &&
+    ["webhooks/twilio/inbound", "webhooks/twilio/status"].includes(
+      path.join("/"),
+    );
   if (path.some((segment) => segment === "." || segment === "..")) {
     return new Response(null, { status: 404 });
   }
@@ -73,7 +90,12 @@ async function forward(request: NextRequest, { params }: Context) {
   upstream.pathname = "/api/v1/" + path.map(encodeURIComponent).join("/");
   upstream.search = request.nextUrl.search;
   const headers = new Headers();
-  for (const name of ["accept", "cookie", "content-type", "x-odonto-request"]) {
+  const inbound = mercadoPagoCallback
+    ? ["content-type", "x-signature", "x-request-id"]
+    : twilioCallback
+      ? ["content-type", "x-twilio-signature"]
+      : ["accept", "cookie", "content-type", "x-odonto-request"];
+  for (const name of inbound) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }

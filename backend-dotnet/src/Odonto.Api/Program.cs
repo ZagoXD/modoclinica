@@ -37,6 +37,17 @@ if (!string.IsNullOrEmpty(keyStorage))
 builder.Services.AddSingleton<MailOutbox>();
 builder.Services.AddSingleton<AccountLinks>();
 builder.Services.AddSingleton<Mfa>();
+builder.Services.AddHttpClient<MercadoPagoTest>(client =>
+{
+    client.BaseAddress = new Uri("https://api.mercadopago.com/");
+    client.Timeout = TimeSpan.FromSeconds(8);
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddHttpClient("twilio", client =>
+{
+    client.BaseAddress = new Uri("https://api.twilio.com/");
+    client.Timeout = TimeSpan.FromSeconds(8);
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddHostedService<WhatsAppDispatch>();
 builder.AddTransactionalMail();
 var identityOrigin = new IdentityOrigin(builder.Configuration["App:EdgeProxyKey"]);
 builder.Services.AddRateLimiter(options =>
@@ -77,9 +88,16 @@ app.Use(async (context, next) =>
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseRateLimiter();
+var checkoutMode = Checkout.Mode(app.Environment, app.Configuration);
+var twilioDemo = WhatsAppDispatch.LiveEnabled(app.Configuration);
 app.Use(async (context, next) =>
 {
+    var providerCallback = HttpMethods.IsPost(context.Request.Method) &&
+        ((checkoutMode == "test" && context.Request.Path == MercadoPagoCallback.Path) ||
+         (twilioDemo && (context.Request.Path == WhatsAppEndpoints.InboundPath ||
+                        context.Request.Path == WhatsAppEndpoints.StatusPath)));
     if (context.Request.Path.StartsWithSegments("/api/v1") &&
+        !providerCallback &&
         !(HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method) ||
           HttpMethods.IsOptions(context.Request.Method)) &&
         context.Request.Headers["X-Odonto-Request"] != "1")
@@ -118,6 +136,23 @@ api.MapIdentity();
 api.MapAccountLinks();
 Mfa.Map(api);
 api.MapBilling(app.Environment.IsDevelopment());
+if (checkoutMode != "disabled")
+{
+    Checkout.Map(api, checkoutMode);
+}
+if (checkoutMode == "test")
+{
+    app.MapPost(MercadoPagoCallback.Path, MercadoPagoCallback.Receive);
+}
+if (twilioDemo)
+{
+    app.MapPost(WhatsAppEndpoints.InboundPath, WhatsAppEndpoints.Callback);
+    app.MapPost(WhatsAppEndpoints.StatusPath, WhatsAppEndpoints.Callback);
+}
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<Guid?>("App:DemoClinicId").HasValue)
+{
+    Demonstration.Map(api);
+}
 api.MapInterests(Program.PublicInterestEnabled(app.Environment, app.Configuration));
 api.MapAccessManagement(Program.ClinicProvisioningEnabled(app.Environment, app.Configuration));
 api.MapClinics();
@@ -130,6 +165,8 @@ api.MapAppointments();
 api.MapLifecycle();
 api.MapDashboard();
 api.MapGovernance();
+ClinicSites.Map(api);
+WhatsAppEndpoints.Map(api);
 
 await app.RunAsync();
 

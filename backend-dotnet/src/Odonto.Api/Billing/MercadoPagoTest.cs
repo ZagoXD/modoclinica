@@ -1,0 +1,76 @@
+using System.Net.Http.Headers;
+using System.Text.Json.Serialization;
+using Odonto.Api.Infrastructure;
+
+namespace Odonto.Api.Billing;
+
+internal sealed class MercadoPagoTest(HttpClient client, IConfiguration configuration)
+{
+    internal async Task<ProviderCheckout?> Create(
+        CheckoutRecord attempt, Uri origin, CancellationToken cancellationToken)
+    {
+        var identity = await Get<TestIdentity>("users/me", cancellationToken);
+        if (identity?.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) !=
+            configuration["Billing:TestSellerId"] || identity?.Tags?.Contains("test_user") != true)
+        {
+            throw new ApiException(503, "checkout_test_identity", "Configure uma conta brasileira de teste para o checkout.");
+        }
+
+        using var request = Request(HttpMethod.Post, "preapproval");
+        request.Content = JsonContent.Create(new
+        {
+            reason = "Modo Clínica · assinatura de teste",
+            external_reference = attempt.Id,
+            payer_email = attempt.PayerEmail,
+            back_url = new Uri(origin, "/painel").AbsoluteUri,
+            status = "pending",
+            auto_recurring = new
+            {
+                frequency = 1,
+                frequency_type = "months",
+                transaction_amount = attempt.AmountCents / 100m,
+                currency_id = "BRL"
+            }
+        });
+        using var response = await client.SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        var result = await response.Content.ReadFromJsonAsync<ProviderCheckout>(cancellationToken);
+        return result is not null && !string.IsNullOrWhiteSpace(result.Id) && IsHostedCheckout(result.InitPoint)
+            ? result : null;
+    }
+
+    internal async Task<T?> Get<T>(string path, CancellationToken cancellationToken)
+    {
+        using var request = Request(HttpMethod.Get, path);
+        using var response = await client.SendAsync(request, cancellationToken);
+        return response.IsSuccessStatusCode
+            ? await response.Content.ReadFromJsonAsync<T>(cancellationToken)
+            : default;
+    }
+
+    internal static bool IsHostedCheckout(string? value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
+        uri.Scheme == Uri.UriSchemeHttps && uri.IsDefaultPort && uri.UserInfo.Length == 0 &&
+        uri.IdnHost is "www.mercadopago.com.br" or "mercadopago.com.br" or "sandbox.mercadopago.com.br";
+
+    private HttpRequestMessage Request(HttpMethod method, string path)
+    {
+        var token = configuration["Billing:TestAccessToken"];
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            throw new ApiException(503, "checkout_unavailable", "O checkout de teste ainda não está configurado.");
+        }
+
+        var request = new HttpRequestMessage(method, path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return request;
+    }
+
+    private sealed record TestIdentity(long Id, string[]? Tags);
+}
+
+internal sealed record ProviderCheckout(string Id, [property: JsonPropertyName("init_point")] string? InitPoint);

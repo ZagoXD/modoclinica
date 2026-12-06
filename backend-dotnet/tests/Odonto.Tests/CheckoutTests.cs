@@ -1,0 +1,92 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.AspNetCore.Builder;
+using Odonto.Api.Billing;
+using Odonto.Api.Infrastructure;
+using Xunit;
+
+namespace Odonto.Tests;
+
+public sealed class CheckoutTests
+{
+    [Theory]
+    [InlineData("solo", 7900)]
+    [InlineData("clinic", 14900)]
+    public void CatalogAndAmountUseTheSameServerPrice(string plan, int expected)
+    {
+        var offers = CheckoutOffer.Catalog();
+        Assert.Equal(expected, Assert.Single(offers.Plans, x => x.Code == plan).MonthlyBrl * 100);
+        Assert.Equal(expected, CheckoutOffer.AmountCents(plan, offers.Version));
+        Assert.Equal("offer_changed", Assert.Throws<ApiException>(() => CheckoutOffer.AmountCents(plan, 0)).Code);
+    }
+
+    [Theory]
+    [InlineData("https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=x", true)]
+    [InlineData("https://mercadopago.com.br/checkout", true)]
+    [InlineData("https://sandbox.mercadopago.com.br/checkout", true)]
+    [InlineData("https://mercadopago.com.br.example.test/", false)]
+    [InlineData("https://member@mercadopago.com.br/", false)]
+    [InlineData("http://mercadopago.com.br/", false)]
+    [InlineData("https://mercadopago.com.br:8080/", false)]
+    [InlineData("/relative", false)]
+    [InlineData(null, false)]
+    public void HostedCheckoutUsesTheProvidersHttpsOrigin(string? url, bool valid)
+    {
+        Assert.Equal(valid, MercadoPagoTest.IsHostedCheckout(url));
+    }
+
+    [Theory]
+    [InlineData("Development", null, "", "simulator")]
+    [InlineData("Development", "simulator", "", "simulator")]
+    [InlineData("Production", "test", "https://dev.modoclinica.com", "test")]
+    [InlineData("Production", "test", "https://modoclinica.com", "disabled")]
+    [InlineData("Production", null, "https://dev.modoclinica.com", "disabled")]
+    public void LocalSimulationAndDevTestAreExplicitlySeparated(string environment, string? mode, string origin, string expected)
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = environment });
+        builder.Configuration["Billing:CheckoutMode"] = mode;
+        builder.Configuration["App:PublicOrigin"] = origin;
+        Assert.Equal(expected, Checkout.Mode(builder.Environment, builder.Configuration));
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(-601, false)]
+    [InlineData(61, false)]
+    public void ValidationAuthenticatesAndBindsTheNotification(int seconds, bool expected)
+    {
+        var now = DateTimeOffset.Parse("2026-12-06T12:00:00Z", CultureInfo.InvariantCulture);
+        var stamp = now.AddSeconds(seconds).ToUnixTimeSeconds();
+        var manifest = $"id:abc;request-id:req-test;ts:{stamp};";
+        var signature = Convert.ToHexString(HMACSHA256.HashData("fixture"u8, Encoding.UTF8.GetBytes(manifest)));
+        var header = $"ts={stamp},v1={signature}";
+        bool Accept(string? secret, string? value, string? requestId = "req-test", string resource = "ABC") =>
+            MercadoPagoCallback.IsValid(secret, value, requestId, resource, now);
+        Assert.Equal(expected, Accept("fixture", header));
+        Assert.False(Accept("different", header));
+        Assert.False(Accept(null, header));
+        Assert.False(Accept("fixture", null));
+        Assert.False(Accept("fixture", header, null));
+        Assert.False(Accept("fixture", header, "req-test", "ABC/DEF"));
+        Assert.False(Accept("fixture", header, "req;test"));
+        Assert.False(Accept("fixture", header + $",ts={stamp}"));
+        Assert.False(Accept("fixture", header + $",v1={signature}"));
+        Assert.False(Accept("fixture", $"ts={stamp},v1={new string('g', 64)}"));
+        Assert.False(Accept("fixture", $"ts={stamp},v1=00"));
+        Assert.False(Accept("fixture", $"junk,ts=nan,v1={signature}"));
+    }
+
+    [Theory]
+    [InlineData(false, "BRL", 71, "71", true)]
+    [InlineData(true, "BRL", 71, "71", false)]
+    [InlineData(null, "BRL", 71, "71", false)]
+    [InlineData(false, "USD", 71, "71", false)]
+    [InlineData(false, "BRL", 72, "71", false)]
+    public void TestPaymentRequiresSellerCurrencyAndAnExplicitTestFlag(bool? live, string currency, long collector,
+        string expectedSeller, bool accepted)
+    {
+        var payment = new MercadoPagoCallback.TestPayment("approved", live, collector, currency, 79, null);
+        Assert.Equal(accepted, MercadoPagoCallback.MatchesTestPayment(payment, expectedSeller));
+    }
+}

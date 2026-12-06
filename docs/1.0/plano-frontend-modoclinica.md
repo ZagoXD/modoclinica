@@ -4,7 +4,7 @@
 
 A ampliação da cobertura por estado e ação está no [backlog de cenários do Storybook](backlog-storybook-modoclinica.md). A proposta está em revisão e preserva os gates atuais.
 
-Este plano reorganiza o frontend Next.js por módulos de domínio, aplica a [direção visual Clareza](design-system/design-system.html) e a [marca](design-system/marca.html), e introduz o Storybook como catálogo vivo e camada de teste de componentes. As telas da 1.0 já estão entregues e aceitas ([backlog](backlog-modoclinica-1.0.md)). Por isso, o trabalho preserva comportamento: cada tarefa mantém as URLs, as permissões, a segurança local e as suítes existentes, e só muda estrutura e aparência.
+Este plano reorganiza o frontend Next.js por módulos de domínio, aplica a [direção visual Clareza](../design-system/design-system.html) e a [marca](../design-system/marca.html), e introduz o Storybook como catálogo vivo e camada de teste de componentes. As telas da 1.0 já estão entregues e aceitas ([backlog](backlog-modoclinica-1.0.md)). Por isso, o trabalho preserva comportamento: cada tarefa mantém as URLs, as permissões, a segurança local e as suítes existentes, e só muda estrutura e aparência.
 
 ## Ponto de partida
 
@@ -77,7 +77,7 @@ frontend/
 
 ## Invariantes de segurança
 
-Estas condições valem para todas as tarefas. Alterar uma delas exige issue própria e revisão de segurança, fora deste plano. As referências estão na [matriz de segurança local](../backend-dotnet/SEGURANCA-LOCAL.md) e no [ASVS](asvs-5-modoclinica.md).
+Estas condições valem para todas as tarefas. Alterar uma delas exige issue própria e revisão de segurança, fora deste plano. As referências estão na [matriz de segurança local](../../backend-dotnet/SEGURANCA-LOCAL.md) e no [ASVS](../asvs-5-modoclinica.md).
 
 | Invariante | Controle | Como se preserva |
 |---|---|---|
@@ -98,7 +98,7 @@ Estas condições valem para todas as tarefas. Alterar uma delas exige issue pr�
 - Mudança de seletor só em FE-01, com justificativa no PR: o código não muda e o resultado precisa ser o mesmo antes e depois.
 - A nova camada de componentes entra no job de navegador e no **CI required** pela seleção de frontend que já existe.
 - Cobertura mínima de 95% no frontend, conforme a seção seguinte.
-- Cada PR visual inclui capturas em desktop e celular, conforme o [backlog](backlog-modoclinica-1.0.md#organização-das-entregas), e segue o [modelo de PR](pull_request_template.md).
+- Cada PR visual inclui capturas em desktop e celular, conforme o [backlog](backlog-modoclinica-1.0.md#organização-das-entregas), e segue o [modelo de PR](../pull_request_template.md).
 
 ## Cobertura mínima de 95%
 
@@ -170,7 +170,7 @@ FE-01 e FE-02 podem correr em paralelo. Depois de FE-07 e FE-08, as tarefas de t
 - **Branch** `feature/fe-04-tokens-tema`.
 - **Objetivo.** Aplicar a base visual Clareza ao app inteiro.
 - **Escopo.**
-  - `design-system/tokens/tokens.css` com cor, tipo, raio, densidade e movimento do [design system](design-system/design-system.html), para os temas claro e escuro, e `base.css` com os estilos de elementos nativos.
+  - `design-system/tokens/tokens.css` com cor, tipo, raio, densidade e movimento do [design system](../design-system/design-system.html), para os temas claro e escuro, e `base.css` com os estilos de elementos nativos.
   - Manrope local com algarismos tabulares e `prefers-reduced-motion`.
   - O tema segue o sistema operacional. A troca manual, se entrar, usa cookie não sensível.
   - `globals.css` passa a importar os tokens.
@@ -179,7 +179,7 @@ FE-01 e FE-02 podem correr em paralelo. Depois de FE-07 e FE-08, as tarefas de t
 ### FE-05 — Storybook e testes de componente
 
 - **Branch** `chore/fe-05-storybook`.
-- **Objetivo.** Catálogo de componentes e camada de teste de componente prevista no [plano de qualidade](plano-testes-modoclinica.md#como-escolher-e-combinar-os-casos).
+- **Objetivo.** Catálogo de componentes e camada de teste de componente prevista no [plano de qualidade](../plano-testes-modoclinica.md#como-escolher-e-combinar-os-casos).
 - **Escopo.**
   - Storybook com `@storybook/nextjs-vite` e os addons de documentação, acessibilidade (axe) e Vitest.
   - Viewports de 360, 768 e 1440 px. Tema e densidade na barra de ferramentas.

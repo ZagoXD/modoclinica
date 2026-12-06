@@ -1,13 +1,30 @@
 "use client";
 
-import { Badge, Card, Fault, SkeletonText } from "@/design-system";
+import { type FormEvent, useState } from "react";
+import {
+  Badge,
+  Button,
+  Card,
+  Fault,
+  Field,
+  Input,
+  Select,
+  SkeletonText,
+} from "@/design-system";
+import { api, type ApiSchema, useResource } from "@/shared/api";
 import { useSubscription } from "../api/access";
-import { money, statuses } from "@/shared/lib";
+import { dateTime, money, statuses } from "@/shared/lib";
 
 export function Subscription({ allowed }: { allowed: boolean }) {
   const subscription = useSubscription(allowed);
   return (
-    <Card title="Plano e assinatura simulada">
+    <Card
+      title={
+        subscription.data?.state.code === "demonstration"
+          ? "Plano de demonstração"
+          : "Plano e assinatura simulada"
+      }
+    >
       {subscription.pending ? <SkeletonText /> : null}
       <Fault error={subscription.error} />
       {subscription.data ? (
@@ -21,6 +38,16 @@ export function Subscription({ allowed }: { allowed: boolean }) {
               {statuses[subscription.data.state.code]}
             </Badge>
           </p>
+          {subscription.data.state.demonstrationExpiresAt ? (
+            <p>
+              Sem cobrança. Acesso até{" "}
+              {dateTime(
+                subscription.data.state.demonstrationExpiresAt,
+                "America/Sao_Paulo",
+              )}
+              .
+            </p>
+          ) : null}
           <p>
             {subscription.data.plan.dentists} dentistas ·{" "}
             {subscription.data.plan.units} unidades ·{" "}
@@ -32,8 +59,106 @@ export function Subscription({ allowed }: { allowed: boolean }) {
               .
             </p>
           ) : null}
+          {subscription.data.checkoutAvailable ? <TestCheckout /> : null}
         </>
       ) : null}
     </Card>
+  );
+}
+
+const checkoutRoute = "/clinic/billing/checkout";
+
+function TestCheckout() {
+  const offers = useResource<ApiSchema<"CheckoutOffers">>(
+    "/clinic/billing/offers",
+  );
+  const checkout = useResource<ApiSchema<"CheckoutView">>(checkoutRoute);
+  const [error, setError] = useState<Error>();
+  const [busy, setBusy] = useState(false);
+  const [attemptId] = useState(() => globalThis.crypto.randomUUID());
+  const current = checkout.data;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!offers.data) return;
+    const data = new FormData(event.currentTarget);
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api(checkoutRoute, "POST", {
+        id: current ? globalThis.crypto.randomUUID() : attemptId,
+        plan: data.get("plan"),
+        payerEmail: data.get("payerEmail"),
+        offerVersion: offers.data.version,
+      });
+      checkout.reload();
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause : new Error("Checkout indisponível."),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-label="Checkout de teste">
+      <h3>Checkout de teste</h3>
+      <Fault error={error ?? checkout.error ?? offers.error} />
+      {checkout.pending || offers.pending ? <SkeletonText /> : null}
+      {current?.state === "approved" ? (
+        <p>Pagamento de teste aprovado.</p>
+      ) : null}
+      {current?.state === "rejected" ? (
+        <p>Pagamento de teste recusado.</p>
+      ) : null}
+      {current?.state === "pending" ? (
+        <>
+          <p>Aguardando confirmação de pagamento.</p>
+          {current.checkoutUrl ? (
+            <a className="btn btn-primary" href={current.checkoutUrl}>
+              Abrir Mercado Pago
+            </a>
+          ) : null}
+          <Button variant="secondary" onClick={checkout.reload}>
+            Atualizar status
+          </Button>
+        </>
+      ) : null}
+      {current?.state === "review" || current?.state === "creating" ? (
+        <>
+          <p>
+            Checkout em verificação. Atualize o status antes de tentar de novo.
+          </p>
+          <Button variant="secondary" onClick={checkout.reload}>
+            Atualizar status
+          </Button>
+        </>
+      ) : null}
+      {offers.data &&
+      !checkout.pending &&
+      !checkout.error &&
+      (!current || current.state === "rejected") ? (
+        <form aria-label="Iniciar teste de assinatura" onSubmit={submit}>
+          <Field label="Plano" required>
+            {(control) => (
+              <Select {...control} name="plan">
+                {offers.data?.plans?.map((plan) => (
+                  <option key={plan.code} value={plan.code}>
+                    {plan.name} · {money(plan.monthlyBrl)}/mês
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label="E-mail do comprador de teste" required>
+            {(control) => <Input {...control} name="payerEmail" type="email" />}
+          </Field>
+          <Button type="submit" loading={busy}>
+            Iniciar checkout de teste
+          </Button>
+        </form>
+      ) : null}
+    </section>
   );
 }
