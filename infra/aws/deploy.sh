@@ -83,7 +83,9 @@ else
   printf '%s\n' 'App__RequireMfaForAll=true' >>"$scratch/api.env"
 fi
 printf '%s\n' "TUNNEL_TOKEN=$tunnel" >"$scratch/tunnel.env"
-printf '%s\n' "MODO_EDGE_PROXY_KEY=$proxy_key" >"$scratch/frontend.env"
+saas_hosts="$hostname"
+if [[ $environment == prod ]]; then saas_hosts="$saas_hosts,www.$hostname"; fi
+printf '%s\n' "MODO_EDGE_PROXY_KEY=$proxy_key" "MODO_SAAS_HOSTS=$saas_hosts" >"$scratch/frontend.env"
 
 # Optional environment-specific 2.0 settings. A missing parameter keeps all external effects disabled.
 if parameter release-2-0 >"$scratch/release-2-0.json" 2>"$scratch/release-2-0.err"; then
@@ -181,6 +183,7 @@ start_release() {
 smoke() {
   for ((attempt=1; attempt<=45; attempt++)); do
     if curl --fail --silent --max-time 4 --cacert "$tls_dir/ca.crt" --resolve frontend:3443:127.0.0.1 \
+         --header "Host: $hostname" \
          https://frontend:3443/api/v1/version >/dev/null &&
        docker exec frontend node -e 'fetch(new URL("/health/ready",process.env.INTERNAL_API_URL),{signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))'; then return; fi
     sleep 2

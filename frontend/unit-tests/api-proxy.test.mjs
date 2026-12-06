@@ -82,6 +82,48 @@ test("DOM-03 a API de um site público rejeita sessão e escrita", async (t) => 
   }
 });
 
+test("PUB-04 a API não encaminha sessão de host removido ou do outro ambiente", async (t) => {
+  vi.stubEnv("MODO_SAAS_HOSTS", "dev.modoclinica.com");
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({}),
+  );
+  try {
+    for (const host of ["modoclinica.com", "removido.example.test"]) {
+      const headers = {
+        host,
+        cookie: "odonto_session=synthetic",
+        "x-forwarded-host": "dev.modoclinica.com",
+      };
+      assert.equal(
+        (
+          await GET(
+            request("GET", { headers }),
+            params(["clinic", "subscription"]),
+          )
+        ).status,
+        404,
+      );
+      assert.equal(
+        (await GET(request("GET", { headers }), params(["version"]))).status,
+        404,
+      );
+    }
+    assert.equal(fetch.mock.callCount(), 0);
+    assert.equal(
+      (
+        await GET(
+          request("GET", { headers: { host: "dev.modoclinica.com" } }),
+          params(["version"]),
+        )
+      ).status,
+      200,
+    );
+    assert.equal(fetch.mock.callCount(), 1);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
 for (const [endpoint, authHeader] of [
   ["webhooks/mercadopago", "x-signature"],
   ["webhooks/twilio/inbound", "x-twilio-signature"],

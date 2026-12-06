@@ -18,12 +18,13 @@ docker run -d --name "$container" \
   --mount "type=bind,src=$scratch/tls/frontend,dst=/tls/origin,readonly" \
   --mount "type=bind,src=$scratch/tls/ca.crt,dst=/tls/ca.crt,readonly" \
   --mount "type=bind,src=$dir/frontend-origin.mjs,dst=/app/frontend-origin.mjs,readonly" \
-  -e NODE_ENV=production "$image" node /app/frontend-origin.mjs >/dev/null
+  -e NODE_ENV=production -e MODO_SAAS_HOSTS=dev.modoclinica.com "$image" node /app/frontend-origin.mjs >/dev/null
 
 wait_for_https() {
   for ((attempt=1; attempt<=30; attempt++)); do
     if docker exec "$container" node -e 'const req=require("node:https").get({hostname:"127.0.0.1",port:3443,
-      servername:"frontend",path:"/login",ca:require("node:fs").readFileSync("/tls/ca.crt")},r=>process.exit(r.statusCode===200?0:1));
+      servername:"frontend",path:"/login",headers:{host:process.env.MODO_SAAS_HOSTS},
+      ca:require("node:fs").readFileSync("/tls/ca.crt")},r=>process.exit(r.statusCode===200?0:1));
       req.on("error",()=>process.exit(1));req.setTimeout(3000,()=>req.destroy());'; then
       return 0
     fi
@@ -35,7 +36,7 @@ wait_for_https() {
 
 wait_for_https
 verify_frontend_origin "$container" /login
-docker exec "$container" node -e 'fetch("http://127.0.0.1:3000/login",{signal:AbortSignal.timeout(3000)})
+docker exec "$container" node -e 'fetch("http://127.0.0.1:3000/login",{headers:{host:process.env.MODO_SAAS_HOSTS},signal:AbortSignal.timeout(3000)})
   .then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))'
 
 rm "$scratch/tls/frontend/allow-http"

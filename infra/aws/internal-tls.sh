@@ -53,10 +53,12 @@ const { existsSync, readFileSync } = require('node:fs');
 const https = require('node:https');
 const path = process.argv[2];
 const ca = readFileSync('/tls/ca.crt');
+const siteHost = process.env.MODO_SAAS_HOSTS?.split(',')[0];
+const headers = siteHost ? { host: siteHost } : {};
 function request(options) {
   return new Promise((resolve, reject) => {
     const req = https.get({
-      hostname: '127.0.0.1', port: 3443, path, servername: 'frontend', ca, agent: false, ...options
+      hostname: '127.0.0.1', port: 3443, path, servername: 'frontend', ca, headers, agent: false, ...options
     }, res => {
       res.resume();
       resolve(res.statusCode);
@@ -67,6 +69,9 @@ function request(options) {
 }
 (async () => {
   assert.equal(await request({}), 200);
+  if (siteHost) {
+    assert.equal(await request({ headers: { host: 'unexpected.invalid', 'x-forwarded-host': siteHost } }), 404);
+  }
   await assert.rejects(request({ ca: [] }), err =>
     ['UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'SELF_SIGNED_CERT_IN_CHAIN'].includes(err.code));
   await assert.rejects(request({ servername: 'unexpected.invalid' }), { code: 'ERR_TLS_CERT_ALTNAME_INVALID' });

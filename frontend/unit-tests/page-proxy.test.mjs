@@ -97,3 +97,37 @@ test("DOM-03 host de clínica publica somente a home e protege rotas privadas", 
     vi.unstubAllEnvs();
   }
 });
+
+test("PUB-04 hostname desconhecido não herda a entrada SaaS pelo proxy", () => {
+  vi.stubEnv("MODO_SAAS_HOSTS", "dev.modoclinica.com");
+  vi.stubEnv(
+    "MODO_PUBLIC_CLINIC_HOSTS",
+    "clinica-a.example.test, dev.modoclinica.com",
+  );
+  try {
+    const target = (path, host) =>
+      new NextRequest("https://" + host + path, {
+        headers: { host, "x-forwarded-host": "dev.modoclinica.com" },
+      });
+    for (const hostname of ["modoclinica.com", "desconhecido.example.test"]) {
+      assert.equal(proxy(target("/", hostname)).status, 404);
+      assert.equal(proxy(target("/login", hostname)).status, 404);
+    }
+    assert.equal(
+      proxy(target("/login", "DEV.MODOCLINICA.COM:443")).status,
+      200,
+    );
+    assert.match(
+      proxy(target("/", "clinica-a.example.test.")).headers.get(
+        "x-middleware-rewrite",
+      ),
+      /\/site-publico$/,
+    );
+    assert.equal(
+      proxy(target("/login", "clinica-a.example.test.")).status,
+      404,
+    );
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

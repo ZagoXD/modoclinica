@@ -22,6 +22,7 @@ import contract_identity
 import contract_operation
 import contract_pilot
 import contract_release
+import contract_site_domains
 import contract_schedule
 from http_support import BASE, MAILPIT, Client, documented_operations, totp
 from stack_sql import compose_command, postgres
@@ -1059,6 +1060,7 @@ def load_tests(loader, tests, pattern):
     tests.addTests(loader.loadTestsFromModule(contract_operation))
     tests.addTests(loader.loadTestsFromModule(contract_pilot))
     tests.addTests(loader.loadTestsFromModule(contract_release))
+    tests.addTests(loader.loadTestsFromModule(contract_site_domains))
     tests.addTests(loader.loadTestsFromModule(contract_schedule))
     return reverse_suite(tests) if os.environ.get("MODO_HTTP_REVERSE") == "1" else tests
 

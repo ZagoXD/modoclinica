@@ -1,0 +1,122 @@
+"""Domain proof, tenant isolation, replacement and expiration in PostgreSQL."""
+
+from unittest import TestCase
+
+from contract_clinic import ClinicFixture
+from http_support import Client
+from stack_sql import postgres
+
+
+class SiteDomainContract(TestCase):
+    def test_PUB_02_PUB_05_proof_is_current_tenant_bound_and_replaced_atomically(self):
+        clinic = ClinicFixture("6d67d002-73da-4c9a-83b8-09d24e792ff5")
+        other = ClinicFixture()
+        operator, _, _ = clinic.actor_client("operator")
+        host = "clinica-prova.example.test"
+        replacement = "clinica-troca.example.test"
+        public = "/public/clinic-sites/"
+        route = f"/operations/clinics/{clinic.clinic}/site"
+        other_route = f"/operations/clinics/{other.clinic}/site"
+        editor = "/clinic/site"
+        draft = {
+            "name": "Localização pública",
+            "intro": "Atendimento",
+            "layout": "essencial",
+        }
+
+        self.assertEqual(
+            operator.request(other_route, "PUT", {"hostname": host, "verified": True})[
+                1
+            ]["code"],
+            "site_not_verified",
+        )
+        self.assertEqual(
+            clinic.client.request(editor + "/publication", "POST")[1]["code"],
+            "site_not_ready",
+        )
+        self.assertEqual(
+            operator.request(route, "PUT", {"hostname": host, "verified": True})[0], 200
+        )
+        self.assertEqual(clinic.client.request(editor + "/draft", "PUT", draft)[0], 200)
+        self.assertEqual(clinic.client.request(editor + "/publication", "POST")[0], 200)
+        self.assertEqual(
+            Client().request(public + host)[1]["content"]["name"], draft["name"]
+        )
+        self.assertEqual(Client().request(public + replacement)[0], 404)
+
+        pending = operator.request(
+            route, "PUT", {"hostname": replacement, "verified": False}
+        )
+        self.assertEqual(
+            (pending[0], pending[1]["code"]), (409, "site_replacement_unverified")
+        )
+        self.assertEqual(Client().request(public + host)[0], 200)
+        self.assertEqual(
+            postgres(
+                f"SELECT hostname FROM odonto.clinic_sites WHERE clinic_id='{clinic.clinic}';"
+            ),
+            host,
+        )
+
+        for verification_time in ("now()-interval '31 days'", "now()+interval '1 day'"):
+            postgres(
+                f"UPDATE odonto.clinic_sites SET verified_at={verification_time} WHERE clinic_id='{clinic.clinic}';"
+            )
+            self.assertEqual(Client().request(public + host)[0], 404)
+            self.assertEqual(
+                clinic.client.request(editor + "/rollback", "POST")[1]["code"],
+                "site_not_ready",
+            )
+            _, admin = clinic.client.request(editor)
+            self.assertEqual(
+                (admin["verified"], admin.get("publishedAt")), (False, None)
+            )
+
+        self.assertEqual(
+            operator.request(route, "PUT", {"hostname": host, "verified": True})[0], 200
+        )
+        self.assertEqual(Client().request(public + host)[0], 200)
+        self.assertEqual(
+            operator.request(route, "PUT", {"hostname": replacement, "verified": True})[
+                0
+            ],
+            200,
+        )
+        self.assertEqual(Client().request(public + host)[0], 404)
+        self.assertEqual(Client().request(public + replacement)[0], 404)
+        self.assertEqual(
+            clinic.client.request(editor + "/rollback", "POST")[1]["code"],
+            "site_not_ready",
+        )
+        self.assertEqual(clinic.client.request(editor + "/publication", "POST")[0], 200)
+        self.assertEqual(
+            Client().request(public + replacement)[1]["content"]["name"], draft["name"]
+        )
+
+        self.assertEqual(
+            operator.request(other_route, "PUT", {"hostname": host, "verified": False})[
+                0
+            ],
+            200,
+        )
+        self.assertEqual(other.client.request(editor + "/draft", "PUT", draft)[0], 200)
+        postgres(f"""
+            UPDATE odonto.clinic_sites SET verified_at=now(), published=draft, published_at=now()
+            WHERE clinic_id='{other.clinic}';
+            """)
+        self.assertEqual(Client().request(public + host)[0], 404)
+        self.assertEqual(
+            other.client.request(editor + "/publication", "POST")[1]["code"],
+            "site_not_ready",
+        )
+        self.assertEqual(clinic.client.request(editor)[1]["hostname"], replacement)
+
+        self.assertEqual(operator.request(route, "DELETE")[0], 204)
+        self.assertEqual(operator.request(route, "DELETE")[0], 204)
+        self.assertEqual(Client().request(public + replacement)[0], 404)
+        self.assertEqual(
+            postgres(
+                f"SELECT count(*) FROM odonto.audit WHERE clinic_id='{clinic.clinic}' AND action='site.paused';"
+            ),
+            "1",
+        )

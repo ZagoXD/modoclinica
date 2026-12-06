@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import type { NextRequest } from "next/server";
-import { clinicSiteHost } from "@/shared/lib";
+import { clinicSiteHost, saasHostAllowed } from "@/shared/lib";
 
 export const dynamic = "force-dynamic";
 
@@ -44,11 +44,24 @@ async function readBody(stream: ReadableStream<Uint8Array>) {
 
 async function forward(request: NextRequest, { params }: Context) {
   const safe = request.method === "GET";
+  const { path } = await params;
+  const authority = request.headers.get("host");
+  const clinicHost = clinicSiteHost(authority);
+  if (
+    clinicHost
+      ? !safe || path.join("/") !== "version"
+      : !saasHostAllowed(authority)
+  ) {
+    return new Response(null, {
+      status: 404,
+      headers: { "cache-control": "no-store" },
+    });
+  }
+
   const origin = request.headers.get("origin");
   const crossOrigin =
     origin !== null &&
-    (!URL.canParse(origin) ||
-      new URL(origin).host !== request.headers.get("host"));
+    (!URL.canParse(origin) || new URL(origin).host !== authority);
   if (
     !safe &&
     (crossOrigin || request.headers.get("sec-fetch-site") === "cross-site")
@@ -59,16 +72,6 @@ async function forward(request: NextRequest, { params }: Context) {
     );
   }
 
-  const { path } = await params;
-  if (
-    clinicSiteHost(request.headers.get("host")) &&
-    (request.method !== "GET" || path.join("/") !== "version")
-  ) {
-    return new Response(null, {
-      status: 404,
-      headers: { "cache-control": "no-store" },
-    });
-  }
   const mercadoPagoCallback =
     request.method === "POST" && path.join("/") === "webhooks/mercadopago";
   const twilioCallback =
