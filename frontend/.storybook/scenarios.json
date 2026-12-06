@@ -938,5 +938,17 @@
   {
     "story": "componentes-de-domínio-agenda-caixa-whatsapp--troca-de-clinica",
     "cases": ["Troca De Clinica"]
+  },
+  {
+    "story": "módulos-linha-dedicada--solicitar-e-aceitar",
+    "cases": ["Solicitar E Aceitar"]
+  },
+  {
+    "story": "módulos-linha-dedicada--somente-leitura",
+    "cases": ["Somente Leitura"]
+  },
+  {
+    "story": "módulos-linha-dedicada--fora-do-simulador",
+    "cases": ["Fora Do Simulador"]
   }
 ]
