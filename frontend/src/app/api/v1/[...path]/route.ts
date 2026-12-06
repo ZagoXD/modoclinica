@@ -6,6 +6,12 @@ export const dynamic = "force-dynamic";
 
 type Context = { params: Promise<{ path: string[] }> };
 const maxBodyBytes = 256 * 1024;
+const localApiOrigin = "http://localhost:8080";
+const allowedApiOrigins = new Set([
+  localApiOrigin,
+  "http://api:8080",
+  "https://api:8443",
+]);
 const exposed = [
   "cache-control",
   "content-type",
@@ -56,9 +62,14 @@ async function forward(request: NextRequest, { params }: Context) {
   if (path.some((segment) => segment === "." || segment === "..")) {
     return new Response(null, { status: 404 });
   }
-  const upstream = new URL(
-    process.env.INTERNAL_API_URL ?? "http://localhost:8080",
-  );
+  const upstream = URL.parse(process.env.INTERNAL_API_URL ?? localApiOrigin);
+  if (
+    !upstream ||
+    !allowedApiOrigins.has(upstream.origin) ||
+    upstream.href !== `${upstream.origin}/`
+  ) {
+    return unavailable();
+  }
   upstream.pathname = "/api/v1/" + path.map(encodeURIComponent).join("/");
   upstream.search = request.nextUrl.search;
   const headers = new Headers();
@@ -102,11 +113,15 @@ async function forward(request: NextRequest, { params }: Context) {
       headers: forwarded,
     });
   } catch {
-    return Response.json(
-      { title: "API temporariamente indisponível." },
-      { status: 502, headers: { "cache-control": "no-store" } },
-    );
+    return unavailable();
   }
+}
+
+function unavailable() {
+  return Response.json(
+    { title: "API temporariamente indisponível." },
+    { status: 502, headers: { "cache-control": "no-store" } },
+  );
 }
 
 export { forward as GET, forward as POST, forward as PUT, forward as DELETE };

@@ -1,6 +1,6 @@
 # Frontend Modo Clínica
 
-O frontend Next.js usa o proxy na mesma origem para consumir a API C#. O Compose configura a URL interna do backend. Fora do Compose, a variável de servidor `INTERNAL_API_URL` usa `http://localhost:8080` como padrão.
+O frontend Next.js usa o proxy na mesma origem para consumir a API C#. A configuração `INTERNAL_API_URL` aceita as origens `http://localhost:8080` (padrão local), `http://api:8080` (Compose) e `https://api:8443` (AWS). As requisições do navegador usam somente o proxy de mesma origem. O proxy recusa outra origem interna ou uma configuração com credenciais, caminho ou query antes de enviar dados.
 
 Execute `npm ci` e `npm run dev` nesta pasta para trabalhar no layout. A [execução e a regressão local](../docs/aceite-local-modoclinica-1.0.md) descrevem as dependências e os dados sintéticos. As telas de cada domínio estão em `src/modules`, os componentes visuais em `src/design-system`, o cliente HTTP, os formulários e os utilitários em `src/shared` e os estilos básicos em `src/app/globals.css`. A organização e as regras de dependência, verificadas pelo `npm run lint`, estão no [plano do frontend](../docs/plano-frontend-modoclinica.md#estrutura-alvo).
 
