@@ -25,6 +25,8 @@ Referência para bases, direitos, segurança e transferência. [Texto vigente da
 
 Durante a homologação em dev e produção, o transporte Lettermint aceita somente destinatários de teste do domínio `lettermint.dev`. A liberação para destinatários de clientes depende do aceite registrado no piloto. A integração desativa o rastreamento de abertura e de cliques.
 
+Na homologação inicial, os dois parâmetros SSM usam o mesmo token fornecido para o projeto Free. O provedor permite múltiplos tokens nesse projeto. Na rotação, usar um token para dev e outro para produção, atualizar cada parâmetro em seu ambiente, reaplicar a release e verificar o envio pelo simulador `ok@lettermint.dev` antes de revogar o token anterior. Os envios de simulação não consomem a franquia. [Tokens do projeto](https://lettermint.co/docs/introduction) · [Endereços de teste](https://lettermint.co/docs/platform/emails/sending-test-emails)
+
 O escopo sintético se refere a contas clínicas, fichas, agenda e operações de teste do painel. As páginas públicas ainda recebem conexões reais. Metadados de conexão tratados pelos fornecedores e mensagens recebidas no canal de privacidade continuam no inventário, com finalidades e prazos próprios.
 
 | Fornecedor | Evidência e condição para dados reais |
