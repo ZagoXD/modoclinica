@@ -102,12 +102,12 @@ v5.0.0-5.3.3,3,não aplicável,não aplicável,não aplicável,A 1.0 exporta JSO
 v5.0.0-5.4.1,2,aplicável,conforme,conforme,Download do titular usa GUID do protocolo sem aceitar nome de arquivo. Content-Disposition attachment verificado pela origem pública de dev e produção na release 5263ddb.
 v5.0.0-5.4.2,2,aplicável,conforme,conforme,Exportação usa nome exportacao-GUID.json no Content-Disposition. O formato e a ausência de cache foram confirmados em dev e produção na release 5263ddb.
 v5.0.0-5.4.3,2,não aplicável,não aplicável,não aplicável,A 1.0 não recebe arquivos de fontes não confiáveis para redistribuição.
-v5.0.0-6.1.1,1,aplicável,pendente,pendente,Inventariar login e MFA e convite e reset. Documentar limites por caminho e efeitos do proxy sobre as partições de origem.
-v5.0.0-6.1.2,2,aplicável,não conforme,não conforme,A política atual não documenta nem bloqueia palavras específicas do produto e da organização.
-v5.0.0-6.1.3,2,aplicável,pendente,pendente,Inventariar login e MFA e convite e reset. Documentar limites por caminho e efeitos do proxy sobre as partições de origem.
+v5.0.0-6.1.1,1,aplicável,conforme,conforme,A política descreve partição de identidade por rota e origem autenticada e cota publicada. O contador não bloqueia permanentemente uma conta. Ver plano ASVS e PR 158.
+v5.0.0-6.1.2,2,aplicável,conforme,conforme,A política de autenticação documenta palavras de produto e organização e perfil. A lista é utilizada na validação de senha da API.
+v5.0.0-6.1.3,2,aplicável,conforme,conforme,O plano documenta login por perfil e exceção de dev sintético e convite e redefinição e troca autenticada e renovação e logout com emissão e revogação detalhadas.
 v5.0.0-6.2.1,1,aplicável,conforme,conforme,AccountLinks admite 12 a 128 caracteres sem regra de composição. IdentityEndpoints entrega a senha como recebida ao PasswordHasher.
-v5.0.0-6.2.2,1,aplicável,não conforme,não conforme,A API implementa redefinição com token. Falta mudança autenticada com a senha atual e a nova.
-v5.0.0-6.2.3,1,aplicável,não conforme,não conforme,A API implementa redefinição com token. Falta mudança autenticada com a senha atual e a nova.
+v5.0.0-6.2.2,1,aplicável,conforme,conforme,A interface Minha conta e /auth/change-password oferecem troca autenticada de senha. O contrato ID_14 e o ensaio com conta sintética verificaram a mudança e novo login.
+v5.0.0-6.2.3,1,aplicável,conforme,conforme,O servidor exige sessão válida e compara a senha atual antes de gravar a nova. O contrato ID_14 e o ensaio AWS recusaram a senha atual incorreta.
 v5.0.0-6.2.4,1,aplicável,não conforme,não conforme,AccountLinks valida comprimento e confirmação. Falta rejeitar senhas comuns e comprometidas conforme a política ASVS.
 v5.0.0-6.2.5,1,aplicável,conforme,conforme,AccountLinks admite 12 a 128 caracteres sem regra de composição. IdentityEndpoints entrega a senha como recebida ao PasswordHasher.
 v5.0.0-6.2.6,1,aplicável,parcial,parcial,Formulários de autenticação usam campos de senha. Confirmar preenchimento pelo gerenciador e colagem em login e redefinição no navegador.
@@ -115,9 +115,9 @@ v5.0.0-6.2.7,1,aplicável,parcial,parcial,Formulários de autenticação usam ca
 v5.0.0-6.2.8,1,aplicável,conforme,conforme,AccountLinks admite 12 a 128 caracteres sem regra de composição. IdentityEndpoints entrega a senha como recebida ao PasswordHasher.
 v5.0.0-6.2.9,2,aplicável,conforme,conforme,AccountLinks admite 12 a 128 caracteres sem regra de composição. IdentityEndpoints entrega a senha como recebida ao PasswordHasher.
 v5.0.0-6.2.10,2,aplicável,conforme,conforme,A autenticação em IdentityEndpoints não exige troca periódica. Alteração em AccountLinks redefine a credencial por ação explícita.
-v5.0.0-6.2.11,2,aplicável,não conforme,não conforme,A política atual não documenta nem bloqueia palavras específicas do produto e da organização.
+v5.0.0-6.2.11,2,aplicável,conforme,conforme,Convite e redefinição e troca autenticada usam a lista contextual documentada. A regressão do PR 158 e o ensaio de troca em AWS recusaram a palavra de produto.
 v5.0.0-6.2.12,2,aplicável,não conforme,não conforme,AccountLinks valida comprimento e confirmação. Falta rejeitar senhas comuns e comprometidas conforme a política ASVS.
-v5.0.0-6.3.1,1,aplicável,parcial,parcial,Rate limit por caminho e IP do peer existe. A API atrás do Next recebe a conexão do proxy. Falta demonstrar proteção e resistência a bloqueio de terceiros.
+v5.0.0-6.3.1,1,aplicável,parcial,parcial,O limitador usa origem autenticada e caminho nas rotas de identidade documentadas. Os testes cobrem a prova do proxy. A revisão de abuso distribuído e bloqueio de terceiros continua aberta.
 v5.0.0-6.3.2,1,aplicável,conforme,conforme,DemoSeed só roda em Development. A consulta AWS após o ensaio 5263ddb confirmou zero contas ativas em produção.
 v5.0.0-6.3.3,2,aplicável,parcial,parcial,MFA de administrador e operador é exigido em produção e foi testado. Dentista e recepção usam senha. Dev sintético tem exceção para privilegiados.
 v5.0.0-6.3.4,2,aplicável,conforme,conforme,IdentityEndpoints e Mfa são os pontos de emissão. AccountLinks altera a credencial sem autenticar. Os contratos de identidade cobrem login e segundo fator e rotas de link e renovação de sessão.
@@ -135,7 +135,7 @@ v5.0.0-6.5.1,2,aplicável,parcial,parcial,MfaContract cobre consumo de TOTP e c�
 v5.0.0-6.5.2,2,aplicável,pendente,pendente,Inventariar bits e algoritmos de armazenamento para tokens e TOTP e códigos de recuperação e confirmar o limiar de 112 bits.
 v5.0.0-6.5.3,2,aplicável,parcial,parcial,Revise RandomNumberGenerator em SessionAccess e Authenticator e a entropia dos códigos de recuperação por tipo.
 v5.0.0-6.5.4,2,aplicável,parcial,parcial,Revise RandomNumberGenerator em SessionAccess e Authenticator e a entropia dos códigos de recuperação por tipo.
-v5.0.0-6.5.5,2,aplicável,não conforme,não conforme,Mfa usa desafio de cinco minutos. Authenticator aceita o intervalo TOTP de 30 segundos e os intervalos adjacentes. Revisar a janela de aceitação para atender ao limite do requisito.
+v5.0.0-6.5.5,2,aplicável,parcial,conforme,A janela TOTP aceita só os 30 segundos do intervalo atual. Ensaio de produção recusou o código anterior e confirmou o atual. Dev usa exceção de MFA no piloto sintético.
 v5.0.0-6.5.6,3,selecionado_por_risco,pendente,pendente,Revogação dos fatores de administradores e operadores.
 v5.0.0-6.5.7,3,não aplicável,não aplicável,não aplicável,A 1.0 não implementa biometria ou push MFA ou autenticação de usuário por asserções criptográficas externas.
 v5.0.0-6.5.8,3,selecionado_por_risco,pendente,pendente,Fonte de tempo para MFA de contas privilegiadas.
@@ -160,7 +160,7 @@ v5.0.0-7.3.1,2,aplicável,conforme,conforme,Timeout de 30 minutos em SessionAcce
 v5.0.0-7.3.2,2,aplicável,conforme,conforme,Limite absoluto de oito horas preservado na renovação no contrato ID_08. A release 5263ddb recusou uso e renovação após expiração em dev e produção.
 v5.0.0-7.4.1,1,aplicável,conforme,conforme,Uso após logout ou expiração recusado na release 5263ddb em dev e produção. A sessão anterior também foi recusada após novo login e renovação.
 v5.0.0-7.4.2,1,aplicável,conforme,conforme,A desativação em AccessManagement revoga as sessões do usuário. Reteste com duas sessões paralelas recusou as duas em dev e produção na release 5263ddb.
-v5.0.0-7.4.3,2,aplicável,parcial,parcial,Recuperação por e-mail no ensaio AWS revogou a sessão anterior. Revalidar para cada alteração de fator.
+v5.0.0-7.4.3,2,aplicável,parcial,parcial,Troca e redefinição de senha revogam todas as sessões e os desafios MFA pendentes. Falta completar a verificação de mudança dos demais fatores e acessos.
 v5.0.0-7.4.4,2,aplicável,parcial,parcial,Layout do painel tem ação Sair. Validar disponibilidade nos fluxos autenticados dos quatro perfis.
 v5.0.0-7.4.5,2,aplicável,pendente,pendente,Verificar o encerramento administrativo de sessões sem desativar o usuário e o fluxo de encerramento geral.
 v5.0.0-7.5.1,2,aplicável,pendente,pendente,Inventariar mudanças de atributos de autenticação e verificar a reautenticação antes da alteração.
@@ -307,7 +307,7 @@ v5.0.0-15.2.5,3,selecionado_por_risco,pendente,pendente,Selecionado para depend�
 v5.0.0-15.3.1,1,aplicável,parcial,parcial,Os endpoints usam projections e DTOs próprios para consulta e atualização. Validar lista de campos por ação e papel em toda a API.
 v5.0.0-15.3.2,2,aplicável,conforme,conforme,Revisão dos clientes HTTP confirmou redirect manual no proxy Next e AllowAutoRedirect=false no HttpClient do Resend. Esses são os clientes HTTP do lado servidor da aplicação.
 v5.0.0-15.3.3,2,aplicável,parcial,parcial,Os endpoints usam projections e DTOs próprios para consulta e atualização. Validar lista de campos por ação e papel em toda a API.
-v5.0.0-15.3.4,2,aplicável,não conforme,não conforme,Program.cs usa RemoteIpAddress da conexão recebida do proxy. Falta propagar com cadeia de confiança explícita e separar partições por origem autorizada.
+v5.0.0-15.3.4,2,aplicável,parcial,parcial,O Next autentica a origem fornecida pela Cloudflare e a API só usa o endereço assinado para a limitação de taxa. O aplicativo não persiste o endereço em logs. A verificação combinada de segurança e logging continua aberta.
 v5.0.0-15.3.5,2,aplicável,parcial,parcial,DTOs discriminam corpo e rota e query. Completar revisão de conversões TypeScript e dicionários e parâmetros duplicados.
 v5.0.0-15.3.6,2,aplicável,parcial,parcial,DTOs discriminam corpo e rota e query. Completar revisão de conversões TypeScript e dicionários e parâmetros duplicados.
 v5.0.0-15.3.7,2,aplicável,parcial,parcial,DTOs discriminam corpo e rota e query. Completar revisão de conversões TypeScript e dicionários e parâmetros duplicados.
