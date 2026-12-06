@@ -81,7 +81,7 @@ internal sealed class MercadoPagoTest(HttpClient client, IConfiguration configur
         };
     }
 
-    private async Task<long> RequireTestSeller(CancellationToken cancellationToken)
+    internal async Task<long> RequireTestSeller(CancellationToken cancellationToken)
     {
         var seller = configuration["Billing:TestSellerId"];
         if (string.IsNullOrWhiteSpace(seller))

@@ -214,7 +214,8 @@ internal sealed class MercadoPagoInbox(
         {
             return new("pending", "payment_unavailable");
         }
-        if (!MercadoPagoCallback.MatchesTestPayment(payment, configuration["Billing:TestSellerId"]))
+        var seller = configuration["Billing:TestSellerId"];
+        if (!MercadoPagoCallback.HasExpectedPaymentIdentity(payment, seller))
         {
             return new("review", "payment_identity_mismatch");
         }
@@ -247,6 +248,16 @@ internal sealed class MercadoPagoInbox(
             {
                 return new("review", "unknown_checkout");
             }
+        }
+        // Hosted subscriptions can carry live_mode=true even for a Mercado Pago test seller.
+        if (payment.LiveMode == true)
+        {
+            if (!attempt.PayerEmail.EndsWith("@testuser.com", StringComparison.Ordinal) ||
+                !string.Equals(payment.Payer?.Email, attempt.PayerEmail, StringComparison.OrdinalIgnoreCase))
+            {
+                return new("review", "payment_identity_mismatch");
+            }
+            await provider.RequireTestSeller(token);
         }
         if (payment.Status != "approved")
         {

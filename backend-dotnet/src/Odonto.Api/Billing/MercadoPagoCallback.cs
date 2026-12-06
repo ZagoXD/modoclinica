@@ -44,8 +44,8 @@ internal static class MercadoPagoCallback
         return TypedResults.NoContent();
     }
 
-    internal static bool MatchesTestPayment(TestPayment payment, string? seller) =>
-        payment.LiveMode == false && payment.Currency == "BRL" &&
+    internal static bool HasExpectedPaymentIdentity(TestPayment payment, string? seller) =>
+        payment.LiveMode.HasValue && payment.Currency == "BRL" &&
         payment.CollectorId.ToString(CultureInfo.InvariantCulture) == seller;
 
     internal static bool IsValid(string? secret, string? signature, string? requestId, string id, DateTimeOffset now)
@@ -113,5 +113,8 @@ internal static class MercadoPagoCallback
         [property: JsonPropertyName("currency_id")] string Currency,
         [property: JsonPropertyName("transaction_amount")] decimal Amount,
         [property: JsonPropertyName("date_approved")] DateTimeOffset? ApprovedAt,
-        [property: JsonPropertyName("transaction_amount_refunded")] decimal RefundedAmount = 0m);
+        [property: JsonPropertyName("transaction_amount_refunded")] decimal RefundedAmount = 0m,
+        PaymentPayer? Payer = null);
+
+    internal sealed record PaymentPayer(string? Email);
 }
