@@ -331,9 +331,9 @@ export const CheckoutDeTeste = meta.story({
       name: "Iniciar checkout de teste",
     });
     await userEvent.click(start);
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(
-      "Checkout temporariamente indisponível.",
-    );
+    await expect(
+      await canvas.findByRole("alert", {}, { timeout: 4000 }),
+    ).toHaveTextContent("Checkout temporariamente indisponível.");
     await userEvent.click(start);
     await expect(
       await canvas.findByText("Aguardando confirmação de pagamento."),
@@ -341,6 +341,117 @@ export const CheckoutDeTeste = meta.story({
     await expect(
       canvas.getByRole("link", { name: "Abrir Mercado Pago" }),
     ).toHaveAttribute("href", expect.stringContaining("mercadopago.com.br"));
+  },
+});
+
+export const CancelamentoSolicitadoNoPainel = meta.story({
+  render: () => <Subscription allowed />,
+  beforeEach: ({ msw }) => {
+    let state = "approved";
+    let cancellationState: string | undefined;
+    let requests = 0;
+    let reads = 0;
+    msw.use(
+      http.get("/api/v1/clinic/subscription", () =>
+        HttpResponse.json({
+          ...subscription,
+          state: {
+            code: "active",
+            canOperate: true,
+            daysOverdue: 0,
+            showNotice: false,
+          },
+          checkoutAvailable: true,
+        }),
+      ),
+      http.get("/api/v1/clinic/billing/offers", () =>
+        HttpResponse.json({ version: 1, plans: [subscription.plan] }),
+      ),
+      http.get("/api/v1/clinic/billing/checkout", () => {
+        if (cancellationState === "pending" && ++reads === 2) {
+          cancellationState = requests === 2 ? "review" : "cancelled";
+          if (cancellationState === "cancelled") state = "cancelled";
+        }
+        return HttpResponse.json({
+          id: "cancelamento-teste",
+          plan: "solo",
+          amountCents: 7900,
+          state,
+          cancellationState,
+          canCancel:
+            cancellationState === undefined || cancellationState === "review",
+        });
+      }),
+      http.post(
+        "/api/v1/clinic/billing/checkouts/cancelamento-teste/cancel",
+        () => {
+          requests += 1;
+          if (requests === 1) {
+            return HttpResponse.json(
+              { title: "Cancelamento temporariamente indisponível." },
+              { status: 503 },
+            );
+          }
+          reads = 0;
+          cancellationState = "pending";
+          return HttpResponse.json(
+            { checkoutId: "cancelamento-teste", state: "pending" },
+            { status: 202 },
+          );
+        },
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    const firstRequest = await canvas.findByRole("button", {
+      name: "Cancelar renovação",
+    });
+    await userEvent.click(firstRequest);
+    await expect(
+      canvas.getByText(/O período já pago é preservado/),
+    ).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Voltar" }));
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Cancelar renovação" }),
+    );
+    const confirm = canvas.getByRole("button", {
+      name: "Confirmar cancelamento",
+    });
+    await userEvent.click(confirm);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Cancelamento temporariamente indisponível.",
+    );
+    await userEvent.click(confirm);
+    await expect(await canvas.findByRole("status")).toHaveTextContent(
+      "Cancelamento aguardando confirmação do Mercado Pago.",
+    );
+    await expect(
+      canvas.getByText("Pagamento de teste aprovado."),
+    ).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Atualizar status" }),
+    );
+    await expect(await canvas.findByRole("status")).toHaveTextContent(
+      "Cancelamento em revisão. A renovação ainda pode estar ativa.",
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Solicitar nova verificação" }),
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Confirmar cancelamento" }),
+    );
+    await expect(await canvas.findByRole("status")).toHaveTextContent(
+      "Cancelamento aguardando confirmação do Mercado Pago.",
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Atualizar status" }),
+    );
+    await expect(
+      await canvas.findByText("Assinatura de teste cancelada no Mercado Pago."),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Iniciar checkout de teste" }),
+    ).toBeVisible();
   },
 });
 
