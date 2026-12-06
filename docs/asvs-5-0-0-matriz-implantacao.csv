@@ -74,7 +74,7 @@ v5.0.0-3.7.3,3,selecionar_por_risco,pendente,pendente,
 v5.0.0-3.7.4,3,selecionar_por_risco,pendente,pendente,
 v5.0.0-3.7.5,3,selecionar_por_risco,pendente,pendente,
 v5.0.0-4.1.1,1,avaliar,pendente,pendente,
-v5.0.0-4.1.2,2,avaliar,pendente,pendente,
+v5.0.0-4.1.2,2,aplicável,conforme,conforme,Cloudflare responde 403 para /api e /api/v1/version em HTTP e redireciona /login para HTTPS. API por HTTPS validada em dev e produção.
 v5.0.0-4.1.3,2,avaliar,pendente,pendente,
 v5.0.0-4.1.4,3,selecionar_por_risco,pendente,pendente,
 v5.0.0-4.1.5,3,selecionar_por_risco,pendente,pendente,
@@ -83,25 +83,25 @@ v5.0.0-4.2.2,3,selecionar_por_risco,pendente,pendente,
 v5.0.0-4.2.3,3,selecionar_por_risco,pendente,pendente,
 v5.0.0-4.2.4,3,selecionar_por_risco,pendente,pendente,
 v5.0.0-4.2.5,3,selecionar_por_risco,pendente,pendente,
-v5.0.0-4.3.1,2,avaliar,pendente,pendente,
-v5.0.0-4.3.2,2,avaliar,pendente,pendente,
-v5.0.0-4.4.1,1,avaliar,pendente,pendente,
-v5.0.0-4.4.2,2,avaliar,pendente,pendente,
-v5.0.0-4.4.3,2,avaliar,pendente,pendente,
-v5.0.0-4.4.4,2,avaliar,pendente,pendente,
-v5.0.0-5.1.1,2,avaliar,pendente,pendente,
-v5.0.0-5.2.1,1,avaliar,pendente,pendente,
-v5.0.0-5.2.2,1,avaliar,pendente,pendente,
-v5.0.0-5.2.3,2,avaliar,pendente,pendente,
+v5.0.0-4.3.1,2,não aplicável,não aplicável,não aplicável,API REST com operações definidas. A 1.0 não oferece consultas GraphQL ou expressões arbitrárias à camada de dados.
+v5.0.0-4.3.2,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece GraphQL.
+v5.0.0-4.4.1,1,não aplicável,não aplicável,não aplicável,A aplicação implantada não oferece WebSockets aos usuários.
+v5.0.0-4.4.2,2,não aplicável,não aplicável,não aplicável,A aplicação implantada não oferece WebSockets aos usuários.
+v5.0.0-4.4.3,2,não aplicável,não aplicável,não aplicável,A aplicação implantada não oferece sessões WebSocket.
+v5.0.0-4.4.4,2,não aplicável,não aplicável,não aplicável,A aplicação implantada não oferece sessões WebSocket.
+v5.0.0-5.1.1,2,não aplicável,não aplicável,não aplicável,A 1.0 não aceita uploads de usuários.
+v5.0.0-5.2.1,1,não aplicável,não aplicável,não aplicável,A 1.0 não aceita uploads de usuários.
+v5.0.0-5.2.2,1,não aplicável,não aplicável,não aplicável,A 1.0 não aceita uploads de usuários.
+v5.0.0-5.2.3,2,não aplicável,não aplicável,não aplicável,A 1.0 não aceita nem descompacta arquivos enviados por usuários.
 v5.0.0-5.2.4,3,selecionar_por_risco,pendente,pendente,
 v5.0.0-5.2.5,3,selecionar_por_risco,pendente,pendente,
 v5.0.0-5.2.6,3,selecionar_por_risco,pendente,pendente,
-v5.0.0-5.3.1,1,avaliar,pendente,pendente,
-v5.0.0-5.3.2,1,avaliar,pendente,pendente,
+v5.0.0-5.3.1,1,não aplicável,não aplicável,não aplicável,A exportação JSON é protegida e entregue em resposta HTTP. A aplicação não grava arquivos de usuário em pasta pública.
+v5.0.0-5.3.2,1,aplicável,parcial,parcial,O download de titular gera o nome a partir do GUID. Revisar demais operações de arquivo da implantação.
 v5.0.0-5.3.3,3,selecionar_por_risco,pendente,pendente,
-v5.0.0-5.4.1,2,avaliar,pendente,pendente,
-v5.0.0-5.4.2,2,avaliar,pendente,pendente,
-v5.0.0-5.4.3,2,avaliar,pendente,pendente,
+v5.0.0-5.4.1,2,aplicável,parcial,parcial,O download de titular define nome gerado a partir do GUID. Verificar Content-Disposition no ambiente implantado.
+v5.0.0-5.4.2,2,aplicável,parcial,parcial,O download da exportação usa nome fixo com GUID e extensão JSON. Repetir a verificação pela origem pública.
+v5.0.0-5.4.3,2,não aplicável,não aplicável,não aplicável,A 1.0 não recebe arquivos de fontes não confiáveis para redistribuição.
 v5.0.0-6.1.1,1,avaliar,pendente,pendente,
 v5.0.0-6.1.2,2,avaliar,pendente,pendente,
 v5.0.0-6.1.3,2,avaliar,pendente,pendente,
@@ -149,25 +149,25 @@ v5.0.0-6.8.1,2,avaliar,pendente,pendente,
 v5.0.0-6.8.2,2,avaliar,pendente,pendente,
 v5.0.0-6.8.3,2,avaliar,pendente,pendente,
 v5.0.0-6.8.4,2,avaliar,pendente,pendente,
-v5.0.0-7.1.1,2,avaliar,pendente,pendente,
-v5.0.0-7.1.2,2,avaliar,pendente,pendente,
-v5.0.0-7.1.3,2,avaliar,pendente,pendente,
+v5.0.0-7.1.1,2,aplicável,parcial,parcial,Política de sessão documentada. Falta confrontar os limites com o risco por perfil e justificar desvios do NIST aplicáveis.
+v5.0.0-7.1.2,2,aplicável,pendente,pendente,Rever e documentar a política de sessões simultâneas e a resposta ao atingir o limite.
+v5.0.0-7.1.3,2,não aplicável,não aplicável,não aplicável,A aplicação gerencia as próprias sessões e não usa federação de identidade para usuários.
 v5.0.0-7.2.1,1,aplicável,conforme,parcial,SessionAccess verifica o hash e o vínculo no servidor. A API hospedada recusou sessão anônima e aceitou as quatro sessões sintéticas de dev.
 v5.0.0-7.2.2,1,aplicável,conforme,parcial,IdentityEndpoints emite tokens opacos novos com SessionAccess.NewToken. A API hospedada exige sessão criada pela autenticação.
 v5.0.0-7.2.3,1,aplicável,conforme,conforme,SessionAccess.NewToken utiliza 32 bytes de RandomNumberGenerator. A verificação foi vinculada à versão implantada.
-v5.0.0-7.2.4,1,avaliar,pendente,pendente,
-v5.0.0-7.3.1,2,avaliar,pendente,pendente,
-v5.0.0-7.3.2,2,avaliar,pendente,pendente,
+v5.0.0-7.2.4,1,aplicável,parcial,parcial,O login emite token novo e a renovação revoga o token anterior. Verificar revogação do token da sessão atual no novo login.
+v5.0.0-7.3.1,2,aplicável,parcial,parcial,Timeout de 30 minutos em SessionAccess e caso HTTP ID_08 para sessão inativa. Validar na release implantada.
+v5.0.0-7.3.2,2,aplicável,parcial,parcial,Limite absoluto de oito horas preservado na renovação. Caso HTTP ID_08 verifica o vencimento e a rotatividade de token. Validar na release implantada.
 v5.0.0-7.4.1,1,aplicável,parcial,parcial,Os quatro perfis de dev perderam acesso após logout. A expiração e as demais causas têm testes locais e exigem evidência completa de deploy.
-v5.0.0-7.4.2,1,avaliar,pendente,pendente,
+v5.0.0-7.4.2,1,aplicável,parcial,parcial,Desativação em AccessManagement revoga sessões. Falta reteste com sessões paralelas no deploy.
 v5.0.0-7.4.3,2,aplicável,parcial,parcial,Recuperação por e-mail no ensaio AWS revogou a sessão anterior. Revalidar para cada alteração de fator.
-v5.0.0-7.4.4,2,avaliar,pendente,pendente,
-v5.0.0-7.4.5,2,avaliar,pendente,pendente,
-v5.0.0-7.5.1,2,avaliar,pendente,pendente,
-v5.0.0-7.5.2,2,avaliar,pendente,pendente,
+v5.0.0-7.4.4,2,aplicável,parcial,parcial,Layout do painel tem ação Sair. Validar disponibilidade nos fluxos autenticados dos quatro perfis.
+v5.0.0-7.4.5,2,aplicável,pendente,pendente,Verificar o encerramento administrativo de sessões sem desativar o usuário e o fluxo de encerramento geral.
+v5.0.0-7.5.1,2,aplicável,pendente,pendente,Inventariar mudanças de atributos de autenticação e verificar a reautenticação antes da alteração.
+v5.0.0-7.5.2,2,aplicável,pendente,pendente,Verificar consulta e encerramento de sessões paralelas pelo usuário com reautenticação.
 v5.0.0-7.5.3,3,selecionado_por_risco,pendente,pendente,Reautenticação em operações sensíveis de administração e exportação.
-v5.0.0-7.6.1,2,avaliar,pendente,pendente,
-v5.0.0-7.6.2,2,avaliar,pendente,pendente,
+v5.0.0-7.6.1,2,não aplicável,não aplicável,não aplicável,A sessão da aplicação não usa provedores de identidade federados.
+v5.0.0-7.6.2,2,aplicável,parcial,parcial,SessionContract e MfaContract verificam criação de sessão após ação explícita de login. Completar revisão de rotas que emitem sessão.
 v5.0.0-8.1.1,1,avaliar,pendente,pendente,
 v5.0.0-8.1.2,2,avaliar,pendente,pendente,
 v5.0.0-8.1.3,3,selecionar_por_risco,pendente,pendente,

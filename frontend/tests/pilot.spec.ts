@@ -126,6 +126,19 @@ function futureWeekday(weekday: number, weeks = 1) {
   }).format(date);
 }
 
+test("aviso de privacidade identifica a operação e oferece o canal oficial", async ({
+  page,
+}) => {
+  await page.goto("/privacidade");
+  await expect(
+    page.getByRole("heading", { name: "Privacidade no piloto" }),
+  ).toBeVisible();
+  await expect(page.getByText(/CNPJ 64\.406\.839\/0001-07/)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "skyziinxd@gmail.com" }),
+  ).toHaveAttribute("href", "mailto:skyziinxd@gmail.com");
+});
+
 test("site apresenta planos, recebe interesse e mantém navegação acessível", async ({
   page,
   request,

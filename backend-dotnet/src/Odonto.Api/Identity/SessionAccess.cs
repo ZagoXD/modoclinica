@@ -9,6 +9,8 @@ namespace Odonto.Api.Identity;
 internal sealed class SessionAccess(NpgsqlDataSource dataSource, TimeProvider clock)
 {
     internal const string Cookie = "odonto_session";
+    internal static readonly TimeSpan AbsoluteLifetime = TimeSpan.FromHours(8);
+    internal static readonly TimeSpan InactivityTimeout = TimeSpan.FromMinutes(30);
 
     internal static string NewToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 
@@ -23,16 +25,19 @@ internal sealed class SessionAccess(NpgsqlDataSource dataSource, TimeProvider cl
             throw ApiException.Unauthorized();
         }
 
+        var now = clock.GetUtcNow();
         await using var connection = await dataSource.OpenConnectionAsync(http.RequestAborted);
         return await connection.QuerySingleOrDefaultAsync<Actor>(new CommandDefinition("""
-            SELECT u.id, u.clinic_id AS "ClinicId", u.dentist_id AS "DentistId", u.role,
-                   u.notes_access AS "NotesAccess"
-            FROM odonto.sessions s
-            JOIN odonto.users u ON u.id = s.user_id
+            UPDATE odonto.sessions s
+            SET last_seen_at = GREATEST(s.last_seen_at, @now)
+            FROM odonto.users u
             LEFT JOIN odonto.clinics c ON c.id = u.clinic_id
-            WHERE s.token_hash = @hash AND s.expires_at > @now AND u.active
+            WHERE u.id = s.user_id AND s.token_hash = @hash
+              AND s.expires_at > @now AND s.last_seen_at > @idleSince AND u.active
               AND (u.clinic_id IS NULL OR c.state = 'active')
-            """, new { hash = Hash(token), now = clock.GetUtcNow() },
+            RETURNING u.id, u.clinic_id AS "ClinicId", u.dentist_id AS "DentistId", u.role,
+                      u.notes_access AS "NotesAccess"
+            """, new { hash = Hash(token), now, idleSince = now - InactivityTimeout },
             cancellationToken: http.RequestAborted)) ?? throw ApiException.Unauthorized();
     }
 }

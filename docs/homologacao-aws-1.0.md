@@ -42,6 +42,8 @@ Pendências para a abertura a dados reais incluem completar a matriz ASVS e corr
 
 ## Matriz ASVS
 
+Na revisão de 5 de dezembro de 2026, a regra geral de redirecionamento HTTP foi substituída por regras de borda seletivas. O Cloudflare recusou `/api` e `/api/v1/version` em HTTP com status 403 e sem redirecionamento em dev, produção e no alias `www`. A página `/login` continuou com redirecionamento 301 para HTTPS e preservou a query. A API respondeu 200 por HTTPS em dev e produção. O plano da zona permaneceu gratuito. [Controle ASVS 4.1.2](asvs-5-0-0-matriz-implantacao.csv) · [Regras HTTPS da Cloudflare](https://developers.cloudflare.com/use-cases/solutions/encrypt-all-keep-site-secure/)
+
 A [matriz por requisito](asvs-5-0-0-matriz-implantacao.csv) enumera os 345 identificadores da distribuição ASVS 5.0.0, incluindo 70 de nível 1, 183 de nível 2 e 92 de nível 3 para seleção por risco. A matriz usa as colunas de aplicabilidade, estados por ambiente e evidência. A aprovação depende dos resultados registrados individualmente e de justificativa para itens inaplicáveis, conforme o [plano ASVS](asvs-5-modoclinica.md). [Arquivos oficiais OWASP](https://asvs.owasp.org/downloads/)
 
 ### TLS entre frontend, API e PostgreSQL
