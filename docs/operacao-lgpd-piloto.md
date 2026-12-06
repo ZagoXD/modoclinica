@@ -25,8 +25,9 @@ Referência para bases, direitos, segurança e transferência. [Texto vigente da
 | Fornecedor | Evidência e condição para dados reais |
 | --- | --- |
 | AWS | EC2, SSM, CloudWatch, S3 e ECR operam em Ohio. Identificar as exceções de tratamento por serviço e registrar o mecanismo de transferência aplicável à conta e aos dados. [Documentação AWS sobre tratamento regional](https://docs.aws.amazon.com/whitepapers/latest/navigating-gdpr-compliance/in-summary.html) |
-| Cloudflare | Trata tráfego de borda e encaminhamento pelo Tunnel. Confirmar locais efetivos, suboperadores e o aditivo aplicável ao plano. [Aditivo do cliente Cloudflare](https://www.cloudflare.com/en-ca/cloudflare-customer-dpa/) |
-| Resend | O tratamento pode envolver suboperadores fora do Brasil mesmo com região de envio brasileira. O fornecedor declara que não assina as cláusulas-padrão ANPD. Antes de usar endereços reais, comprovar outro mecanismo válido de transferência ou substituir o fornecedor. [Posição oficial da Resend](https://resend.com/security/gdpr) · [Suboperadores](https://resend.com/legal/subprocessors) |
+| Cloudflare | Termina TLS na borda e encaminha o tráfego pelo Tunnel. O plano Free não tem a configuração de regionalização de processamento do Data Localization Suite. Confirmar os locais e suboperadores do plano contratado e a cobertura contratual para as transferências. [Aditivo do cliente Cloudflare](https://www.cloudflare.com/en-ca/cloudflare-customer-dpa/) · [Disponibilidade do Data Localization Suite](https://developers.cloudflare.com/data-localization/) |
+| Resend | Segundo o fornecedor, a região do domínio controla o envio. O conteúdo, os registros de entrega e os dados da conta ficam nos EUA. No plano Free, conteúdo e logs de e-mail ficam 30 dias. O fornecedor não assina as cláusulas-padrão da ANPD. Antes de usar endereços reais no fluxo de recuperação, comprovar mecanismo válido para essas transferências ou substituir o fornecedor. [Política de retenção e transferências da Resend](https://resend.com/security/gdpr/) · [Suboperadores](https://resend.com/legal/subprocessors) |
+| Google Gmail | A caixa informada recebe mensagens e protocolos de privacidade. A política do fornecedor prevê tratamento em servidores fora do país de origem. Limitar o conteúdo do ensaio ao protocolo fictício. Antes do piloto real, aprovar o canal para os dados de contato e definir um meio autorizado para entregar exportações, sem anexar fichas ao e-mail de triagem. [Política de privacidade do Google](https://policies.google.com/privacy?hl=pt-BR) |
 | GitHub | O repositório é público. Somente código e evidências sanitizadas de CI e deploy devem entrar no histórico. Avaliar o plano e os termos da conta se algum tratamento adicional vier a ser incluído. [Escopo da lista de suboperadores](https://docs.github.com/en/site-policy/privacy-policies/github-subprocessors) |
 
 ## Exercício de mesa INC-SINT-01
@@ -45,9 +46,9 @@ Para incidentes sujeitos à comunicação, a regra geral é três dias úteis a 
 
 O ensaio original na AWS usou dois tenants e dois vínculos do mesmo titular. Verificou isolamento, identidade e descarga única da exportação. Na repetição com PostgreSQL real em stack descartável, `python backend-dotnet/tests/run_stack.py --port 18240 http -v -k GV_` verificou 47 casos, incluindo verificação anterior à resolução, exportação expirada e revogação de suporte. O destino e seus volumes foram descartados. A comprovação de entrega por canal oficial exige o ensaio com o controlador designado. [Evidência da AWS](homologacao-aws-1.0.md)
 
-## Condições de abertura
-
 O ensaio de 5 de dezembro em dev e produção também verificou a sequência de abertura, identificação, exportação e resolução, com trilha de auditoria e descarte dos cadastros de teste. O retorno foi validado pelo cliente de teste da API. A resposta pelo canal oficial e o escalonamento do incidente aos responsáveis continuam como etapas operacionais. [Ensaio AWS](homologacao-aws-1.0.md#ensaio-de-clínicas-fictícias-nos-ambientes-implantados)
+
+## Condições de abertura
 
 - Identificar controlador, operador e os responsáveis nominados pela aplicação, pelas clínicas e pela resposta a incidentes. Publicar o aviso de privacidade e testar o canal do titular com prova de recebimento e resposta.
 - Aprovar bases, menores, contrato de tratamento, acesso operacional, prazos de retenção, descarte, fornecedores e mecanismo de transferências.
