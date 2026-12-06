@@ -208,6 +208,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/clinic/billing/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CommercialQuoteInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommercialQuoteView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/clinic/billing/checkout": {
         parameters: {
             query?: never;
@@ -3755,11 +3794,13 @@ export interface components {
             /** Format: int32 */
             offerVersion: number | string;
             payerEmail: null | string;
+            addons?: null | string[];
         };
         CheckoutOffers: {
             /** Format: int32 */
             version: number | string;
             plans: components["schemas"]["Plan"][];
+            addons: components["schemas"]["CommercialAddon"][];
         };
         CheckoutSimulation: {
             state: null | string;
@@ -3841,6 +3882,32 @@ export interface components {
             /** Format: date-time */
             publishedAt: null | string;
             draft: null | components["schemas"]["ClinicSiteContent"];
+        };
+        CommercialAddon: {
+            code: string;
+            name: string;
+            /** Format: int32 */
+            monthlyCents: null | number | string;
+            /** Format: int32 */
+            whatsAppAllowance: null | number | string;
+            requiresQuote: boolean;
+        };
+        CommercialQuoteInput: {
+            plan: null | string;
+            /** Format: int32 */
+            offerVersion: number | string;
+            addons: null | string[];
+        };
+        CommercialQuoteView: {
+            /** Format: int32 */
+            offerVersion: number | string;
+            plan: string;
+            /** Format: int32 */
+            planMonthlyCents: number | string;
+            /** Format: int32 */
+            quotedMonthlyCents: number | string;
+            addons: components["schemas"]["CommercialAddon"][];
+            canStartTestCheckout: boolean;
         };
         Dashboard: {
             clinic: string;

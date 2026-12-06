@@ -18,6 +18,16 @@ internal static class Checkout
     internal static void Map(RouteGroupBuilder api, string mode)
     {
         api.MapGet(ClinicPath + "/offers", () => TypedResults.Ok(CheckoutOffer.Catalog()));
+        api.MapPost(ClinicPath + "/quote", (CommercialQuoteInput input, HttpContext http, ClinicData data) =>
+        {
+            return data.Read(http, async (db, actor, clinic) =>
+            {
+                actor.RequireRole("admin");
+                var quote = CommercialQuote.Price(input);
+                var subscription = await BillingEndpoints.Get(db, clinic);
+                return quote with { CanStartTestCheckout = quote.CanStartTestCheckout && !subscription.IsDemonstration };
+            });
+        });
         api.MapGet(ClinicPath + "/checkout", async (
             HttpContext http, SessionAccess access, NpgsqlDataSource database) =>
         {
@@ -54,6 +64,10 @@ internal static class Checkout
         if (input.Id == Guid.Empty)
         {
             throw ApiException.Invalid("invalid_checkout_id", "Informe um identificador de contratação.");
+        }
+        if (input.Addons is { Length: > 0 })
+        {
+            throw ApiException.Conflict("checkout_addons_unavailable", "Adicionais ainda precisam de aprovação antes de cobrar.");
         }
 
         var email = Input.Email(input.PayerEmail);
@@ -233,6 +247,6 @@ internal static class Checkout
 
 internal sealed record CheckoutRecord(Guid Id, Guid ClinicId, int OfferVersion, string Plan,
     int AmountCents, string PayerEmail, string State, string? ProviderId, string? CheckoutUrl);
-internal sealed record CheckoutInput(Guid Id, string? Plan, int OfferVersion, string? PayerEmail);
+internal sealed record CheckoutInput(Guid Id, string? Plan, int OfferVersion, string? PayerEmail, string[]? Addons = null);
 internal sealed record CheckoutSimulation(string? State);
 internal sealed record CheckoutView(Guid Id, string Plan, int AmountCents, string State, string? CheckoutUrl);

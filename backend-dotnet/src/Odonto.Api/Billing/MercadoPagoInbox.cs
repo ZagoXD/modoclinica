@@ -209,6 +209,10 @@ internal sealed class MercadoPagoInbox(
         {
             return new("review", "payment_identity_mismatch");
         }
+        if (payment.Status is "refunded" or "charged_back" || payment.RefundedAmount > 0)
+        {
+            return new("review", "payment_reversal");
+        }
 
         var attempt = await Checkout.ByProviderId(db, tx, invoice.PreapprovalId);
         if (attempt is null)

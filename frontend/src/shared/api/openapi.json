@@ -157,6 +157,35 @@
         }
       }
     },
+    "/api/v1/clinic/billing/quote": {
+      "post": {
+        "tags": [
+          "Odonto.Api"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommercialQuoteInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommercialQuoteView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/clinic/billing/checkout": {
       "get": {
         "tags": [
@@ -3789,13 +3818,23 @@
               "null",
               "string"
             ]
+          },
+          "addons": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
       "CheckoutOffers": {
         "required": [
           "version",
-          "plans"
+          "plans",
+          "addons"
         ],
         "type": "object",
         "properties": {
@@ -3811,6 +3850,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Plan"
+            }
+          },
+          "addons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommercialAddon"
             }
           }
         }
@@ -4208,6 +4253,127 @@
                 "$ref": "#/components/schemas/ClinicSiteContent"
               }
             ]
+          }
+        }
+      },
+      "CommercialAddon": {
+        "required": [
+          "code",
+          "name",
+          "monthlyCents",
+          "whatsAppAllowance",
+          "requiresQuote"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "monthlyCents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "whatsAppAllowance": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "requiresQuote": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CommercialQuoteInput": {
+        "required": [
+          "plan",
+          "offerVersion",
+          "addons"
+        ],
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "offerVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "addons": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CommercialQuoteView": {
+        "required": [
+          "offerVersion",
+          "plan",
+          "planMonthlyCents",
+          "quotedMonthlyCents",
+          "addons",
+          "canStartTestCheckout"
+        ],
+        "type": "object",
+        "properties": {
+          "offerVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "planMonthlyCents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "quotedMonthlyCents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "addons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommercialAddon"
+            }
+          },
+          "canStartTestCheckout": {
+            "type": "boolean"
           }
         }
       },

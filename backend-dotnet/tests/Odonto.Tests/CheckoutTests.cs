@@ -11,6 +11,32 @@ namespace Odonto.Tests;
 public sealed class CheckoutTests
 {
     [Theory]
+    [InlineData("solo", null, 7900, true)]
+    [InlineData("solo", "site,whatsapp_300", 18700, false)]
+    [InlineData("clinic", "whatsapp_800,dedicated_number", 28800, false)]
+    public void QuotesUseCatalogPricesAndKeepUnquotedNumbersOutsideTheTotal(
+        string plan, string? addons, int amount, bool canStart)
+    {
+        var quote = CommercialQuote.Price(new(plan, CheckoutOffer.Version, addons?.Split(',')));
+        Assert.Equal(amount, quote.QuotedMonthlyCents);
+        Assert.Equal(canStart, quote.CanStartTestCheckout);
+        Assert.All(quote.Addons.Where(item => item.RequiresQuote), item => Assert.Null(item.MonthlyCents));
+    }
+
+    [Theory]
+    [InlineData("site,site", "invalid_quote_addons")]
+    [InlineData("site,test", "invalid_quote_addons")]
+    [InlineData("site,a,b,c,d", "invalid_quote_addons")]
+    [InlineData("whatsapp_300,whatsapp_800", "invalid_quote_whatsapp")]
+    [InlineData("dedicated_number", "invalid_quote_whatsapp")]
+    public void QuoteRejectsUnknownOrIncompatibleAddons(string addons, string expected)
+    {
+        var error = Assert.Throws<ApiException>(() =>
+            CommercialQuote.Price(new("solo", CheckoutOffer.Version, addons.Split(','))));
+        Assert.Equal(expected, error.Code);
+    }
+
+    [Theory]
     [InlineData("solo", 7900)]
     [InlineData("clinic", 14900)]
     public void CatalogAndAmountUseTheSameServerPrice(string plan, int expected)

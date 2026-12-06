@@ -39,8 +39,7 @@ internal static class MercadoPagoCallback
             ON CONFLICT (topic,resource_id) DO UPDATE SET
                 state='pending',attempts=0,result=NULL,reviewed_at=NULL,
                 received_at=excluded.received_at,next_attempt_at=excluded.next_attempt_at
-            WHERE odonto.checkout_provider_inbox.topic='subscription_preapproval'
-              AND odonto.checkout_provider_inbox.state<>'pending'
+            WHERE odonto.checkout_provider_inbox.state<>'pending'
             """, new { id = id.ToLowerInvariant(), topic, now }, cancellationToken: http.RequestAborted));
         return TypedResults.NoContent();
     }
@@ -113,5 +112,6 @@ internal static class MercadoPagoCallback
         [property: JsonPropertyName("collector_id")] long CollectorId,
         [property: JsonPropertyName("currency_id")] string Currency,
         [property: JsonPropertyName("transaction_amount")] decimal Amount,
-        [property: JsonPropertyName("date_approved")] DateTimeOffset? ApprovedAt);
+        [property: JsonPropertyName("date_approved")] DateTimeOffset? ApprovedAt,
+        [property: JsonPropertyName("transaction_amount_refunded")] decimal RefundedAmount = 0m);
 }

@@ -13,6 +13,39 @@ from stack_sql import postgres
 
 
 class ReleaseContract(TestCase):
+    def test_BIL_01_quotes_addons_without_charging_the_plan_or_reserving_resources(
+        self,
+    ):
+        clinic = ClinicFixture()
+        plan = {"plan": "solo", "offerVersion": 1}
+        path = "/clinic/billing/quote"
+        status, quote = clinic.client.request(
+            path, "POST", dict(plan, addons=["site", "whatsapp_300"], amountCents=1)
+        )
+        self.assertEqual(status, 200, quote)
+        self.assertEqual(
+            (quote["planMonthlyCents"], quote["quotedMonthlyCents"]), (7900, 18700)
+        )
+        self.assertFalse(quote["canStartTestCheckout"])
+        self.assertEqual(
+            [item["code"] for item in quote["addons"]], ["site", "whatsapp_300"]
+        )
+        self.assertEqual(
+            clinic.client.request(path, "POST", dict(plan, offerVersion=0))[1]["code"],
+            "offer_changed",
+        )
+        status, invalid = clinic.client.request(
+            "/clinic/billing/checkout",
+            "POST",
+            dict(
+                plan, id=str(uuid4()), payerEmail="buyer@example.test", addons=["site"]
+            ),
+        )
+        self.assertEqual(
+            (status, invalid["code"]), (409, "checkout_addons_unavailable")
+        )
+        self.assertEqual(clinic.client.request("/clinic/billing/checkout"), (204, None))
+
     def test_V2_07_public_site_projects_only_the_verified_published_revision(self):
         clinic = ClinicFixture()
         other = ClinicFixture()
@@ -347,9 +380,26 @@ class ReleaseContract(TestCase):
         self.assertEqual(operator.request(path, "PUT", dict(grant, reason=""))[0], 400)
         viewer, _, _ = clinic.actor_client("reception", clinic_id=target)
         demo_admin, _, _ = clinic.actor_client("admin", clinic_id=target)
+        attempt_id = str(uuid4())
         try:
+            status, _ = demo_admin.request(
+                "/clinic/billing/checkout",
+                "POST",
+                {
+                    "id": attempt_id,
+                    "plan": "clinic",
+                    "offerVersion": 1,
+                    "payerEmail": "buyer@example.test",
+                },
+            )
+            self.assertEqual(status, 200)
+            self.assertEqual(operator.request(path, "PUT", grant)[0], 404)
+            postgres(f"DELETE FROM odonto.checkout_attempts WHERE id='{attempt_id}';")
             for reason in ("expirada", "revogada"):
                 self.assertEqual(operator.request(path, "PUT", grant)[0], 200)
+                admin_subscription = demo_admin.request("/clinic/subscription")[1]
+                self.assertEqual(admin_subscription["plan"]["code"], "clinic")
+                self.assertNotIn("checkoutAvailable", admin_subscription)
                 status, problem = demo_admin.request(
                     "/clinic/billing/checkout",
                     "POST",
@@ -393,6 +443,26 @@ class ReleaseContract(TestCase):
                 self.assertEqual(
                     (status, problem["code"]), (409, "subscription_suspended")
                 )
+            postgres(f"""
+                INSERT INTO odonto.checkout_attempts (id, clinic_id, offer_version, plan, amount_cents, payer_email, state, created_at)
+                VALUES ('{attempt_id}','{target}',1,'solo',7900,'buyer@example.test','pending',now());
+                DELETE FROM odonto.demonstration_grants WHERE clinic_id='{target}';
+                """)
+            self.assertEqual(
+                demo_admin.request("/clinic/subscription")[1]["plan"]["code"], "solo"
+            )
+            simulated = f"/operations/billing/checkouts/{attempt_id}/simulate"
+            status, problem = operator.request(simulated, "POST", {"state": "approved"})
+            self.assertEqual(
+                (status, problem["code"]), (409, "demonstration_billing_disabled")
+            )
+            self.assertEqual(
+                postgres(
+                    f"SELECT count(*) FROM odonto.checkout_test_payments WHERE checkout_id='{attempt_id}';"
+                ),
+                "0",
+            )
         finally:
-            postgres(f"""DELETE FROM odonto.demonstration_grants WHERE clinic_id='{target}';
+            postgres(f"""DELETE FROM odonto.checkout_attempts WHERE id='{attempt_id}';
+                DELETE FROM odonto.demonstration_grants WHERE clinic_id='{target}';
                 UPDATE odonto.subscriptions SET is_demonstration=false WHERE clinic_id='{target}';""")

@@ -43,6 +43,9 @@ class Handler(BaseHTTPRequestHandler):
         if data["payer_email"] == "timeout@testuser.com":
             self.reply(503, {})
             return
+        if data["payer_email"] == "malformed@testuser.com":
+            self.reply(201, [])
+            return
         identifier = data["external_reference"].replace("-", "")
         self.reply(
             201,

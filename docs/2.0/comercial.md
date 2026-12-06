@@ -14,6 +14,8 @@ Proposta para revisão em 6 de dezembro de 2026. Valores em BRL por clínica, se
 
 Exemplos de total mensal antes do registro de domínio: Solo + Site = R$ 128. Solo + WhatsApp 300 com número próprio = R$ 138. Solo + Site + WhatsApp 300 com número próprio = R$ 187. A última combinação com linha a R$ 49 totaliza R$ 236.
 
+O catálogo e a proposta da API calculam os valores em centavos pelo plano e pela versão informados. A proposta aceita Site e uma franquia de WhatsApp. Uma linha dedicada exige uma franquia e cotação própria. Os valores ainda sem cotação ficam fora do total. O checkout de teste cobra apenas o plano base quando habilitado e rejeita pedidos que incluam adicionais.
+
 ## Modelo escolhido
 
 O piloto vende **mensalidade fixa com franquia** e separa a locação de linha. Por mensagem pós-paga exigiria conciliar tráfego de entrada, categorias da Meta, câmbio, ajustes, faturas e inadimplência para cada clínica. O modelo ilimitado transferiria todo esse risco para a plataforma. A franquia permite mostrar o total antes da adesão e suspender apenas novos envios ao atingir o teto. Medir o custo variável desde o primeiro dia para calibrar preço e margem. Pacotes avulsos e excedentes pós-pagos ficam fora da 2.0. A clínica pode subir de faixa para o próximo ciclo ou operar manualmente até renovar.

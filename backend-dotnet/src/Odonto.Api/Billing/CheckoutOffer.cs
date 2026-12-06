@@ -2,13 +2,14 @@ using Odonto.Api.Infrastructure;
 
 namespace Odonto.Api.Billing;
 
-internal sealed record CheckoutOffers(int Version, Plan[] Plans);
+internal sealed record CheckoutOffers(int Version, Plan[] Plans, CommercialAddon[] Addons);
 
 internal static class CheckoutOffer
 {
     internal const int Version = 1;
 
-    internal static CheckoutOffers Catalog() => new(Version, [BillingRules.Solo, BillingRules.Clinic]);
+    internal static CheckoutOffers Catalog() =>
+        new(Version, [BillingRules.Solo, BillingRules.Clinic], CommercialQuote.Addons);
 
     internal static int AmountCents(string? plan, int version)
     {
