@@ -28,12 +28,7 @@ internal static class WhatsAppEndpoints
     {
         var actor = await access.RequireAsync(http);
         actor.RequireRole("operator");
-        var mode = configuration.GetValue<Guid?>("App:DemoClinicId") == clinicId && WhatsAppDispatch.LiveEnabled(configuration)
-            ? "production_demo" : "simulator";
-        if (mode == "simulator" && !environment.IsDevelopment())
-        {
-            throw ApiException.NotFound();
-        }
+        var mode = ChannelMode(clinicId, configuration, environment);
 
         var sender = mode == "production_demo" ? configuration["WhatsApp:Sender"] : input.Sender;
         if (sender is null || !sender.StartsWith('+') || WhatsAppQueue.NormalizeDestination(sender) != sender)
@@ -66,6 +61,16 @@ internal static class WhatsAppEndpoints
         await Audit.AddAsync(db, tx, actor, "whatsapp.channel.updated", clinicId, clinicId);
         await tx.CommitAsync(http.RequestAborted);
         return TypedResults.NoContent();
+    }
+
+    internal static string ChannelMode(Guid clinicId, IConfiguration configuration, IHostEnvironment environment)
+    {
+        if (configuration.GetValue<Guid?>("App:DemoClinicId") == clinicId && WhatsAppDispatch.LiveEnabled(configuration))
+        {
+            return "production_demo";
+        }
+
+        return WhatsAppDispatch.SimulationEnabled(environment, configuration) ? "simulator" : throw ApiException.NotFound();
     }
 
     private static Task<IEnumerable<WhatsAppActivity>> Activity(HttpContext http, ClinicData data) =>
