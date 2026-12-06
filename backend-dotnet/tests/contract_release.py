@@ -102,8 +102,48 @@ class ReleaseContract(TestCase):
         self.assertEqual(Client().request(public)[1]["content"], revised)
         self.assertEqual(clinic.client.request("/clinic/site/rollback", "POST")[0], 200)
         self.assertEqual(Client().request(public)[1]["content"], draft)
+        postgres(
+            f"UPDATE odonto.subscriptions SET overdue_since=current_date-9 WHERE clinic_id='{clinic.clinic}';"
+        )
+        self.assertEqual(Client().request(public)[0], 404)
+        self.assertEqual(
+            clinic.client.request("/clinic/site/publication", "POST")[1]["code"],
+            "subscription_suspended",
+        )
+        postgres(
+            f"UPDATE odonto.subscriptions SET overdue_since=NULL WHERE clinic_id='{clinic.clinic}';"
+        )
+        self.assertEqual(Client().request(public)[1]["content"], draft)
         self.assertEqual(operator.request(domain, "DELETE")[0], 204)
         self.assertEqual(Client().request(public)[0], 404)
+
+    def test_PUB_01_concurrent_hostname_claim_is_unique_across_clinics(self):
+        first, second = ClinicFixture(), ClinicFixture()
+        operator, _, _ = first.actor_client("operator")
+        host = f"claimed-{uuid4().hex}.example.test"
+
+        def claim(clinic):
+            client = Client()
+            client.session_token = operator.session_token
+            return client.request(
+                f"/operations/clinics/{clinic.clinic}/site",
+                "PUT",
+                {"hostname": host.upper() + ".", "verified": False},
+            )
+
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            results = sorted(
+                workers.map(claim, (first, second)), key=lambda result: result[0]
+            )
+        self.assertEqual([status for status, _ in results], [200, 409])
+        self.assertEqual(results[1][1]["code"], "hostname_in_use")
+        self.assertEqual(
+            postgres(
+                f"SELECT count(*) FROM odonto.clinic_sites WHERE hostname='{host}';"
+            ),
+            "1",
+        )
+        self.assertEqual(Client().request(f"/public/clinic-sites/{host}")[0], 404)
 
     def test_V2_14_whatsapp_simulator_respects_opt_in_and_cancellation(self):
         clinic = ClinicFixture()
@@ -181,6 +221,12 @@ class ReleaseContract(TestCase):
         route = "/clinic/billing/checkout"
         self.assertEqual(clinic.client.request(route), (204, None))
         self.assertEqual(
+            clinic.client.request(
+                route, "POST", dict(payload, id="00000000-0000-0000-0000-000000000000")
+            )[1]["code"],
+            "invalid_checkout_id",
+        )
+        self.assertEqual(
             clinic.client.request(route, "POST", dict(payload, offerVersion=2))[0], 409
         )
         with ThreadPoolExecutor(max_workers=2) as workers:
@@ -205,6 +251,14 @@ class ReleaseContract(TestCase):
             clinic.client.request(simulation, "POST", {"state": "approved"})[0], 403
         )
         self.assertEqual(operator.request(simulation, "POST", {"state": "bad"})[0], 400)
+        self.assertEqual(
+            operator.request(
+                f"/operations/billing/checkouts/{uuid4()}/simulate",
+                "POST",
+                {"state": "approved"},
+            )[0],
+            404,
+        )
         self.assertEqual(
             operator.request(simulation, "POST", {"state": "pending"})[1]["state"],
             "pending",
@@ -292,9 +346,23 @@ class ReleaseContract(TestCase):
         )
         self.assertEqual(operator.request(path, "PUT", dict(grant, reason=""))[0], 400)
         viewer, _, _ = clinic.actor_client("reception", clinic_id=target)
+        demo_admin, _, _ = clinic.actor_client("admin", clinic_id=target)
         try:
             for reason in ("expirada", "revogada"):
                 self.assertEqual(operator.request(path, "PUT", grant)[0], 200)
+                status, problem = demo_admin.request(
+                    "/clinic/billing/checkout",
+                    "POST",
+                    {
+                        "id": str(uuid4()),
+                        "plan": "clinic",
+                        "offerVersion": 1,
+                        "payerEmail": "example@example.test",
+                    },
+                )
+                self.assertEqual(
+                    (status, problem["code"]), (409, "demonstration_billing_disabled")
+                )
                 state = viewer.request("/dashboard/summary")[1]["billing"]
                 self.assertEqual(state["code"], "demonstration")
                 self.assertTrue(state["canOperate"])

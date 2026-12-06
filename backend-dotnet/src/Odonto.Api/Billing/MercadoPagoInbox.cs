@@ -70,9 +70,9 @@ internal sealed class MercadoPagoInbox(
         await using var db = await database.OpenConnectionAsync(token);
         await using var tx = await db.BeginTransactionAsync(token);
         var item = await db.QuerySingleOrDefaultAsync<InboxItem>(new CommandDefinition("""
-            SELECT resource_id AS "ResourceId",attempts FROM odonto.checkout_provider_inbox
+            SELECT topic,resource_id AS "ResourceId",attempts FROM odonto.checkout_provider_inbox
             WHERE state='pending' AND next_attempt_at<=@now
-            ORDER BY next_attempt_at,resource_id LIMIT 1 FOR UPDATE SKIP LOCKED
+            ORDER BY next_attempt_at,topic,resource_id LIMIT 1 FOR UPDATE SKIP LOCKED
             """, new { now }, tx, cancellationToken: token));
         if (item is null)
         {
@@ -82,7 +82,9 @@ internal sealed class MercadoPagoInbox(
         Result result;
         try
         {
-            result = await Reconcile(db, tx, item.ResourceId, token);
+            result = item.Topic == MercadoPagoCallback.ContractTopic
+                ? await ReconcileContract(db, tx, item.ResourceId, token)
+                : await Reconcile(db, tx, item.ResourceId, token);
         }
         catch (Exception error) when (!token.IsCancellationRequested &&
             error is HttpRequestException or OperationCanceledException or JsonException or ApiException)
@@ -99,10 +101,11 @@ internal sealed class MercadoPagoInbox(
         await db.ExecuteAsync(new CommandDefinition("""
             UPDATE odonto.checkout_provider_inbox SET state=@State,attempts=@attempts,result=@Reason,
               next_attempt_at=@next,reviewed_at=CASE WHEN @State='pending' THEN NULL ELSE @checkedAt END
-            WHERE resource_id=@ResourceId
+            WHERE topic=@Topic AND resource_id=@ResourceId
             """, new
         {
             item.ResourceId,
+            item.Topic,
             result.State,
             result.Reason,
             attempts,
@@ -110,6 +113,35 @@ internal sealed class MercadoPagoInbox(
             checkedAt
         }, tx, cancellationToken: token));
         await tx.CommitAsync(token);
+    }
+
+    private async Task<Result> ReconcileContract(NpgsqlConnection db, NpgsqlTransaction tx, string id, CancellationToken token)
+    {
+        var contract = await provider.Get<ProviderContract>("preapproval/" + id, token);
+        if (contract is null)
+        {
+            return new("pending", "checkout_unavailable");
+        }
+        if (contract.Id != id || contract.CollectorId.ToString(CultureInfo.InvariantCulture) != configuration["Billing:TestSellerId"])
+        {
+            return new("review", "checkout_reference_mismatch");
+        }
+        var attempt = await Checkout.ByProviderId(db, tx, id);
+        if (attempt is null)
+        {
+            return new("pending", "checkout_unavailable");
+        }
+        if (contract.Status is not ("cancelled" or "canceled"))
+        {
+            return new("applied", "checkout_observed");
+        }
+
+        await BillingEndpoints.Get(db, attempt.ClinicId, tx, locked: true);
+        await db.ExecuteAsync(new CommandDefinition("""
+            UPDATE odonto.checkout_attempts SET state='cancelled'
+            WHERE id=@Id AND provider_id=@providerId
+            """, new { attempt.Id, providerId = id }, tx, cancellationToken: token));
+        return new("applied", "checkout_cancelled");
     }
 
     private async Task<Result> Reconcile(NpgsqlConnection db, NpgsqlTransaction tx, string id, CancellationToken token)
@@ -174,7 +206,7 @@ internal sealed class MercadoPagoInbox(
         }
         var linked = await db.ExecuteAsync(new CommandDefinition("""
             UPDATE odonto.checkout_attempts SET provider_id=@PreapprovalId
-            WHERE id=@Id AND (provider_id IS NULL OR provider_id=@PreapprovalId)
+            WHERE id=@Id AND state<>'cancelled' AND (provider_id IS NULL OR provider_id=@PreapprovalId)
             """, new { attempt.Id, invoice.PreapprovalId }, tx, cancellationToken: token));
         if (linked == 0)
         {
@@ -185,11 +217,11 @@ internal sealed class MercadoPagoInbox(
         return new("applied", "payment_reconciled");
     }
 
-    private sealed record InboxItem(string ResourceId, int Attempts);
+    private sealed record InboxItem(string Topic, string ResourceId, int Attempts);
     private sealed record Result(string State, string Reason);
     private sealed record InvoiceSearch(InvoiceSummary[]? Results);
     private sealed record InvoiceSummary(long Id, [property: JsonPropertyName("preapproval_id")] string? PreapprovalId);
     private sealed record ProviderContract(string Id,
         [property: JsonPropertyName("external_reference")] string? ExternalReference,
-        [property: JsonPropertyName("collector_id")] long CollectorId);
+        [property: JsonPropertyName("collector_id")] long CollectorId, string? Status);
 }

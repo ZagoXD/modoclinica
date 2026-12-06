@@ -336,6 +336,10 @@
     "cases": ["Checkout Recusado"]
   },
   {
+    "story": "módulos-acessos--checkout-cancelado",
+    "cases": ["Checkout Cancelado"]
+  },
+  {
     "story": "módulos-site-da-clínica--dominio-ainda-nao-vinculado",
     "cases": ["Dominio Ainda Nao Vinculado"]
   },

@@ -26,6 +26,8 @@ O Modo Clínica vende o próprio SaaS e emite a nota para a clínica contratante
 
 Em modo de teste, o recebimento de parcelas usa uma fila persistida por identificador do provedor. O worker consulta a parcela e o pagamento, faz retentativas limitadas, guarda divergências para revisão e consulta periodicamente as parcelas de checkouts já vinculados para recuperar notificações ausentes. A vigência considera a data da parcela no fuso de São Paulo. Uma parcela mais antiga preserva a vigência mais recente. O e-mail simulado usa a mesma transação da baixa e fica disponível para envio a partir da conciliação.
 
+O cancelamento feito no Mercado Pago Teste aparece no painel após confirmação da assinatura pelo provedor. O período já pago permanece registrado, uma nova tentativa pode ser aberta e parcelas tardias do contrato encerrado seguem para revisão. O comando de cancelamento pelo próprio painel e a troca de meio de pagamento continuam sujeitos ao aceite de MP-04.
+
 | Situação | Resultado esperado |
 | --- | --- |
 | Clique repetido ou duas abas | Igual referência reaproveita tentativa. Controle transacional impede dois contratos simultâneos. Se o provedor aceitar mas a resposta expirar, pesquisar e conciliar antes de repetir a criação. Usar idempotência do provedor somente onde o contrato oficial confirmar suporte. |

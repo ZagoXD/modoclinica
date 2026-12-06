@@ -430,8 +430,9 @@ export const CheckoutEmRevisao = meta.story({
 
 export const CheckoutRecusado = meta.story({
   render: () => <Subscription allowed />,
-  beforeEach: ({ msw }) => {
-    let state = "rejected";
+  beforeEach: ({ msw, parameters }) => {
+    let state =
+      parameters.checkoutState === "cancelled" ? "cancelled" : "rejected";
     msw.use(
       http.get("/api/v1/clinic/subscription", () =>
         HttpResponse.json({
@@ -468,9 +469,13 @@ export const CheckoutRecusado = meta.story({
       }),
     );
   },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, parameters }) => {
     await expect(
-      await canvas.findByText(/Pagamento de teste recusado/),
+      await canvas.findByText(
+        parameters.checkoutState === "cancelled"
+          ? /Assinatura de teste cancelada/
+          : /Pagamento de teste recusado/,
+      ),
     ).toBeVisible();
     await userEvent.type(
       canvas.getByRole("textbox", { name: "E-mail do comprador de teste" }),
@@ -483,4 +488,8 @@ export const CheckoutRecusado = meta.story({
       await canvas.findByText(/Aguardando confirmação/),
     ).toBeVisible();
   },
+});
+
+export const CheckoutCancelado = CheckoutRecusado.extend({
+  parameters: { checkoutState: "cancelled" },
 });

@@ -112,6 +112,9 @@ function TestCheckout() {
       {current?.state === "rejected" ? (
         <p>Pagamento de teste recusado.</p>
       ) : null}
+      {current?.state === "cancelled" ? (
+        <p>Assinatura de teste cancelada no Mercado Pago.</p>
+      ) : null}
       {current?.state === "pending" ? (
         <>
           <p>Aguardando confirmação de pagamento.</p>
@@ -138,7 +141,9 @@ function TestCheckout() {
       {offers.data &&
       !checkout.pending &&
       !checkout.error &&
-      (!current || current.state === "rejected") ? (
+      (!current ||
+        current.state === "rejected" ||
+        current.state === "cancelled") ? (
         <form aria-label="Iniciar teste de assinatura" onSubmit={submit}>
           <Field label="Plano" required>
             {(control) => (

@@ -11,6 +11,8 @@ namespace Odonto.Api.Billing;
 internal static class MercadoPagoCallback
 {
     internal const string Path = "/api/v1/webhooks/mercadopago";
+    internal const string PaymentTopic = "subscription_authorized_payment";
+    internal const string ContractTopic = "subscription_preapproval";
 
     internal static async Task<IResult> Receive(
         HttpContext http, IConfiguration configuration, TimeProvider clock, NpgsqlDataSource database)
@@ -24,16 +26,22 @@ internal static class MercadoPagoCallback
             throw ApiException.Forbidden();
         }
 
-        if (request.Query["type"] != "subscription_authorized_payment")
+        var topic = request.Query["type"].ToString();
+        if (topic is not (PaymentTopic or ContractTopic))
         {
             return TypedResults.NoContent();
         }
 
         await using var db = await database.OpenConnectionAsync(http.RequestAborted);
         await db.ExecuteAsync(new CommandDefinition("""
-            INSERT INTO odonto.checkout_provider_inbox (resource_id,received_at,next_attempt_at)
-            VALUES (@id,@now,@now) ON CONFLICT DO NOTHING
-            """, new { id = id.ToLowerInvariant(), now }, cancellationToken: http.RequestAborted));
+            INSERT INTO odonto.checkout_provider_inbox (topic,resource_id,received_at,next_attempt_at)
+            VALUES (@topic,@id,@now,@now)
+            ON CONFLICT (topic,resource_id) DO UPDATE SET
+                state='pending',attempts=0,result=NULL,reviewed_at=NULL,
+                received_at=excluded.received_at,next_attempt_at=excluded.next_attempt_at
+            WHERE odonto.checkout_provider_inbox.topic='subscription_preapproval'
+              AND odonto.checkout_provider_inbox.state<>'pending'
+            """, new { id = id.ToLowerInvariant(), topic, now }, cancellationToken: http.RequestAborted));
         return TypedResults.NoContent();
     }
 

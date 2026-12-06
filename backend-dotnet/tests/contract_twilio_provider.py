@@ -57,6 +57,7 @@ class TwilioContract(TestCase):
             callback(STATUS, dict(sample, To="whatsapp:+12025550109")), 403
         )
         self.assertEqual(callback(STATUS, dict(sample, MessageSid="not-a-sid")), 400)
+        self.assertEqual(callback(STATUS + "?unexpected=1", sample), 403)
 
     def test_WAP_11_demo_retains_early_delivery_and_never_sends_a_fourth_message(self):
         demo, other = ClinicFixture(DEMO), ClinicFixture()
@@ -106,6 +107,35 @@ class TwilioContract(TestCase):
         self.assertEqual(
             sorted(job["state"] for job in activity), ["delivered"] * 3 + ["superseded"]
         )
+        delivered_sid = messages[0]["sid"]
+        sample = {
+            "AccountSid": ACCOUNT,
+            "MessageSid": delivered_sid,
+            "From": "whatsapp:" + SENDER,
+            "To": "whatsapp:" + RECIPIENT,
+        }
+        for status in (
+            "queued",
+            "sending",
+            "sent",
+            "read",
+            "failed",
+            "undelivered",
+            "unknown",
+        ):
+            self.assertEqual(callback(STATUS, dict(sample, MessageStatus=status)), 204)
+        self.assertEqual(
+            postgres(
+                f"SELECT state FROM odonto.whatsapp_jobs WHERE provider_sid='{delivered_sid}';"
+            ),
+            "delivered",
+        )
+        self.assertEqual(
+            postgres(
+                f"SELECT count(*) FROM odonto.whatsapp_callbacks WHERE message_sid='{delivered_sid}' AND status='unknown';"
+            ),
+            "0",
+        )
         message = next(send for send in messages if send["ContentSid"].endswith("02"))
         reply = {
             "AccountSid": ACCOUNT,
@@ -132,6 +162,21 @@ class TwilioContract(TestCase):
             ),
             "1",
         )
+        status, availability = demo.availability()
+        self.assertEqual(status, 200, availability)
+        status, appointment = demo.client.request(
+            "/appointments",
+            "POST",
+            {
+                "context": demo.context(),
+                "start": availability["slots"][0]["start"],
+                "quoteKey": availability["quote"]["key"],
+            },
+        )
+        self.assertEqual(status, 201, appointment)
+        outcome = f"SELECT state FROM odonto.whatsapp_jobs WHERE appointment_id='{appointment['id']}' AND kind='receipt';"
+        self.assertEqual(await_query(outcome, "superseded"), "superseded")
+        self.assertEqual(len(sent_messages()), 3)
         self.assertEqual(operator.request(grant, "DELETE")[0], 204)
         self.assertEqual(callback(INBOUND, reply), 403)
 
