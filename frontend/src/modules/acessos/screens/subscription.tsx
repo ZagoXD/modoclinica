@@ -283,6 +283,7 @@ function TestCheckout() {
     (plan) => plan.code === planCode,
   );
   const siteAddon = offers.data?.addons?.find((item) => item.canCheckout);
+  const siteMonthly = (siteAddon?.monthlyCents ?? 0) / 100;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -437,7 +438,7 @@ function TestCheckout() {
           </Button>
         )
       ) : null}
-      {offers.data &&
+      {selectedPlan &&
       !checkout.pending &&
       !checkout.error &&
       (!current ||
@@ -469,19 +470,13 @@ function TestCheckout() {
               value={siteAddon.code}
               checked={includeSite}
               onChange={(event) => setIncludeSite(event.target.checked)}
-              label={`Incluir Site · ${money(siteAddon.monthlyCents / 100)}/mês`}
+              label={`Incluir Site · ${money(siteMonthly)}/mês`}
             />
           ) : null}
-          {selectedPlan ? (
-            <output aria-live="polite">
-              Total mensal de teste{" "}
-              {money(
-                selectedPlan.monthlyBrl +
-                  (includeSite ? (siteAddon?.monthlyCents ?? 0) / 100 : 0),
-              )}
-              .
-            </output>
-          ) : null}
+          <output aria-live="polite">
+            Total mensal de teste{" "}
+            {money(selectedPlan.monthlyBrl + (includeSite ? siteMonthly : 0))}.
+          </output>
           <Button type="submit" loading={busy}>
             Iniciar checkout de teste
           </Button>
