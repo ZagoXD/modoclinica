@@ -1075,6 +1075,20 @@
     "cases": ["V2-34 mostra carregamento e recupera falha da consulta"]
   },
   {
+    "story": "módulos-whatsapp-da-demonstração--vincula-e-pausa",
+    "cases": [
+      "WAP-00 recupera falha de consulta e alteração, vincula e pausa o remetente autorizado"
+    ]
+  },
+  {
+    "story": "módulos-whatsapp-da-demonstração--somente-leitura",
+    "cases": ["WAP-00 mostra o vínculo sem permitir alteração em modo leitura"]
+  },
+  {
+    "story": "módulos-whatsapp-da-demonstração--sem-concessao",
+    "cases": ["WAP-00 esconde os controles sem concessão ativa"]
+  },
+  {
     "story": "módulos-franquia-de-whatsapp--aproxima-do-limite",
     "cases": ["V2-34 alerta a 80% e mostra envios em revisão"]
   },

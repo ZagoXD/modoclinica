@@ -3755,6 +3755,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/clinic/whatsapp/demo-channel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DemoWhatsAppChannel"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DemoWhatsAppInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DemoWhatsAppChannel"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/clinic/whatsapp/activity": {
         parameters: {
             query?: never;
@@ -5182,6 +5240,13 @@ export interface components {
             plan: string;
             /** Format: date-time */
             expiresAt: string;
+        };
+        DemoWhatsAppChannel: {
+            sender: string;
+            enabled: boolean;
+        };
+        DemoWhatsAppInput: {
+            enabled: null | boolean;
         };
         Dentist: {
             /** Format: uuid */
