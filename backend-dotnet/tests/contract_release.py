@@ -14,6 +14,63 @@ from whatsapp_support import set_whatsapp_local_hour
 
 
 class ReleaseContract(TestCase):
+    def test_V2_39_billing_history_is_private_redacted_and_paginated(self):
+        clinic, other = ClinicFixture(), ClinicFixture()
+        reception, _, _ = clinic.actor_client("reception")
+        route = "/clinic/billing/history"
+        empty = {"page": 1, "hasMore": False, "entries": []}
+        self.assertEqual(clinic.client.request(route), (200, empty))
+        self.assertEqual(Client().request(route)[0], 401)
+        self.assertEqual(reception.request(route)[0], 403)
+        for page in (0, 10001):
+            status, problem = clinic.client.request(f"{route}?page={page}")
+            self.assertEqual(
+                (status, problem["code"]), (400, "invalid_billing_history_page")
+            )
+
+        checkout = uuid4()
+        postgres(f"""
+            INSERT INTO odonto.checkout_attempts
+                (id,clinic_id,offer_version,plan,amount_cents,payer_email,state,created_at)
+            VALUES ('{checkout}','{clinic.clinic}',1,'solo',7900,'private@example.test','cancelled',now());
+            INSERT INTO odonto.checkout_test_payments (reference,checkout_id,competence,approved_at)
+            SELECT 'mp-test:private-' || month,'{checkout}',DATE '2024-01-01'+month*INTERVAL '1 month',
+                   TIMESTAMPTZ '2024-01-03T12:00:00Z'+month*INTERVAL '1 month'
+            FROM generate_series(0,20) month;
+            UPDATE odonto.checkout_test_payments SET reference='simulated:private'
+            WHERE checkout_id='{checkout}' AND competence=DATE '2025-09-01';
+            """)
+        status, first = clinic.client.request(f"{route}?clinicId={other.clinic}")
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            clinic.client.response_headers.get("Cache-Control"), "no-store"
+        )
+        self.assertEqual(
+            (first["page"], first["hasMore"], len(first["entries"])), (1, True, 20)
+        )
+        self.assertEqual(
+            first["entries"][0],
+            {
+                "checkoutId": str(checkout),
+                "plan": "solo",
+                "amountCents": 7900,
+                "competence": "2025-09",
+                "approvedAt": "2025-09-03T12:00:00Z",
+                "source": "simulator",
+            },
+        )
+        self.assertEqual(first["entries"][-1]["competence"], "2024-02")
+        status, second = clinic.client.request(f"{route}?page=2")
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            (second["page"], second["hasMore"], len(second["entries"])), (2, False, 1)
+        )
+        self.assertEqual(second["entries"][0]["competence"], "2024-01")
+        self.assertEqual(second["entries"][0]["source"], "mercado_pago_test")
+        self.assertEqual(
+            other.client.request(f"{route}?clinicId={clinic.clinic}"), (200, empty)
+        )
+
     def test_NF_01_fiscal_profile_is_private_and_checkout_preserves_its_snapshot(self):
         clinic, other = ClinicFixture(), ClinicFixture()
         path = "/clinic/billing/profile"

@@ -156,6 +156,7 @@ class MercadoPagoContract(TestCase):
         self.assertEqual(postgres(queue_state), "")
         self.assertEqual(fixture_write_count(contract_path), 0)
         self.assertTrue(clinic.client.request(checkout_path)[1]["canCancel"])
+        self.assertTrue(clinic.client.request(checkout_path)[1]["canManagePayment"])
 
         clients = [clinic.client.copy_session(), clinic.client.copy_session()]
         for actor in clients:
@@ -183,6 +184,7 @@ class MercadoPagoContract(TestCase):
             clinic.client.request(checkout_path)[1]["cancellationState"], "pending"
         )
         self.assertNotIn("canCancel", clinic.client.request(checkout_path)[1])
+        self.assertNotIn("canManagePayment", clinic.client.request(checkout_path)[1])
         self.assertEqual(clinic.client.request(checkout_path)[1]["state"], "approved")
         self.assertEqual(postgres(paid_until), original_period)
         self.assertEqual(
@@ -204,6 +206,7 @@ class MercadoPagoContract(TestCase):
             clinic.client.request(checkout_path)[1]["cancellationState"], "cancelled"
         )
         self.assertNotIn("canCancel", clinic.client.request(checkout_path)[1])
+        self.assertNotIn("canManagePayment", clinic.client.request(checkout_path)[1])
         self.assertEqual(postgres(paid_until), original_period)
         writes = fixture_write_count(contract_path)
         self.assertEqual(

@@ -334,6 +334,16 @@
     "cases": ["Demonstracao Ate Data"]
   },
   {
+    "story": "módulos-acessos--historico-de-faturamento",
+    "cases": [
+      "V2-39 histórico, origem, paginação, recuperação e acesso ao portal oficial"
+    ]
+  },
+  {
+    "story": "módulos-acessos--historico-de-faturamento-vazio",
+    "cases": ["V2-39 histórico sem confirmações e sem contrato para gerenciar"]
+  },
+  {
     "story": "módulos-acessos--checkout-em-revisao",
     "cases": ["Checkout Em Revisao"]
   },

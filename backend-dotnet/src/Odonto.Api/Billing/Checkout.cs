@@ -19,6 +19,7 @@ internal static class Checkout
     internal static void Map(RouteGroupBuilder api, string mode)
     {
         BillingProfiles.Map(api);
+        BillingHistory.Map(api);
         api.MapGet(ClinicPath + "/offers", () => TypedResults.Ok(CheckoutOffer.Catalog()));
         api.MapPost(ClinicPath + "/quote", (CommercialQuoteInput input, HttpContext http, ClinicData data) =>
         {
@@ -283,7 +284,9 @@ internal static class Checkout
             SELECT a.id,a.plan,a.amount_cents AS "AmountCents",a.state,a.checkout_url AS "CheckoutUrl",
                    CASE WHEN a.state='cancelled' AND r.state IS NOT NULL THEN 'cancelled' ELSE r.state END AS "CancellationState",
                    NULLIF(@canCancel AND a.provider_id IS NOT NULL AND a.state IN ('pending','approved')
-                       AND NOT s.is_demonstration AND r.state IS DISTINCT FROM 'pending',FALSE) AS "CanCancel"
+                       AND NOT s.is_demonstration AND r.state IS DISTINCT FROM 'pending',FALSE) AS "CanCancel",
+                   NULLIF(@canCancel AND a.provider_id IS NOT NULL AND a.state='approved'
+                       AND NOT s.is_demonstration AND r.state IS NULL,FALSE) AS "CanManagePayment"
             FROM odonto.checkout_attempts a
             JOIN odonto.subscriptions s ON s.clinic_id=a.clinic_id
             LEFT JOIN odonto.checkout_cancellation_requests r ON r.checkout_id=a.id
@@ -311,5 +314,6 @@ internal sealed record CheckoutInput(Guid Id, string? Plan, int OfferVersion, st
 internal sealed record CheckoutSimulation(string? State);
 internal sealed record CheckoutView(Guid Id, string Plan, int AmountCents, string State, string? CheckoutUrl,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CancellationState = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? CanCancel = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? CanCancel = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? CanManagePayment = null);
 internal sealed record CheckoutCancellationView(Guid CheckoutId, string State);
