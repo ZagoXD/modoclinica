@@ -87,6 +87,19 @@ public sealed class CheckoutTests
         Assert.Equal(host, Program.MercadoPagoOrigin(builder.Environment, builder.Configuration).Host);
     }
 
+    [Fact]
+    public void DemonstrationOnlyAllowsTheConfiguredClinic()
+    {
+        var clinic = Guid.NewGuid();
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Configuration["App:DemoClinicId"] = null;
+        Assert.False(Demonstration.IsConfiguredClinic(builder.Configuration, clinic));
+
+        builder.Configuration["App:DemoClinicId"] = clinic.ToString();
+        Assert.False(Demonstration.IsConfiguredClinic(builder.Configuration, Guid.NewGuid()));
+        Assert.True(Demonstration.IsConfiguredClinic(builder.Configuration, clinic));
+    }
+
     [Theory]
     [InlineData(0, true)]
     [InlineData(-601, false)]
@@ -112,6 +125,7 @@ public sealed class CheckoutTests
         Assert.False(Accept("fixture", header, new string('a', 129)));
         Assert.False(Accept("fixture", header + $",ts={stamp}"));
         Assert.False(Accept("fixture", header + $",v1={signature}"));
+        Assert.False(Accept("fixture", $"ts={stamp}"));
         Assert.False(Accept("fixture", $"ts={stamp},v1={new string('g', 64)}"));
         Assert.False(Accept("fixture", $"ts={stamp},v1=00"));
         Assert.False(Accept("fixture", $"junk,ts=nan,v1={signature}"));

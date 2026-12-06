@@ -9,11 +9,17 @@ internal sealed class MercadoPagoTest(HttpClient client, IConfiguration configur
     internal async Task<ProviderCheckout?> Create(
         CheckoutRecord attempt, Uri origin, CancellationToken cancellationToken)
     {
-        var identity = await Get<TestIdentity>("users/me", cancellationToken);
-        if (identity?.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) !=
-            configuration["Billing:TestSellerId"] || identity?.Tags?.Contains("test_user") != true)
+        var seller = configuration["Billing:TestSellerId"];
+        if (string.IsNullOrWhiteSpace(seller))
         {
-            throw new ApiException(503, "checkout_test_identity", "Configure uma conta brasileira de teste para o checkout.");
+            throw MissingTestIdentity();
+        }
+
+        var identity = await Get<TestIdentity>("users/me", cancellationToken);
+        if (identity is null || identity.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) !=
+            seller || identity.Tags?.Contains("test_user") != true)
+        {
+            throw MissingTestIdentity();
         }
 
         using var request = Request(HttpMethod.Post, "preapproval");
@@ -42,6 +48,9 @@ internal sealed class MercadoPagoTest(HttpClient client, IConfiguration configur
         return result is not null && !string.IsNullOrWhiteSpace(result.Id) && IsHostedCheckout(result.InitPoint)
             ? result : null;
     }
+
+    private static ApiException MissingTestIdentity() =>
+        new(503, "checkout_test_identity", "Configure uma conta brasileira de teste para o checkout.");
 
     internal async Task<T?> Get<T>(string path, CancellationToken cancellationToken)
     {

@@ -15,19 +15,25 @@ internal sealed class MercadoPagoInbox(
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
-        while (await timer.WaitForNextTickAsync(stoppingToken))
+        try
         {
-            try
+            while (true)
             {
-                await ProcessNext(stoppingToken);
-                await RecoverCheckout(stoppingToken);
-                await DiscoverInvoices(stoppingToken);
+                await Task.Delay(TimeSpan.FromSeconds(1), clock, stoppingToken);
+                try
+                {
+                    await ProcessNext(stoppingToken);
+                    await RecoverCheckout(stoppingToken);
+                    await DiscoverInvoices(stoppingToken);
+                }
+                catch (Exception error) when (!stoppingToken.IsCancellationRequested)
+                {
+                    logger.LogWarning("Checkout inbox temporarily unavailable: {ErrorType}", error.GetType().Name);
+                }
             }
-            catch (Exception error) when (!stoppingToken.IsCancellationRequested)
-            {
-                logger.LogWarning("Checkout inbox temporarily unavailable: {ErrorType}", error.GetType().Name);
-            }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
         }
     }
 
@@ -244,12 +250,12 @@ internal sealed class MercadoPagoInbox(
             return new("pending", "payment_not_approved");
         }
         var processedAt = clock.GetUtcNow();
-        if (payment.ApprovedAt is null || payment.Amount * 100 != attempt.AmountCents ||
-            invoice.DebitDate is null || payment.ApprovedAt > processedAt.AddMinutes(5))
+        if (payment.ApprovedAt is not { } approvedAt || payment.Amount * 100 != attempt.AmountCents ||
+            invoice.DebitDate is not { } debitAt || approvedAt > processedAt.AddMinutes(5))
         {
             return new("review", "payment_amount_or_date_mismatch");
         }
-        var scheduledDebit = BillingCalendar.LocalDate(invoice.DebitDate.Value);
+        var scheduledDebit = BillingCalendar.LocalDate(debitAt);
         if (scheduledDebit > BillingCalendar.LocalDate(processedAt))
         {
             return new("pending", "billing_cycle_in_future");
@@ -268,7 +274,7 @@ internal sealed class MercadoPagoInbox(
         {
             return new("review", "checkout_reference_mismatch");
         }
-        await Checkout.Approve(db, tx, attempt, "mp-test:" + reference, payment.ApprovedAt.Value,
+        await Checkout.Approve(db, tx, attempt, "mp-test:" + reference, approvedAt,
             processedAt, scheduledDebit, configuration, mail);
         return new("applied", "payment_reconciled");
     }

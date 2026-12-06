@@ -1,10 +1,14 @@
 """Mercado Pago responses for the disposable checkout contract."""
 
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+from threading import Condition
+from urllib.parse import parse_qs, urlsplit
 
 
 resources = {}
+reads = {}
+changed = Condition()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -19,19 +23,29 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             self.reply(200, {"ready": True})
+        elif self.path.startswith("/fixtures/read-count?"):
+            path = parse_qs(urlsplit(self.path).query)["path"][0]
+            with changed:
+                count = reads.get(path, 0)
+            self.reply(200, count)
         elif self.headers.get("Authorization") != "Bearer fixture-token":
             self.reply(401, {})
         elif self.path == "/users/me":
             self.reply(200, {"id": 7, "tags": ["test_user"]})
-        elif self.path in resources:
-            self.reply(200, resources[self.path])
         else:
-            self.reply(404, {})
+            with changed:
+                reads[self.path] = reads.get(self.path, 0) + 1
+                status, value = (
+                    (200, resources[self.path]) if self.path in resources else (404, {})
+                )
+            self.reply(status, value)
 
     def do_POST(self):
         data = json.loads(self.request_body())
         if self.path == "/fixtures":
-            resources.update(data)
+            with changed:
+                resources.update(data)
+                changed.notify_all()
             self.reply(200, {})
             return
         if (
@@ -47,6 +61,14 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(201, [])
             return
         identifier = data["external_reference"].replace("-", "")
+        if data["payer_email"] == "controlled@testuser.com":
+            with changed:
+                released = changed.wait_for(
+                    lambda: f"/fixtures/release/{identifier}" in resources, timeout=7
+                )
+            if not released:
+                self.reply(503, {})
+                return
         self.reply(
             201,
             {
@@ -66,4 +88,4 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+    ThreadingHTTPServer(("0.0.0.0", 8080), Handler).serve_forever()

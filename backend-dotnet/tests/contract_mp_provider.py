@@ -1,6 +1,7 @@
 """Live HTTP and PostgreSQL, with Mercado Pago confined to the local fixture."""
 
 from datetime import UTC, datetime, timedelta
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import hmac
 import json
@@ -8,6 +9,7 @@ import os
 from time import monotonic, sleep, time
 from unittest import TestCase, main
 from urllib.error import HTTPError
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
@@ -25,6 +27,24 @@ def fixture(resources):
     )
     with urlopen(request, timeout=5) as response:
         return response.status
+
+
+def fixture_read_count(path):
+    url = (
+        os.environ["MODO_TEST_PROVIDER_URL"]
+        + "/fixtures/read-count?"
+        + urlencode({"path": path})
+    )
+    with urlopen(url, timeout=5) as response:
+        return json.load(response)
+
+
+def await_fixture_read(path, previous):
+    deadline = monotonic() + 10
+    while fixture_read_count(path) <= previous:
+        if monotonic() >= deadline:
+            raise AssertionError(f"The worker did not read the local fixture at {path}")
+        sleep(0.1)
 
 
 def notify(
@@ -187,6 +207,7 @@ class MercadoPagoContract(TestCase):
                 {"currency_id": "USD"},
                 {"transaction_amount": 80},
                 {"date_approved": None},
+                {"date_approved": (datetime.now(UTC) + timedelta(hours=1)).isoformat()},
             ),
             start=2901,
         ):
@@ -210,8 +231,8 @@ class MercadoPagoContract(TestCase):
                 200,
             )
             self.assertEqual(notify(str(index)), 204)
-        outcome = "SELECT count(*) FROM odonto.checkout_provider_inbox WHERE resource_id BETWEEN '2901' AND '2905' AND state='review';"
-        self.assertEqual(await_query(outcome, "5"), "5")
+        outcome = "SELECT count(*) FROM odonto.checkout_provider_inbox WHERE resource_id BETWEEN '2901' AND '2906' AND state='review';"
+        self.assertEqual(await_query(outcome, "6"), "6")
         self.assertEqual(
             clinic.client.request("/clinic/billing/checkout")[1]["state"], "pending"
         )
@@ -300,7 +321,19 @@ class MercadoPagoContract(TestCase):
             clinic.client.request("/clinic/billing/checkout")[1]["state"], "review"
         )
         self.assertEqual(
-            fixture({target: {"results": [result, {**result, "collector_id": 8}]}}), 200
+            fixture(
+                {
+                    target: {
+                        "results": [
+                            {**result, "external_reference": "invalid"},
+                            {**result, "external_reference": str(uuid4())},
+                            {**result, "collector_id": 8},
+                            result,
+                        ]
+                    }
+                }
+            ),
+            200,
         )
         postgres(
             f"UPDATE odonto.checkout_attempts SET reconcile_after=now()-interval '1 minute' WHERE id='{identifier}';"
@@ -317,6 +350,68 @@ class MercadoPagoContract(TestCase):
             (retry["id"], retry["checkoutUrl"]), (str(identifier), result["init_point"])
         )
 
+    def test_BIL_02_late_checkout_response_cannot_replace_reconciled_or_removed_attempt(
+        self,
+    ):
+        for outcome in ("approved", "removed"):
+            with self.subTest(outcome=outcome):
+                clinic = ClinicFixture()
+                identifier = uuid4()
+                state = f"SELECT state FROM odonto.checkout_attempts WHERE id='{identifier}';"
+                with ThreadPoolExecutor(max_workers=1) as pool:
+                    pending = pool.submit(
+                        self.checkout, clinic, identifier, "controlled@testuser.com"
+                    )
+                    try:
+                        self.assertEqual(await_query(state, "creating"), "creating")
+                        if outcome == "approved":
+                            payment = {
+                                "status": "approved",
+                                "live_mode": False,
+                                "collector_id": 7,
+                                "currency_id": "BRL",
+                                "transaction_amount": 79,
+                                "date_approved": datetime.now(UTC).isoformat(),
+                            }
+                            self.assertEqual(
+                                fixture(
+                                    {
+                                        "/authorized_payments/9201": invoice_for(
+                                            identifier.hex, 9202
+                                        ),
+                                        "/v1/payments/9202": payment,
+                                        f"/preapproval/{identifier.hex}": {
+                                            "id": identifier.hex,
+                                            "collector_id": 7,
+                                            "external_reference": str(identifier),
+                                            "status": "authorized",
+                                        },
+                                    }
+                                ),
+                                200,
+                            )
+                            self.assertEqual(notify("9201"), 204)
+                            self.assertEqual(await_query(state, "approved"), "approved")
+                        else:
+                            postgres(
+                                f"DELETE FROM odonto.checkout_attempts WHERE id='{identifier}';"
+                            )
+                    finally:
+                        self.assertEqual(
+                            fixture({f"/fixtures/release/{identifier.hex}": True}), 200
+                        )
+                    status, result = pending.result(timeout=8)
+
+                if outcome == "approved":
+                    self.assertEqual(
+                        (status, result["id"], result["state"]),
+                        (200, str(identifier), "approved"),
+                    )
+                    self.assertEqual(postgres(state), "approved")
+                else:
+                    self.assertEqual((status, result["code"]), (404, "not_found"))
+                    self.assertEqual(postgres(state), "")
+
     def test_BIL_04_periodic_reconciliation_recovers_an_invoice_without_webhook(self):
         clinic = ClinicFixture()
         identifier = uuid4()
@@ -329,6 +424,7 @@ class MercadoPagoContract(TestCase):
                             {"id": 5101, "preapproval_id": identifier.hex},
                             {"id": 5101, "preapproval_id": identifier.hex},
                             {"id": 5102, "preapproval_id": "different-checkout"},
+                            {"id": 0, "preapproval_id": identifier.hex},
                         ]
                     },
                     "/authorized_payments/5101": invoice_for(identifier.hex, 5111),
@@ -356,12 +452,141 @@ class MercadoPagoContract(TestCase):
         )
         self.assertEqual(
             postgres(
-                "SELECT count(*) FROM odonto.checkout_provider_inbox WHERE resource_id='5102';"
+                "SELECT count(*) FROM odonto.checkout_provider_inbox WHERE resource_id IN ('5102','0');"
             ),
             "0",
         )
         self.assertEqual(
             clinic.client.request("/clinic/billing/checkout")[1]["state"], "approved"
+        )
+
+    def test_BIL_04_periodic_poll_recovers_after_unusable_provider_responses(self):
+        clinic = ClinicFixture()
+        identifier = uuid4()
+        self.assertEqual(
+            self.checkout(clinic, identifier, "timeout@testuser.com")[1]["state"],
+            "review",
+        )
+        target = "/preapproval/search?payer_email=timeout%40testuser.com"
+        due = f"UPDATE odonto.checkout_attempts SET reconcile_after=now() WHERE id='{identifier}';"
+        state = f"SELECT state FROM odonto.checkout_attempts WHERE id='{identifier}';"
+        contract = {
+            "id": identifier.hex,
+            "collector_id": 7,
+            "external_reference": str(identifier),
+            "status": "authorized",
+            "init_point": "https://www.mercadopago.com.br/subscriptions/checkout",
+        }
+        for payload in (
+            [],
+            None,
+            {"results": None},
+            {"results": [{**contract, "id": ""}]},
+            {"results": [{**contract, "status": "cancelled"}]},
+            {
+                "results": [
+                    {**contract, "init_point": "https://invalid.example.test/checkout"}
+                ]
+            },
+        ):
+            with self.subTest(payload=payload):
+                before = fixture_read_count(target)
+                self.assertEqual(fixture({target: payload}), 200)
+                postgres(due)
+                await_fixture_read(target, before)
+                self.assertEqual(postgres(state), "review")
+
+        self.assertEqual(fixture({target: {"results": [contract]}}), 200)
+        postgres(due)
+        self.assertEqual(await_query(state, "pending"), "pending")
+        self.assertEqual(
+            postgres(
+                f"SELECT provider_id FROM odonto.checkout_attempts WHERE id='{identifier}';"
+            ),
+            identifier.hex,
+        )
+
+    def test_BIL_06_unknown_or_conflicting_cancellations_leave_existing_checkout_untouched(
+        self,
+    ):
+        clinic = ClinicFixture()
+        identifier = uuid4()
+        self.assertEqual(self.checkout(clinic, identifier)[1]["state"], "pending")
+        cases = {
+            "fixturemissingcancel": "checkout_unavailable",
+            "fixtureorphanedcancel": "checkout_unavailable",
+            "fixtureconflictingcancel": "checkout_reference_mismatch",
+        }
+        self.assertEqual(
+            fixture(
+                {
+                    "/preapproval/fixtureorphanedcancel": {
+                        "id": "fixtureorphanedcancel",
+                        "collector_id": 7,
+                        "status": "cancelled",
+                    },
+                    "/preapproval/fixtureconflictingcancel": {
+                        "id": "fixtureconflictingcancel",
+                        "collector_id": 7,
+                        "status": "cancelled",
+                        "external_reference": str(identifier),
+                    },
+                }
+            ),
+            200,
+        )
+        for id_, reason in cases.items():
+            self.assertEqual(notify(id_, topic="subscription_preapproval"), 204)
+            result = f"SELECT result FROM odonto.checkout_provider_inbox WHERE resource_id='{id_}';"
+            self.assertEqual(await_query(result, reason), reason)
+        self.assertEqual(
+            postgres(
+                f"SELECT state || ':' || provider_id FROM odonto.checkout_attempts WHERE id='{identifier}';"
+            ),
+            f"pending:{identifier.hex}",
+        )
+
+    def test_BIL_03_provider_approval_cannot_charge_a_clinic_marked_for_demonstration(
+        self,
+    ):
+        clinic = ClinicFixture()
+        identifier = uuid4()
+        self.assertEqual(self.checkout(clinic, identifier)[1]["state"], "pending")
+        postgres(
+            f"UPDATE odonto.subscriptions SET is_demonstration=true WHERE clinic_id='{clinic.clinic}';"
+        )
+        self.assertEqual(
+            fixture(
+                {
+                    "/authorized_payments/9301": invoice_for(identifier.hex, 9302),
+                    "/v1/payments/9302": {
+                        "status": "approved",
+                        "live_mode": False,
+                        "collector_id": 7,
+                        "currency_id": "BRL",
+                        "transaction_amount": 79,
+                        "date_approved": datetime.now(UTC).isoformat(),
+                    },
+                }
+            ),
+            200,
+        )
+        self.assertEqual(notify("9301"), 204)
+        self.assertEqual(
+            await_query(
+                "SELECT result FROM odonto.checkout_provider_inbox WHERE resource_id='9301';",
+                "demonstration_billing_disabled",
+            ),
+            "demonstration_billing_disabled",
+        )
+        self.assertEqual(
+            postgres(
+                f"SELECT count(*) FROM odonto.checkout_test_payments WHERE checkout_id='{identifier}';"
+            ),
+            "0",
+        )
+        self.assertEqual(
+            clinic.client.request("/clinic/billing/checkout")[1]["state"], "pending"
         )
 
     def test_BIL_04_transient_invoice_failures_enter_review_after_the_retry_limit(self):
@@ -691,18 +916,23 @@ class MercadoPagoContract(TestCase):
         self.assertEqual(await_query(state, "applied"), "applied")
         paid_until = f"SELECT test_paid_until FROM odonto.subscriptions WHERE clinic_id='{clinic.clinic}';"
         before = postgres(paid_until)
-        self.assertEqual(
-            fixture({payment_path: {**approved, "transaction_amount_refunded": 20}}),
-            200,
-        )
-        self.assertEqual(notify("9101"), 204)
-        self.assertEqual(await_query(state, "review"), "review")
-        self.assertEqual(
-            postgres(
-                "SELECT result FROM odonto.checkout_provider_inbox WHERE resource_id='9101';"
-            ),
-            "payment_reversal",
-        )
+        for reversal in (
+            {"status": "refunded"},
+            {"status": "charged_back"},
+            {"transaction_amount_refunded": 20},
+        ):
+            with self.subTest(reversal=reversal):
+                before_read = fixture_read_count(payment_path)
+                self.assertEqual(fixture({payment_path: {**approved, **reversal}}), 200)
+                self.assertEqual(notify("9101"), 204)
+                await_fixture_read(payment_path, before_read)
+                self.assertEqual(await_query(state, "review"), "review")
+                self.assertEqual(
+                    postgres(
+                        "SELECT result FROM odonto.checkout_provider_inbox WHERE resource_id='9101';"
+                    ),
+                    "payment_reversal",
+                )
         self.assertEqual(postgres(paid_until), before)
         self.assertEqual(
             postgres(

@@ -80,13 +80,16 @@ internal static class Demonstration
     {
         var actor = await access.RequireAsync(http);
         actor.RequireRole("operator");
-        if (configuration.GetValue<Guid?>("App:DemoClinicId") != clinicId)
+        if (!IsConfiguredClinic(configuration, clinicId))
         {
             throw ApiException.NotFound();
         }
 
         return actor;
     }
+
+    internal static bool IsConfiguredClinic(IConfiguration configuration, Guid clinicId) =>
+        configuration.GetValue<Guid?>("App:DemoClinicId") is { } configured && configured == clinicId;
 }
 
 internal sealed record DemonstrationInput(string? Plan, string? Reason);

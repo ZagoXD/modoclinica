@@ -9,7 +9,7 @@ from uuid import uuid4
 from contract_clinic import ClinicFixture
 from contract_identity import mailbox
 from http_support import Client
-from stack_sql import postgres
+from stack_sql import postgres, postgres_transaction, wait_for_postgres
 from whatsapp_support import set_whatsapp_local_hour
 
 
@@ -445,6 +445,98 @@ class ReleaseContract(TestCase):
             "1",
         )
 
+    def test_V2_03_interrupted_checkout_read_does_not_leak_database_details(self):
+        clinic = ClinicFixture()
+        lock_name = f"checkout-read-{uuid4()}"
+        read_query = """wait_event_type='Lock' AND
+            query LIKE '%FROM odonto.checkout_attempts WHERE clinic_id%ORDER BY created_at DESC,id DESC LIMIT 1%'"""
+        with (
+            ThreadPoolExecutor(max_workers=1) as pool,
+            postgres_transaction() as execute,
+        ):
+            execute(
+                f"SET application_name = '{lock_name}'; "
+                "LOCK TABLE odonto.checkout_attempts IN ACCESS EXCLUSIVE MODE;"
+            )
+            wait_for_postgres(
+                "SELECT EXISTS (SELECT 1 FROM pg_stat_activity "
+                f"WHERE application_name = '{lock_name}' AND state='idle in transaction');",
+                "The test transaction did not lock checkout attempts",
+            )
+            pending = pool.submit(clinic.client.request, "/clinic/billing/checkout")
+            wait_for_postgres(
+                f"SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE {read_query});",
+                "The checkout read did not reach the database",
+            )
+            self.assertEqual(
+                postgres(
+                    f"SELECT pg_cancel_backend(pid) FROM pg_stat_activity WHERE {read_query};"
+                ),
+                "t",
+            )
+            status, problem = pending.result(timeout=8)
+        self.assertEqual(status, 500)
+        self.assertNotIn("checkout_attempts", str(problem))
+        self.assertNotIn("57014", str(problem))
+        self.assertEqual(clinic.client.request("/clinic/billing/checkout"), (204, None))
+
+    def test_V2_04_simulation_returns_not_found_if_attempt_is_removed_while_waiting(
+        self,
+    ):
+        clinic = ClinicFixture()
+        operator, _, _ = clinic.actor_client("operator")
+        identifier = uuid4()
+        status, attempt = clinic.client.request(
+            "/clinic/billing/checkout",
+            "POST",
+            {
+                "id": str(identifier),
+                "plan": "solo",
+                "offerVersion": 1,
+                "payerEmail": "buyer@example.test",
+            },
+        )
+        self.assertEqual((status, attempt["state"]), (200, "pending"))
+        with (
+            ThreadPoolExecutor(max_workers=1) as pool,
+            postgres_transaction() as execute,
+        ):
+            lock_name = f"checkout-removal-{identifier}"
+            execute(
+                f"SET application_name = '{lock_name}'; "
+                f"SELECT clinic_id FROM odonto.subscriptions WHERE clinic_id='{clinic.clinic}' FOR UPDATE;"
+            )
+            wait_for_postgres(
+                "SELECT EXISTS (SELECT 1 FROM pg_stat_activity "
+                f"WHERE application_name = '{lock_name}' AND state='idle in transaction');",
+                "The test transaction did not lock the subscription",
+            )
+            pending = pool.submit(
+                operator.request,
+                f"/operations/billing/checkouts/{identifier}/simulate",
+                "POST",
+                {"state": "approved"},
+            )
+            wait_for_postgres(
+                "SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE wait_event_type = 'Lock' "
+                "AND query LIKE '%WHERE s.clinic_id%FOR UPDATE OF s%');",
+                "The simulation did not reach the subscription lock",
+            )
+            execute(
+                f"DELETE FROM odonto.checkout_attempts WHERE id='{identifier}'; COMMIT;"
+            )
+            status, problem = pending.result(timeout=8)
+        self.assertEqual((status, problem["code"]), (404, "not_found"))
+        self.assertEqual(
+            postgres(
+                f"SELECT count(*) FROM odonto.checkout_test_payments WHERE checkout_id='{identifier}';"
+            ),
+            "0",
+        )
+        self.assertEqual(
+            clinic.client.request("/clinic/subscription")[1]["plan"]["code"], "clinic"
+        )
+
     def test_V2_04_rejected_payment_does_not_activate_or_emit(self):
         clinic = ClinicFixture()
         operator, _, _ = clinic.actor_client("operator")
@@ -518,6 +610,16 @@ class ReleaseContract(TestCase):
                 admin_subscription = demo_admin.request("/clinic/subscription")[1]
                 self.assertEqual(admin_subscription["plan"]["code"], "clinic")
                 self.assertNotIn("checkoutAvailable", admin_subscription)
+                status, quote = demo_admin.request(
+                    "/clinic/billing/quote",
+                    "POST",
+                    {
+                        "plan": "clinic",
+                        "offerVersion": 1,
+                        "addons": [],
+                    },
+                )
+                self.assertEqual((status, quote["canStartTestCheckout"]), (200, False))
                 status, problem = demo_admin.request(
                     "/clinic/billing/checkout",
                     "POST",

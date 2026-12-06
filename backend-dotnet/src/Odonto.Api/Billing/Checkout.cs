@@ -140,7 +140,8 @@ internal static class Checkout
             WHERE id=@Id AND state='creating'
             RETURNING
             """ + " " + Columns, update);
-        return TypedResults.Ok(ToView(stored ?? await ByReference(db, null, created.Id) ?? created));
+        var current = stored ?? await ByReference(db, null, created.Id) ?? throw ApiException.NotFound();
+        return TypedResults.Ok(ToView(current));
     }
 
     private static async Task<IResult> Simulate(

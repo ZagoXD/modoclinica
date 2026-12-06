@@ -20,6 +20,7 @@ public sealed class MercadoPagoProviderTests
     [InlineData("{\"id\":7,\"tags\":[]}", false, false)]
     [InlineData("{\"id\":7}", false, false)]
     [InlineData("{\"id\":8,\"tags\":[\"test_user\"]}", false, false)]
+    [InlineData("null", false, false)]
     [InlineData("", false, true)]
     public async Task CreationVerifiesTheSellerAndProducesTheHostedRequest(string identity, bool creates, bool fails)
     {
@@ -82,6 +83,21 @@ public sealed class MercadoPagoProviderTests
         registration["Billing:TestAccessToken"] = null;
         var error = await Assert.ThrowsAsync<ApiException>(() => new MercadoPagoTest(http, registration).Create(Attempt, Dev, default));
         Assert.Equal("checkout_unavailable", error.Code);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    public async Task MissingTestSellerStopsBeforeUsingTheNetwork(string? seller)
+    {
+        using var transport = new FixtureTransport((_, _) => throw new InvalidOperationException("No outbound request expected."));
+        using var http = Client(transport);
+        var registration = Configuration();
+        registration["Billing:TestSellerId"] = seller;
+        var error = await Assert.ThrowsAsync<ApiException>(() => new MercadoPagoTest(http, registration).Create(Attempt, Dev, default));
+
+        Assert.Equal("checkout_test_identity", error.Code);
+        Assert.Equal(0, transport.Calls);
     }
 
     private static HttpClient Client(HttpMessageHandler handler) =>
