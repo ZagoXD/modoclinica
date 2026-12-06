@@ -213,6 +213,55 @@ test("CT-01 proxy não segue redirecionamento da API", async (t) => {
   assert.equal(fetch.mock.calls[0].arguments[1].redirect, "manual");
 });
 
+test("ASVS-03 recusa destino fora da lista sem encaminhar dados", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({}),
+  );
+  try {
+    for (const base of [
+      "https://outside.example.test",
+      "https://api:8443/other",
+      "https://user@api:8443",
+      "https://api:8443?query=1",
+      "not-a-url",
+    ]) {
+      vi.stubEnv("INTERNAL_API_URL", base);
+      const response = await GET(request("GET"), params(["version"]));
+      assert.equal(response.status, 502, base);
+      assert.equal(response.headers.get("cache-control"), "no-store");
+    }
+    assert.equal(fetch.mock.callCount(), 0);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test("ASVS-03 aceita as origens internas de desenvolvimento e implantação", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({}),
+  );
+  const origins = [
+    "http://localhost:8080",
+    "http://api:8080",
+    "https://api:8443",
+  ];
+  try {
+    for (const base of origins) {
+      vi.stubEnv("INTERNAL_API_URL", base);
+      assert.equal(
+        (await GET(request("GET"), params(["version"]))).status,
+        200,
+      );
+    }
+    assert.deepEqual(
+      fetch.mock.calls.map(({ arguments: [url] }) => url.origin),
+      origins,
+    );
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
 test("CT-01 proxy recusa segmento relativo sem contatar a API", async (t) => {
   const fetch = t.mock.method(globalThis, "fetch");
   for (const segment of [".", ".."]) {

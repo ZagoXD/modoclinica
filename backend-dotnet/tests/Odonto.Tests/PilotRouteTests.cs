@@ -87,6 +87,22 @@ public sealed class PilotRouteTests
     }
 
     [Theory]
+    [InlineData("reception", "https://modoclinica.com", false, true)]
+    [InlineData("dentist", "https://modoclinica.com", true, true)]
+    [InlineData("reception", "https://dev.modoclinica.com", true, false)]
+    [InlineData("dentist", "https://dev.modoclinica.com", false, true)]
+    public void UniversalMfaRequiresEachRoleOutsideTheSyntheticDevException(
+        string role, string origin, bool passwordOnly, bool expected)
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Configuration["App:PublicOrigin"] = origin;
+        builder.Configuration["App:PasswordOnlySyntheticDev"] = passwordOnly.ToString();
+        builder.Configuration["App:RequireMfaForAll"] = "true";
+
+        Assert.Equal(expected, IdentityEndpoints.RequiresMfa(role, builder.Configuration));
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task MockBillingAndProvisioningAreOnlyPublishedWhenEnabled(bool enabled)

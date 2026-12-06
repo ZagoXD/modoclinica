@@ -6,7 +6,8 @@ using Odonto.Api.Infrastructure;
 
 namespace Odonto.Api.Identity;
 
-internal sealed class SessionAccess(NpgsqlDataSource dataSource, TimeProvider clock, IWebHostEnvironment environment)
+internal sealed class SessionAccess(NpgsqlDataSource dataSource, TimeProvider clock, IWebHostEnvironment environment,
+    IConfiguration configuration)
 {
     private const string LocalCookie = "odonto_session";
     private const string SecureCookie = "__Host-odonto_session";
@@ -41,10 +42,11 @@ internal sealed class SessionAccess(NpgsqlDataSource dataSource, TimeProvider cl
             LEFT JOIN odonto.clinics c ON c.id = u.clinic_id
             WHERE u.id = s.user_id AND s.token_hash = @hash
               AND s.expires_at > @now AND s.last_seen_at > @idleSince AND u.active
+              AND (NOT @requireMfa OR s.mfa_verified)
               AND (u.clinic_id IS NULL OR c.state = 'active')
             RETURNING u.id, u.clinic_id AS "ClinicId", u.dentist_id AS "DentistId", u.role,
                       u.notes_access AS "NotesAccess"
-            """, new { hash = Hash(token), now, idleSince = now - InactivityTimeout },
+            """, new { hash = Hash(token), now, idleSince = now - InactivityTimeout, requireMfa = IdentityEndpoints.RequiresMfaForAll(configuration) },
             cancellationToken: http.RequestAborted)) ?? throw ApiException.Unauthorized();
     }
 }

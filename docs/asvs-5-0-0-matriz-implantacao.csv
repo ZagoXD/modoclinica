@@ -132,13 +132,13 @@ v5.0.0-6.4.4,2,aplicável,não conforme,não conforme,Códigos de recuperação 
 v5.0.0-6.4.5,3,selecionado_por_risco,pendente,pendente,Selecionado para proteger instalação do primeiro fator e recuperação privilegiada. Revisar fluxo de convite e links e gestão de recuperação.
 v5.0.0-6.4.6,3,selecionado_por_risco,pendente,pendente,Selecionado para proteger instalação do primeiro fator e recuperação privilegiada. Revisar fluxo de convite e links e gestão de recuperação.
 v5.0.0-6.5.1,2,aplicável,parcial,parcial,MfaContract cobre consumo de TOTP e código de recuperação e AccountLinks impede reuso. Vincular a evidência AWS a todas as formas de código.
-v5.0.0-6.5.2,2,aplicável,pendente,pendente,Inventariar bits e algoritmos de armazenamento para tokens e TOTP e códigos de recuperação e confirmar o limiar de 112 bits.
-v5.0.0-6.5.3,2,aplicável,parcial,parcial,Revise RandomNumberGenerator em SessionAccess e Authenticator e a entropia dos códigos de recuperação por tipo.
-v5.0.0-6.5.4,2,aplicável,parcial,parcial,Revise RandomNumberGenerator em SessionAccess e Authenticator e a entropia dos códigos de recuperação por tipo.
+v5.0.0-6.5.2,2,aplicável,conforme,conforme,Os códigos de recuperação são gerados com 128 bits do CSPRNG e armazenados como SHA-256. O contrato de MFA verifica uso e revogação. A semente TOTP é protegida com ASP.NET Data Protection.
+v5.0.0-6.5.3,2,aplicável,conforme,conforme,O gerador criptográfico do runtime fornece 160 bits para a semente TOTP e 128 bits por código de recuperação. Tokens opacos de sessão e desafio usam 256 bits.
+v5.0.0-6.5.4,2,aplicável,conforme,conforme,Cada código de recuperação tem 128 bits de entropia e é apresentado em 32 caracteres hexadecimais. A aplicação não emite códigos MFA fora de banda.
 v5.0.0-6.5.5,2,aplicável,parcial,conforme,A janela TOTP aceita só os 30 segundos do intervalo atual. Ensaio de produção recusou o código anterior e confirmou o atual. Dev usa exceção de MFA no piloto sintético.
 v5.0.0-6.5.6,3,selecionado_por_risco,pendente,pendente,Revogação dos fatores de administradores e operadores.
 v5.0.0-6.5.7,3,não aplicável,não aplicável,não aplicável,A 1.0 não implementa biometria ou push MFA ou autenticação de usuário por asserções criptográficas externas.
-v5.0.0-6.5.8,3,selecionado_por_risco,pendente,pendente,Fonte de tempo para MFA de contas privilegiadas.
+v5.0.0-6.5.8,3,selecionado_por_risco,conforme,conforme,A API verifica os códigos com TimeProvider.System e não recebe horário do cliente. Em dev e produção o chronyd estava ativo com Amazon Time Sync Service 169.254.169.123 e Leap status Normal.
 v5.0.0-6.6.1,2,não aplicável,não aplicável,não aplicável,A aplicação não usa PSTN ou federação de autenticação de usuários. OIDC do deploy é controle de infraestrutura separado.
 v5.0.0-6.6.2,2,aplicável,parcial,parcial,Links são vinculados a usuário e finalidade e as rotas de identidade têm rate limit. Revisar vínculos e bloqueios para cada desafio.
 v5.0.0-6.6.3,2,aplicável,parcial,parcial,Links são vinculados a usuário e finalidade e as rotas de identidade têm rate limit. Revisar vínculos e bloqueios para cada desafio.

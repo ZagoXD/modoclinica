@@ -338,7 +338,15 @@ class MfaContract(unittest.TestCase):
             {"challenge": challenge["challenge"], "code": totp(challenge["secret"])},
         )
         self.assertEqual(status, 200)
-        self.assertEqual(client.request("/auth/me")[1]["role"], "admin")
+        actor = client.request("/auth/me")[1]
+        self.assertEqual(actor["role"], "admin")
+        self.assertEqual(client.request("/auth/refresh", "POST")[0], 204)
+        self.assertEqual(
+            postgres(
+                f"SELECT mfa_verified FROM odonto.sessions WHERE user_id='{actor['id']}';"
+            ),
+            "t",
+        )
         self.check_multi_record_export(client)
         code = result["recoveryCodes"][0]
         other = Client()

@@ -47,8 +47,8 @@ Os ambientes publicados usam o cookie `__Host-odonto_session` com `Secure`, `Htt
 
 | Caminho | Credencial e emissão de sessão |
 | --- | --- |
-| Login de recepção ou dentista | Senha verificada pelo backend, com emissão de novo cookie. |
-| Login de administrador ou operador | Senha e verificação de desafio MFA antes da emissão do cookie em produção. Em dev AWS, a exceção de senha simples vale só na origem sintética configurada. |
+| Login de qualquer perfil em produção | Senha e verificação de desafio MFA antes da emissão do cookie. A renovação preserva a evidência do segundo fator e o limite de duração da sessão. |
+| Login de teste | Em dev AWS, a exceção de senha simples vale só na origem sintética configurada. A stack local mantém MFA para os perfis privilegiados e testa adicionalmente a política geral. |
 | Convite e redefinição | Token vinculado à conta e à finalidade. O consumo altera a credencial, revoga sessões anteriores e leva o usuário à autenticação normal. |
 | Troca de senha | Uma sessão ativa e a senha atual autorizam a mudança, que revoga as sessões e não emite outra. Um novo login aplica a política de MFA do perfil. |
 | Renovação e logout | Renovação exige sessão válida e mantém o vencimento original. Logout remove a sessão do banco. |
@@ -60,6 +60,8 @@ Em **Minha conta**, cada perfil pode trocar a própria senha com uma sessão ati
 A validação compartilhada consulta localmente as primeiras 6.000 senhas distintas do corpus XATO ordenado por frequência que atendem ao intervalo de 12 a 128 unidades UTF-16 da política. O artefato contém somente impressões SHA-256 sobre as sequências UTF-8 originais. SHA-256 serve para consulta à lista e a aplicação continua armazenando as credenciais com o `PasswordHasher`. A consulta não transmite senhas nem seus hashes para fora da aplicação. Para atualizar o artefato, fixe a revisão da fonte, filtre as entradas decodificáveis em UTF-8 dentro do intervalo, mantenha a ordem de frequência até atingir 6.000 entradas únicas e grave as impressões ordenadas lexicograficamente em blocos binários de 32 bytes. Atualize a referência, a licença e o teste de integridade junto com o arquivo. [Origem e ordenação do corpus](https://github.com/danielmiessler/SecLists/blob/66fffe1c4a2cd5318d6dd33259762717e9e2a09a/Passwords/Common-Credentials/README.md#xato-net-10-million-passwordstxt) · [Licença incluída](../backend-dotnet/src/Odonto.Api/Identity/RejectedPasswords.LICENSE.txt)
 
 Códigos TOTP são aceitos apenas no intervalo corrente de 30 segundos. O intervalo usado é registrado para impedir reuso. Em caso de relógios divergentes, a pessoa pode sincronizar o dispositivo e usar o próximo código ou recorrer a um dos códigos de recuperação disponíveis. O desafio de autenticação dura cinco minutos.
+
+A implantação que ativa MFA para todos os perfis exige que a sessão traga a prova registrada pela etapa de segundo fator. Sessões anteriores sem essa prova precisam de novo login em produção. A recuperação assistida após perder tanto o autenticador quanto os códigos de recuperação permanece na ASVS-02.
 
 Na 1.0, a sessão termina após 30 minutos de inatividade ou oito horas desde o login. Renovar a sessão troca o token e preserva a hora-limite original. Esses limites reduzem a exposição de sessões abandonadas em estações de recepção e exigem nova autenticação ao fim de um turno de oito horas. Alterações de credencial e desativação de usuário revogam sessões. Os casos de contrato HTTP se encontram em `SessionContract`. A revisão dos controles de sessão inclui a análise do risco por perfil e ações que exigem reautenticação. [Matriz da implantação](asvs-5-0-0-matriz-implantacao.csv)
 
