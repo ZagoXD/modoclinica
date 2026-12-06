@@ -379,7 +379,7 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   await expect(site.getByText(/Aguardando verificação/)).toBeVisible();
   await site.getByLabel("Nome público").fill("Site de Aceite");
   await site
-    .getByLabel("Apresentação")
+    .getByRole("textbox", { name: "Apresentação", exact: true })
     .fill("Atendimento publicado somente após a verificação.");
   await site.getByRole("button", { name: "Salvar rascunho" }).click();
   await site.getByText("Prévia do rascunho salvo").click();
