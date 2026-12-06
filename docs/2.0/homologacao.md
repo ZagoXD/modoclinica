@@ -35,3 +35,16 @@ Para preparar acessos sintéticos em um ambiente ainda sem operações, gerar a 
 | Produção, piloto pago posterior | Primeiro pagamento real e NFS-e real somente após aceite da [issue fiscal](https://github.com/ZagoXD/modoclinica/issues/166) e demais verificações comerciais e de privacidade aplicáveis. |
 
 Testar concessão cruzada, tentativa por admin da clínica de criar a própria concessão, troca indevida de tenant, expiração com jobs em fila, revogação concorrente, destinatário não permitido, destino de dev em callback de produção, isolamento de métricas e zero chamadas aos adapters comerciais/fiscais na demo. Registrar duração, operador, confirmação de nenhum evento fiscal ou pagamento e, se houver WhatsApp real, Message SIDs e custos sem dados pessoais nas evidências públicas.
+
+## Evidências de 6 de dezembro de 2026
+
+| Ambiente | Verificação | Resultado |
+| --- | --- | --- |
+| CI | [PR #167](https://github.com/ZagoXD/modoclinica/pull/167) e [PR #168](https://github.com/ZagoXD/modoclinica/pull/168) | Merges com todos os checks obrigatórios aprovados. [Cobertura final do PR #168](https://github.com/ZagoXD/modoclinica/actions/runs/47664844747) em 4.922/4.937 linhas (99,7%) e 2.345/2.374 ramificações (98,8%). |
+| Dev | [Deploy e revalidação da configuração](https://github.com/ZagoXD/modoclinica/actions/runs/47663992129) | Acesso autenticado dos três perfis. Dois sites HTTPS para clínicas fictícias distintas, isolamento, publicação, rollback e desativação demonstrados. |
+| Dev | Checkout Mercado Pago Teste | A API publicada devolveu o checkout hospedado. A mesma operação devolveu o mesmo checkout. Um pagador fora do domínio de teste e um callback sem assinatura foram recusados. A confirmação por cartão de teste e o webhook assinado aguardam autenticação e configuração no painel do Mercado Pago. |
+| Dev | Transporte Lettermint | O provedor aceitou com HTTP 202 uma mensagem fiscal simulada para o endereço de teste. O ensaio foi isolado da cobrança. Ainda falta o envio automático após pagamento aprovado e a confirmação de entrega pelo fluxo de checkout. |
+| Produção | [Promoção da base `52dbff0`](https://github.com/ZagoXD/modoclinica/actions/runs/47664936672) | Clínica fictícia ativa, MFA exigido para administração, recepção e dentista. Operação concedeu acesso temporário. Uma conta administrativa descartável comprovou criação e cancelamento na agenda e foi desativada. A base registrou uma concessão ativa, zero tentativas de checkout, zero pagamentos, zero eventos de faturamento e zero jobs de WhatsApp. |
+| Produção | Ensaio Luma WA | WhatsApp real desativado no parâmetro da release. Os templates de comprovante, lembrete, alteração e cancelamento estavam pendentes de análise da Meta. Nenhuma mensagem foi enviada. |
+
+A conta AWS permaneceu no plano Free ativo. Os arquivos de acesso ficam fora do repositório. A demonstração usa o prazo padrão de 24 horas. A [issue #166](https://github.com/ZagoXD/modoclinica/issues/166) permanece aberta para emissão fiscal real.
