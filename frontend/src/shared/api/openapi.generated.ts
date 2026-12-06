@@ -3322,6 +3322,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/clinic/site/demo-domain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DemoDomainInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClinicSiteView"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/operations/clinics/{clinicId}/site": {
         parameters: {
             query?: never;
@@ -3807,7 +3863,24 @@ export interface paths {
             };
         };
         post?: never;
-        delete?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -5232,6 +5305,9 @@ export interface components {
             /** Format: int32 */
             closes: null | number | string;
         };
+        DemoDomainInput: {
+            hostname: null | string;
+        };
         DemonstrationInput: {
             plan: null | string;
             reason: null | string;
@@ -5244,6 +5320,7 @@ export interface components {
         DemoWhatsAppChannel: {
             sender: string;
             enabled: boolean;
+            linked: boolean;
         };
         DemoWhatsAppInput: {
             enabled: null | boolean;

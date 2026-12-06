@@ -20,6 +20,7 @@ internal static class WhatsAppEndpoints
         api.MapPut("/operations/clinics/{clinicId:guid}/whatsapp", Configure);
         api.MapGet("/clinic/whatsapp/demo-channel", ReadDemoChannel);
         api.MapPut("/clinic/whatsapp/demo-channel", UpdateDemoChannel);
+        api.MapDelete("/clinic/whatsapp/demo-channel", DetachDemo).Produces(204);
         api.MapGet("/clinic/whatsapp/activity", Activity);
         WhatsAppInbox.Map(api);
     }
@@ -62,11 +63,8 @@ internal static class WhatsAppEndpoints
             throw ApiException.NotFound();
         }
 
-        var enabled = await db.QuerySingleAsync<bool>("""
-            SELECT EXISTS (SELECT 1 FROM odonto.whatsapp_channels
-                WHERE clinic_id=@clinic AND sender=@sender AND mode='production_demo' AND enabled)
-            """, new { clinic, sender });
-        return new DemoWhatsAppChannel(sender, enabled);
+        var status = await DemoChannelState(db, null, clinic, sender);
+        return new DemoWhatsAppChannel(sender, status == true, status.HasValue);
     });
 
     private static async Task<DemoWhatsAppChannel> UpdateDemoChannel(DemoWhatsAppInput input, HttpContext http,
@@ -82,16 +80,61 @@ internal static class WhatsAppEndpoints
         }
         await using var db = await database.OpenConnectionAsync(http.RequestAborted);
         await using var tx = await db.BeginTransactionAsync(http.RequestAborted);
-        var subscription = await BillingEndpoints.Get(db, clinic, tx, locked: true);
         var now = clock.GetUtcNow();
-        if (!BillingEndpoints.HasActiveDemonstration(subscription, now))
+        await RequireActiveDemo(db, tx, clinic, now);
+
+        if (!enabled && await DemoChannelState(db, tx, clinic, sender) is null)
         {
-            throw ApiException.NotFound();
+            return new DemoWhatsAppChannel(sender, false, false);
         }
 
         await SaveChannel(db, tx, actor, clinic, sender, "production_demo", enabled, now);
         await tx.CommitAsync(http.RequestAborted);
-        return new DemoWhatsAppChannel(sender, enabled);
+        return new DemoWhatsAppChannel(sender, enabled, true);
+    }
+
+    private static Task<bool?> DemoChannelState(NpgsqlConnection db, NpgsqlTransaction? tx, Guid clinic, string sender) =>
+        db.QuerySingleOrDefaultAsync<bool?>("""
+            SELECT enabled FROM odonto.whatsapp_channels
+            WHERE clinic_id=@clinic AND sender=@sender AND mode='production_demo'
+            """, new { clinic, sender }, tx);
+
+    private static async Task<IResult> DetachDemo(HttpContext http, SessionAccess access, NpgsqlDataSource database,
+        IConfiguration configuration, TimeProvider clock)
+    {
+        var actor = await access.RequireAsync(http);
+        actor.RequireRole("admin");
+        var clinic = actor.RequireClinic();
+        var sender = DemoSender(clinic, configuration);
+        await using var db = await database.OpenConnectionAsync(http.RequestAborted);
+        await using var tx = await db.BeginTransactionAsync(http.RequestAborted);
+        var now = clock.GetUtcNow();
+        await RequireActiveDemo(db, tx, clinic, now);
+
+        var changed = await db.ExecuteAsync("""
+            DELETE FROM odonto.whatsapp_channels WHERE clinic_id=@clinic AND sender=@sender AND mode='production_demo'
+            """, new { clinic, sender }, tx);
+        if (changed != 0)
+        {
+            await db.ExecuteAsync("""
+                UPDATE odonto.whatsapp_jobs SET invalidated_at=COALESCE(invalidated_at,@now),
+                    state=CASE WHEN state='pending' THEN 'superseded' ELSE state END
+                WHERE clinic_id=@clinic AND state IN ('pending','sending')
+                """, new { clinic, now }, tx);
+            await Audit.AddAsync(db, tx, actor, "whatsapp.channel.detached", clinic);
+        }
+
+        await tx.CommitAsync(http.RequestAborted);
+        return TypedResults.NoContent();
+    }
+
+    private static async Task RequireActiveDemo(NpgsqlConnection db, NpgsqlTransaction tx, Guid clinic, DateTimeOffset now)
+    {
+        var subscription = await BillingEndpoints.Get(db, clinic, tx, locked: true);
+        if (!BillingEndpoints.HasActiveDemonstration(subscription, now))
+        {
+            throw ApiException.NotFound();
+        }
     }
 
     internal static string DemoSender(Guid clinic, IConfiguration configuration) =>
@@ -291,5 +334,5 @@ internal static class WhatsAppEndpoints
 
 internal sealed record ChannelInput(string? Sender, bool Enabled);
 internal sealed record DemoWhatsAppInput(bool? Enabled);
-internal sealed record DemoWhatsAppChannel(string Sender, bool Enabled);
+internal sealed record DemoWhatsAppChannel(string Sender, bool Enabled, bool Linked);
 internal sealed record WhatsAppActivity(long Id, Guid AppointmentId, string Kind, string State, DateTime RunAt);

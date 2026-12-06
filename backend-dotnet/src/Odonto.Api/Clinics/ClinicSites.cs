@@ -20,6 +20,8 @@ internal static class ClinicSites
         api.MapPut("/clinic/site/draft", Draft).Produces<ClinicSiteView>();
         api.MapPost("/clinic/site/publication", Publish).Produces<ClinicSiteView>();
         api.MapPost("/clinic/site/rollback", Rollback).Produces<ClinicSiteView>();
+        api.MapPut("/clinic/site/demo-domain", BindDemo).Produces<ClinicSiteView>();
+        api.MapDelete("/clinic/site/demo-domain", DetachDemo).Produces(204);
         api.MapPut("/operations/clinics/{clinicId:guid}/site", Bind).Produces<ClinicSiteView>();
         api.MapDelete("/operations/clinics/{clinicId:guid}/site", Pause);
     }
@@ -220,13 +222,81 @@ internal static class ClinicSites
     {
         var actor = await access.RequireAsync(http);
         actor.RequireRole("operator");
+        return await BindSite(clinicId, Hostname(input.Hostname), input.Verified, actor, http,
+            configuration, database, clock, environment, demo: false);
+    }
+
+    private static async Task<ClinicSiteView> BindDemo(
+        DemoDomainInput input, HttpContext http, SessionAccess access, IConfiguration configuration,
+        NpgsqlDataSource database, TimeProvider clock, IWebHostEnvironment environment)
+    {
+        var actor = await access.RequireAsync(http);
+        actor.RequireRole("admin");
+        var clinic = actor.RequireClinic();
         var host = Hostname(input.Hostname);
+        if (host != DemoHostname(clinic, configuration))
+        {
+            throw ApiException.Invalid("invalid_demo_hostname", "Informe o domínio reservado para esta demonstração.");
+        }
+
+        return await BindSite(clinic, host, true, actor, http, configuration, database, clock, environment, demo: true);
+    }
+
+    private static async Task<IResult> DetachDemo(HttpContext http, SessionAccess access, NpgsqlDataSource database,
+        IConfiguration configuration, TimeProvider clock)
+    {
+        var actor = await access.RequireAsync(http);
+        actor.RequireRole("admin");
+        var clinic = actor.RequireClinic();
+        var host = DemoHostname(clinic, configuration);
         await using var db = await database.OpenConnectionAsync(http.RequestAborted);
         await using var tx = await db.BeginTransactionAsync(http.RequestAborted);
-        await BillingEndpoints.RequireOperational(db, tx, clinicId, clock);
+        await RequireActiveDemo(db, tx, clinic, clock);
+        await DomainExits.RequireNoPending(db, tx, clinic);
+        var changed = await db.ExecuteAsync("""
+            UPDATE odonto.clinic_sites SET hostname=NULL,verified_at=NULL,published=NULL,
+                previous_publication=NULL,published_at=NULL,legacy_entitled_hostname=NULL
+            WHERE clinic_id=@clinic AND hostname=@host
+            """, new { clinic, host }, tx);
+        if (changed != 0)
+        {
+            await Audit.AddAsync(db, tx, actor, "site.hostname.detached", clinic);
+        }
+
+        await tx.CommitAsync(http.RequestAborted);
+        return TypedResults.NoContent();
+    }
+
+    internal static string DemoHostname(Guid clinic, IConfiguration configuration) =>
+        Demonstration.IsConfiguredClinic(configuration, clinic) && configuration["App:DemoSiteHostname"] is { Length: > 0 } host
+            ? host : throw ApiException.NotFound();
+
+    private static async Task RequireActiveDemo(NpgsqlConnection db, NpgsqlTransaction tx, Guid clinic, TimeProvider clock)
+    {
+        var subscription = await BillingEndpoints.Get(db, clinic, tx, locked: true);
+        if (!BillingEndpoints.HasActiveDemonstration(subscription, clock.GetUtcNow()))
+        {
+            throw ApiException.NotFound();
+        }
+    }
+
+    private static async Task<ClinicSiteView> BindSite(Guid clinicId, string host, bool verified, Actor actor,
+        HttpContext http, IConfiguration configuration, NpgsqlDataSource database, TimeProvider clock,
+        IWebHostEnvironment environment, bool demo)
+    {
+        await using var db = await database.OpenConnectionAsync(http.RequestAborted);
+        await using var tx = await db.BeginTransactionAsync(http.RequestAborted);
+        if (demo)
+        {
+            await RequireActiveDemo(db, tx, clinicId, clock);
+        }
+        else
+        {
+            await BillingEndpoints.RequireOperational(db, tx, clinicId, clock);
+        }
         await DomainExits.RequireNoPending(db, tx, clinicId);
         var now = clock.GetUtcNow();
-        if (input.Verified)
+        if (verified)
         {
             var releasedAt = await db.QuerySingleAsync<DateTime?>(
                 "SELECT max(completed_at) FROM odonto.domain_exits WHERE hostname=@host", new { host }, tx);
@@ -235,7 +305,7 @@ internal static class ClinicSites
                 throw ApiException.Conflict("site_not_verified", "A operação precisa apresentar prova vigente de DNS e TLS para este hostname.");
             }
         }
-        if (!input.Verified && await FindSite(db, clinicId, tx) is { PublishedAt: not null } current &&
+        if (!verified && await FindSite(db, clinicId, tx) is { PublishedAt: not null } current &&
             current.Hostname != host && CurrentProof(current.Hostname, clinicId, current.VerifiedAt, current.ReleasedAt, now, configuration, environment))
         {
             throw ApiException.Conflict("site_replacement_unverified", "Verifique o novo domínio antes de substituir o site publicado.");
@@ -253,7 +323,7 @@ internal static class ClinicSites
                   published_at=CASE WHEN odonto.clinic_sites.hostname=excluded.hostname THEN odonto.clinic_sites.published_at END,
                   legacy_entitled_hostname=CASE WHEN odonto.clinic_sites.hostname=excluded.hostname
                     THEN odonto.clinic_sites.legacy_entitled_hostname END
-                """, new { clinicId, host, verifiedAt = input.Verified ? (DateTimeOffset?)now : null }, tx);
+                """, new { clinicId, host, verifiedAt = verified ? (DateTimeOffset?)now : null }, tx);
         }
         catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
         {
@@ -344,3 +414,4 @@ internal sealed record PublishedClinicSite(string Hostname, ClinicSiteContent Co
 internal sealed record ClinicSiteView(string? Hostname, bool Verified, DateTime? PublishedAt, ClinicSiteContent? Draft,
     bool PublicationAllowed);
 internal sealed record SiteHost(string? Hostname, bool Verified);
+internal sealed record DemoDomainInput(string? Hostname);

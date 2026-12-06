@@ -21,9 +21,11 @@ const root = "/clinic/site";
 export function ClinicSiteEditor({
   editable,
   includeDomainExits = false,
+  demoDomain = false,
 }: {
   editable: boolean;
   includeDomainExits?: boolean;
+  demoDomain?: boolean;
 }) {
   const site = useResource<ApiSchema<"ClinicSiteView">>(root);
   const [error, setError] = useState<Error>();
@@ -60,6 +62,14 @@ export function ClinicSiteEditor({
     );
   }
 
+  function bindDomain(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const hostname = new FormData(event.currentTarget).get("hostname");
+    void change("Domínio vinculado", () =>
+      api(root + "/demo-domain", "PUT", { hostname }),
+    );
+  }
+
   const unavailable =
     site.error instanceof ApiError && site.error.status === 404;
   const draft = site.data?.draft;
@@ -67,11 +77,55 @@ export function ClinicSiteEditor({
     <>
       <Card title="Site da clínica">
         {site.pending ? <SkeletonText /> : null}
-        {unavailable ? (
+        {unavailable && !demoDomain ? (
           <p>A operação ainda precisa vincular um domínio à clínica.</p>
         ) : null}
         <Fault error={error ?? (unavailable ? undefined : site.error)} />
         {notice ? <Alert tone="success">{notice}</Alert> : null}
+        {demoDomain && !site.pending && (!site.error || unavailable) ? (
+          site.data?.hostname ? (
+            editable ? (
+              <>
+                <p>Desvincular tira o site do ar e preserva o rascunho.</p>
+                <Button
+                  variant="secondary"
+                  disabled={Boolean(action)}
+                  onClick={() =>
+                    void change("Domínio desvinculado", () =>
+                      api(root + "/demo-domain", "DELETE"),
+                    )
+                  }
+                >
+                  Desvincular domínio
+                </Button>
+              </>
+            ) : null
+          ) : (
+            <>
+              <p>Nenhum domínio vinculado.</p>
+              {editable ? (
+                <form
+                  aria-label="Vincular domínio da demonstração"
+                  onSubmit={bindDomain}
+                >
+                  <Field label="Domínio reservado para a demonstração" required>
+                    {(control) => (
+                      <Input
+                        {...control}
+                        name="hostname"
+                        maxLength={253}
+                        required
+                      />
+                    )}
+                  </Field>
+                  <Button type="submit" disabled={Boolean(action)}>
+                    Vincular domínio
+                  </Button>
+                </form>
+              ) : null}
+            </>
+          )
+        ) : null}
         {site.data ? (
           <>
             {site.data.hostname ? (
@@ -81,9 +135,9 @@ export function ClinicSiteEditor({
                   ? "Domínio verificado"
                   : "Aguardando verificação"}
               </p>
-            ) : (
+            ) : !demoDomain ? (
               <p>A operação ainda precisa vincular um domínio à clínica.</p>
-            )}
+            ) : null}
             {site.data.verified && !site.data.publicationAllowed ? (
               <p>Ative o adicional Site antes de publicar.</p>
             ) : null}

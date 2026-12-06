@@ -11,7 +11,9 @@ export const VinculaEPausa = meta.story({
   render: () => <DemoWhatsApp editable />,
   beforeEach: ({ msw }) => {
     let enabled = false;
+    let linked = false;
     let attempts = 0;
+    let removals = 0;
     let reads = 0;
     msw.use(
       http.get(endpoint, async () => {
@@ -22,7 +24,7 @@ export const VinculaEPausa = meta.story({
             { status: 503 },
           );
         }
-        return HttpResponse.json({ sender, enabled });
+        return HttpResponse.json({ sender, enabled, linked });
       }),
       http.put(endpoint, async ({ request }) => {
         const input = await request.json();
@@ -33,7 +35,18 @@ export const VinculaEPausa = meta.story({
             { status: 503 },
           );
         enabled = !enabled;
-        return HttpResponse.json({ sender, enabled });
+        linked = true;
+        return HttpResponse.json({ sender, enabled, linked });
+      }),
+      http.delete(endpoint, () => {
+        if (++removals === 1)
+          return HttpResponse.json(
+            { title: "Falha ao desvincular." },
+            { status: 503 },
+          );
+        linked = false;
+        enabled = false;
+        return new HttpResponse(null, { status: 204 });
       }),
     );
   },
@@ -45,8 +58,12 @@ export const VinculaEPausa = meta.story({
     await userEvent.click(
       canvas.getByRole("button", { name: "Recarregar remetente" }),
     );
-    await expect(await canvas.findByText("Canal pausado")).toBeVisible();
-    await expect(canvas.getByText("Remetente Twilio " + sender)).toBeVisible();
+    await expect(
+      await canvas.findByText("Nenhum remetente vinculado"),
+    ).toBeVisible();
+    await expect(
+      canvas.getByText("Número Twilio autorizado " + sender),
+    ).toBeVisible();
     await userEvent.click(
       canvas.getByRole("button", { name: "Vincular remetente" }),
     );
@@ -64,6 +81,25 @@ export const VinculaEPausa = meta.story({
       canvas.getByRole("button", { name: "Pausar WhatsApp" }),
     );
     await expect(await canvas.findByText("Canal pausado")).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Reativar WhatsApp" }),
+    );
+    await expect(await canvas.findByText("Remetente vinculado")).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Desvincular remetente" }),
+    );
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Falha ao desvincular.",
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Desvincular remetente" }),
+    );
+    await expect(
+      await canvas.findByText("Nenhum remetente vinculado"),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Vincular remetente" }),
+    ).toBeEnabled();
   },
 });
 
@@ -71,7 +107,9 @@ export const SomenteLeitura = meta.story({
   render: () => <DemoWhatsApp editable={false} />,
   beforeEach: ({ msw }) => {
     msw.use(
-      http.get(endpoint, () => HttpResponse.json({ sender, enabled: true })),
+      http.get(endpoint, () =>
+        HttpResponse.json({ sender, enabled: true, linked: true }),
+      ),
     );
   },
   play: async ({ canvas }) => {

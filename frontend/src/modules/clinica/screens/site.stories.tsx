@@ -244,3 +244,122 @@ export const RascunhoAposEncerramento = meta.story({
     ).toBeNull();
   },
 });
+
+export const DesvinculaEDepoisVinculaDominioDemo = meta.story({
+  render: () => <ClinicSiteEditor editable demoDomain />,
+  beforeEach: ({ msw }) => {
+    const host = "demo-site.example.test";
+    let hostname: string | null = host;
+    let deletions = 0;
+    const snapshot = () => ({
+      hostname,
+      verified: Boolean(hostname),
+      publicationAllowed: Boolean(hostname),
+      draft,
+      publishedAt: null,
+    });
+    msw.use(
+      http.get(root, () => HttpResponse.json(snapshot())),
+      http.delete(root + "/demo-domain", () => {
+        if (++deletions === 1)
+          return HttpResponse.json(
+            { title: "Desvinculação indisponível." },
+            { status: 503 },
+          );
+        hostname = null;
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.put(root + "/demo-domain", async ({ request }) => {
+        const input = (await request.json()) as { hostname: string };
+        if (input.hostname !== host)
+          return HttpResponse.json(
+            { title: "Informe o domínio reservado para esta demonstração." },
+            { status: 400 },
+          );
+        hostname = host;
+        return HttpResponse.json(snapshot());
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Desvincular domínio" }),
+    );
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Desvinculação indisponível.",
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Desvincular domínio" }),
+    );
+    await expect(
+      await canvas.findByText("Nenhum domínio vinculado."),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("textbox", { name: "Nome público" }),
+    ).toHaveValue(draft.name);
+    await expect(
+      canvas.queryByRole("button", { name: "Publicar site" }),
+    ).toBeNull();
+    const address = canvas.getByRole("textbox", {
+      name: "Domínio reservado para a demonstração",
+    });
+    await userEvent.type(address, "outro.example.test");
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Vincular domínio" }),
+    );
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Informe o domínio reservado",
+    );
+    await userEvent.clear(address);
+    await userEvent.type(address, "demo-site.example.test");
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Vincular domínio" }),
+    );
+    await expect(
+      await canvas.findByText(/demo-site.example.test · Domínio verificado/),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Publicar site" }),
+    ).toBeEnabled();
+  },
+});
+
+export const DemoSemDominioEmLeitura = meta.story({
+  render: () => <ClinicSiteEditor editable={false} demoDomain />,
+  beforeEach: ({ msw }) => {
+    msw.use(http.get(root, () => new HttpResponse(null, { status: 404 })));
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText("Nenhum domínio vinculado."),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Vincular domínio" }),
+    ).toBeNull();
+  },
+});
+
+export const DemoComDominioEmLeitura = meta.story({
+  render: () => <ClinicSiteEditor editable={false} demoDomain />,
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(root, () =>
+        HttpResponse.json({
+          hostname: "demo-site.example.test",
+          verified: true,
+          publicationAllowed: true,
+          publishedAt: null,
+          draft,
+        }),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(/demo-site.example.test · Domínio verificado/),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Desvincular domínio" }),
+    ).toBeNull();
+  },
+});

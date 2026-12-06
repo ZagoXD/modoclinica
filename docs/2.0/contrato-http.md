@@ -21,6 +21,9 @@ As operações abaixo compõem o contrato publicado pela stack local. O callback
 | V2-15 | `GET /api/v1/clinic/whatsapp/activity` | Administração e recepção da própria clínica. |
 | V2-49 | `GET /api/v1/clinic/whatsapp/demo-channel` | Administrador da clínica sintética autorizada com concessão vigente. Consulta o remetente já configurado pela operação. |
 | V2-50 | `PUT /api/v1/clinic/whatsapp/demo-channel` | Administrador da clínica sintética autorizada com concessão vigente. Vincula ou pausa somente o remetente configurado pela operação. |
+| V2-51 | `DELETE /api/v1/clinic/whatsapp/demo-channel` | Administrador da clínica sintética autorizada com concessão vigente. Remove a associação e invalida envios ainda em fila. |
+| V2-52 | `PUT /api/v1/clinic/site/demo-domain` | Administrador da clínica sintética autorizada com concessão vigente. Vincula somente o hostname reservado e verificado pela operação. |
+| V2-53 | `DELETE /api/v1/clinic/site/demo-domain` | Administrador da clínica sintética autorizada com concessão vigente. Remove o vínculo e a publicação da demo, preservando o rascunho. |
 | V2-16 | `POST /api/v1/clinic/billing/quote` | Administrador. Calcula a proposta informativa sem cadastrar assinatura nem cobrar. |
 | V2-17 | `GET /api/v1/clinic/billing/profile` | Administrador. Lê o perfil fiscal da própria clínica, quando cadastrado. |
 | V2-18 | `PUT /api/v1/clinic/billing/profile` | Administrador. Atualiza o perfil fiscal sem refazer os snapshots de tentativas anteriores. |
