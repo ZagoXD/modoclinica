@@ -106,6 +106,22 @@ class OperationContract(unittest.TestCase):
                 ),
                 "0",
             )
+            empty_database = f"modo_demo_{uuid4().hex[:12]}"
+            db_tool("createdb", "-U", "odonto_local", empty_database)
+            try:
+                with start_api(empty_database) as container:
+                    started, _ = wait_for_start_or_exit(container)
+                    self.assertTrue(started)
+                postgres(prod, empty_database)
+                self.assertEqual(
+                    postgres("SELECT slug FROM odonto.clinics;", empty_database),
+                    "modo20-demo-prod",
+                )
+                self.assertEqual(
+                    postgres("SELECT count(*) FROM odonto.users;", empty_database), "4"
+                )
+            finally:
+                db_tool("dropdb", "--force", "-U", "odonto_local", empty_database)
             dev = (prepared / "dev/fixture.sql").read_text(encoding="utf-8")
             postgres(dev)
             accounts = json.loads(
