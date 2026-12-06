@@ -237,10 +237,16 @@ class PhoneLineContract(TestCase):
             operator.request(ops + "/quote", "POST")[1]["code"], "line_state_conflict"
         )
         self.assertEqual(purchases(), "0")
-        self.assertEqual(
-            simulate(maximumMonthlyCents=6200, inventoryMonthlyCents=6200)[1]["state"],
-            "simulated",
+        postgres(
+            f"UPDATE odonto.phone_line_orders SET expires_at=now()-interval '1 minute' WHERE id='{line_id}';"
         )
+        self.assertEqual(
+            simulate(maximumMonthlyCents=6200)[1]["code"], "line_offer_expired"
+        )
+        self.assertEqual(operator.request(ops + "/quote", "POST")[1]["offerVersion"], 4)
+        self.assertEqual(confirm(3)[1]["code"], "line_offer_changed")
+        self.assertEqual(confirm(4)[1]["state"], "accepted")
+        self.assertEqual(simulate()[1]["state"], "simulated")
         self.assertEqual(purchases(), "1")
         self.assertEqual(clinic.client.request(self.path)[1][0]["id"], line_id)
 

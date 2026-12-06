@@ -1053,5 +1053,11 @@
     "cases": [
       "WAP-05 indica liberação ainda sem confirmação"
     ]
+  },
+  {
+    "story": "módulos-linha-dedicada--solicitacao-sem-cotacao",
+    "cases": [
+      "WAP-04 pedido sem oferta ainda não exibe preço"
+    ]
   }
 ]

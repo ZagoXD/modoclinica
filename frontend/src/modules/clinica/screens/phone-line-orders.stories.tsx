@@ -1,5 +1,5 @@
-import { delay, http, HttpResponse, type RequestHandler } from "msw";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { delay, http, HttpResponse } from "msw";
+import { expect, userEvent, waitFor } from "storybook/test";
 import preview from "../../../../.storybook/preview";
 import { PhoneLineOrders } from "./phone-line-orders";
 
@@ -132,32 +132,64 @@ export const ForaDoSimulador = meta.story({
   },
 });
 
-function readState(state: string, label: string) {
-  return {
-    beforeEach: ({ msw }: { msw: { use: (...handlers: RequestHandler[]) => void } }) => {
-      msw.use(http.get(route, () => HttpResponse.json([{ ...offer, state }])));
-    },
-    play: async ({ canvas }: { canvas: ReturnType<typeof within> }) => {
-      await expect(await canvas.findByText("DDD 16 · " + label)).toBeVisible();
-      await expect(
-        canvas.queryByRole("button", { name: "Aceitar cotação da linha" }),
-      ).toBeNull();
-    },
-  };
-}
+export const EstoqueIndisponivel = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(http.get(route, () => HttpResponse.json([{ ...offer, state: "stock_unavailable" }])));
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/DDD 16 · DDD indisponível no estoque/)).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Aceitar cotação da linha" })).toBeNull();
+  },
+});
 
-export const EstoqueIndisponivel = meta.story(
-  readState("stock_unavailable", "DDD indisponível no estoque"),
-);
-export const CompraRecusada = meta.story(
-  readState("purchase_declined", "Compra simulada recusada"),
-);
-export const CompraEmAnalise = meta.story(
-  readState("purchase_review", "Resultado da compra em análise"),
-);
-export const RegistroRecusado = meta.story(
-  readState("registration_denied", "Registro do WhatsApp recusado"),
-);
-export const LiberacaoPendente = meta.story(
-  readState("release_pending", "Aguardando confirmação da liberação"),
-);
+export const CompraRecusada = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(http.get(route, () => HttpResponse.json([{ ...offer, state: "purchase_declined" }])));
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/DDD 16 · Compra simulada recusada/)).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Aceitar cotação da linha" })).toBeNull();
+  },
+});
+
+export const CompraEmAnalise = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(http.get(route, () => HttpResponse.json([{ ...offer, state: "purchase_review" }])));
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/DDD 16 · Resultado da compra em análise/)).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Aceitar cotação da linha" })).toBeNull();
+  },
+});
+
+export const RegistroRecusado = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(http.get(route, () => HttpResponse.json([{ ...offer, state: "registration_denied" }])));
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/DDD 16 · Registro do WhatsApp recusado/)).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Aceitar cotação da linha" })).toBeNull();
+  },
+});
+
+export const LiberacaoPendente = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(http.get(route, () => HttpResponse.json([{ ...offer, state: "release_pending" }])));
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/DDD 16 · Aguardando confirmação da liberação/)).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Aceitar cotação da linha" })).toBeNull();
+  },
+});
+
+export const SolicitacaoSemCotacao = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(http.get(route, () => HttpResponse.json([
+      { ...offer, state: "requested", monthlyCents: null, setupCents: null, expiresAt: null },
+    ])));
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/Aguardando cotação/)).toBeVisible();
+    await expect(canvas.queryByText(/por mês/)).toBeNull();
+  },
+});
