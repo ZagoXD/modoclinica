@@ -1,9 +1,43 @@
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { vi } from "vitest";
 import { test } from "./support.mjs";
 import { GET, POST, PUT, DELETE } from "../src/app/api/v1/[...path]/route.ts";
 
 const origin = "http://clinic.example.test";
 const params = (path) => ({ params: Promise.resolve({ path }) });
+
+for (const [key, ip, signed] of [
+  [undefined, "192.0.2.42", false],
+  ["synthetic-key", undefined, false],
+  ["synthetic-key", "invalid", false],
+  ["synthetic-key", "192.0.2.42", true],
+]) {
+  test(`CT-01 só encaminha origem configurada e válida (${key ? ip : "local"})`, async (t) => {
+    vi.stubEnv("MODO_EDGE_PROXY_KEY", key);
+    try {
+      const fetch = t.mock.method(globalThis, "fetch", async () =>
+        Response.json({}),
+      );
+      const headers = {
+        "x-odonto-client-ip": "203.0.113.88",
+        "x-odonto-proxy-proof": "untrusted",
+      };
+      if (ip) headers["cf-connecting-ip"] = ip;
+      await GET(request("GET", { headers }), params(["version"]));
+      const forwarded = fetch.mock.calls[0].arguments[1].headers;
+      assert.equal(forwarded.get("x-odonto-client-ip"), signed ? ip : null);
+      assert.equal(
+        forwarded.get("x-odonto-proxy-proof"),
+        signed
+          ? createHmac("sha256", key).update(ip).digest("hex").toUpperCase()
+          : null,
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+}
 
 function request(method, options = {}) {
   const url = new URL(options.path ?? "/api/v1/items", origin);

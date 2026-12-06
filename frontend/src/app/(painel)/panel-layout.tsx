@@ -156,6 +156,8 @@ export function PanelLayout({ children }: { children: ReactNode }) {
       {notice ? <p role="status">{notice}</p> : null}
       {!navigation.some(({ href }) => href === current) ? (
         <p role="alert">Esta área exige outro perfil de acesso.</p>
+      ) : area === "conta" ? (
+        children
       ) : actor.role === "operator" ? (
         pathname === "/painel" ? (
           <Operations />

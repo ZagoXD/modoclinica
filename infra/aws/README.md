@@ -16,6 +16,8 @@ A topologia serve ao período de homologação com dados sintéticos e orçament
 
 ## Parâmetros operacionais
 
+O limitador de autenticação usa o endereço que a borda Cloudflare atribui à conexão. O frontend recebe `CF-Connecting-IP` pelo Tunnel, valida o formato e envia o endereço à API interna com uma assinatura HMAC. O segredo gerado no deploy fica nos dois contêineres do ambiente. A API ignora endereços sem prova válida e usa o endereço do par da conexão como fallback. O proxy não repassa provas ou endereços fornecidos nas requisições externas. A decisão depende do Tunnel e da origem sem ingresso público. O endereço participa da partição do limite em memória, sem adição aos logs de aplicação. [Cabeçalhos Cloudflare](https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip)
+
 - GitHub Environments `dev` e `prod` limitados a `main`, cada um com `AWS_DEPLOY_ROLE` e `AWS_INSTANCE_ID`. A autenticação usa OIDC com o subject imutável do repositório e o ambiente exato.
 - Credenciais de banco, Tunnel e Resend ficam em parâmetros SSM SecureString separados por ambiente. A role da instância só lê a configuração do seu ambiente. O Tunnel encaminha o hostname para `https://frontend:3443` na rede Docker. A landing e a página de login são públicas. O painel e as operações privadas da API exigem a sessão do aplicativo.
 - Merge na `main` publica imagens ARM64 com tags imutáveis por SHA e registra os digests aprovados pelo smoke de dev. O workflow manual de produção recupera os mesmos digests com base no SHA informado.

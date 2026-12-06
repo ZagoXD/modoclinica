@@ -15,21 +15,13 @@ public static class Authenticator
         }
 
         var current = instant.ToUnixTimeSeconds() / 30;
-        for (var step = current - 1; step <= current + 1; step++)
+        if (current <= (last ?? -1))
         {
-            if (step <= (last ?? -1))
-            {
-                continue;
-            }
-
-            if (CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(code),
-                Encoding.ASCII.GetBytes(At(key, step))))
-            {
-                return step;
-            }
+            return null;
         }
 
-        return null;
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.ASCII.GetBytes(code), Encoding.ASCII.GetBytes(At(key, current))) ? current : null;
     }
 
     public static string At(byte[] key, long step)

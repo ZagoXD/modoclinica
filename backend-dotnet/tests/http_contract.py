@@ -1,10 +1,8 @@
 """Exercise the C# API against the isolated Compose stack."""
 
-import base64
 import concurrent.futures
 import datetime
 import hashlib
-import hmac
 import json
 import os
 import re
@@ -334,15 +332,10 @@ class MfaContract(unittest.TestCase):
         if not challenge["enrollment"]:
             return  # The live enrollment scenario is exercised on every fresh CI database.
         self.assertIn("issuer=Modo%20Cl%C3%ADnica", challenge["uri"])
-        key = base64.b32decode(challenge["secret"])
-        time_step = int(time.time()) // 30
-        digest = hmac.new(key, time_step.to_bytes(8, "big"), hashlib.sha1).digest()
-        offset = digest[-1] & 15
-        value = int.from_bytes(digest[offset : offset + 4], "big") & 0x7FFFFFFF
         status, result = client.request(
             "/auth/mfa/verify",
             "POST",
-            {"challenge": challenge["challenge"], "code": f"{value % 1000000:06d}"},
+            {"challenge": challenge["challenge"], "code": totp(challenge["secret"])},
         )
         self.assertEqual(status, 200)
         self.assertEqual(client.request("/auth/me")[1]["role"], "admin")
@@ -426,20 +419,14 @@ class BillingContract(unittest.TestCase):
         self.assertEqual(status, 202)
         if not challenge["enrollment"]:
             return  # Use the clean CI database for mutation scenarios.
-        digest = hmac.new(
-            base64.b32decode(challenge["secret"]),
-            (int(time.time()) // 30).to_bytes(8, "big"),
-            hashlib.sha1,
-        ).digest()
-        offset = digest[-1] & 15
-        code = (
-            int.from_bytes(digest[offset : offset + 4], "big") & 0x7FFFFFFF
-        ) % 1000000
         self.assertEqual(
             operator.request(
                 "/auth/mfa/verify",
                 "POST",
-                {"challenge": challenge["challenge"], "code": f"{code:06d}"},
+                {
+                    "challenge": challenge["challenge"],
+                    "code": totp(challenge["secret"]),
+                },
             )[0],
             200,
         )

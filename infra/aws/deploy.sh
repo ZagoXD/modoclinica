@@ -40,6 +40,7 @@ resend=$(parameter resend)
 tunnel=$(parameter tunnel)
 [[ $db_app =~ ^[0-9a-f]{48}$ && $db_admin =~ ^[0-9a-f]{48}$ ]]
 [[ $resend == re_* && -n $tunnel ]]
+proxy_key=$(openssl rand -hex 32)
 
 log_args=(--log-driver awslogs --log-opt "awslogs-region=$region" --log-opt "awslogs-group=/modoclinica/$environment")
 docker network inspect modo-web >/dev/null 2>&1 || docker network create modo-web >/dev/null
@@ -68,16 +69,19 @@ SQL
 
 printf '%s\n' "ASPNETCORE_ENVIRONMENT=Production" "Database__ApplyMigrations=true" \
   "App__PublicOrigin=https://$hostname" "App__KeyPath=/keys" "App__ClinicProvisioning=$clinic_provisioning" \
+  "App__EdgeProxyKey=$proxy_key" \
   "App__PublicInterest=false" \
   'Kestrel__Endpoints__Internal__Url=https://0.0.0.0:8443' \
   'Kestrel__Endpoints__Internal__Certificate__Path=/tls/server.crt' \
   'Kestrel__Endpoints__Internal__Certificate__KeyPath=/tls/server.key' \
   "Mail__Provider=resend" "Mail__ResendApiKey=$resend" 'Mail__From=Modo Clínica <acesso@modoclinica.com>' \
+  'Mail__RecipientDomain=resend.dev' \
   "ConnectionStrings__Odonto=Host=postgres;Database=modoclinica;Username=modo;Password=$db_app;SSL Mode=VerifyFull;Root Certificate=/tls/ca.crt;GSS Encryption Mode=Disable" >"$scratch/api.env"
 if [[ $environment == dev ]]; then
-  printf '%s\n' 'Mail__RecipientDomain=resend.dev' 'App__PasswordOnlySyntheticDev=true' >>"$scratch/api.env"
+  printf '%s\n' 'App__PasswordOnlySyntheticDev=true' >>"$scratch/api.env"
 fi
 printf '%s\n' "TUNNEL_TOKEN=$tunnel" >"$scratch/tunnel.env"
+printf '%s\n' "MODO_EDGE_PROXY_KEY=$proxy_key" >"$scratch/frontend.env"
 
 aws ecr get-login-password --region "$region" | docker login --username AWS --password-stdin "$registry" >/dev/null
 frontend="$registry/modoclinica/frontend@$frontend_digest"
@@ -124,6 +128,7 @@ start_release() {
   docker network connect modo-web api || return 1
   docker start api >/dev/null || return 1
   docker run -d --name frontend --restart unless-stopped --network modo-web "${log_args[@]}" \
+    --env-file "$scratch/frontend.env" \
     --mount "type=bind,src=$tls_dir/ca.crt,dst=/tls/ca.crt,readonly" \
     --mount "type=bind,src=$tls_dir/frontend,dst=/tls/origin,readonly" \
     --mount "type=bind,src=$root/frontend-origin.mjs,dst=/app/frontend-origin.mjs,readonly" \

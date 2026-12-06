@@ -1,3 +1,5 @@
+import { createHmac } from "node:crypto";
+import { isIP } from "node:net";
 import type { NextRequest } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +44,13 @@ async function forward(request: NextRequest, { params }: Context) {
   for (const name of ["accept", "cookie", "content-type", "x-odonto-request"]) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
+  }
+  const proxyKey = process.env.MODO_EDGE_PROXY_KEY;
+  const clientIp = request.headers.get("cf-connecting-ip");
+  if (proxyKey && clientIp && isIP(clientIp)) {
+    const proof = createHmac("sha256", proxyKey).update(clientIp).digest("hex");
+    headers.set("x-odonto-client-ip", clientIp);
+    headers.set("x-odonto-proxy-proof", proof.toUpperCase());
   }
   try {
     const result = await fetch(upstream, {

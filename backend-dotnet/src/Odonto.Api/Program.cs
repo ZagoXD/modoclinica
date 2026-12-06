@@ -37,11 +37,12 @@ builder.Services.AddSingleton<MailOutbox>();
 builder.Services.AddSingleton<AccountLinks>();
 builder.Services.AddSingleton<Mfa>();
 builder.AddTransactionalMail();
+var identityOrigin = new IdentityOrigin(builder.Configuration["App:EdgeProxyKey"]);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy("identity", context => RateLimitPartition.GetFixedWindowLimiter(
-        (context.Connection.RemoteIpAddress, context.Request.Path),
+        (identityOrigin.Address(context), context.Request.Path),
         _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = Program.IdentityPermitLimit(builder.Environment),

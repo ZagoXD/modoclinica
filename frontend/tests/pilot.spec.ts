@@ -32,7 +32,10 @@ async function captureThemes(page: Page, testInfo: TestInfo, screen: string) {
   await page.emulateMedia({ colorScheme: null, reducedMotion: null });
 }
 
-function totp(secret: string) {
+async function totp(secret: string) {
+  const remaining = 30_000 - (Date.now() % 30_000);
+  if (remaining < 2_000)
+    await new Promise((resolve) => setTimeout(resolve, remaining + 100));
   const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
   let bits = 0,
     pending = 0;
@@ -72,7 +75,7 @@ async function signIn(
     ).toBeVisible();
     const secret = await page.locator("main code").textContent();
     expect(secret).toMatch(/^[A-Z2-7]+$/);
-    await page.getByLabel("Código de verificação").fill(totp(secret!));
+    await page.getByLabel("Código de verificação").fill(await totp(secret!));
     await page.getByRole("button", { name: "Verificar" }).click();
     await page.getByRole("button", { name: "Continuar para o painel" }).click();
   }

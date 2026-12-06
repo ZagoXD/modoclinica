@@ -14,6 +14,9 @@ internal static class IdentityEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized).RequireRateLimiting("identity");
         auth.MapPost("/refresh", Refresh).Produces(StatusCodes.Status204NoContent);
         auth.MapPost("/logout", Logout).Produces(StatusCodes.Status204NoContent);
+        auth.MapPost("/change-password", ChangePassword).Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized).RequireRateLimiting("identity");
         auth.MapGet("/me", async (HttpContext http, SessionAccess access) =>
         {
             http.Response.Headers.CacheControl = "no-store";
@@ -70,6 +73,59 @@ internal static class IdentityEndpoints
         role is "admin" or "operator" &&
         !(configuration["App:PublicOrigin"] == "https://dev.modoclinica.com" &&
             configuration.GetValue("App:PasswordOnlySyntheticDev", false));
+
+    private static async Task<IResult> ChangePassword(
+        ChangePasswordInput input, HttpContext http, SessionAccess access, NpgsqlDataSource dataSource,
+        TimeProvider clock, IPasswordHasher<string> hasher, IWebHostEnvironment environment)
+    {
+        var actor = await access.RequireAsync(http);
+        var newPassword = AccountLinkEndpoints.ValidateNewPassword(input.Password, input.Confirmation);
+        if (input.CurrentPassword is not { Length: >= 1 and <= 256 })
+        {
+            throw ApiException.Invalid("invalid_current_password", "Informe a senha atual.");
+        }
+
+        var now = clock.GetUtcNow();
+        var hash = SessionAccess.Hash(SessionAccess.RequestToken(http, environment)!);
+        await using var db = await dataSource.OpenConnectionAsync(http.RequestAborted);
+        await using var tx = await db.BeginTransactionAsync(http.RequestAborted);
+        var account = await db.QuerySingleOrDefaultAsync<PasswordAccount>("""
+            SELECT u.email, u.password_hash AS "PasswordHash"
+            FROM odonto.users u JOIN odonto.sessions s ON s.user_id = u.id
+            WHERE u.id = @id AND u.active AND u.password_hash IS NOT NULL
+              AND s.token_hash = @hash AND s.expires_at > @now AND s.last_seen_at > @idleSince
+              AND (u.clinic_id IS NULL OR EXISTS (
+                  SELECT 1 FROM odonto.clinics c WHERE c.id = u.clinic_id AND c.state = 'active'
+              ))
+            FOR UPDATE OF u, s
+            """, new { actor.Id, hash, now, idleSince = now - SessionAccess.InactivityTimeout }, tx);
+        if (account is null)
+        {
+            throw ApiException.Unauthorized();
+        }
+
+        if (hasher.VerifyHashedPassword(account.Email, account.PasswordHash, input.CurrentPassword)
+            == PasswordVerificationResult.Failed)
+        {
+            throw ApiException.Invalid("invalid_current_password", "A senha atual está incorreta.");
+        }
+
+        if (string.Equals(input.CurrentPassword, newPassword, StringComparison.Ordinal))
+        {
+            throw ApiException.Invalid("password_unchanged", "Escolha uma senha diferente da atual.");
+        }
+
+        await db.ExecuteAsync("""
+            UPDATE odonto.users SET password_hash = @passwordHash WHERE id = @id;
+            DELETE FROM odonto.sessions WHERE user_id = @id;
+            DELETE FROM odonto.account_links WHERE user_id = @id;
+            DELETE FROM odonto.mfa_challenges WHERE user_id = @id;
+            """, new { actor.Id, passwordHash = hasher.HashPassword(account.Email, newPassword) }, tx);
+        await Audit.AddAsync(db, tx, actor, "auth.password.changed");
+        await tx.CommitAsync(http.RequestAborted);
+        http.Response.Cookies.Delete(SessionAccess.CookieName(environment), SessionCookie(environment));
+        return TypedResults.NoContent();
+    }
 
     private static async Task<IResult> Refresh(
         HttpContext http, SessionAccess access, NpgsqlDataSource dataSource, TimeProvider clock,
@@ -154,6 +210,8 @@ internal static class IdentityEndpoints
 
     private sealed record LoginAccount(Guid Id, Guid? ClinicId, string Role, string? PasswordHash,
         bool HasMfa, bool Active);
+    private sealed record PasswordAccount(string Email, string PasswordHash);
 }
 
 internal sealed record LoginInput(string? Email, string? Password);
+internal sealed record ChangePasswordInput(string? CurrentPassword, string? Password, string? Confirmation);

@@ -15,6 +15,10 @@ export function recoverAccount(email: string) {
   return api("/auth/recover", "POST", { email });
 }
 
+export function changePassword(input: ApiSchema<"ChangePasswordInput">) {
+  return api("/auth/change-password", "POST", input);
+}
+
 export function setAccountPassword(
   path: "/auth/reset" | "/auth/accept-invite",
   input: ApiSchema<"SetPasswordInput">,

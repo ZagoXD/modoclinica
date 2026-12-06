@@ -14,7 +14,7 @@ for (const [role, links] of Object.entries({
   test(`UI-05 navegação do perfil ${role}`, () => {
     assert.deepEqual(
       panelNavigation(role).map(({ href }) => href),
-      links,
+      [...links, "/conta"],
     );
   });
 }

@@ -10,6 +10,7 @@ export const areas = {
   acessos: "Acessos",
   governanca: "Privacidade",
   operacao: "Operação",
+  conta: "Minha conta",
 } as const;
 
 export type Area = keyof typeof areas;
@@ -24,7 +25,8 @@ const allowed: Record<Role, readonly Area[]> = {
 };
 
 export function panelNavigation(role: Role) {
-  return allowed[role].map((area) => ({
+  const navigation: readonly Area[] = [...allowed[role], "conta"];
+  return navigation.map((area) => ({
     href: `/${area}`,
     label: areas[area],
   }));
