@@ -2,9 +2,9 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Serialization;
+using Dapper;
 using Npgsql;
 using Odonto.Api.Infrastructure;
-using Odonto.Api.Messaging;
 
 namespace Odonto.Api.Billing;
 
@@ -13,13 +13,13 @@ internal static class MercadoPagoCallback
     internal const string Path = "/api/v1/webhooks/mercadopago";
 
     internal static async Task<IResult> Receive(
-        HttpContext http, IConfiguration configuration, TimeProvider clock,
-        MercadoPagoTest provider, NpgsqlDataSource database, MailOutbox mail)
+        HttpContext http, IConfiguration configuration, TimeProvider clock, NpgsqlDataSource database)
     {
         var request = http.Request;
         var id = request.Query["data.id"].ToString();
+        var now = clock.GetUtcNow();
         if (!IsValid(configuration["Billing:TestWebhookSecret"], request.Headers["x-signature"],
-                request.Headers["x-request-id"], id, clock.GetUtcNow()))
+                request.Headers["x-request-id"], id, now))
         {
             throw ApiException.Forbidden();
         }
@@ -29,54 +29,13 @@ internal static class MercadoPagoCallback
             return TypedResults.NoContent();
         }
 
-        var notification = await provider.Get<RecurringInvoice>("authorized_payments/" + id, http.RequestAborted);
-        if (notification?.Payment is null)
-        {
-            throw Waiting();
-        }
-
-        var payment = await provider.Get<TestPayment>(
-            $"v1/payments/{notification.Payment.Id.ToString(CultureInfo.InvariantCulture)}", http.RequestAborted);
-        if (payment is null)
-        {
-            throw Waiting();
-        }
-
-        if (!MatchesTestPayment(payment, configuration["Billing:TestSellerId"]))
-        {
-            throw ApiException.Forbidden();
-        }
-
         await using var db = await database.OpenConnectionAsync(http.RequestAborted);
-        var attempt = await Checkout.ByProviderId(db, notification.PreapprovalId);
-        if (attempt is null)
-        {
-            throw Waiting();
-        }
-
-        if (payment.Status != "approved")
-        {
-            return TypedResults.NoContent();
-        }
-
-        if (payment.ApprovedAt is null || payment.Amount * 100 != attempt.AmountCents)
-        {
-            throw ApiException.Conflict("billing_payment_mismatch", "Pagamento de teste divergente do pedido.");
-        }
-
-        await using var tx = await db.BeginTransactionAsync(http.RequestAborted);
-        var subscription = await BillingEndpoints.Get(db, attempt.ClinicId, tx, locked: true);
-        if (subscription.IsDemonstration)
-        {
-            throw ApiException.Forbidden();
-        }
-
-        await Checkout.Approve(db, tx, attempt, "mp-test:" + notification.Payment.Id, payment.ApprovedAt.Value, configuration, mail);
-        await tx.CommitAsync(http.RequestAborted);
+        await db.ExecuteAsync(new CommandDefinition("""
+            INSERT INTO odonto.checkout_provider_inbox (resource_id,received_at,next_attempt_at)
+            VALUES (@id,@now,@now) ON CONFLICT DO NOTHING
+            """, new { id = id.ToLowerInvariant(), now }, cancellationToken: http.RequestAborted));
         return TypedResults.NoContent();
     }
-
-    private static ApiException Waiting() => new(503, "payment_not_available", "Aguardando consulta do pagamento de teste.");
 
     internal static bool MatchesTestPayment(TestPayment payment, string? seller) =>
         payment.LiveMode == false && payment.Currency == "BRL" &&
@@ -116,7 +75,12 @@ internal static class MercadoPagoCallback
 
         var seconds = now.ToUnixTimeSeconds();
         if (!long.TryParse(timestamp, NumberStyles.None, CultureInfo.InvariantCulture, out var sentAt) ||
-            sentAt < seconds - 600 || sentAt > seconds + 60 || computed?.Length != 64)
+            computed?.Length != 64)
+        {
+            return false;
+        }
+        var signedSeconds = sentAt >= 100_000_000_000 ? sentAt / 1000 : sentAt;
+        if (signedSeconds < seconds - 600 || signedSeconds > seconds + 60)
         {
             return false;
         }
@@ -132,8 +96,10 @@ internal static class MercadoPagoCallback
         return CryptographicOperations.FixedTimeEquals(expected, supplied);
     }
 
-    private sealed record RecurringInvoice([property: JsonPropertyName("preapproval_id")] string PreapprovalId, PaymentReference? Payment);
-    private sealed record PaymentReference(long Id);
+    internal sealed record RecurringInvoice(
+        [property: JsonPropertyName("preapproval_id")] string? PreapprovalId,
+        [property: JsonPropertyName("debit_date")] DateTimeOffset? DebitDate, PaymentReference? Payment);
+    internal sealed record PaymentReference(long Id);
 
     internal sealed record TestPayment(string Status, [property: JsonPropertyName("live_mode")] bool? LiveMode,
         [property: JsonPropertyName("collector_id")] long CollectorId,

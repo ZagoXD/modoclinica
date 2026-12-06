@@ -122,10 +122,26 @@ internal sealed class WhatsAppDispatch(
             logger.LogWarning("WhatsApp delivery requires review for job {JobId}: {ErrorType}", next.Id, error.GetType().Name);
         }
 
+        // Serialize the response with callbacks, including callbacks that arrive during Send.
+        await using var sent = await db.BeginTransactionAsync(token);
+        await BillingEndpoints.Get(db, next.ClinicId, sent, locked: true);
         await db.ExecuteAsync("""
-            UPDATE odonto.whatsapp_jobs SET provider_sid=@sid,state=@nextState,last_status_at=@now
+            UPDATE odonto.whatsapp_jobs SET provider_sid=@sid,last_status_at=@now,
+                state=CASE
+                    WHEN @sid IS NULL THEN 'review'
+                    WHEN EXISTS (
+                        SELECT 1 FROM odonto.whatsapp_callbacks
+                        WHERE sender=@Sender AND message_sid=@sid AND kind='status' AND status IN ('delivered','read')
+                    ) THEN 'delivered'
+                    WHEN EXISTS (
+                        SELECT 1 FROM odonto.whatsapp_callbacks
+                        WHERE sender=@Sender AND message_sid=@sid AND kind='status' AND status IN ('failed','undelivered')
+                    ) THEN 'failed'
+                    ELSE 'accepted'
+                END
             WHERE id=@Id AND state='sending'
-            """, new { sid, next.Id, nextState = sid is null ? "review" : "accepted", now = clock.GetUtcNow() });
+            """, new { sid, next.Id, job.Sender, now = clock.GetUtcNow() }, sent);
+        await sent.CommitAsync(token);
     }
 
     private static bool AppointmentEligible(Delivery job, DateTimeOffset now) =>

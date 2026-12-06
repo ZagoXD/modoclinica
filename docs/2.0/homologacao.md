@@ -8,6 +8,8 @@
 
 No teste de criação da assinatura, a API do Mercado Pago aceitou `test_payer@testuser.com` como `payer_email` com o vendedor de teste e devolveu o checkout hospedado em estado pendente. A tentativa foi cancelada sem pagamento. Esse resultado verifica a criação do link. A aprovação usando um cartão de teste e a entrega do e-mail fiscal ainda precisam ser verificadas no dev implantado.
 
+Os contratos locais de fornecedor exercitam a API C# e o PostgreSQL com servidores HTTP descartáveis, sem credenciais externas. Use `python backend-dotnet/tests/run_stack.py provider -v` para checkout, recuperação da parcela e vigência. Use `python backend-dotnet/tests/run_stack.py whatsapp -v` para entrega, confirmação, opt-out, isolamento e limite de três mensagens. O CI agrega a cobertura dessas duas execuções à cobertura unitária e de contrato.
+
 ## Clínica fictícia em produção
 
 O operador provisiona uma clínica sintética, com contas nominativas, papéis normais de administrador/recepção/dentista e MFA aplicável. Uma **concessão temporária de demonstração** no backend libera apenas o plano e adicionais escolhidos para aquela clínica. É um direito de uso não comercial separado de assinatura e fatura. A UI mostra **Demonstração · acesso até [data] · sem cobrança**.

@@ -51,6 +51,17 @@ public sealed class CheckoutTests
     }
 
     [Theory]
+    [InlineData("Development", false, "api.mercadopago.com")]
+    [InlineData("Development", true, "provider-fixture")]
+    [InlineData("Production", true, "api.mercadopago.com")]
+    public void ProviderFixtureAddressIsLocalDevelopmentOnly(string environment, bool fixture, string host)
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = environment });
+        builder.Configuration["Billing:UseLocalProviderFixture"] = fixture.ToString();
+        Assert.Equal(host, Program.MercadoPagoOrigin(builder.Environment, builder.Configuration).Host);
+    }
+
+    [Theory]
     [InlineData(0, true)]
     [InlineData(-601, false)]
     [InlineData(61, false)]
@@ -75,6 +86,18 @@ public sealed class CheckoutTests
         Assert.False(Accept("fixture", $"ts={stamp},v1={new string('g', 64)}"));
         Assert.False(Accept("fixture", $"ts={stamp},v1=00"));
         Assert.False(Accept("fixture", $"junk,ts=nan,v1={signature}"));
+    }
+
+    [Fact]
+    public void SignaturePreservesProviderTimestampInMilliseconds()
+    {
+        var now = DateTimeOffset.Parse("2026-12-06T12:00:00.125Z", CultureInfo.InvariantCulture);
+        var stamp = now.ToUnixTimeMilliseconds();
+        var manifest = $"id:abc;request-id:req-test;ts:{stamp};";
+        var signature = Convert.ToHexString(HMACSHA256.HashData("fixture"u8, Encoding.UTF8.GetBytes(manifest)));
+
+        Assert.True(MercadoPagoCallback.IsValid("fixture", $"ts={stamp},v1={signature}", "req-test", "ABC", now));
+        Assert.False(MercadoPagoCallback.IsValid("fixture", $"ts={stamp},v1={signature}", "req-test", "ABC", now.AddMinutes(11)));
     }
 
     [Theory]

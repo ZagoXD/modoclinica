@@ -115,7 +115,9 @@ internal static class BillingEndpoints
     {
         if (!subscription.IsDemonstration)
         {
-            return BillingRules.State(AsDate(subscription.OverdueSince), Today(clock, subscription.TimeZone));
+            return subscription.TestPaidUntil is { } paid
+                ? BillingRules.State(DateOnly.FromDateTime(paid), Today(clock, "America/Sao_Paulo"))
+                : BillingRules.State(AsDate(subscription.OverdueSince), Today(clock, subscription.TimeZone));
         }
 
         var active = subscription.DemonstrationExpiresAt > clock.GetUtcNow().UtcDateTime;
@@ -135,7 +137,8 @@ internal static class BillingEndpoints
             SELECT s.plan, s.overdue_since::timestamp AS "OverdueSince", s.last_sequence AS "LastSequence",
                    c.time_zone AS "TimeZone", s.is_demonstration AS "IsDemonstration",
                    d.plan AS "DemonstrationPlan", CASE WHEN d.revoked_at IS NULL
-                      THEN d.expires_at END AS "DemonstrationExpiresAt"
+                      THEN d.expires_at END AS "DemonstrationExpiresAt",
+                   s.test_paid_until::timestamp AS "TestPaidUntil"
             FROM odonto.subscriptions s
             JOIN odonto.clinics c ON c.id = s.clinic_id
             LEFT JOIN odonto.demonstration_grants d ON d.clinic_id = s.clinic_id
@@ -151,7 +154,7 @@ internal static class BillingEndpoints
     }
 
     internal sealed record Subscription(string Plan, DateTime? OverdueSince, long LastSequence, string TimeZone,
-        bool IsDemonstration, string? DemonstrationPlan, DateTime? DemonstrationExpiresAt);
+        bool IsDemonstration, string? DemonstrationPlan, DateTime? DemonstrationExpiresAt, DateTime? TestPaidUntil);
     private sealed record OldEvent(long Sequence, string Plan, DateTime? OverdueSince);
 }
 

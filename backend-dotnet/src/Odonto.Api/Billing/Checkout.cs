@@ -74,7 +74,8 @@ internal static class Checkout
 
         var existing = await Read(db, tx, clinicId, input.Id) ?? await db.QuerySingleOrDefaultAsync<CheckoutRecord>(
             "SELECT " + Columns + """
-             FROM odonto.checkout_attempts WHERE clinic_id=@clinicId AND state IN ('creating','pending','review')
+             FROM odonto.checkout_attempts WHERE clinic_id=@clinicId
+             AND (state IN ('creating','pending','review') OR (state='approved' AND provider_id IS NOT NULL))
             """, new { clinicId }, tx);
         if (existing is not null)
         {
@@ -118,11 +119,12 @@ internal static class Checkout
             CheckoutUrl = hosted?.InitPoint,
             ProviderId = hosted?.Id
         };
-        await db.ExecuteAsync("""
+        var stored = await db.QuerySingleOrDefaultAsync<CheckoutRecord>("""
             UPDATE odonto.checkout_attempts SET state=@State, checkout_url=@CheckoutUrl, provider_id=@ProviderId
-            WHERE id=@Id
-            """, update);
-        return TypedResults.Ok(ToView(update));
+            WHERE id=@Id AND state='creating'
+            RETURNING
+            """ + " " + Columns, update);
+        return TypedResults.Ok(ToView(stored ?? await ByReference(db, null, created.Id) ?? created));
     }
 
     private static async Task<IResult> Simulate(
@@ -155,7 +157,8 @@ internal static class Checkout
 
         if (input.State == "approved")
         {
-            await Approve(db, tx, attempt, "simulated:" + id, clock.GetUtcNow(), configuration, mail);
+            var now = clock.GetUtcNow();
+            await Approve(db, tx, attempt, "simulated:" + id, now, now, null, configuration, mail);
             await Audit.AddAsync(db, tx, actor, "billing.checkout.simulated", id, clinicId);
         }
         else if (input.State == "rejected")
@@ -168,11 +171,13 @@ internal static class Checkout
     }
 
     internal static async Task Approve(NpgsqlConnection db, NpgsqlTransaction tx, CheckoutRecord attempt,
-        string reference, DateTimeOffset approvedAt, IConfiguration configuration, MailOutbox mail)
+        string reference, DateTimeOffset approvedAt, DateTimeOffset processedAt,
+        DateOnly? scheduledDebit, IConfiguration configuration, MailOutbox mail)
     {
-        var local = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(approvedAt, "America/Sao_Paulo");
+        var local = scheduledDebit ?? BillingCalendar.LocalDate(approvedAt);
         var competence = new DateOnly(local.Year, local.Month, 1);
         var competenceText = competence.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var paidUntil = scheduledDebit?.AddMonths(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var updated = await db.ExecuteAsync("""
             INSERT INTO odonto.checkout_test_payments (reference,checkout_id,competence,approved_at)
             VALUES (@reference,@Id,CAST(@competenceText AS date),@approvedAt) ON CONFLICT DO NOTHING
@@ -184,9 +189,10 @@ internal static class Checkout
 
         await db.ExecuteAsync("""
             UPDATE odonto.checkout_attempts SET state='approved' WHERE id=@Id;
-            UPDATE odonto.subscriptions SET plan=@Plan, overdue_since=NULL
+            UPDATE odonto.subscriptions SET plan=@Plan, overdue_since=NULL,
+                test_paid_until=GREATEST(test_paid_until, CAST(@paidUntil AS date))
                 WHERE clinic_id=@ClinicId AND NOT is_demonstration;
-            """, attempt, tx);
+            """, new { attempt.Id, attempt.Plan, attempt.ClinicId, paidUntil }, tx);
         var recipient = configuration["Billing:SimulationRecipient"];
         if (!string.IsNullOrWhiteSpace(recipient))
         {
@@ -194,13 +200,17 @@ internal static class Checkout
             var body = FormattableString.Invariant(
                 $"Sem valor fiscal. Referência de teste: {attempt.Id}. Competência: {competence:MM/yyyy}. Plano: {attempt.Plan}. Valor simulado: {amount}.");
             await mail.Enqueue(db, tx, recipient, "[SIMULAÇÃO] Nota fiscal de teste",
-                body, approvedAt, approvedAt.AddHours(24));
+                body, processedAt, processedAt.AddHours(24));
         }
     }
 
-    internal static Task<CheckoutRecord?> ByProviderId(NpgsqlConnection db, string providerId) =>
+    internal static Task<CheckoutRecord?> ByProviderId(NpgsqlConnection db, NpgsqlTransaction tx, string providerId) =>
         db.QuerySingleOrDefaultAsync<CheckoutRecord>("SELECT " + Columns +
-            " FROM odonto.checkout_attempts WHERE provider_id=@providerId", new { providerId });
+            " FROM odonto.checkout_attempts WHERE provider_id=@providerId", new { providerId }, tx);
+
+    internal static Task<CheckoutRecord?> ByReference(NpgsqlConnection db, NpgsqlTransaction? tx, Guid id) =>
+        db.QuerySingleOrDefaultAsync<CheckoutRecord>("SELECT " + Columns +
+            " FROM odonto.checkout_attempts WHERE id=@id", new { id }, tx);
 
     private static Task<CheckoutRecord?> Latest(NpgsqlConnection db, Guid clinicId) =>
         db.QueryFirstOrDefaultAsync<CheckoutRecord>("SELECT " + Columns +

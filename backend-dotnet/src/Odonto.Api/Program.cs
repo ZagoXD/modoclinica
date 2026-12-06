@@ -39,15 +39,20 @@ builder.Services.AddSingleton<AccountLinks>();
 builder.Services.AddSingleton<Mfa>();
 builder.Services.AddHttpClient<MercadoPagoTest>(client =>
 {
-    client.BaseAddress = new Uri("https://api.mercadopago.com/");
+    client.BaseAddress = Program.MercadoPagoOrigin(builder.Environment, builder.Configuration);
     client.Timeout = TimeSpan.FromSeconds(8);
 }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHttpClient("twilio", client =>
 {
-    client.BaseAddress = new Uri("https://api.twilio.com/");
+    client.BaseAddress = Program.TwilioOrigin(builder.Environment, builder.Configuration);
     client.Timeout = TimeSpan.FromSeconds(8);
 }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHostedService<WhatsAppDispatch>();
+var checkoutMode = Checkout.Mode(builder.Environment, builder.Configuration);
+if (checkoutMode == "test")
+{
+    builder.Services.AddHostedService<MercadoPagoInbox>();
+}
 builder.AddTransactionalMail();
 var identityOrigin = new IdentityOrigin(builder.Configuration["App:EdgeProxyKey"]);
 builder.Services.AddRateLimiter(options =>
@@ -88,7 +93,6 @@ app.Use(async (context, next) =>
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseRateLimiter();
-var checkoutMode = Checkout.Mode(app.Environment, app.Configuration);
 var twilioDemo = WhatsAppDispatch.LiveEnabled(app.Configuration);
 app.Use(async (context, next) =>
 {
@@ -172,6 +176,14 @@ await app.RunAsync();
 
 public partial class Program
 {
+    internal static Uri TwilioOrigin(IHostEnvironment environment, IConfiguration configuration) =>
+        environment.IsDevelopment() && configuration.GetValue<bool>("WhatsApp:UseLocalProviderFixture")
+            ? new Uri("http://provider-fixture:8080/") : new Uri("https://api.twilio.com/");
+
+    internal static Uri MercadoPagoOrigin(IHostEnvironment environment, IConfiguration configuration) =>
+        environment.IsDevelopment() && configuration.GetValue<bool>("Billing:UseLocalProviderFixture")
+            ? new Uri("http://provider-fixture:8080/") : new Uri("https://api.mercadopago.com/");
+
     internal static int IdentityPermitLimit(IHostEnvironment environment) => environment.IsDevelopment() ? 20 : 12;
 
     internal static bool ClinicProvisioningEnabled(IHostEnvironment environment, IConfiguration configuration) =>

@@ -1,0 +1,140 @@
+"""Real HTTP with a synthetic Twilio sender, callbacks and destination."""
+
+import json
+import os
+from unittest import TestCase, main
+from urllib.error import HTTPError
+from urllib.request import urlopen
+
+from contract_clinic import ClinicFixture
+from contract_mp_provider import await_query
+from http_support import BASE
+from stack_sql import postgres
+from twilio_fixture import ACCOUNT, INBOUND, STATUS, callback_request
+
+
+DEMO = "10000000-0000-4000-8000-000000000002"
+SENDER = "+12025550101"
+RECIPIENT = "+12025550102"
+
+
+def callback(path, fields, **options):
+    request = callback_request(BASE.removesuffix("/api/v1"), path, fields, **options)
+    try:
+        with urlopen(request, timeout=5) as response:
+            return response.status
+    except HTTPError as error:
+        with error:
+            return error.code
+
+
+def sent_messages():
+    with urlopen(
+        os.environ["MODO_TEST_PROVIDER_URL"] + "/fixtures/messages", timeout=5
+    ) as response:
+        return json.load(response)
+
+
+class TwilioContract(TestCase):
+    def test_WAP_10_rejects_bad_callback_signature_and_wrong_sender_or_account(self):
+        sample = {
+            "AccountSid": ACCOUNT,
+            "MessageSid": "SM" + "0" * 32,
+            "MessageStatus": "delivered",
+            "From": "whatsapp:" + SENDER,
+            "To": "whatsapp:" + RECIPIENT,
+        }
+        self.assertEqual(callback(STATUS, sample, token="different-token"), 403)
+        self.assertEqual(
+            callback(STATUS, sample, signature_origin="https://dev.modoclinica.com"),
+            403,
+        )
+        self.assertEqual(
+            callback(STATUS, dict(sample, From="whatsapp:+12025550109")), 403
+        )
+        self.assertEqual(callback(STATUS, dict(sample, AccountSid="unknown")), 403)
+        self.assertEqual(
+            callback(STATUS, dict(sample, To="whatsapp:+12025550109")), 403
+        )
+        self.assertEqual(callback(STATUS, dict(sample, MessageSid="not-a-sid")), 400)
+
+    def test_WAP_11_demo_retains_early_delivery_and_never_sends_a_fourth_message(self):
+        demo, other = ClinicFixture(DEMO), ClinicFixture()
+        operator, _, _ = demo.actor_client("operator")
+        grant = f"/operations/clinics/{DEMO}/demonstration"
+        config = f"/operations/clinics/{DEMO}/whatsapp"
+        self.assertEqual(operator.request(config, "PUT", {"enabled": True})[0], 403)
+        self.assertEqual(
+            operator.request(
+                grant, "PUT", {"plan": "clinic", "reason": "Ensaio sintético"}
+            )[0],
+            200,
+        )
+        self.assertEqual(operator.request(config, "PUT", {"enabled": True})[0], 204)
+        postgres(
+            f"UPDATE odonto.patients SET whatsapp=true,phone='{RECIPIENT}' WHERE id='{demo.patient}';"
+        )
+        for _ in range(2):
+            status, availability = demo.availability()
+            self.assertEqual(status, 200, availability)
+            status, appointment = demo.client.request(
+                "/appointments",
+                "POST",
+                {
+                    "context": demo.context(),
+                    "start": availability["slots"][0]["start"],
+                    "quoteKey": availability["quote"]["key"],
+                },
+            )
+            self.assertEqual(status, 201, appointment)
+        postgres(
+            f"UPDATE odonto.whatsapp_jobs SET run_at=now() WHERE clinic_id='{DEMO}' AND kind='reminder';"
+        )
+        terminal = f"SELECT count(*) FROM odonto.whatsapp_jobs WHERE clinic_id='{DEMO}' AND state IN ('delivered','accepted','superseded');"
+        self.assertEqual(await_query(terminal, "4"), "4")
+        self.assertEqual(other.client.request("/clinic/whatsapp/activity"), (200, []))
+        messages = sent_messages()
+        self.assertEqual(len(messages), 3)
+        for message in messages:
+            self.assertEqual(message["From"], "whatsapp:" + SENDER)
+            self.assertEqual(message["To"], "whatsapp:" + RECIPIENT)
+            self.assertEqual(
+                message["StatusCallback"], "https://modoclinica.com" + STATUS
+            )
+            self.assertEqual(len(json.loads(message["ContentVariables"])), 3)
+        activity = demo.client.request("/clinic/whatsapp/activity")[1]
+        self.assertEqual(
+            sorted(job["state"] for job in activity), ["delivered"] * 3 + ["superseded"]
+        )
+        message = next(send for send in messages if send["ContentSid"].endswith("02"))
+        reply = {
+            "AccountSid": ACCOUNT,
+            "MessageSid": "SM" + "a" * 32,
+            "From": "whatsapp:" + RECIPIENT,
+            "To": "whatsapp:" + SENDER,
+            "ButtonPayload": "confirmar_horario",
+            "OriginalRepliedMessageSid": message["sid"],
+        }
+        self.assertEqual(callback(INBOUND, reply), 200)
+        self.assertEqual(callback(INBOUND, reply), 200)
+        self.assertEqual(
+            postgres(
+                f"SELECT count(*) FROM odonto.appointment_events WHERE clinic_id='{DEMO}' AND action='whatsapp_confirmed';"
+            ),
+            "1",
+        )
+        self.assertEqual(
+            callback(INBOUND, dict(reply, MessageSid="SM" + "b" * 32, Body="SAIR")), 200
+        )
+        self.assertEqual(
+            postgres(
+                f"SELECT count(*) FROM odonto.whatsapp_opt_out WHERE clinic_id='{DEMO}';"
+            ),
+            "1",
+        )
+        self.assertEqual(operator.request(grant, "DELETE")[0], 204)
+        self.assertEqual(callback(INBOUND, reply), 403)
+
+
+if __name__ == "__main__":
+    main()

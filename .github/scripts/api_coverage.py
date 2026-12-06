@@ -139,12 +139,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("unit_folder", type=Path)
     parser.add_argument("http_report", type=Path)
+    parser.add_argument("--additional-report", type=Path, action="append", default=[])
     parser.add_argument("--base", default="")
     options = parser.parse_args()
     try:
         reports = (
             only_report(options.unit_folder, "*/coverage.json"),
             options.http_report,
+            *options.additional_report,
         )
         files = merge_reports(reports)
         failures = check_total(files)

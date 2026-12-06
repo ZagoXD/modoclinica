@@ -24,6 +24,8 @@ O Modo Clínica vende o próprio SaaS e emite a nota para a clínica contratante
 
 ## Alteração, cancelamento e recuperação
 
+Em modo de teste, o recebimento de parcelas usa uma fila persistida por identificador do provedor. O worker consulta a parcela e o pagamento, faz retentativas limitadas, guarda divergências para revisão e consulta periodicamente as parcelas de checkouts já vinculados para recuperar notificações ausentes. A vigência considera a data da parcela no fuso de São Paulo. Uma parcela mais antiga preserva a vigência mais recente. O e-mail simulado usa a mesma transação da baixa e fica disponível para envio a partir da conciliação.
+
 | Situação | Resultado esperado |
 | --- | --- |
 | Clique repetido ou duas abas | Igual referência reaproveita tentativa. Controle transacional impede dois contratos simultâneos. Se o provedor aceitar mas a resposta expirar, pesquisar e conciliar antes de repetir a criação. Usar idempotência do provedor somente onde o contrato oficial confirmar suporte. |

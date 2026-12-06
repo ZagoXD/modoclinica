@@ -7,14 +7,14 @@ import json
 import threading
 import unittest
 from urllib.parse import urlencode
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from http_support import Client
 from stack_sql import postgres
 
 
 class ClinicFixture:
-    def __init__(self):
+    def __init__(self, clinic_id=None):
         (
             self.clinic,
             self.unit,
@@ -23,6 +23,8 @@ class ClinicFixture:
             self.patient,
             self.procedure,
         ) = (str(uuid4()) for _ in range(6))
+        if clinic_id is not None:
+            self.clinic = str(UUID(clinic_id))
         self.day = date.today() + timedelta(days=14)
         weekday = self.day.isoweekday()
         self.client = Client()
@@ -34,8 +36,9 @@ class ClinicFixture:
         postgres(f"""
             BEGIN;
             INSERT INTO odonto.clinics (id,slug,name)
-                VALUES ('{self.clinic}','{self.clinic}','Clínica de teste');
-            INSERT INTO odonto.subscriptions (clinic_id,plan) VALUES ('{self.clinic}','clinic');
+                VALUES ('{self.clinic}','{self.clinic}','Clínica de teste') ON CONFLICT (id) DO NOTHING;
+            INSERT INTO odonto.subscriptions (clinic_id,plan) VALUES ('{self.clinic}','clinic')
+                ON CONFLICT (clinic_id) DO NOTHING;
             INSERT INTO odonto.users (id,clinic_id,email,display_name,role)
                 VALUES ('{actor}','{self.clinic}','qa-{actor}@example.test','Admin QA','admin');
             INSERT INTO odonto.sessions (token_hash,user_id,expires_at)

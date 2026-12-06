@@ -1,0 +1,195 @@
+using System.Globalization;
+using System.Net;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Dapper;
+using Npgsql;
+using Odonto.Api.Infrastructure;
+using Odonto.Api.Messaging;
+
+namespace Odonto.Api.Billing;
+
+internal sealed class MercadoPagoInbox(
+    NpgsqlDataSource database, MercadoPagoTest provider, IConfiguration configuration, MailOutbox mail,
+    TimeProvider clock, ILogger<MercadoPagoInbox> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        while (await timer.WaitForNextTickAsync(stoppingToken))
+        {
+            try
+            {
+                await ProcessNext(stoppingToken);
+                await DiscoverInvoices(stoppingToken);
+            }
+            catch (Exception error) when (!stoppingToken.IsCancellationRequested)
+            {
+                logger.LogWarning("Checkout inbox temporarily unavailable: {ErrorType}", error.GetType().Name);
+            }
+        }
+    }
+
+    private async Task DiscoverInvoices(CancellationToken token)
+    {
+        var now = clock.GetUtcNow();
+        await using var db = await database.OpenConnectionAsync(token);
+        var providerId = await db.QuerySingleOrDefaultAsync<string>(new CommandDefinition("""
+            WITH due AS (
+                SELECT id FROM odonto.checkout_attempts WHERE provider_id IS NOT NULL
+                  AND state IN ('pending','approved') AND reconcile_after<=@now
+                ORDER BY reconcile_after,id LIMIT 1 FOR UPDATE SKIP LOCKED
+            )
+            UPDATE odonto.checkout_attempts a SET reconcile_after=@next
+            FROM due WHERE a.id=due.id RETURNING a.provider_id
+            """, new { now, next = now.AddMinutes(5) }, cancellationToken: token));
+        if (providerId is null)
+        {
+            return;
+        }
+
+        var invoices = await provider.Get<InvoiceSearch>(
+            "authorized_payments/search?preapproval_id=" + WebUtility.UrlEncode(providerId), token);
+        if (invoices?.Results is not { Length: > 0 } items)
+        {
+            return;
+        }
+
+        var ids = items.Where(item => item.Id > 0 && item.PreapprovalId == providerId)
+            .Select(item => item.Id.ToString(CultureInfo.InvariantCulture)).Distinct().ToArray();
+        await db.ExecuteAsync(new CommandDefinition("""
+            INSERT INTO odonto.checkout_provider_inbox (resource_id,received_at,next_attempt_at)
+            SELECT resource,@now,@now FROM unnest(@ids::text[]) AS resource
+            ON CONFLICT DO NOTHING
+            """, new { ids, now }, cancellationToken: token));
+    }
+
+    private async Task ProcessNext(CancellationToken token)
+    {
+        var now = clock.GetUtcNow();
+        await using var db = await database.OpenConnectionAsync(token);
+        await using var tx = await db.BeginTransactionAsync(token);
+        var item = await db.QuerySingleOrDefaultAsync<InboxItem>(new CommandDefinition("""
+            SELECT resource_id AS "ResourceId",attempts FROM odonto.checkout_provider_inbox
+            WHERE state='pending' AND next_attempt_at<=@now
+            ORDER BY next_attempt_at,resource_id LIMIT 1 FOR UPDATE SKIP LOCKED
+            """, new { now }, tx, cancellationToken: token));
+        if (item is null)
+        {
+            return;
+        }
+
+        Result result;
+        try
+        {
+            result = await Reconcile(db, tx, item.ResourceId, token);
+        }
+        catch (Exception error) when (!token.IsCancellationRequested &&
+            error is HttpRequestException or OperationCanceledException or JsonException or ApiException)
+        {
+            result = new("pending", "provider_unavailable");
+        }
+
+        var attempts = item.Attempts + 1;
+        if (attempts >= 12 && result.State == "pending")
+        {
+            result = new("review", result.Reason);
+        }
+        var checkedAt = clock.GetUtcNow();
+        await db.ExecuteAsync(new CommandDefinition("""
+            UPDATE odonto.checkout_provider_inbox SET state=@State,attempts=@attempts,result=@Reason,
+              next_attempt_at=@next,reviewed_at=CASE WHEN @State='pending' THEN NULL ELSE @checkedAt END
+            WHERE resource_id=@ResourceId
+            """, new
+        {
+            item.ResourceId,
+            result.State,
+            result.Reason,
+            attempts,
+            next = checkedAt.AddSeconds(Math.Min(300, 2 * (1 << Math.Min(8, item.Attempts)))),
+            checkedAt
+        }, tx, cancellationToken: token));
+        await tx.CommitAsync(token);
+    }
+
+    private async Task<Result> Reconcile(NpgsqlConnection db, NpgsqlTransaction tx, string id, CancellationToken token)
+    {
+        var invoice = await provider.Get<MercadoPagoCallback.RecurringInvoice>("authorized_payments/" + id, token);
+        if (invoice?.Payment is not { Id: > 0 } paymentRef || string.IsNullOrWhiteSpace(invoice.PreapprovalId))
+        {
+            return new("pending", "invoice_unavailable");
+        }
+        var reference = paymentRef.Id.ToString(CultureInfo.InvariantCulture);
+        var payment = await provider.Get<MercadoPagoCallback.TestPayment>("v1/payments/" + reference, token);
+        if (payment is null)
+        {
+            return new("pending", "payment_unavailable");
+        }
+        if (!MercadoPagoCallback.MatchesTestPayment(payment, configuration["Billing:TestSellerId"]))
+        {
+            return new("review", "payment_identity_mismatch");
+        }
+
+        var attempt = await Checkout.ByProviderId(db, tx, invoice.PreapprovalId);
+        if (attempt is null)
+        {
+            var providerContract = await provider.Get<ProviderContract>(
+                "preapproval/" + Uri.EscapeDataString(invoice.PreapprovalId), token);
+            if (providerContract is null)
+            {
+                return new("pending", "checkout_unavailable");
+            }
+            if (providerContract.Id != invoice.PreapprovalId ||
+                providerContract.CollectorId != payment.CollectorId ||
+                !Guid.TryParse(providerContract.ExternalReference, out var idReference))
+            {
+                return new("review", "checkout_reference_mismatch");
+            }
+            attempt = await Checkout.ByReference(db, tx, idReference);
+            if (attempt is null)
+            {
+                return new("review", "unknown_checkout");
+            }
+        }
+        if (payment.Status != "approved")
+        {
+            return new("pending", "payment_not_approved");
+        }
+        var processedAt = clock.GetUtcNow();
+        if (payment.ApprovedAt is null || payment.Amount * 100 != attempt.AmountCents ||
+            invoice.DebitDate is null || payment.ApprovedAt > processedAt.AddMinutes(5))
+        {
+            return new("review", "payment_amount_or_date_mismatch");
+        }
+        var scheduledDebit = BillingCalendar.LocalDate(invoice.DebitDate.Value);
+        if (scheduledDebit > BillingCalendar.LocalDate(processedAt))
+        {
+            return new("pending", "billing_cycle_in_future");
+        }
+
+        var subscription = await BillingEndpoints.Get(db, attempt.ClinicId, tx, locked: true);
+        if (subscription.IsDemonstration)
+        {
+            return new("review", "demonstration_billing_disabled");
+        }
+        var linked = await db.ExecuteAsync(new CommandDefinition("""
+            UPDATE odonto.checkout_attempts SET provider_id=@PreapprovalId
+            WHERE id=@Id AND (provider_id IS NULL OR provider_id=@PreapprovalId)
+            """, new { attempt.Id, invoice.PreapprovalId }, tx, cancellationToken: token));
+        if (linked == 0)
+        {
+            return new("review", "checkout_reference_mismatch");
+        }
+        await Checkout.Approve(db, tx, attempt, "mp-test:" + reference, payment.ApprovedAt.Value,
+            processedAt, scheduledDebit, configuration, mail);
+        return new("applied", "payment_reconciled");
+    }
+
+    private sealed record InboxItem(string ResourceId, int Attempts);
+    private sealed record Result(string State, string Reason);
+    private sealed record InvoiceSearch(InvoiceSummary[]? Results);
+    private sealed record InvoiceSummary(long Id, [property: JsonPropertyName("preapproval_id")] string? PreapprovalId);
+    private sealed record ProviderContract(string Id,
+        [property: JsonPropertyName("external_reference")] string? ExternalReference,
+        [property: JsonPropertyName("collector_id")] long CollectorId);
+}

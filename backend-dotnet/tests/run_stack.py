@@ -46,13 +46,17 @@ def run_stack(suite, port, arguments, coverage=None):
         "MODO_TEST_PROJECT": project,
     }
     compose = ["docker", "compose", "-p", project]
+    fixture = suite in ("provider", "whatsapp")
+    if coverage is not None or fixture:
+        compose += ["-f", "compose.yaml"]
     if coverage is not None:
-        compose += [
-            "-f",
-            "compose.yaml",
-            "-f",
-            "backend-dotnet/tests/coverage.compose.yaml",
-        ]
+        compose += ["-f", "backend-dotnet/tests/coverage.compose.yaml"]
+    if fixture:
+        compose += ["-f", "backend-dotnet/tests/provider.compose.yaml"]
+        if suite == "whatsapp":
+            compose += ["-f", "backend-dotnet/tests/twilio.compose.yaml"]
+        env["MODO_TEST_PROVIDER_URL"] = f"http://127.0.0.1:{port + 3}"
+        env["MODO_TEST_PROVIDER_PORT"] = str(port + 3)
 
     def run(command, *, cwd=ROOT, check=True, capture=False):
         return subprocess.run(
@@ -67,11 +71,17 @@ def run_stack(suite, port, arguments, coverage=None):
         )
 
     try:
-        services = ["api"] if suite == "http" else ["frontend"]
+        services = ["frontend" if suite == "browser" else "api"]
         run([*compose, "up", "--build", "-d", *services])
         wait_for(api + "/health/ready")
-        if suite == "http":
-            run([sys.executable, "backend-dotnet/tests/http_contract.py", *arguments])
+        if suite != "browser":
+            if fixture:
+                wait_for(env["MODO_TEST_PROVIDER_URL"] + "/health")
+            script = {
+                "provider": "contract_mp_provider.py",
+                "whatsapp": "contract_twilio_provider.py",
+            }.get(suite, "http_contract.py")
+            run([sys.executable, "backend-dotnet/tests/" + script, *arguments])
             if coverage is not None:
                 run(
                     [
@@ -123,16 +133,26 @@ def main():
         type=lambda p: Path(p).resolve(),
         help="write HTTP API coverage as Coverlet JSON",
     )
-    parser.add_argument("suite", choices=("http", "browser", "all"))
+    parser.add_argument(
+        "suite", choices=("http", "provider", "whatsapp", "browser", "all")
+    )
     parser.add_argument("arguments", nargs=argparse.REMAINDER)
     options = parser.parse_args()
-    if not 1024 <= options.port <= 65533:
-        parser.error("--port must allow three consecutive unprivileged ports")
+    if not 1024 <= options.port <= 65532:
+        parser.error("--port must allow four consecutive unprivileged ports")
     if options.suite == "all" and options.arguments:
         parser.error("test selectors require a single suite")
-    if options.coverage is not None and options.suite != "http":
-        parser.error("--coverage applies to the HTTP suite")
-    suites = ("http", "browser") if options.suite == "all" else (options.suite,)
+    if options.coverage is not None and options.suite not in (
+        "http",
+        "provider",
+        "whatsapp",
+    ):
+        parser.error("--coverage applies to the HTTP and provider suites")
+    suites = (
+        ("http", "provider", "whatsapp", "browser")
+        if options.suite == "all"
+        else (options.suite,)
+    )
     for suite in suites:
         run_stack(suite, options.port, options.arguments, options.coverage)
 
