@@ -50,7 +50,7 @@ v5.0.0-3.3.1,1,aplicável,conforme,conforme,Login e renovação emitiram __Host-
 v5.0.0-3.3.2,2,aplicável,conforme,conforme,IdentityEndpoints.SessionCookie define SameSite Strict e HttpOnly. Contrato ID_08 verifica atributos e a API entrega a sessão em Set-Cookie.
 v5.0.0-3.3.3,2,aplicável,conforme,conforme,Login e renovação emitiram __Host-odonto_session com Path=/ sem Domain. O cookie legado foi recusado em dev e produção.
 v5.0.0-3.3.4,2,aplicável,conforme,conforme,IdentityEndpoints.SessionCookie define SameSite Strict e HttpOnly. Contrato ID_08 verifica atributos e a API entrega a sessão em Set-Cookie.
-v5.0.0-3.3.5,3,selecionado_por_risco,pendente,pendente,Selecionado para reduzir exposição de sessões e dados no navegador. Revisar catálogo de recursos e cabeçalhos e política de sessão e diagnósticos.
+v5.0.0-3.3.5,3,selecionado_por_risco,conforme,conforme,A aplicação emite somente o cookie de sessão com nome de 21 bytes e token hexadecimal fixo de 64 bytes. Revisão das escritas em IdentityEndpoints e token em SessionAccess. A renovação nos ambientes emite o mesmo formato.
 v5.0.0-3.4.1,1,aplicável,conforme,conforme,Configuração Cloudflare com HSTS de 31536000 segundos e includeSubDomains. Respostas HTTPS de páginas e API em dev e produção e do alias www verificadas.
 v5.0.0-3.4.2,1,aplicável,conforme,conforme,A API usa a mesma origem e o proxy não encaminha cabeçalhos de autorização CORS. Em dev e produção o preflight de origem externa respondeu sem Access-Control-Allow-Origin.
 v5.0.0-3.4.3,2,aplicável,parcial,parcial,Login e aviso de privacidade e páginas 404 usam CSP com nonce. A zona aplica uma política restritiva a respostas JSON da API sem CSP. Validar os demais tipos de resposta.
