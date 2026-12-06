@@ -1,6 +1,10 @@
 "use client";
 
-import { ClinicSiteEditor, DomainQuotes } from "@/modules/clinica";
+import {
+  ClinicSiteEditor,
+  DomainOnboarding,
+  DomainQuotes,
+} from "@/modules/clinica";
 import { useClinicPanel } from "../../panel-layout";
 
 export default function Page() {
@@ -19,6 +23,7 @@ export default function Page() {
         demoDomain={demoDomain}
         complimentary={Boolean(summary.billing.accessCoupon)}
       />
+      <DomainOnboarding editable={editable} />
       {demoDomain ? null : <DomainQuotes editable={editable} />}
     </>
   );

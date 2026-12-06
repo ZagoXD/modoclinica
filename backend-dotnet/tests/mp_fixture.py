@@ -28,6 +28,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             self.reply(200, {"ready": True})
+        elif self.path.startswith("/dns-query?"):
+            fields = parse_qs(urlsplit(self.path).query)
+            name = fields["name"][0]
+            query = fields["type"][0]
+            answer = resources.get(f"dns:{query}:{name}", {"Status": 3})
+            self.reply(503 if answer is None else 200, answer)
         elif self.path.startswith(("/fixtures/read-count?", "/fixtures/write-count?")):
             path = parse_qs(urlsplit(self.path).query)["path"][0]
             with changed:

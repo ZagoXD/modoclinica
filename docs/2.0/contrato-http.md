@@ -27,6 +27,12 @@ As operações abaixo compõem o contrato publicado pela stack local. O callback
 | V2-54 | `GET /api/v1/clinic/whatsapp/preferences` | Administrador da própria clínica. Consulta os tipos de aviso desativados. |
 | V2-55 | `PUT /api/v1/clinic/whatsapp/preferences` | Administrador da própria clínica com acesso operacional. Aplica a preferência e invalida avisos desativados em fila. |
 | V2-56 | `GET /api/v1/clinic/whatsapp/production-lines/quote` | Administrador da clínica autorizada com acesso operacional. Consulta disponibilidade e mensalidade na Twilio. |
+| V2-57 | `GET /api/v1/clinic/site/domain-request` | Admin da clínica. Consulta a solicitação atual. Sem solicitação retorna 204. |
+| V2-58 | `PUT /api/v1/clinic/site/domain-request` | Admin operacional. Solicita conexão, migração de DNS ou registro assistido. Repetir o mesmo pedido vigente preserva a prova. |
+| V2-59 | `POST /api/v1/clinic/site/domain-request/verify` | Admin operacional. Reconsulta TXT exato e, quando houver nameservers atribuídos, a delegação NS. |
+| V2-60 | `DELETE /api/v1/clinic/site/domain-request` | Admin operacional. Retira solicitação sem alterar o site publicado ou o registrador. |
+| V2-61 | `GET /api/v1/operations/clinics/{clinicId}/site/domain-request` | Operação. Lê a solicitação e a etapa da clínica indicada. |
+| V2-62 | `PUT /api/v1/operations/clinics/{clinicId}/site/domain-request/nameservers` | Operação. Registra os nameservers da zona Cloudflare, após prova válida da zona. |
 | V2-16 | `POST /api/v1/clinic/billing/quote` | Administrador. Calcula a proposta informativa sem cadastrar assinatura nem cobrar. |
 | V2-17 | `GET /api/v1/clinic/billing/profile` | Administrador. Lê o perfil fiscal da própria clínica, quando cadastrado. |
 | V2-18 | `PUT /api/v1/clinic/billing/profile` | Administrador. Atualiza o perfil fiscal sem refazer os snapshots de tentativas anteriores. |

@@ -367,6 +367,14 @@ internal static class ClinicSites
             FROM odonto.clinic_sites s WHERE s.clinic_id=@clinic
             """, new { clinic }, tx);
 
+    internal static async Task<bool> IsVerifiedBinding(NpgsqlConnection db, Guid clinic, string host,
+        DateTimeOffset now, IConfiguration configuration, IHostEnvironment environment)
+    {
+        var row = await FindSite(db, clinic, null);
+        return row?.Hostname == host &&
+            CurrentProof(host, clinic, row.VerifiedAt, row.ReleasedAt, now, configuration, environment);
+    }
+
     private static async Task<ClinicSiteView> View(
         NpgsqlConnection db, NpgsqlTransaction? tx, SiteRow row, Guid clinic, DateTimeOffset now,
         IConfiguration configuration, IHostEnvironment environment)

@@ -3302,6 +3302,157 @@
         }
       }
     },
+    "/api/v1/clinic/site/domain-request": {
+      "get": {
+        "tags": [
+          "DomainOnboarding"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainOnboardingView"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "DomainOnboarding"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DomainOnboardingInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainOnboardingView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "DomainOnboarding"
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/clinic/site/domain-request/verify": {
+      "post": {
+        "tags": [
+          "DomainOnboarding"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainOnboardingView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/clinics/{clinicId}/site/domain-request": {
+      "get": {
+        "tags": [
+          "DomainOnboarding"
+        ],
+        "parameters": [
+          {
+            "name": "clinicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainOnboardingView"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/operations/clinics/{clinicId}/site/domain-request/nameservers": {
+      "put": {
+        "tags": [
+          "DomainOnboarding"
+        ],
+        "parameters": [
+          {
+            "name": "clinicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NameserverInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainOnboardingView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/clinic/site/exits": {
       "get": {
         "tags": [
@@ -6423,6 +6574,93 @@
           }
         }
       },
+      "DomainOnboardingInput": {
+        "required": [
+          "hostname",
+          "mode",
+          "zone"
+        ],
+        "type": "object",
+        "properties": {
+          "hostname": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "zone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DomainOnboardingView": {
+        "required": [
+          "hostname",
+          "mode",
+          "zone",
+          "state",
+          "txtName",
+          "txtValue",
+          "cnameTarget",
+          "nameservers",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "hostname": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "zone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "txtName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "txtValue": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cnameTarget": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameservers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "DomainQuoteAcceptance": {
         "required": [
           "version"
@@ -7125,6 +7363,30 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "NameserverInput": {
+        "required": [
+          "zone",
+          "nameservers"
+        ],
+        "type": "object",
+        "properties": {
+          "zone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameservers": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -9155,6 +9417,9 @@
     },
     {
       "name": "DomainQuotes"
+    },
+    {
+      "name": "DomainOnboarding"
     },
     {
       "name": "DomainExits"

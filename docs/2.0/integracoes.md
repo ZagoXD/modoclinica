@@ -65,3 +65,32 @@ A aplicação de Assinaturas e a conta compradora de teste no Brasil foram infor
 A matriz de homologação cobre aprovação, pendência, recusa genérica, autorização adicional, saldo insuficiente, código de segurança incorreto, vencimento incorreto e erro de formulário. Exercitar no checkout hospedado os cenários oferecidos pela API de Assinaturas e simular no contrato local as demais respostas do provedor. Variar as bandeiras disponíveis e verificar o efeito na assinatura e nos direitos de acesso. Os dados de cartão de teste são consultados no painel no momento do ensaio.
 
 A API autenticou o vendedor brasileiro de teste e criou um checkout pendente com `test_payer@testuser.com`. O retorno trouxe URL hospedada e a tentativa foi cancelada sem pagamento. E-mails comuns não servem para esta prova com vendedor de teste. A aprovação pelo checkout publicado em dev e a entrega do e-mail fiscal nesse ambiente ainda requerem a release e a configuração do webhook de teste. O aceite local exercitou a aprovação e o e-mail em Mailpit com o simulador.
+
+## Configuração de domínios pelo painel
+
+Em **Configurações → Gerenciar site da clínica → Configurar domínio**, o administrador escolhe conexão, migração ou solicitação de registro. O pedido dura sete dias e pertence à clínica. Retirar o pedido preserva o site ativo e o rascunho.
+
+### Domínio registrado com DNS externo
+
+1. A clínica informa o hostname que quer publicar, como `www.exemplo.com.br`.
+2. A clínica publica no DNS atual o TXT apresentado pelo painel e seleciona **Verificar DNS**. O valor é exclusivo do pedido. Domínio registrado e acesso à conta do SaaS, por si só, não comprovam controle do DNS.
+3. Após confirmar a posse, a operação cria o Custom Hostname na zona `modoclinica.com`, seleciona o ambiente correto como origem e prepara a validação de propriedade e do certificado da Cloudflare.
+4. Após a preparação, a clínica aponta o CNAME do hostname para o alvo do ambiente mostrado no painel. Um subdomínio permite manter os nameservers, o site principal e o e-mail com o provedor atual. Para o domínio raiz, confira se o provedor suporta flattening ou ALIAS compatível. Caso contrário, use `www` com redirecionamento no provedor ou migre o DNS. O proxy de apex com IP da Cloudflare exige modalidade adicional. [Custom Hostnames](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/start/getting-started/) · [Apex proxying](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/start/advanced-settings/apex-proxying/)
+5. Depois de validar DNS, status do hostname, status do certificado e TLS de origem, a operação conclui o vínculo pelo procedimento de atestação acima. O TXT do Modo Clínica, sozinho, não libera publicação.
+
+### Migração opcional de DNS
+
+1. A clínica informa o hostname e o domínio da zona. A prova TXT deve ser publicada na zona atual e confirmada antes do provisionamento.
+2. A operação adiciona a zona correta à Cloudflare e importa e revisa os registros com a clínica. Conferir A, AAAA, CNAME, MX, SPF, DKIM, DMARC, CAA e DNSSEC antes da troca.
+3. A operação registra os nameservers retornados para aquela zona no endpoint V2-62. Cada zona usa os valores efetivamente atribuídos. A clínica visualiza os servidores no painel e os configura no registrador original.
+4. **Verificar DNS** volta a conferir o TXT e a delegação. Com ambos válidos, seguir os passos de Custom Hostname e TLS. A migração muda o serviço DNS. A transferência do registro do domínio é um processo separado.
+
+### Novo domínio
+
+A clínica pode solicitar cotação à operação ou registrar diretamente no fornecedor. O painel encaminha nomes brasileiros ao Registro.br e oferece o Cloudflare Registrar para as demais extensões. Depois de registrado, o domínio segue a mesma prova TXT.
+
+O Registrar API está em beta e possui consulta de disponibilidade, cotação e criação de registro. A consulta autenticada na conta Modo Clínica confirmou que `.com.br` retorna `extension_not_supported`. Para compra integrada, a operação precisa configurar faturamento e contato do registrante no provedor. A compra programática deve usar a disponibilidade e o preço atualizados, aceite explícito, registro da titularidade e reconciliação do resultado antes de qualquer repetição. A solicitação do painel é um pedido de cotação, sem compra ou cobrança. [Cloudflare Registrar API](https://developers.cloudflare.com/registrar/registrar-api/) · [Consulta de disponibilidade](https://developers.cloudflare.com/api/resources/registrar/methods/check/)
+
+### Conexão com uma autorização
+
+O fluxo semelhante ao Resend pode usar Domain Connect para aplicar registros com autorização do dono do domínio. A Cloudflare exige aprovação do template do serviço e assinatura dos pedidos. O retorno do provedor deve ser seguido de conferência do TXT no DNS. Mantenha a configuração manual para registradores e provedores DNS sem template compatível. [Requisitos de Domain Connect na Cloudflare](https://developers.cloudflare.com/dns/reference/domain-connect/)
