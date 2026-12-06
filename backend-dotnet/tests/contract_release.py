@@ -976,8 +976,9 @@ class ReleaseContract(TestCase):
         self,
     ):
         target = "10000000-0000-4000-8000-000000000002"
-        fixture = ClinicFixture(target)
+        fixture = ClinicFixture()
         operator, _, _ = fixture.actor_client("operator")
+        admin, _, _ = fixture.actor_client("admin", clinic_id=target)
         path = f"/operations/clinics/{target}/demonstration"
         grant = {"plan": "clinic", "reason": "Cortesia", "couponCode": "cortesia30"}
         try:
@@ -992,17 +993,17 @@ class ReleaseContract(TestCase):
                 ),
                 str(30 * 86400),
             )
-            state = fixture.client.request("/clinic/subscription")[1]["state"]
+            state = admin.request("/clinic/subscription")[1]["state"]
             self.assertTrue(state["canOperate"])
             self.assertFalse(state["showNotice"])
             self.assertEqual(state["accessCoupon"], "CORTESIA30")
             postgres(f"""UPDATE odonto.demonstration_grants SET starts_at=now()-interval '30 days', expires_at=now()
                 WHERE clinic_id='{target}';""")
-            state = fixture.client.request("/clinic/subscription")[1]["state"]
+            state = admin.request("/clinic/subscription")[1]["state"]
             self.assertFalse(state["canOperate"])
             self.assertEqual(state["code"], "suspended")
             self.assertEqual(
-                fixture.client.request(
+                admin.request(
                     "/clinic/whatsapp/preferences", "PUT", {"disabledKinds": []}
                 )[0],
                 409,
