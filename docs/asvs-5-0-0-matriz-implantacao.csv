@@ -119,7 +119,7 @@ v5.0.0-6.2.11,2,aplicável,conforme,conforme,Convite e redefinição e troca aut
 v5.0.0-6.2.12,2,aplicável,conforme,conforme,A API consulta localmente um conjunto de senhas do corpus de vazamentos XATO nos três fluxos. Contratos HTTP e retestes sintéticos de redefinição passaram em dev e produção.
 v5.0.0-6.3.1,1,aplicável,parcial,parcial,O limitador usa origem autenticada e caminho nas rotas de identidade documentadas. Os testes cobrem a prova do proxy. A revisão de abuso distribuído e bloqueio de terceiros continua aberta.
 v5.0.0-6.3.2,1,aplicável,conforme,conforme,DemoSeed só roda em Development. A consulta AWS após o ensaio 5263ddb confirmou zero contas ativas em produção.
-v5.0.0-6.3.3,2,aplicável,parcial,parcial,MFA de administrador e operador é exigido em produção e foi testado. Dentista e recepção usam senha. Dev sintético tem exceção para privilegiados.
+v5.0.0-6.3.3,2,aplicável,parcial,conforme,Produção exige MFA em todos os perfis e prova na sessão. Recepção e dentista passaram pelo ensaio de produção. Dev preserva a exceção das contas sintéticas.
 v5.0.0-6.3.4,2,aplicável,conforme,conforme,IdentityEndpoints e Mfa são os pontos de emissão. AccountLinks altera a credencial sem autenticar. Os contratos de identidade cobrem login e segundo fator e rotas de link e renovação de sessão.
 v5.0.0-6.3.5,3,selecionado_por_risco,pendente,pendente,Contas privilegiadas e atividade anômala.
 v5.0.0-6.3.6,3,selecionado_por_risco,pendente,pendente,Selecionado para proteger instalação do primeiro fator e recuperação privilegiada. Revisar fluxo de convite e links e gestão de recuperação.
@@ -267,7 +267,7 @@ v5.0.0-13.1.4,3,selecionado_por_risco,pendente,pendente,Selecionado por limites 
 v5.0.0-13.2.1,2,aplicável,não conforme,não conforme,A API usa credencial estática de PostgreSQL e o túnel e Resend dependem de tokens de fornecedor. Reavaliar identidades de serviço e opções de credenciais curtas.
 v5.0.0-13.2.2,2,aplicável,parcial,parcial,AWS separa papéis e segredos por ambiente e database usa credencial própria. Revisar privilégios da role de runtime e verificar padrão de criação de segredos.
 v5.0.0-13.2.3,2,aplicável,parcial,parcial,AWS separa papéis e segredos por ambiente e database usa credencial própria. Revisar privilégios da role de runtime e verificar padrão de criação de segredos.
-v5.0.0-13.2.4,2,aplicável,não conforme,não conforme,A aplicação usa origens configuradas e o host não permite acesso de entrada. Falta política de saída coerente para todos os processos e destinos esperados.
+v5.0.0-13.2.4,2,aplicável,parcial,parcial,Proxy usa lista de origens internas e o Lettermint tem destino HTTPS fixo sem redirecionamento. A revisão dos demais processos e dos destinos do host continua aberta.
 v5.0.0-13.2.5,2,aplicável,não conforme,não conforme,A aplicação usa origens configuradas e o host não permite acesso de entrada. Falta política de saída coerente para todos os processos e destinos esperados.
 v5.0.0-13.2.6,3,selecionado_por_risco,pendente,pendente,Selecionado por limites do plano Free e segredos e segregação do deploy. Inventariar limites de cada serviço e verificar exposição e rotação.
 v5.0.0-13.3.1,2,aplicável,parcial,parcial,SSM SecureString segrega credenciais e EBS guarda key ring por ambiente. Revisar artefatos e testar acessos negativos entre papéis e ambientes.
