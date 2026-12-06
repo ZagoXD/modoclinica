@@ -129,10 +129,6 @@ internal static class Checkout
         var email = Input.Email(input.PayerEmail);
         var plan = BillingRules.For(input.Plan).Code;
         var mode = Mode(environment, configuration);
-        if (mode == "disabled")
-        {
-            throw ApiException.NotFound();
-        }
         var cardForm = input.CardToken is not null;
         if (cardForm && CardPublicKey(mode, configuration) is null)
         {

@@ -485,16 +485,17 @@ class MercadoPagoContract(TestCase):
             "plan": "solo",
             "payerEmail": "test_payer@testuser.com",
         }
-        status, problem = clinic.client.request(
-            path, "POST", {**order, "cardToken": "invalid!"}
-        )
-        self.assertEqual(
-            (status, problem["code"]), (400, "invalid_checkout_card_token")
-        )
+        for invalid in ("invalid!", "x" * 257, "fixture_token_invalid!"):
+            status, problem = clinic.client.request(
+                path, "POST", {**order, "cardToken": invalid}
+            )
+            self.assertEqual(
+                (status, problem["code"]), (400, "invalid_checkout_card_token")
+            )
         status, refused = clinic.client.request(
             path,
             "POST",
-            {**order, "id": str(uuid4()), "cardToken": "fixture_token_declined"},
+            {**order, "id": str(uuid4()), "cardToken": "fixture-token-declined"},
         )
         self.assertEqual((status, refused["state"]), (200, "rejected"))
         authorized = {**order, "cardToken": "fixture_token_approved"}
@@ -505,6 +506,8 @@ class MercadoPagoContract(TestCase):
         self.assertEqual(
             clinic.client.request(path, "POST", authorized), (200, checkout)
         )
+        status, problem = clinic.client.request(path, "POST", order)
+        self.assertEqual((status, problem["code"]), (409, "checkout_in_progress"))
         self.assertEqual(other.client.request("/clinic/billing/checkout")[0], 204)
         self.assertEqual(notify("1901", secret="wrong-fixture-secret"), 403)
         self.assertEqual(notify("1901", topic="unsupported_topic"), 204)
