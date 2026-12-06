@@ -31,6 +31,15 @@ class SiteDomainContract(TestCase):
         self.assertEqual(claim["state"], "awaiting_txt")
         self.assertEqual(claim["txtName"], "_modoclinica." + host)
         try:
+            status, pending = operator.request(
+                binding, "PUT", {"hostname": host, "verified": True}
+            )
+            self.assertEqual(
+                (status, pending["code"]), (409, "domain_ownership_pending")
+            )
+            postgres(
+                f"UPDATE odonto.domain_onboarding SET ownership_at=now() WHERE clinic_id='{clinic.clinic}';"
+            )
             self.assertEqual(
                 operator.request(binding, "PUT", {"hostname": host, "verified": True})[
                     0

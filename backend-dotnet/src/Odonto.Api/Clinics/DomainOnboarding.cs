@@ -171,6 +171,16 @@ internal static class DomainOnboarding
     private static Task<Request?> Find(NpgsqlConnection db, Guid clinic, NpgsqlTransaction? tx = null) =>
         db.QuerySingleOrDefaultAsync<Request>("SELECT " + Columns + " FROM odonto.domain_onboarding WHERE clinic_id=@clinic", new { clinic }, tx);
 
+    internal static async Task RequireVerifiedRequest(NpgsqlConnection db, NpgsqlTransaction tx,
+        Guid clinic, string host, DateTimeOffset now)
+    {
+        var request = await Find(db, clinic, tx);
+        if (request?.Hostname == host && State(request, now) != "awaiting_edge")
+        {
+            throw ApiException.Conflict("domain_ownership_pending", "Confirme a posse do domínio e a configuração do DNS antes de vinculá-lo.");
+        }
+    }
+
     private static string ExternalHost(string? input)
     {
         var host = ClinicSites.Hostname(input);

@@ -298,6 +298,7 @@ internal static class ClinicSites
         var now = clock.GetUtcNow();
         if (verified)
         {
+            await DomainOnboarding.RequireVerifiedRequest(db, tx, clinicId, host, now);
             var releasedAt = await db.QuerySingleAsync<DateTime?>(
                 "SELECT max(completed_at) FROM odonto.domain_exits WHERE hostname=@host", new { host }, tx);
             if (!ApprovedFor(host, clinicId, configuration["App:VerifiedSiteHosts"], environment.IsDevelopment(), now, releasedAt))
