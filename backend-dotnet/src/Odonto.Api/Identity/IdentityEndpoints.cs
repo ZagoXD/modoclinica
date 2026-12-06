@@ -2,6 +2,7 @@ using Dapper;
 using Microsoft.AspNetCore.Identity;
 using Npgsql;
 using Odonto.Api.Infrastructure;
+using Odonto.Api.Messaging;
 
 namespace Odonto.Api.Identity;
 
@@ -76,7 +77,7 @@ internal static class IdentityEndpoints
 
     private static async Task<IResult> ChangePassword(
         ChangePasswordInput input, HttpContext http, SessionAccess access, NpgsqlDataSource dataSource,
-        TimeProvider clock, IPasswordHasher<string> hasher, IWebHostEnvironment environment)
+        TimeProvider clock, IPasswordHasher<string> hasher, IWebHostEnvironment environment, MailOutbox mail)
     {
         var actor = await access.RequireAsync(http);
         var newPassword = AccountLinkEndpoints.ValidateNewPassword(input.Password, input.Confirmation);
@@ -122,6 +123,7 @@ internal static class IdentityEndpoints
             DELETE FROM odonto.mfa_challenges WHERE user_id = @id;
             """, new { actor.Id, passwordHash = hasher.HashPassword(account.Email, newPassword) }, tx);
         await Audit.AddAsync(db, tx, actor, "auth.password.changed");
+        await mail.NotifyPasswordChange(db, tx, account.Email, now);
         await tx.CommitAsync(http.RequestAborted);
         http.Response.Cookies.Delete(SessionAccess.CookieName(environment), SessionCookie(environment));
         return TypedResults.NoContent();

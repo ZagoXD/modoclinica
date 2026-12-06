@@ -20,6 +20,12 @@ internal sealed class MailOutbox(IDataProtectionProvider protection)
             transaction);
     }
 
+    internal Task NotifyPasswordChange(
+        NpgsqlConnection db, NpgsqlTransaction transaction, string email, DateTimeOffset now) =>
+        Enqueue(db, transaction, email, "Senha alterada",
+            "Sua senha foi alterada e as sessões anteriores foram encerradas.",
+            now, now.AddHours(1));
+
     internal string Read(string value) => bodyProtector.Unprotect(value);
 }
 
