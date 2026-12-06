@@ -37,6 +37,8 @@ Decisão de implantação. Manter o uso clínico da topologia AWS em Ohio, Cloud
 
 Gustavo ficou responsável por solicitar à AWS e à Cloudflare, pelos canais gratuitos, a confirmação escrita do instrumento aplicável às contas e aos fluxos descritos no inventário. A evidência esperada identifica o instrumento, como aderi-lo, os serviços e locais cobertos e o tratamento de transferências subsequentes. Os termos públicos consultados não confirmam essa cobertura para a implantação atual. Registrar a resposta e a decisão de cada fornecedor no inventário antes de liberar contas de clientes. [AWS Support](https://console.aws.amazon.com/support/home#/case/create) · [Cloudflare Support](https://developers.cloudflare.com/support/contacting-cloudflare-support/)
 
+A Scaleway documenta processamento de e-mail transacional na França, sem suboperadores dedicados ao conteúdo e aos metadados. A Resolução CD/ANPD nº 32/2026 reconhece a adequação da União Europeia. A avaliação do fornecedor cobre separadamente a retenção dos metadados, que permanecem enquanto o domínio estiver ativo, e a franquia de 300 mensagens, que admite cobrança por excedente. A alternativa fica sem ativação até demonstrar descarte compatível e um bloqueio de envio antes de qualquer cobrança. [Política do serviço](https://www.scaleway.com/en/docs/transactional-email/reference-content/data-privacy/) · [Preços](https://www.scaleway.com/en/pricing/managed-services/) · [Resolução CD/ANPD nº 32/2026](https://bibliotecadigital.mj.gov.br/handle/1/16638)
+
 ## Exercício de mesa INC-SINT-01
 
 | Etapa | Situação simulada e decisão |
