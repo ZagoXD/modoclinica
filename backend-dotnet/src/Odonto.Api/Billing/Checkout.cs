@@ -257,7 +257,7 @@ internal static class Checkout
         var updated = await db.ExecuteAsync("""
             INSERT INTO odonto.checkout_test_payments (reference,checkout_id,competence,approved_at)
             VALUES (@reference,@Id,CAST(@competenceText AS date),@approvedAt) ON CONFLICT DO NOTHING
-            """, new { reference, attempt.Id, competenceText, approvedAt }, tx);
+            """, new { reference, attempt.Id, competenceText, approvedAt = approvedAt.ToUniversalTime() }, tx);
         if (updated == 0)
         {
             return;
