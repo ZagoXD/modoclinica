@@ -101,9 +101,10 @@ internal static class ClinicSites
 
     private static bool CurrentProof(
         string? host, Guid clinic, DateTime? verifiedAt, DateTime? releasedAt, DateTimeOffset now,
-        IConfiguration configuration, IHostEnvironment environment) =>
+        IConfiguration configuration, IHostEnvironment environment, bool managed = false) =>
         host is not null && verifiedAt is { } date && date <= now.UtcDateTime && date > (now - ProofValidity).UtcDateTime &&
-        ApprovedFor(host, clinic, configuration["App:VerifiedSiteHosts"], environment.IsDevelopment(), now, releasedAt);
+        ((managed && (releasedAt is null || date > releasedAt)) ||
+         ApprovedFor(host, clinic, configuration["App:VerifiedSiteHosts"], environment.IsDevelopment(), now, releasedAt));
 
     private static ApiException InvalidHost() =>
         ApiException.Invalid("invalid_hostname", "Informe apenas um hostname público e disponível.");
@@ -117,13 +118,15 @@ internal static class ClinicSites
         var row = await db.QuerySingleOrDefaultAsync<PublishedRow>("""
             SELECT s.clinic_id AS "ClinicId", s.published::text AS "Json", s.verified_at AS "VerifiedAt",
                 (SELECT max(completed_at) FROM odonto.domain_exits e WHERE e.hostname=s.hostname) AS "ReleasedAt",
-                COALESCE(s.hostname=s.legacy_entitled_hostname,FALSE) AS "LegacyEntitled"
+                COALESCE(s.hostname=s.legacy_entitled_hostname,FALSE) AS "LegacyEntitled",
+                COALESCE(m.verified_at=s.verified_at,FALSE) AS "Managed"
             FROM odonto.clinic_sites s JOIN odonto.clinics c ON c.id=s.clinic_id
+            LEFT JOIN odonto.managed_site_hosts m ON m.hostname=s.hostname AND m.clinic_id=s.clinic_id
             WHERE s.hostname=@canonical AND s.verified_at IS NOT NULL AND s.published IS NOT NULL
               AND c.state='active'
             """, new { canonical }) ?? throw ApiException.NotFound();
         var now = clock.GetUtcNow();
-        if (!CurrentProof(canonical, row.ClinicId, row.VerifiedAt, row.ReleasedAt, now, configuration, environment))
+        if (!CurrentProof(canonical, row.ClinicId, row.VerifiedAt, row.ReleasedAt, now, configuration, environment, row.Managed))
         {
             throw ApiException.NotFound();
         }
@@ -188,7 +191,7 @@ internal static class ClinicSites
         {
             var now = clock.GetUtcNow();
             var site = await FindSite(db, clinic, tx);
-            if (site is null || !CurrentProof(site.Hostname, clinic, site.VerifiedAt, site.ReleasedAt, now, configuration, environment))
+            if (site is null || !CurrentProof(site.Hostname, clinic, site.VerifiedAt, site.ReleasedAt, now, configuration, environment, site.Managed))
             {
                 throw SiteNotReady();
             }
@@ -307,7 +310,7 @@ internal static class ClinicSites
             }
         }
         if (!verified && await FindSite(db, clinicId, tx) is { PublishedAt: not null } current &&
-            current.Hostname != host && CurrentProof(current.Hostname, clinicId, current.VerifiedAt, current.ReleasedAt, now, configuration, environment))
+            current.Hostname != host && CurrentProof(current.Hostname, clinicId, current.VerifiedAt, current.ReleasedAt, now, configuration, environment, current.Managed))
         {
             throw ApiException.Conflict("site_replacement_unverified", "Verifique o novo domínio antes de substituir o site publicado.");
         }
@@ -364,8 +367,11 @@ internal static class ClinicSites
         db.QuerySingleOrDefaultAsync<SiteRow>("""
             SELECT s.hostname, s.verified_at AS "VerifiedAt", s.draft::text AS Draft, s.published_at AS "PublishedAt",
                 (SELECT max(completed_at) FROM odonto.domain_exits e WHERE e.hostname=s.hostname) AS "ReleasedAt",
-                COALESCE(s.hostname=s.legacy_entitled_hostname,FALSE) AS "LegacyEntitled"
-            FROM odonto.clinic_sites s WHERE s.clinic_id=@clinic
+                COALESCE(s.hostname=s.legacy_entitled_hostname,FALSE) AS "LegacyEntitled",
+                COALESCE(m.verified_at=s.verified_at,FALSE) AS "Managed"
+            FROM odonto.clinic_sites s
+            LEFT JOIN odonto.managed_site_hosts m ON m.hostname=s.hostname AND m.clinic_id=s.clinic_id
+            WHERE s.clinic_id=@clinic
             """, new { clinic }, tx);
 
     internal static async Task<bool> IsVerifiedBinding(NpgsqlConnection db, Guid clinic, string host,
@@ -373,14 +379,14 @@ internal static class ClinicSites
     {
         var row = await FindSite(db, clinic, null);
         return row?.Hostname == host &&
-            CurrentProof(host, clinic, row.VerifiedAt, row.ReleasedAt, now, configuration, environment);
+            CurrentProof(host, clinic, row.VerifiedAt, row.ReleasedAt, now, configuration, environment, row.Managed);
     }
 
     private static async Task<ClinicSiteView> View(
         NpgsqlConnection db, NpgsqlTransaction? tx, SiteRow row, Guid clinic, DateTimeOffset now,
         IConfiguration configuration, IHostEnvironment environment)
     {
-        var verified = CurrentProof(row.Hostname, clinic, row.VerifiedAt, row.ReleasedAt, now, configuration, environment);
+        var verified = CurrentProof(row.Hostname, clinic, row.VerifiedAt, row.ReleasedAt, now, configuration, environment, row.Managed);
         var subscription = await BillingEndpoints.Get(db, clinic, tx);
         var allowed = CanPublish(row.Hostname, clinic, row.LegacyEntitled, row.ReleasedAt, now, configuration, environment, subscription);
         return new ClinicSiteView(row.Hostname, verified, verified && allowed ? row.PublishedAt : null,
@@ -420,8 +426,8 @@ internal static class ClinicSites
     }
 
     private sealed record SiteRow(string? Hostname, DateTime? VerifiedAt, string? Draft, DateTime? PublishedAt, DateTime? ReleasedAt,
-        bool LegacyEntitled);
-    private sealed record PublishedRow(Guid ClinicId, string Json, DateTime? VerifiedAt, DateTime? ReleasedAt, bool LegacyEntitled);
+        bool LegacyEntitled, bool Managed);
+    private sealed record PublishedRow(Guid ClinicId, string Json, DateTime? VerifiedAt, DateTime? ReleasedAt, bool LegacyEntitled, bool Managed);
 }
 
 internal sealed record ClinicSiteContent(string? Name, string? Intro, string? Layout, string? Phone, string? Address, string? Services,

@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.1",
   "info": {
-    "title": "Modo Clínica API",
+    "title": "Modo ClÃ­nica API",
     "version": "1.0.0"
   },
   "paths": {
@@ -6658,6 +6658,12 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "automatic": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
 import { vi } from "vitest";
 import { config, proxy } from "../src/proxy.ts";
+import { clinicSiteCandidate } from "../src/shared/lib/clinic-site-host.ts";
 import { test } from "./support.mjs";
 
 const page = () => new NextRequest("http://clinic.example.test/painel");
@@ -227,6 +228,43 @@ test("DOM-02 SEO publica sitemap apenas quando a API confirma a clínica e a ind
     vi.stubEnv("INTERNAL_API_URL", "https://api.example.com");
     assert.equal((await proxy(target("/sitemap.xml"))).status, 404);
     assert.equal(reader.mock.callCount(), 7);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test("apenas domínios dinâmicos publicados são servidos e o painel continua no SaaS", async (t) => {
+  const host = "clinica.gustavo.example.test";
+  vi.stubEnv("MODO_DYNAMIC_CLINIC_HOSTS", "1");
+  vi.stubEnv("MODO_SAAS_HOSTS", "modoclinica.com");
+  vi.stubEnv("INTERNAL_API_URL", "https://api:8443");
+  const reader = t.mock.method(globalThis, "fetch", async (url) =>
+    String(url).endsWith("/" + host)
+      ? Response.json({ hostname: host })
+      : new Response(null, { status: 404 }),
+  );
+  const target = (path, authority = host) =>
+    new NextRequest("https://" + authority + path, {
+      headers: { host: authority },
+    });
+  try {
+    assert.equal(clinicSiteCandidate("bad..host"), null);
+    assert.equal(clinicSiteCandidate(null), null);
+    assert.equal(clinicSiteCandidate("127.0.0.1"), null);
+    assert.equal(clinicSiteCandidate("x".repeat(254) + ".com"), null);
+    assert.equal(clinicSiteCandidate("modoclinica.com"), null);
+    assert.match(
+      (await proxy(target("/"))).headers.get("x-middleware-rewrite"),
+      /\/site-publico$/,
+    );
+    assert.equal((await proxy(target("/robots.txt"))).status, 200);
+    assert.equal((await proxy(target("/painel"))).status, 404);
+    assert.equal((await proxy(target("/site-publico"))).status, 404);
+    assert.equal(
+      (await proxy(target("/", "sem-site.example.test"))).status,
+      404,
+    );
+    assert.equal(reader.mock.callCount(), 3);
   } finally {
     vi.unstubAllEnvs();
   }

@@ -15,6 +15,17 @@ public sealed class ClinicSiteAndMessagingTests
 {
     [Theory]
     [InlineData("Development", true, "provider-fixture")]
+    [InlineData("Development", false, "api.cloudflare.com")]
+    [InlineData("Production", true, "api.cloudflare.com")]
+    public void CloudflareFixtureCannotReplaceTheProductionApi(string environment, bool enabled, string host)
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = environment });
+        builder.Configuration["App:UseLocalDomainFixture"] = enabled.ToString();
+        Assert.Equal(host, Program.DomainCloudflareOrigin(builder.Environment, builder.Configuration).Host);
+    }
+
+    [Theory]
+    [InlineData("Development", true, "provider-fixture")]
     [InlineData("Development", false, "cloudflare-dns.com")]
     [InlineData("Production", true, "cloudflare-dns.com")]
     public void DnsFixtureCannotReplaceTheProductionResolver(string environment, bool enabled, string host)

@@ -100,6 +100,318 @@ def invoice_for(provider_id, payment_id, debit=None):
 
 
 class MercadoPagoContract(TestCase):
+    def test_managed_domains_provision_zone_and_wait_for_delegation_and_tls(self):
+        demo = "10000000-0000-4000-8000-000000000002"
+        fixture_clinic = ClinicFixture()
+        operator, _, _ = fixture_clinic.actor_client("operator")
+        admin, _, _ = fixture_clinic.actor_client("admin", clinic_id=demo)
+        grant = f"/operations/clinics/{demo}/demonstration"
+        path = "/clinic/site/domain-request"
+        zone = f"auto-{uuid4().hex}.example.test"
+        host = f"clinica.{zone}"
+        servers = ["a.ns.cloudflare.com", "b.ns.cloudflare.com"]
+        zones = f"/client/v4/zones?name={zone}&account.id={'a' * 32}"
+        custom = f"/client/v4/zones/{'b' * 32}/custom_hostnames"
+        self.assertEqual(
+            operator.request(
+                grant,
+                "PUT",
+                {
+                    "plan": "clinic",
+                    "reason": "DNS sintético",
+                    "couponCode": "CORTESIA30",
+                },
+            )[0],
+            200,
+        )
+        try:
+            status, claim = admin.request(
+                path, "PUT", {"hostname": host, "mode": "migrate", "zone": zone}
+            )
+            self.assertEqual(status, 200, claim)
+            self.assertTrue(claim["automatic"])
+            self.assertEqual(
+                admin.request(path + "/verify", "POST")[1]["state"], "awaiting_txt"
+            )
+            proof = {
+                "name": claim["txtName"] + ".",
+                "type": 16,
+                "data": json.dumps(claim["txtValue"]),
+            }
+            self.assertEqual(
+                fixture(
+                    {"dns:TXT:" + claim["txtName"]: {"Status": 0, "Answer": [proof]}}
+                ),
+                200,
+            )
+            status, waiting = admin.request(path + "/verify", "POST")
+            self.assertEqual(status, 200, waiting)
+            self.assertEqual(waiting["state"], "awaiting_nameservers")
+            self.assertEqual(waiting["nameservers"], servers)
+            ns = [
+                {"name": zone + ".", "type": 2, "data": name + "."} for name in servers
+            ]
+            self.assertEqual(
+                fixture({"dns:NS:" + zone: {"Status": 0, "Answer": ns}}), 200
+            )
+            self.assertEqual(
+                admin.request(path + "/verify", "POST")[1]["state"],
+                "awaiting_nameservers",
+            )
+            self.assertEqual(
+                fixture(
+                    {
+                        zones: [
+                            {
+                                "id": "c" * 32,
+                                "name": zone,
+                                "status": "active",
+                                "name_servers": servers,
+                            }
+                        ]
+                    }
+                ),
+                200,
+            )
+            self.assertEqual(fixture({custom + "/quota": {"used": 95}}), 200)
+            status, quota = admin.request(path + "/verify", "POST")
+            self.assertEqual((status, quota["code"]), (409, "domain_limit_reached"))
+            self.assertEqual(fixture({custom + "/quota": {"used": 1}}), 200)
+            self.assertEqual(
+                admin.request(path + "/verify", "POST")[1]["state"], "awaiting_tls"
+            )
+            self.assertEqual(admin.request(path)[1]["state"], "awaiting_tls")
+            self.assertEqual(Client().request("/public/clinic-sites/" + host)[0], 404)
+            edge = {
+                "id": hashlib.sha256(host.encode()).hexdigest()[:32],
+                "hostname": host,
+                "status": "active",
+                "custom_origin_server": "sites-dev.modoclinica.com",
+                "ssl": {"status": "active"},
+            }
+            self.assertEqual(fixture({custom + "?hostname=" + host: [edge]}), 200)
+            self.assertEqual(
+                admin.request(path + "/verify", "POST")[1]["state"], "linked"
+            )
+            self.assertEqual(
+                admin.request(
+                    "/clinic/site/draft",
+                    "PUT",
+                    {"name": "Clínica", "intro": "Teste", "layout": "clareza"},
+                )[0],
+                200,
+            )
+            self.assertEqual(admin.request("/clinic/site/publication", "POST")[0], 200)
+            self.assertEqual(Client().request("/public/clinic-sites/" + host)[0], 200)
+            self.assertEqual(
+                admin.request(path + "/verify", "POST")[1]["state"], "linked"
+            )
+        finally:
+            postgres(f"""DELETE FROM odonto.clinic_sites WHERE clinic_id='{demo}' AND hostname='{host}';
+                DELETE FROM odonto.domain_onboarding WHERE clinic_id='{demo}' AND hostname='{host}';
+                DELETE FROM odonto.managed_site_hosts WHERE clinic_id='{demo}' AND hostname='{host}';
+                DELETE FROM odonto.demonstration_grants WHERE clinic_id='{demo}';
+                UPDATE odonto.subscriptions SET is_demonstration=false WHERE clinic_id='{demo}';""")
+            fixture({custom + "/quota": {"used": 1}})
+
+    def test_managed_cloudflare_dns_is_only_written_for_a_free_hostname(self):
+        demo = "10000000-0000-4000-8000-000000000002"
+        clinic = ClinicFixture()
+        operator, _, _ = clinic.actor_client("operator")
+        admin, _, _ = clinic.actor_client("admin", clinic_id=demo)
+        grant = f"/operations/clinics/{demo}/demonstration"
+        path = "/clinic/site/domain-request"
+        zone = f"owned-{uuid4().hex}.example.test"
+        host = "clinica." + zone
+        zone_path = f"/client/v4/zones?name={zone}&account.id={'a' * 32}"
+        record_path = f"/client/v4/zones/{'c' * 32}/dns_records?name={host}"
+        edge_path = f"/client/v4/zones/{'b' * 32}/custom_hostnames?hostname={host}"
+        edge_id = hashlib.sha256(host.encode()).hexdigest()[:32]
+        edge = {
+            "id": edge_id,
+            "hostname": host,
+            "status": "active",
+            "custom_origin_server": "sites-dev.modoclinica.com",
+            "ssl": {"status": "active"},
+        }
+        self.assertEqual(
+            operator.request(
+                grant,
+                "PUT",
+                {
+                    "plan": "clinic",
+                    "reason": "Zona própria",
+                    "couponCode": "CORTESIA30",
+                },
+            )[0],
+            200,
+        )
+        try:
+            self.assertEqual(
+                admin.request(path, "PUT", {"hostname": host, "mode": "connect"})[0],
+                200,
+            )
+            self.assertEqual(fixture({zone_path: None}), 200)
+            status, failure = admin.request(path + "/verify", "POST")
+            self.assertEqual(
+                (status, failure["code"]), (503, "domain_provider_unavailable")
+            )
+            self.assertEqual(
+                fixture(
+                    {
+                        zone_path: [
+                            {
+                                "id": "c" * 32,
+                                "name": zone,
+                                "status": "active",
+                                "name_servers": [],
+                            }
+                        ],
+                        record_path: [
+                            {"name": host, "type": "A", "content": "192.0.2.5"}
+                        ],
+                    }
+                ),
+                200,
+            )
+            status, failure = admin.request(path + "/verify", "POST")
+            self.assertEqual((status, failure["code"]), (409, "domain_dns_in_use"))
+            self.assertEqual(
+                fixture(
+                    {
+                        record_path: [],
+                        edge_path: [
+                            dict(edge, custom_origin_server="different.example.com")
+                        ],
+                    }
+                ),
+                200,
+            )
+            status, failure = admin.request(path + "/verify", "POST")
+            self.assertEqual(
+                (status, failure["code"]), (409, "domain_edge_already_exists")
+            )
+            self.assertEqual(fixture({edge_path: []}), 200)
+            self.assertEqual(
+                admin.request(path + "/verify", "POST")[1]["state"], "awaiting_tls"
+            )
+            self.assertEqual(
+                fixture(
+                    {
+                        edge_path: [
+                            dict(edge, custom_origin_server="different.example.com")
+                        ]
+                    }
+                ),
+                200,
+            )
+            status, failure = admin.request(path + "/verify", "POST")
+            self.assertEqual((status, failure["code"]), (409, "domain_origin_mismatch"))
+            self.assertEqual(fixture({edge_path: [edge]}), 200)
+            self.assertEqual(
+                admin.request(path + "/verify", "POST")[1]["state"], "linked"
+            )
+        finally:
+            postgres(f"""DELETE FROM odonto.clinic_sites WHERE clinic_id='{demo}' AND hostname='{host}';
+                DELETE FROM odonto.domain_onboarding WHERE clinic_id='{demo}' AND hostname='{host}';
+                DELETE FROM odonto.managed_site_hosts WHERE clinic_id='{demo}' AND hostname='{host}';
+                DELETE FROM odonto.demonstration_grants WHERE clinic_id='{demo}';
+                UPDATE odonto.subscriptions SET is_demonstration=false WHERE clinic_id='{demo}';""")
+
+    def test_managed_external_domain_requires_the_actual_cname_even_with_tls_active(
+        self,
+    ):
+        demo = "10000000-0000-4000-8000-000000000002"
+        clinic = ClinicFixture()
+        operator, _, _ = clinic.actor_client("operator")
+        admin, _, _ = clinic.actor_client("admin", clinic_id=demo)
+        grant = f"/operations/clinics/{demo}/demonstration"
+        path = "/clinic/site/domain-request"
+        host = f"clinica-{uuid4().hex}.example.test"
+        edge_path = f"/client/v4/zones/{'b' * 32}/custom_hostnames?hostname={host}"
+        edge = {
+            "id": hashlib.sha256(host.encode()).hexdigest()[:32],
+            "hostname": host,
+            "status": "active",
+            "custom_origin_server": "sites-dev.modoclinica.com",
+            "ssl": {"status": "active"},
+        }
+        self.assertEqual(
+            operator.request(
+                grant,
+                "PUT",
+                {"plan": "clinic", "reason": "DNS externo", "couponCode": "CORTESIA30"},
+            )[0],
+            200,
+        )
+        try:
+            _, claim = admin.request(path, "PUT", {"hostname": host, "mode": "connect"})
+            self.assertEqual(
+                admin.request(path + "/verify", "POST")[1]["state"], "awaiting_txt"
+            )
+            proof = {
+                "name": claim["txtName"] + ".",
+                "type": 16,
+                "data": json.dumps(claim["txtValue"]),
+            }
+            self.assertEqual(
+                fixture(
+                    {"dns:TXT:" + claim["txtName"]: {"Status": 0, "Answer": [proof]}}
+                ),
+                200,
+            )
+            self.assertEqual(
+                admin.request(path + "/verify", "POST")[1]["state"], "awaiting_tls"
+            )
+            route_key = "dns:CNAME:" + host
+            self.assertEqual(
+                fixture(
+                    {
+                        edge_path: [edge],
+                        route_key: {
+                            "Status": 0,
+                            "Answer": [
+                                {
+                                    "name": host + ".",
+                                    "type": 5,
+                                    "data": "other.example.com.",
+                                }
+                            ],
+                        },
+                    }
+                ),
+                200,
+            )
+            self.assertEqual(
+                admin.request(path + "/verify", "POST")[1]["state"], "awaiting_tls"
+            )
+            self.assertEqual(
+                fixture(
+                    {
+                        route_key: {
+                            "Status": 0,
+                            "Answer": [
+                                {
+                                    "name": host + ".",
+                                    "type": 5,
+                                    "data": "sites-dev.modoclinica.com.",
+                                }
+                            ],
+                        }
+                    }
+                ),
+                200,
+            )
+            self.assertEqual(
+                admin.request(path + "/verify", "POST")[1]["state"], "linked"
+            )
+        finally:
+            postgres(f"""DELETE FROM odonto.clinic_sites WHERE clinic_id='{demo}' AND hostname='{host}';
+                DELETE FROM odonto.domain_onboarding WHERE clinic_id='{demo}' AND hostname='{host}';
+                DELETE FROM odonto.managed_site_hosts WHERE clinic_id='{demo}' AND hostname='{host}';
+                DELETE FROM odonto.demonstration_grants WHERE clinic_id='{demo}';
+                UPDATE odonto.subscriptions SET is_demonstration=false WHERE clinic_id='{demo}';""")
+
     def test_V2_57_domain_claim_validates_dns_and_delegation(self):
         clinic = ClinicFixture()
         outsider = ClinicFixture()

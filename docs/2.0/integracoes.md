@@ -94,3 +94,11 @@ O Registrar API está em beta e possui consulta de disponibilidade, cotação e 
 ### Conexão com uma autorização
 
 O fluxo semelhante ao Resend pode usar Domain Connect para aplicar registros com autorização do dono do domínio. A Cloudflare exige aprovação do template do serviço e assinatura dos pedidos. O retorno do provedor deve ser seguido de conferência do TXT no DNS. Mantenha a configuração manual para registradores e provedores DNS sem template compatível. [Requisitos de Domain Connect na Cloudflare](https://developers.cloudflare.com/dns/reference/domain-connect/)
+
+### Ativação automática para hostnames comprovados
+
+O piloto usa o parâmetro seguro `/modoclinica/prod/config/cloudflare-domains` para a credencial de serviço, a conta, a zona do produto, o alvo CNAME e, quando necessário, um hostname piloto já preparado. O parâmetro é separado da configuração 2.0 para permitir rollback da aplicação. A autorização da credencial separa a edição de DNS das permissões de certificados restritas à zona do Modo Clínica. A AWS não precisa de nova instância.
+
+A clínica interna com cupom pode usar hostnames livres de zonas ativas na conta Cloudflare do Modo Clínica. Para domínios externos, a aplicação exige o TXT da clínica. Na migração, cria ou lê a zona e mostra os nameservers atribuídos. A finalização exige que o DNS público corresponda à delegação e que a Cloudflare marque a zona como ativa. Para manter o DNS externo, a clínica adiciona o CNAME indicado no provedor, em modo DNS quando o provedor oferece proxy para esse registro.
+
+O sistema reserva cada hostname para uma clínica, confere o teto gratuito antes de provisionar e preserva apontamentos existentes. A confirmação do Custom Hostname e do certificado precisa estar ativa na API da Cloudflare. A API confirma o apontamento antes de vincular. O túnel aceita os caminhos públicos de site e a aplicação consulta a publicação vinculada ao hostname. As rotas privadas continuam na origem SaaS. A revisão do site permanece a cargo da clínica antes de publicar.

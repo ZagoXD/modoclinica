@@ -127,6 +127,34 @@ elif ! grep -q ParameterNotFound "$scratch/release-2-0.err"; then
   exit 1
 fi
 
+# Domain automation has an independent secret so old releases can roll back.
+if [[ $environment == prod ]]; then
+  if parameter cloudflare-domains >"$scratch/cloudflare-domains.json" 2>"$scratch/cloudflare-domains.err"; then
+    python3 - "$scratch" <<'PYCF'
+import json
+import sys
+from pathlib import Path
+
+scratch = Path(sys.argv[1])
+settings = json.loads((scratch / "cloudflare-domains.json").read_text())
+required = {"Cloudflare__AccountId", "Cloudflare__SaasZoneId", "Cloudflare__ApiToken", "Cloudflare__CnameTarget"}
+optional = {"Cloudflare__PilotHost"}
+if not isinstance(settings, dict) or not required <= settings.keys() or settings.keys() - required - optional:
+    raise SystemExit("Invalid Cloudflare configuration keys.")
+with (scratch / "api.env").open("a") as target:
+    for name, value in settings.items():
+        if not isinstance(value, str) or not value or len(value) > 1024 or any(ord(char) < 32 for char in value):
+            raise SystemExit("Invalid Cloudflare configuration value.")
+        target.write(f"{name}={value}\n")
+with (scratch / "frontend.env").open("a") as target:
+    target.write("MODO_DYNAMIC_CLINIC_HOSTS=1\n")
+PYCF
+  elif ! grep -q ParameterNotFound "$scratch/cloudflare-domains.err"; then
+    echo 'Não foi possível carregar a configuração de domínios.' >&2
+    exit 1
+  fi
+fi
+
 aws ecr get-login-password --region "$region" | docker login --username AWS --password-stdin "$registry" >/dev/null
 frontend="$registry/modoclinica/frontend@$frontend_digest"
 api="$registry/modoclinica/api@$api_digest"

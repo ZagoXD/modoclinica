@@ -3,6 +3,10 @@ services:
     environment:
       App__PublicOrigin: https://dev.modoclinica.com
       App__UseLocalDomainFixture: "true"
+      Cloudflare__AccountId: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      Cloudflare__SaasZoneId: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      Cloudflare__ApiToken: fixture-cloudflare-token
+      Cloudflare__CnameTarget: sites-dev.modoclinica.com
       Billing__CheckoutMode: test
       Billing__UseLocalProviderFixture: "true"
       Billing__TestSellerId: "7"

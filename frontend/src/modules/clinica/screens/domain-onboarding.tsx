@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import {
   Button,
   Card,
@@ -18,6 +18,8 @@ const descriptions: Record<string, string> = {
   awaiting_zone:
     "Posse confirmada. Aguardando a operação preparar a zona na Cloudflare.",
   awaiting_nameservers: "Aguardando a troca dos nameservers no registrador.",
+  awaiting_tls:
+    "Aguardando o apontamento DNS e o certificado HTTPS da Cloudflare.",
   awaiting_edge:
     "Posse confirmada. Aguardando a validação do endereço e do HTTPS pela operação.",
   awaiting_quote:
@@ -36,6 +38,31 @@ export function DomainOnboarding({ editable }: { editable: boolean }) {
   const needsSetup =
     request?.state !== "expired" && request?.state !== "linked";
 
+  useEffect(() => {
+    if (
+      !editable ||
+      !request?.automatic ||
+      (request.state !== "awaiting_nameservers" &&
+        request.state !== "awaiting_tls")
+    )
+      return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void api(path + "/verify", "POST", undefined, controller.signal)
+        .then(() => {
+          setError(undefined);
+          current.reload();
+        })
+        .catch((cause: Error) => {
+          if (!controller.signal.aborted) setError(cause);
+        });
+    }, 8000);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [editable, request, current.reload]);
+
   async function change(action: () => Promise<unknown>) {
     setBusy(true);
     setError(undefined);
@@ -52,13 +79,15 @@ export function DomainOnboarding({ editable }: { editable: boolean }) {
   function start(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    void change(() =>
-      api(path, "PUT", {
+    void change(async () => {
+      const saved = await api<ApiSchema<"DomainOnboardingView">>(path, "PUT", {
         mode,
         hostname: data.get("hostname"),
         zone: data.get("zone"),
-      }),
-    );
+      });
+      if (saved.automatic && mode !== "register")
+        await api(path + "/verify", "POST");
+    });
   }
 
   return (
@@ -121,9 +150,9 @@ export function DomainOnboarding({ editable }: { editable: boolean }) {
           {request.mode === "connect" && request.cnameTarget && needsSetup ? (
             <>
               <p>
-                Use um subdomínio, como www ou clinica. Configure o CNAME após
-                confirmar com a operação que a Cloudflare preparou o endereço e
-                o certificado.
+                {request.state === "awaiting_tls"
+                  ? "Adicione o CNAME no DNS atual. A ativação será concluída quando DNS e HTTPS estiverem disponíveis."
+                  : "Use um subdomínio, como www ou clinica. Configure o CNAME depois que a Cloudflare preparar o endereço."}
               </p>
               <dl>
                 <dt>Tipo</dt>

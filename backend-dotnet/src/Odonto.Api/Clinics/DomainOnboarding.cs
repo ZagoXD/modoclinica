@@ -58,6 +58,12 @@ internal static class DomainOnboarding
         {
             view = view with { State = "linked" };
         }
+        else if (view.State == "awaiting_edge" && await db.QuerySingleAsync<bool>("""
+            SELECT EXISTS(SELECT 1 FROM odonto.managed_site_hosts WHERE hostname=@Hostname AND clinic_id=@clinic AND edge_id IS NOT NULL)
+            """, new { row.Hostname, clinic }))
+        {
+            view = view with { State = "awaiting_tls" };
+        }
         return TypedResults.Ok(view);
     }
 
@@ -99,7 +105,7 @@ internal static class DomainOnboarding
             return View(row, config, now);
         });
 
-    private static Task<DomainOnboardingView> Verify(HttpContext http, ClinicData data, DomainDns dns,
+    private static Task<DomainOnboardingView> Verify(HttpContext http, ClinicData data, DomainDns dns, DomainAutomation automation,
         IConfiguration config, TimeProvider clock) =>
         data.Write(http, ["admin"], async (db, tx, actor, clinic, _) =>
         {
@@ -113,18 +119,27 @@ internal static class DomainOnboarding
             var owns = records.Contains("\"" + row.Token + "\"", StringComparer.Ordinal);
             var delegated = owns && row.Nameservers is not null && (await dns.Lookup(row.Zone!, 2, "NS", http.RequestAborted))
                 .Select(NameServer).ToHashSet(StringComparer.Ordinal).SetEquals(row.Nameservers);
+            await DomainExits.RequireNoPending(db, tx, clinic);
+            var automated = automation.Enabled
+                ? await automation.Advance(db, tx, actor, clinic, row.Hostname, row.Mode, row.Zone, owns, now, http.RequestAborted)
+                : null;
+            var nameservers = automated?.Nameservers ?? row.Nameservers;
+            var nameserverData = automated?.NameserverData ?? row.NameserverData;
+            owns = automated?.Owns ?? owns;
+            delegated = automated?.Delegated ?? delegated;
             var verified = owns ? (DateTime?)now.UtcDateTime : null;
             var delegatedAt = delegated ? (DateTime?)now.UtcDateTime : null;
             await db.ExecuteAsync("""
-                UPDATE odonto.domain_onboarding SET ownership_at=@verified,delegated_at=@delegatedAt
+                UPDATE odonto.domain_onboarding SET ownership_at=@verified,delegated_at=@delegatedAt,nameservers=@nameservers
                 WHERE clinic_id=@clinic
-                """, new { clinic, verified, delegatedAt }, tx);
+                """, new { clinic, verified, delegatedAt, nameservers }, tx);
             if (owns && row.OwnershipAt is null)
             {
                 await Audit.AddAsync(db, tx, actor, "site.domain_onboarding.ownership_verified", clinic);
             }
 
-            return View(row with { OwnershipAt = verified, DelegatedAt = delegatedAt }, config, now);
+            var view = View(row with { OwnershipAt = verified, DelegatedAt = delegatedAt, NameserverData = nameserverData }, config, now);
+            return view with { State = automated?.State ?? view.State };
         });
 
     private static async Task<DomainOnboardingView> AssignNameservers(Guid clinicId, NameserverInput input,
@@ -198,10 +213,10 @@ internal static class DomainOnboarding
     private static DomainOnboardingView View(Request row, IConfiguration config, DateTimeOffset now) =>
         new(row.Hostname, row.Mode, row.Zone, State(row, now), row.Mode == "register" ? null : ProofName(row),
             row.Mode == "register" ? null : row.Token, CnameTarget(config),
-            row.Nameservers ?? [], row.ExpiresAt);
+            row.Nameservers ?? [], row.ExpiresAt, DomainCloudflare.Configured(config) ? true : null);
 
     private static string? CnameTarget(IConfiguration config) =>
-        config["App:DomainCnameTarget"] ?? (config["App:PublicOrigin"] switch
+        config["Cloudflare:CnameTarget"] ?? config["App:DomainCnameTarget"] ?? (config["App:PublicOrigin"] switch
         {
             "https://modoclinica.com" => "sites-prod.modoclinica.com",
             "https://dev.modoclinica.com" => "sites-dev.modoclinica.com",
@@ -228,4 +243,6 @@ internal static class DomainOnboarding
 internal sealed record DomainOnboardingInput(string? Hostname, string? Mode, string? Zone);
 internal sealed record NameserverInput(string? Zone, string[]? Nameservers);
 internal sealed record DomainOnboardingView(string Hostname, string Mode, string? Zone, string State, string? TxtName,
-    string? TxtValue, string? CnameTarget, string[] Nameservers, DateTime ExpiresAt);
+    string? TxtValue, string? CnameTarget, string[] Nameservers, DateTime ExpiresAt,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    bool? Automatic = null);

@@ -5713,6 +5713,7 @@ export interface components {
             nameservers: string[];
             /** Format: date-time */
             expiresAt: string;
+            automatic?: null | boolean;
         };
         DomainQuoteAcceptance: {
             /** Format: int32 */
