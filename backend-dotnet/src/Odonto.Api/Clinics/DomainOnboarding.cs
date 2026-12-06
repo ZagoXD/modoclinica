@@ -215,7 +215,7 @@ internal static class DomainOnboarding
             row.Mode == "register" ? null : row.Token, CnameTarget(config),
             row.Nameservers ?? [], row.ExpiresAt, DomainCloudflare.Configured(config) ? true : null);
 
-    private static string? CnameTarget(IConfiguration config) =>
+    internal static string? CnameTarget(IConfiguration config) =>
         config["Cloudflare:CnameTarget"] ?? config["App:DomainCnameTarget"] ?? (config["App:PublicOrigin"] switch
         {
             "https://modoclinica.com" => "sites-prod.modoclinica.com",

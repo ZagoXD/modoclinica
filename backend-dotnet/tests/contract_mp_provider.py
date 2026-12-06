@@ -103,12 +103,13 @@ class MercadoPagoContract(TestCase):
     def test_managed_domains_provision_zone_and_wait_for_delegation_and_tls(self):
         demo = "10000000-0000-4000-8000-000000000002"
         fixture_clinic = ClinicFixture()
-        operator, _, _ = fixture_clinic.actor_client("operator")
-        admin, _, _ = fixture_clinic.actor_client("admin", clinic_id=demo)
+        operator, operator_id, _ = fixture_clinic.actor_client("operator")
+        admin, admin_id, _ = fixture_clinic.actor_client("admin", clinic_id=demo)
         grant = f"/operations/clinics/{demo}/demonstration"
         path = "/clinic/site/domain-request"
         zone = f"auto-{uuid4().hex}.example.test"
         host = f"clinica.{zone}"
+        exit_id = str(uuid4())
         servers = ["a.ns.cloudflare.com", "b.ns.cloudflare.com"]
         zones = f"/client/v4/zones?name={zone}&account.id={'a' * 32}"
         custom = f"/client/v4/zones/{'b' * 32}/custom_hostnames"
@@ -203,11 +204,26 @@ class MercadoPagoContract(TestCase):
             )
             self.assertEqual(admin.request("/clinic/site/publication", "POST")[0], 200)
             self.assertEqual(Client().request("/public/clinic-sites/" + host)[0], 200)
+            self.assertEqual(admin.request(path)[1]["state"], "linked")
             self.assertEqual(
                 admin.request(path + "/verify", "POST")[1]["state"], "linked"
             )
+            # A historical exit can leave a managed record behind. Its proof
+            # must have been issued after the exit before the site can resolve.
+            postgres(f"""
+                INSERT INTO odonto.domain_exits
+                    (id,clinic_id,hostname,kind,requested_at,requested_by,completed_at,completed_by,registrar_reference)
+                VALUES ('{exit_id}','{demo}','{host}','transfer',NOW()-interval '1 hour','{admin_id}',
+                    NOW()-interval '30 minutes','{operator_id}','synthetic-release');
+                """)
+            self.assertEqual(Client().request("/public/clinic-sites/" + host)[0], 200)
+            postgres(
+                f"UPDATE odonto.domain_exits SET completed_at=NOW() WHERE id='{exit_id}';"
+            )
+            self.assertEqual(Client().request("/public/clinic-sites/" + host)[0], 404)
         finally:
-            postgres(f"""DELETE FROM odonto.clinic_sites WHERE clinic_id='{demo}' AND hostname='{host}';
+            postgres(f"""DELETE FROM odonto.domain_exits WHERE id='{exit_id}';
+                DELETE FROM odonto.clinic_sites WHERE clinic_id='{demo}' AND hostname='{host}';
                 DELETE FROM odonto.domain_onboarding WHERE clinic_id='{demo}' AND hostname='{host}';
                 DELETE FROM odonto.managed_site_hosts WHERE clinic_id='{demo}' AND hostname='{host}';
                 DELETE FROM odonto.demonstration_grants WHERE clinic_id='{demo}';

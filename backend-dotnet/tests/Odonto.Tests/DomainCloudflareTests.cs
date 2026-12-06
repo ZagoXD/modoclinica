@@ -27,6 +27,21 @@ public sealed class DomainCloudflareTests
         Assert.False(DomainCloudflare.Configured(config));
     }
 
+    [Theory]
+    [InlineData("managed.example.com", "legacy.example.com", "https://dev.modoclinica.com", "managed.example.com")]
+    [InlineData(null, "legacy.example.com", "https://modoclinica.com", "legacy.example.com")]
+    [InlineData(null, null, "https://modoclinica.com", Target)]
+    [InlineData(null, null, "https://dev.modoclinica.com", "sites-dev.modoclinica.com")]
+    [InlineData(null, null, "http://localhost:3000", null)]
+    public void DomainInstructionsPreferTheConfiguredTarget(string? managed, string? legacy, string origin, string? expected)
+    {
+        var config = Configuration();
+        config["Cloudflare:CnameTarget"] = managed;
+        config["App:DomainCnameTarget"] = legacy;
+        config["App:PublicOrigin"] = origin;
+        Assert.Equal(expected, DomainOnboarding.CnameTarget(config));
+    }
+
     [Fact]
     public async Task MissingParentZoneLeavesDnsExternal()
     {
