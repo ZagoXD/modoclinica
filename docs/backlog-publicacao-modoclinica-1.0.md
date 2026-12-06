@@ -11,7 +11,7 @@ O [milestone de produção](https://github.com/ZagoXD/modoclinica/milestone/2) o
 | Dados e acesso | Dados sintéticos e site acessível. Restrição por IP prevista para uma etapa futura. | Site público. Dados reais após o aceite PRD-06, perfis nominativos e MFA para perfis privilegiados. |
 | `App__PublicOrigin` da API | `https://dev.modoclinica.com` | `https://modoclinica.com` |
 | `MODO_PUBLIC_SITE_URL` do frontend | Vazia para manter noindex | `https://modoclinica.com` na publicação |
-| E-mails | Envios limitados a `resend.dev`, com chave Resend própria | Envios limitados a `resend.dev`, com chave Resend própria e links do host público |
+| E-mails | Lettermint com envios limitados a `lettermint.dev` e parâmetro SSM de dev | Lettermint com envios limitados a `lettermint.dev`, parâmetro SSM de produção e links do host público |
 | Banco, key ring e segredos da API | Recursos e chaves de dev | Recursos e chaves de prod |
 | Tráfego de `www` | — | Redireciona para o domínio principal com caminho e query |
 
@@ -29,7 +29,7 @@ A AWS hospeda a aplicação e a Cloudflare administra o DNS público e a borda H
 
 Preferir contas AWS separadas para dev e prod. Se a primeira fase usar a conta Touch Grass Later para os dois ambientes, registrar a decisão e separar rede, banco, funções de execução e deploy, key ring, segredos, logs e backups. O deploy automatizado usa identidade federada do GitHub restrita ao repositório e ao ambiente. O acesso humano usa uma identidade nominativa com MFA e permissões por função. [Separação de ambientes na AWS](https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/sec_securely_operate_multi_accounts.html)
 
-Cada ambiente usa um Cloudflare Tunnel próprio, iniciado pelo host, e a instância não aceita portas de entrada. Validar HTTPS público, conexão cifrada do Tunnel, redirecionamento www e autenticação do painel. Preservar os registros de envio do Resend em DNS-only. [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/)
+Cada ambiente usa um Cloudflare Tunnel próprio, iniciado pelo host, e a instância não aceita portas de entrada. Validar HTTPS público, conexão cifrada do Tunnel, redirecionamento www e autenticação do painel. Preservar os registros de envio do Lettermint em DNS-only. [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/)
 
 ## Sequência de implantação
 

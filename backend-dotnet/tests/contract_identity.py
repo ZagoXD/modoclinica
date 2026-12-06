@@ -81,6 +81,10 @@ class PasswordChangeContract(unittest.TestCase):
                 ),
                 "weak_password",
             ),
+            (
+                dict(body, password="123456789012", confirmation="123456789012"),
+                "weak_password",
+            ),
             (dict(body, currentPassword=""), "invalid_current_password"),
             (dict(body, currentPassword="senha-incorreta"), "invalid_current_password"),
             (
@@ -144,6 +148,49 @@ class LinkUseContract(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.clinic = ClinicFixture()
+
+    def test_ASVS_01_common_password_does_not_consume_invite_or_reset(self):
+        for purpose, path in (
+            ("invite", "/auth/accept-invite"),
+            ("reset", "/auth/reset"),
+        ):
+            with self.subTest(purpose=purpose):
+                previous, user, _ = self.clinic.actor_client("reception")
+                token, digest = link(user, purpose, 60)
+                weak = "123456789012"
+                status, problem = Client().request(
+                    path,
+                    "POST",
+                    {"token": token, "password": weak, "confirmation": weak},
+                )
+                self.assertEqual(status, 400)
+                self.assertEqual(problem["code"], "weak_password")
+                self.assertEqual(previous.request("/auth/me")[0], 200)
+                self.assertEqual(
+                    postgres(
+                        f"SELECT password_hash IS NULL FROM odonto.users WHERE id='{user}';"
+                    ),
+                    "t",
+                )
+                self.assertEqual(
+                    postgres(
+                        f"SELECT count(*) FROM odonto.account_links WHERE token_hash='{digest}';"
+                    ),
+                    "1",
+                )
+                candidate = "Rota-347-cafe-plantacao-QA!"
+                self.assertEqual(
+                    Client().request(
+                        path,
+                        "POST",
+                        {
+                            "token": token,
+                            "password": candidate,
+                            "confirmation": candidate,
+                        },
+                    )[0],
+                    204,
+                )
 
     def race_link(self, purpose, path):
         previous, user, _ = self.clinic.actor_client("reception")

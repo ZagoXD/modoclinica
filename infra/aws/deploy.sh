@@ -36,10 +36,10 @@ parameter() {
 
 db_app=$(parameter db-app)
 db_admin=$(parameter db-admin)
-resend=$(parameter resend)
+lettermint=$(parameter lettermint)
 tunnel=$(parameter tunnel)
 [[ $db_app =~ ^[0-9a-f]{48}$ && $db_admin =~ ^[0-9a-f]{48}$ ]]
-[[ $resend == re_* && -n $tunnel ]]
+[[ $lettermint =~ ^lm_[a-zA-Z0-9]+$ && -n $tunnel ]]
 proxy_key=$(openssl rand -hex 32)
 
 log_args=(--log-driver awslogs --log-opt "awslogs-region=$region" --log-opt "awslogs-group=/modoclinica/$environment")
@@ -74,8 +74,8 @@ printf '%s\n' "ASPNETCORE_ENVIRONMENT=Production" "Database__ApplyMigrations=tru
   'Kestrel__Endpoints__Internal__Url=https://0.0.0.0:8443' \
   'Kestrel__Endpoints__Internal__Certificate__Path=/tls/server.crt' \
   'Kestrel__Endpoints__Internal__Certificate__KeyPath=/tls/server.key' \
-  "Mail__Provider=resend" "Mail__ResendApiKey=$resend" 'Mail__From=Modo Clínica <acesso@modoclinica.com>' \
-  'Mail__RecipientDomain=resend.dev' \
+  "Mail__Provider=lettermint" "Mail__LettermintProjectToken=$lettermint" 'Mail__From=Modo Clínica <acesso@modoclinica.com>' \
+  'Mail__RecipientDomain=lettermint.dev' \
   "ConnectionStrings__Odonto=Host=postgres;Database=modoclinica;Username=modo;Password=$db_app;SSL Mode=VerifyFull;Root Certificate=/tls/ca.crt;GSS Encryption Mode=Disable" >"$scratch/api.env"
 if [[ $environment == dev ]]; then
   printf '%s\n' 'App__PasswordOnlySyntheticDev=true' >>"$scratch/api.env"
@@ -121,14 +121,14 @@ fi
 start_release() {
   docker rm -f frontend api >/dev/null 2>&1 || true
   docker create --name api --restart unless-stopped --network modo-data "${log_args[@]}" \
-    --env-file "$scratch/api.env" --mount "type=bind,src=$root/keys,dst=/keys" \
+    --env-file "$3" --mount "type=bind,src=$root/keys,dst=/keys" \
     --mount "type=bind,src=$tls_dir/api/server.key,dst=/tls/server.key,readonly" \
     --mount "type=bind,src=$tls_dir/api/server.crt,dst=/tls/server.crt,readonly" \
     --mount "type=bind,src=$tls_dir/ca.crt,dst=/tls/ca.crt,readonly" "$1" >/dev/null || return 1
   docker network connect modo-web api || return 1
   docker start api >/dev/null || return 1
   docker run -d --name frontend --restart unless-stopped --network modo-web "${log_args[@]}" \
-    --env-file "$scratch/frontend.env" \
+    --env-file "$4" \
     --mount "type=bind,src=$tls_dir/ca.crt,dst=/tls/ca.crt,readonly" \
     --mount "type=bind,src=$tls_dir/frontend,dst=/tls/origin,readonly" \
     --mount "type=bind,src=$root/frontend-origin.mjs,dst=/app/frontend-origin.mjs,readonly" \
@@ -148,15 +148,23 @@ smoke() {
   return 1
 }
 
-if start_release "$api" "$frontend" && smoke && verify_internal_tls "$db_app" &&
+can_restore=false
+if [[ -f "$root/release" ]] &&
+   docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' api >"$scratch/previous-api.env" &&
+   docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' frontend >"$scratch/previous-frontend.env"; then
+  can_restore=true
+fi
+
+if start_release "$api" "$frontend" "$scratch/api.env" "$scratch/frontend.env" &&
+   smoke && verify_internal_tls "$db_app" &&
    verify_frontend_origin; then
   printf '%s\n%s\n' "$api" "$frontend" >"$scratch/release"
   mv "$scratch/release" "$root/release"
   docker image prune -f >/dev/null
 else
-  if [[ -f "$root/release" ]]; then
+  if [[ "$can_restore" == true ]]; then
     mapfile -t previous <"$root/release"
-    start_release "${previous[0]}" "${previous[1]}"
+    start_release "${previous[0]}" "${previous[1]}" "$scratch/previous-api.env" "$scratch/previous-frontend.env"
     smoke
     verify_internal_tls "$db_app"
     verify_frontend_origin

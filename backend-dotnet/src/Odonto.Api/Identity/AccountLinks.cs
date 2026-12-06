@@ -143,6 +143,11 @@ internal static class AccountLinkEndpoints
             throw ApiException.Invalid("weak_password", "Escolha uma senha que não se baseie no nome do produto ou em um perfil.");
         }
 
+        if (PasswordBlocklist.Contains(password))
+        {
+            throw ApiException.Invalid("weak_password", "Escolha uma senha que não seja comum ou conhecida por vazamentos.");
+        }
+
         return password;
     }
 
