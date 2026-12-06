@@ -14,7 +14,7 @@ class SiteDomainContract(TestCase):
         receptionist, _, _ = clinic.actor_client("reception")
         request = "/clinic/site/domain-request"
         binding = f"/operations/clinics/{clinic.clinic}/site"
-        host = "clinica-a.example.test"
+        host = "domain-onboarding.example.test"
         self.assertEqual(receptionist.request(request)[0], 403)
         self.assertEqual(
             clinic.client.request(
