@@ -21,6 +21,7 @@ internal sealed class MercadoPagoInbox(
             try
             {
                 await ProcessNext(stoppingToken);
+                await RecoverCheckout(stoppingToken);
                 await DiscoverInvoices(stoppingToken);
             }
             catch (Exception error) when (!stoppingToken.IsCancellationRequested)
@@ -28,6 +29,49 @@ internal sealed class MercadoPagoInbox(
                 logger.LogWarning("Checkout inbox temporarily unavailable: {ErrorType}", error.GetType().Name);
             }
         }
+    }
+
+    private async Task RecoverCheckout(CancellationToken token)
+    {
+        var now = clock.GetUtcNow();
+        await using var db = await database.OpenConnectionAsync(token);
+        var checkout = await db.QuerySingleOrDefaultAsync<UncertainCheckout>(new CommandDefinition("""
+            WITH due AS (
+                SELECT id FROM odonto.checkout_attempts WHERE provider_id IS NULL
+                  AND state IN ('creating','review') AND reconcile_after<=@now
+                ORDER BY reconcile_after,id LIMIT 1 FOR UPDATE SKIP LOCKED
+            )
+            UPDATE odonto.checkout_attempts a SET reconcile_after=@next
+            FROM due WHERE a.id=due.id RETURNING a.id,a.payer_email AS "PayerEmail"
+            """, new { now, next = now.AddMinutes(5) }, cancellationToken: token));
+        if (checkout is null)
+        {
+            return;
+        }
+
+        var search = await provider.Get<CheckoutSearch>(
+            "preapproval/search?payer_email=" + WebUtility.UrlEncode(checkout.PayerEmail), token);
+        if (search?.Results is not { } contracts)
+        {
+            return;
+        }
+        var candidates = contracts.Where(contract =>
+            Guid.TryParse(contract.ExternalReference, out var reference) && reference == checkout.Id &&
+            contract.CollectorId.ToString(CultureInfo.InvariantCulture) == configuration["Billing:TestSellerId"])
+            .Take(2).ToArray();
+        if (candidates.Length != 1 || string.IsNullOrWhiteSpace(candidates[0].Id) ||
+            candidates[0].Status is not ("pending" or "authorized") ||
+            !MercadoPagoTest.IsHostedCheckout(candidates[0].InitPoint))
+        {
+            return;
+        }
+        var recovered = candidates[0];
+        await db.ExecuteAsync(new CommandDefinition("""
+            UPDATE odonto.checkout_attempts SET state='pending',provider_id=@providerId,checkout_url=@InitPoint,
+                reconcile_after=@now
+            WHERE id=@Id AND provider_id IS NULL AND state IN ('creating','review')
+              AND NOT EXISTS (SELECT 1 FROM odonto.checkout_attempts WHERE provider_id=@providerId)
+            """, new { checkout.Id, providerId = recovered.Id, recovered.InitPoint, now }, cancellationToken: token));
     }
 
     private async Task DiscoverInvoices(CancellationToken token)
@@ -126,22 +170,26 @@ internal sealed class MercadoPagoInbox(
         {
             return new("review", "checkout_reference_mismatch");
         }
-        var attempt = await Checkout.ByProviderId(db, tx, id);
-        if (attempt is null)
-        {
-            return new("pending", "checkout_unavailable");
-        }
         if (contract.Status is not ("cancelled" or "canceled"))
         {
             return new("applied", "checkout_observed");
         }
 
+        var attempt = await Checkout.ByProviderId(db, tx, id);
+        if (attempt is null && Guid.TryParse(contract.ExternalReference, out var reference))
+        {
+            attempt = await Checkout.ByReference(db, tx, reference);
+        }
+        if (attempt is null)
+        {
+            return new("pending", "checkout_unavailable");
+        }
         await BillingEndpoints.Get(db, attempt.ClinicId, tx, locked: true);
-        await db.ExecuteAsync(new CommandDefinition("""
-            UPDATE odonto.checkout_attempts SET state='cancelled'
-            WHERE id=@Id AND provider_id=@providerId
+        var updated = await db.ExecuteAsync(new CommandDefinition("""
+            UPDATE odonto.checkout_attempts SET state='cancelled',provider_id=@providerId
+            WHERE id=@Id AND (provider_id IS NULL OR provider_id=@providerId)
             """, new { attempt.Id, providerId = id }, tx, cancellationToken: token));
-        return new("applied", "checkout_cancelled");
+        return updated == 1 ? new("applied", "checkout_cancelled") : new("review", "checkout_reference_mismatch");
     }
 
     private async Task<Result> Reconcile(NpgsqlConnection db, NpgsqlTransaction tx, string id, CancellationToken token)
@@ -176,6 +224,10 @@ internal sealed class MercadoPagoInbox(
                 !Guid.TryParse(providerContract.ExternalReference, out var idReference))
             {
                 return new("review", "checkout_reference_mismatch");
+            }
+            if (providerContract.Status is "cancelled" or "canceled")
+            {
+                return new("review", "checkout_cancelled");
             }
             attempt = await Checkout.ByReference(db, tx, idReference);
             if (attempt is null)
@@ -219,9 +271,12 @@ internal sealed class MercadoPagoInbox(
 
     private sealed record InboxItem(string Topic, string ResourceId, int Attempts);
     private sealed record Result(string State, string Reason);
+    private sealed record UncertainCheckout(Guid Id, string PayerEmail);
+    private sealed record CheckoutSearch(ProviderContract[]? Results);
     private sealed record InvoiceSearch(InvoiceSummary[]? Results);
     private sealed record InvoiceSummary(long Id, [property: JsonPropertyName("preapproval_id")] string? PreapprovalId);
     private sealed record ProviderContract(string Id,
         [property: JsonPropertyName("external_reference")] string? ExternalReference,
-        [property: JsonPropertyName("collector_id")] long CollectorId, string? Status);
+        [property: JsonPropertyName("collector_id")] long CollectorId, string? Status,
+        [property: JsonPropertyName("init_point")] string? InitPoint);
 }

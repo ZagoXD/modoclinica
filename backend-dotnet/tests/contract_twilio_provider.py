@@ -177,6 +177,48 @@ class TwilioContract(TestCase):
         outcome = f"SELECT state FROM odonto.whatsapp_jobs WHERE appointment_id='{appointment['id']}' AND kind='receipt';"
         self.assertEqual(await_query(outcome, "superseded"), "superseded")
         self.assertEqual(len(sent_messages()), 3)
+
+        postgres(f"DELETE FROM odonto.whatsapp_opt_out WHERE clinic_id='{DEMO}';")
+        appointment_id = appointment["id"]
+        exclusions = (
+            (
+                "UPDATE odonto.whatsapp_channels SET enabled=false",
+                "UPDATE odonto.whatsapp_channels SET enabled=true",
+                f"WHERE clinic_id='{DEMO}'",
+                "starts_at",
+            ),
+            (
+                "UPDATE odonto.patients SET whatsapp=false",
+                "UPDATE odonto.patients SET whatsapp=true",
+                f"WHERE id='{demo.patient}'",
+                "starts_at",
+            ),
+            (
+                "UPDATE odonto.patients SET phone=NULL",
+                f"UPDATE odonto.patients SET phone='{RECIPIENT}'",
+                f"WHERE id='{demo.patient}'",
+                "starts_at",
+            ),
+            (
+                "UPDATE odonto.patients SET phone='+12025550109'",
+                f"UPDATE odonto.patients SET phone='{RECIPIENT}'",
+                f"WHERE id='{demo.patient}'",
+                "starts_at",
+            ),
+            ("SELECT 1", "SELECT 1", "", "now()-interval '1 minute'"),
+        )
+        for setup, restore, selector, start in exclusions:
+            postgres(f"{setup} {selector};")
+            job = int(
+                postgres(f"""
+                INSERT INTO odonto.whatsapp_jobs (clinic_id,appointment_id,kind,starts_at,run_at)
+                SELECT clinic_id,id,'receipt',{start},now() FROM odonto.appointments WHERE id='{appointment_id}' RETURNING id;
+                """)
+            )
+            check = f"SELECT state FROM odonto.whatsapp_jobs WHERE id={job} AND reserved_at IS NULL;"
+            self.assertEqual(await_query(check, "superseded"), "superseded")
+            postgres(f"{restore} {selector};")
+        self.assertEqual(len(sent_messages()), 3)
         self.assertEqual(operator.request(grant, "DELETE")[0], 204)
         self.assertEqual(callback(INBOUND, reply), 403)
 

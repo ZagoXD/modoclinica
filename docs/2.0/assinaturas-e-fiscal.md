@@ -28,6 +28,8 @@ Em modo de teste, o recebimento de parcelas usa uma fila persistida por identifi
 
 O cancelamento feito no Mercado Pago Teste aparece no painel após confirmação da assinatura pelo provedor. O período já pago permanece registrado, uma nova tentativa pode ser aberta e parcelas tardias do contrato encerrado seguem para revisão. O comando de cancelamento pelo próprio painel e a troca de meio de pagamento continuam sujeitos ao aceite de MP-04.
 
+Se a criação do checkout de teste tiver resposta incerta, a conciliação consulta o Mercado Pago pelo pagador e recupera o link quando a referência e o vendedor correspondem a um único contrato. Resultados ambíguos ficam em revisão. A recuperação consulta o contrato existente e evita uma nova criação.
+
 | Situação | Resultado esperado |
 | --- | --- |
 | Clique repetido ou duas abas | Igual referência reaproveita tentativa. Controle transacional impede dois contratos simultâneos. Se o provedor aceitar mas a resposta expirar, pesquisar e conciliar antes de repetir a criação. Usar idempotência do provedor somente onde o contrato oficial confirmar suporte. |

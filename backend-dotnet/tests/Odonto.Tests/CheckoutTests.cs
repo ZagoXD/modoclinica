@@ -80,7 +80,10 @@ public sealed class CheckoutTests
         Assert.False(Accept("fixture", null));
         Assert.False(Accept("fixture", header, null));
         Assert.False(Accept("fixture", header, "req-test", "ABC/DEF"));
+        Assert.False(Accept("fixture", header, "req-test", ""));
+        Assert.False(Accept("fixture", header, "req-test", new string('a', 81)));
         Assert.False(Accept("fixture", header, "req;test"));
+        Assert.False(Accept("fixture", header, new string('a', 129)));
         Assert.False(Accept("fixture", header + $",ts={stamp}"));
         Assert.False(Accept("fixture", header + $",v1={signature}"));
         Assert.False(Accept("fixture", $"ts={stamp},v1={new string('g', 64)}"));

@@ -256,6 +256,55 @@ class MercadoPagoContract(TestCase):
             fake_provider_id,
         )
 
+    def test_BIL_02_periodic_checkout_recovery_reuses_the_authoritative_hosted_link(
+        self,
+    ):
+        clinic = ClinicFixture()
+        identifier = uuid4()
+        self.assertEqual(
+            self.checkout(clinic, identifier, "timeout@testuser.com")[1]["state"],
+            "review",
+        )
+        target = "/preapproval/search?payer_email=timeout%40testuser.com"
+        result = {
+            "id": identifier.hex,
+            "collector_id": 7,
+            "external_reference": str(identifier),
+            "status": "pending",
+            "init_point": f"https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id={identifier.hex}",
+        }
+        self.assertEqual(
+            fixture(
+                {target: {"results": [result, {**result, "id": "duplicatefixture"}]}}
+            ),
+            200,
+        )
+        postgres(
+            f"UPDATE odonto.checkout_attempts SET reconcile_after=now()-interval '1 minute' WHERE id='{identifier}';"
+        )
+        next_run = f"SELECT (reconcile_after>now())::text FROM odonto.checkout_attempts WHERE id='{identifier}';"
+        self.assertEqual(await_query(next_run, "true"), "true")
+        self.assertEqual(
+            clinic.client.request("/clinic/billing/checkout")[1]["state"], "review"
+        )
+        self.assertEqual(
+            fixture({target: {"results": [result, {**result, "collector_id": 8}]}}), 200
+        )
+        postgres(
+            f"UPDATE odonto.checkout_attempts SET reconcile_after=now()-interval '1 minute' WHERE id='{identifier}';"
+        )
+        self.assertEqual(
+            await_query(
+                f"SELECT state FROM odonto.checkout_attempts WHERE id='{identifier}';",
+                "pending",
+            ),
+            "pending",
+        )
+        retry = self.checkout(clinic, uuid4(), "timeout@testuser.com")[1]
+        self.assertEqual(
+            (retry["id"], retry["checkoutUrl"]), (str(identifier), result["init_point"])
+        )
+
     def test_BIL_04_periodic_reconciliation_recovers_an_invoice_without_webhook(self):
         clinic = ClinicFixture()
         identifier = uuid4()
@@ -500,6 +549,33 @@ class MercadoPagoContract(TestCase):
             "review",
         )
         self.assertEqual(postgres(paid_period), before)
+
+    def test_BIL_06_cancellation_recovers_and_closes_an_unlinked_checkout(self):
+        clinic = ClinicFixture()
+        identifier = uuid4()
+        self.assertEqual(
+            self.checkout(clinic, identifier, "timeout@testuser.com")[1]["state"],
+            "review",
+        )
+        provider_id = "fixtureabandonedcheckout"
+        contract = {
+            "id": provider_id,
+            "collector_id": 7,
+            "status": "cancelled",
+            "external_reference": str(identifier),
+        }
+        self.assertEqual(fixture({f"/preapproval/{provider_id}": contract}), 200)
+        self.assertEqual(notify(provider_id, topic="subscription_preapproval"), 204)
+        state = f"SELECT state FROM odonto.checkout_attempts WHERE id='{identifier}';"
+        self.assertEqual(await_query(state, "cancelled"), "cancelled")
+        self.assertEqual(
+            postgres(
+                f"SELECT count(*) FROM odonto.checkout_test_payments WHERE checkout_id='{identifier}';"
+            ),
+            "0",
+        )
+        replacement = uuid4()
+        self.assertEqual(self.checkout(clinic, replacement)[1]["id"], str(replacement))
 
 
 if __name__ == "__main__":

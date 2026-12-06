@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Primitives;
@@ -42,6 +43,7 @@ public sealed class ClinicSiteAndMessagingTests
     [InlineData(null, null)]
     [InlineData("  ", null)]
     [InlineData("01999", null)]
+    [InlineData("+1234567890123456", null)]
     [InlineData("0 111 222 333 444 555", null)]
     [InlineData("11 99999-2222", "+5511999992222")]
     [InlineData("(16) 3333-4444", "+551633334444")]
@@ -61,6 +63,17 @@ public sealed class ClinicSiteAndMessagingTests
         configuration["App:PublicOrigin"] = origin;
         configuration["WhatsApp:ProductionDemoEnabled"] = enabled.ToString();
         Assert.Equal(expected, WhatsAppDispatch.LiveEnabled(configuration));
+    }
+
+    [Theory]
+    [InlineData("Development", true, "provider-fixture")]
+    [InlineData("Development", false, "api.twilio.com")]
+    [InlineData("Production", true, "api.twilio.com")]
+    public void TwilioFixtureCannotReplaceTheProductionOrigin(string environment, bool enabled, string host)
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = environment });
+        builder.Configuration["WhatsApp:UseLocalProviderFixture"] = enabled.ToString();
+        Assert.Equal(host, Program.TwilioOrigin(builder.Environment, builder.Configuration).Host);
     }
 
     [Theory]
