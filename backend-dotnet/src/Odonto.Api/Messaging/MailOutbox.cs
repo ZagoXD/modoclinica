@@ -48,16 +48,17 @@ internal sealed class MailWorker(
     {
         await using var db = await database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await db.BeginTransactionAsync(cancellationToken);
+        var now = clock.GetUtcNow();
         var request = await db.QueryFirstOrDefaultAsync<RecoveryWork>("""
-            SELECT id, email FROM odonto.recovery_requests ORDER BY requested_at, id
+            SELECT id, email FROM odonto.recovery_requests
+            WHERE requested_at > @since ORDER BY requested_at, id
             LIMIT 1 FOR UPDATE SKIP LOCKED
-            """, transaction: transaction);
+            """, new { since = now.AddHours(-1) }, transaction);
         if (request is null)
         {
             return;
         }
 
-        var now = clock.GetUtcNow();
         var userId = await db.QuerySingleOrDefaultAsync<Guid?>("""
             SELECT u.id FROM odonto.users u
             WHERE u.email = @email AND u.active AND u.password_hash IS NOT NULL

@@ -179,5 +179,24 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 UNIT
+cat >/etc/systemd/system/modoclinica-retention.service <<'UNIT'
+[Unit]
+Description=Expurgo de dados temporários da Modo Clínica
+After=docker.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker exec postgres psql -X -U postgres -d modoclinica -v ON_ERROR_STOP=1 -q -c "SET ROLE modo; SELECT odonto.purge_transient_data(now());"
+UNIT
+cat >/etc/systemd/system/modoclinica-retention.timer <<'UNIT'
+[Unit]
+Description=Expurgo periódico de dados temporários da Modo Clínica
+[Timer]
+OnCalendar=*-*-* *:00/15:00
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
 systemctl daemon-reload
 systemctl enable --now modoclinica-backup.timer
+systemctl start modoclinica-retention.service
+systemctl enable --now modoclinica-retention.timer
