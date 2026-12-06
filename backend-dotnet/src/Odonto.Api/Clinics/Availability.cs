@@ -34,7 +34,8 @@ internal static class Availability
             SELECT c.time_zone AS "TimeZone",c.buffer_before AS "ClinicBefore",c.buffer_after AS "ClinicAfter",
                    CASE WHEN e.day IS NULL THEN w.opens ELSE e.opens END AS "UnitOpen",
                    CASE WHEN e.day IS NULL THEN w.closes ELSE e.closes END AS "UnitClose",
-                   h.opens AS "DentistOpen",h.closes AS "DentistClose",h.step
+                   h.opens AS "DentistOpen",h.closes AS "DentistClose",h.step,
+                   h.break_start AS "BreakStart",h.break_end AS "BreakEnd"
             FROM odonto.clinics c
             JOIN odonto.dentist_hours h ON h.clinic_id=c.id AND h.dentist_id=@DentistId
                 AND h.unit_id=@UnitId AND h.weekday=@weekday
@@ -71,7 +72,13 @@ internal static class Availability
             SELECT starts_at AS "Start",ends_at AS "End" FROM odonto.schedule_blocks
             WHERE clinic_id=@clinic AND dentist_id=@DentistId AND (unit_id IS NULL OR unit_id=@UnitId)
                   AND starts_at < @endOfDay AND ends_at > @startOfDay
-            """, new { clinic, context.DentistId, context.UnitId, startOfDay, endOfDay, exclude }, tx)).ToArray();
+            """, new { clinic, context.DentistId, context.UnitId, startOfDay, endOfDay, exclude }, tx)).ToList();
+        // A pausa do expediente, como o almoço, ocupa a agenda como uma consulta.
+        if (schedule.BreakStart is { } pauseStart && schedule.BreakEnd is { } pauseEnd)
+        {
+            busy.Add(new Busy(LocalToUtc(midnight.AddMinutes(pauseStart), zone),
+                LocalToUtc(midnight.AddMinutes(pauseEnd), zone)));
+        }
 
         var opens = Math.Max(unitOpen, schedule.DentistOpen);
         var closes = Math.Min(unitClose, schedule.DentistClose);
@@ -217,7 +224,7 @@ internal static class Availability
         });
 
     private sealed record Hours(string TimeZone, int ClinicBefore, int ClinicAfter, int? UnitOpen,
-        int? UnitClose, int DentistOpen, int DentistClose, int Step);
+        int? UnitClose, int DentistOpen, int DentistClose, int Step, int? BreakStart, int? BreakEnd);
     private sealed record Busy(DateTime Start, DateTime End);
 }
 

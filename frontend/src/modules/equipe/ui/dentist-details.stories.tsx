@@ -66,11 +66,24 @@ export const ComUnidade = meta.story({
               ...input,
               unitId: String(params.id),
               weekday: Number(params.weekday),
+              breakStart: null,
+              breakEnd: null,
             },
           ];
           return new HttpResponse(null, { status: 204 });
         },
       ),
+      http.put(`${path}/units/:id/hours`, async ({ request, params }) => {
+        const week = (await request.json()) as ApiSchema<"DentistWeekInput">;
+        hours = (week.days ?? []).map((day) => ({
+          ...day,
+          unitId: String(params.id),
+          step: week.step,
+          breakStart: day.breakStart ?? null,
+          breakEnd: day.breakEnd ?? null,
+        }));
+        return new HttpResponse(null, { status: 204 });
+      }),
       http.post(`${path}/invite`, () =>
         HttpResponse.json({ id: "convite-qa" }, { status: 201 }),
       ),

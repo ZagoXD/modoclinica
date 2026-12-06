@@ -30,7 +30,9 @@ internal static class DentistEndpoints
         api.MapPut("/dentists/{id:guid}", (Guid id, DentistInput input, HttpContext http, ClinicData data) =>
             SaveDentist(id, input, http, data));
         api.MapPut("/dentists/{id:guid}/units/{unitId:guid}", Assign);
+        api.MapPut("/dentists/{id:guid}/units/{unitId:guid}/hours", Week);
         api.MapPut("/dentists/{id:guid}/units/{unitId:guid}/hours/{weekday:int}", Hours);
+        api.MapDelete("/dentists/{id:guid}/units/{unitId:guid}/hours/{weekday:int}", RemoveHours);
         api.MapPost("/dentists/{id:guid}/invite", Invite);
     }
 
@@ -54,7 +56,9 @@ internal static class DentistEndpoints
                 WHERE clinic_id = @clinic AND dentist_id = @id
                 """, settings);
             var hours = await db.QueryAsync<DentistHours>("""
-                SELECT unit_id AS "UnitId", weekday, opens, closes, step FROM odonto.dentist_hours
+                SELECT unit_id AS "UnitId", weekday, opens, closes, step,
+                       break_start AS "BreakStart", break_end AS "BreakEnd"
+                FROM odonto.dentist_hours
                 WHERE clinic_id = @clinic AND dentist_id = @id ORDER BY unit_id, weekday
                 """, settings);
             return new DentistDetail(dentist, specialties, units, hours);
@@ -178,33 +182,116 @@ internal static class DentistEndpoints
     private static Task<IResult> Hours(
         Guid id, Guid unitId, int weekday, DentistHoursInput input, HttpContext http, ClinicData data)
     {
-        ClinicEndpoints.ValidateHours(new(input.Opens, input.Closes));
-        if (weekday is < 1 or > 7 || input.Step is < 5 or > 240)
+        var day = new DentistDayInput(weekday, input.Opens, input.Closes, input.BreakStart, input.BreakEnd);
+        ValidateDay(day, input.Step);
+        return data.Write<IResult>(http, ["admin"], async (db, tx, actor, clinic, _) =>
+        {
+            await RequireLink(db, tx, clinic, id, unitId);
+            await SaveDay(db, tx, clinic, id, unitId, day, input.Step);
+            await Audit.AddAsync(db, tx, actor, "dentist.hours.saved", id);
+            return TypedResults.NoContent();
+        });
+    }
+
+    /// <summary>Substitui a semana inteira do dentista na unidade: dias fora da lista ficam sem expediente.</summary>
+    private static Task<IResult> Week(
+        Guid id, Guid unitId, DentistWeekInput input, HttpContext http, ClinicData data)
+    {
+        var days = input.Days ?? [];
+        if (days.Length > 7 || days.Select(day => day.Weekday).Distinct().Count() != days.Length)
+        {
+            throw ApiException.Invalid("invalid_hours", "Informe cada dia da semana uma única vez.");
+        }
+
+        foreach (var day in days)
+        {
+            ValidateDay(day, input.Step);
+        }
+
+        return data.Write<IResult>(http, ["admin"], async (db, tx, actor, clinic, _) =>
+        {
+            await RequireLink(db, tx, clinic, id, unitId);
+            await db.ExecuteAsync("""
+                DELETE FROM odonto.dentist_hours
+                WHERE clinic_id = @clinic AND dentist_id = @id AND unit_id = @unitId
+                """, new { clinic, id, unitId }, tx);
+            foreach (var day in days)
+            {
+                await SaveDay(db, tx, clinic, id, unitId, day, input.Step);
+            }
+
+            await Audit.AddAsync(db, tx, actor, "dentist.hours.saved", id);
+            return TypedResults.NoContent();
+        });
+    }
+
+    private static Task<IResult> RemoveHours(Guid id, Guid unitId, int weekday, HttpContext http, ClinicData data)
+    {
+        if (weekday is < 1 or > 7)
         {
             throw ApiException.Invalid("invalid_hours", "Confira dia da semana e grade em minutos.");
         }
 
         return data.Write<IResult>(http, ["admin"], async (db, tx, actor, clinic, _) =>
         {
-            var link = await db.QuerySingleAsync<bool>("""
-                SELECT EXISTS(SELECT 1 FROM odonto.dentist_units WHERE clinic_id = @clinic
-                              AND dentist_id = @id AND unit_id = @unitId)
-                """, new { clinic, id, unitId }, tx);
-            if (!link)
+            await RequireLink(db, tx, clinic, id, unitId);
+            var removed = await db.ExecuteAsync("""
+                DELETE FROM odonto.dentist_hours
+                WHERE clinic_id = @clinic AND dentist_id = @id AND unit_id = @unitId AND weekday = @weekday
+                """, new { clinic, id, unitId, weekday }, tx);
+            if (removed == 0)
             {
                 throw ApiException.NotFound();
             }
 
-            await db.ExecuteAsync("""
-                INSERT INTO odonto.dentist_hours (clinic_id, dentist_id, unit_id, weekday, opens, closes, step)
-                VALUES (@clinic, @id, @unitId, @weekday, @Opens, @Closes, @Step)
-                ON CONFLICT (clinic_id, dentist_id, unit_id, weekday)
-                  DO UPDATE SET opens = excluded.opens, closes = excluded.closes, step = excluded.step
-                """, new { clinic, id, unitId, weekday, input.Opens, input.Closes, input.Step }, tx);
-            await Audit.AddAsync(db, tx, actor, "dentist.hours.saved", id);
+            await Audit.AddAsync(db, tx, actor, "dentist.hours.removed", id);
             return TypedResults.NoContent();
         });
     }
+
+    private static void ValidateDay(DentistDayInput day, int step)
+    {
+        ClinicEndpoints.ValidateHours(new(day.Opens, day.Closes));
+        if (day.Weekday is < 1 or > 7 || step is < 5 or > 240)
+        {
+            throw ApiException.Invalid("invalid_hours", "Confira dia da semana e grade em minutos.");
+        }
+
+        if (day.BreakStart is null && day.BreakEnd is null)
+        {
+            return;
+        }
+
+        if (day.BreakStart is not { } start || day.BreakEnd is not { } end ||
+            start <= day.Opens || end <= start || end >= day.Closes)
+        {
+            throw ApiException.Invalid("invalid_break", "A pausa deve começar e terminar dentro do expediente.");
+        }
+    }
+
+    private static async Task RequireLink(
+        NpgsqlConnection db, NpgsqlTransaction tx, Guid clinic, Guid id, Guid unitId)
+    {
+        var link = await db.QuerySingleAsync<bool>("""
+            SELECT EXISTS(SELECT 1 FROM odonto.dentist_units WHERE clinic_id = @clinic
+                          AND dentist_id = @id AND unit_id = @unitId)
+            """, new { clinic, id, unitId }, tx);
+        if (!link)
+        {
+            throw ApiException.NotFound();
+        }
+    }
+
+    private static Task SaveDay(
+        NpgsqlConnection db, NpgsqlTransaction tx, Guid clinic, Guid id, Guid unitId, DentistDayInput day, int step) =>
+        db.ExecuteAsync("""
+            INSERT INTO odonto.dentist_hours
+                (clinic_id, dentist_id, unit_id, weekday, opens, closes, step, break_start, break_end)
+            VALUES (@clinic, @id, @unitId, @Weekday, @Opens, @Closes, @step, @BreakStart, @BreakEnd)
+            ON CONFLICT (clinic_id, dentist_id, unit_id, weekday)
+              DO UPDATE SET opens = excluded.opens, closes = excluded.closes, step = excluded.step,
+                            break_start = excluded.break_start, break_end = excluded.break_end
+            """, new { clinic, id, unitId, day.Weekday, day.Opens, day.Closes, step, day.BreakStart, day.BreakEnd }, tx);
 
     private static Task<IResult> Invite(
         Guid id, HttpContext http, ClinicData data, AccountLinks links, TimeProvider clock) =>
@@ -248,5 +335,8 @@ internal sealed record DentistDetail(Dentist Dentist, IEnumerable<Guid> Specialt
     IEnumerable<DentistHours> Hours);
 internal sealed record Assignment(Guid UnitId, string? Room);
 internal sealed record AssignmentInput(string? Room);
-internal sealed record DentistHours(Guid UnitId, int Weekday, int Opens, int Closes, int Step);
-internal sealed record DentistHoursInput(int Opens, int Closes, int Step);
+internal sealed record DentistHours(
+    Guid UnitId, int Weekday, int Opens, int Closes, int Step, int? BreakStart, int? BreakEnd);
+internal sealed record DentistHoursInput(int Opens, int Closes, int Step, int? BreakStart = null, int? BreakEnd = null);
+internal sealed record DentistDayInput(int Weekday, int Opens, int Closes, int? BreakStart = null, int? BreakEnd = null);
+internal sealed record DentistWeekInput(int Step, DentistDayInput[]? Days);

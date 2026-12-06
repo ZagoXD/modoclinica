@@ -39,6 +39,8 @@ Este inventário fixa o escopo da API do piloto a partir do OpenAPI do commit `3
 | EQ-17 | `PUT /api/v1/dentists/{id}/units/{unitId}` | QT-06 | OD1-13, OD1-14 | F03, F04 / W06, W07 / CL-01 |
 | EQ-18 | `PUT /api/v1/dentists/{id}/units/{unitId}/hours/{weekday}` | QT-06 | OD1-13, OD1-14 | F03, F04 / W06, W07 / CL-01 |
 | EQ-19 | `POST /api/v1/dentists/{id}/invite` | QT-06 | OD1-13, OD1-14 | F03, F04 / W06, W07 / CL-01 |
+| EQ-20 | `PUT /api/v1/dentists/{id}/units/{unitId}/hours` | QT-06 | OD1-13, OD1-14 | F03, F04 / W06, W07 / CL-01 |
+| EQ-21 | `DELETE /api/v1/dentists/{id}/units/{unitId}/hours/{weekday}` | QT-06 | OD1-13, OD1-14 | F03, F04 / W06, W07 / CL-01 |
 | PC-01 | `GET /api/v1/insurers` | QT-08 | OD1-15, OD1-17 | F03, F06 / W06 / CL-04–07 |
 | PC-02 | `POST /api/v1/insurers` | QT-08 | OD1-15, OD1-17 | F03, F06 / W06 / CL-04–07 |
 | PC-03 | `GET /api/v1/insurance-plans` | QT-08 | OD1-15, OD1-17 | F03, F06 / W06 / CL-04–07 |

@@ -1037,6 +1037,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dentists/{id}/units/{unitId}/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    unitId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DentistWeekInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dentists/{id}/units/{unitId}/hours/{weekday}": {
         parameters: {
             query?: never;
@@ -1072,7 +1112,28 @@ export interface paths {
             };
         };
         post?: never;
-        delete?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    unitId: string;
+                    weekday: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -3256,6 +3317,18 @@ export interface components {
             /** Format: int32 */
             bufferAfter: number | string;
         };
+        DentistDayInput: {
+            /** Format: int32 */
+            weekday: number | string;
+            /** Format: int32 */
+            opens: number | string;
+            /** Format: int32 */
+            closes: number | string;
+            /** Format: int32 */
+            breakStart?: null | number | string;
+            /** Format: int32 */
+            breakEnd?: null | number | string;
+        };
         DentistDetail: {
             dentist: components["schemas"]["Dentist"];
             specialties: string[];
@@ -3273,6 +3346,10 @@ export interface components {
             closes: number | string;
             /** Format: int32 */
             step: number | string;
+            /** Format: int32 */
+            breakStart: null | number | string;
+            /** Format: int32 */
+            breakEnd: null | number | string;
         };
         DentistHoursInput: {
             /** Format: int32 */
@@ -3281,6 +3358,10 @@ export interface components {
             closes: number | string;
             /** Format: int32 */
             step: number | string;
+            /** Format: int32 */
+            breakStart?: null | number | string;
+            /** Format: int32 */
+            breakEnd?: null | number | string;
         };
         DentistInput: {
             name: null | string;
@@ -3294,6 +3375,11 @@ export interface components {
             /** Format: int32 */
             bufferAfter: number | string;
             specialties: null | string[];
+        };
+        DentistWeekInput: {
+            /** Format: int32 */
+            step: number | string;
+            days: null | components["schemas"]["DentistDayInput"][];
         };
         HoursInput: {
             /** Format: int32 */

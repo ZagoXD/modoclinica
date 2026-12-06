@@ -1,30 +1,25 @@
 "use client";
 
-import { Fault, Items, Section, Wait } from "@/design-system";
+import { useState } from "react";
 import {
-  ActionForm,
-  field,
-  formatTime,
-  nullable,
-  numeric,
-  options,
-  range,
-  text,
-  weekdays,
-} from "@/shared/forms";
+  Button,
+  Fault,
+  FormDialog,
+  Icon,
+  Items,
+  Section,
+  Toast,
+  Wait,
+} from "@/design-system";
+import { ActionForm, field, nullable, options, text } from "@/shared/forms";
 import {
   assignUnit,
   inviteDentist,
   saveDentist,
-  saveDentistHours,
   useDentistDetail,
 } from "../api/dentists";
-import {
-  type Dentist,
-  dentistFields,
-  dentistHoursPayload,
-  dentistPayload,
-} from "../model/dentist";
+import { type Dentist, dentistFields, dentistPayload } from "../model/dentist";
+import { DentistWeek, WeekSummary } from "./dentist-week";
 
 export function DentistDetails({
   row,
@@ -36,6 +31,8 @@ export function DentistDetails({
   reload: () => void;
 }) {
   const path = "/dentists/" + row.id;
+  const [editingWeek, setEditingWeek] = useState(false);
+  const [savedWeek, setSavedWeek] = useState(0);
   const { detail, units, specialties } = useDentistDetail(path);
   const unitName = (id: string) =>
     units.data?.find((unit) => unit.id === id)?.name ?? "Unidade";
@@ -50,7 +47,18 @@ export function DentistDetails({
       <Fault error={detail.error ?? units.error ?? specialties.error} />
       {detail.data ? (
         <>
-          <Section title={"Vínculos e horários de " + row.name} level={3}>
+          <Section
+            title={"Unidades e expediente de " + row.name}
+            level={3}
+            actions={
+              editable && assigned.length ? (
+                <Button size="sm" onClick={() => setEditingWeek(true)}>
+                  <Icon name="horario" />
+                  Editar expediente
+                </Button>
+              ) : undefined
+            }
+          >
             <Items items={detail.data.units} empty="Sem unidades vinculadas.">
               {(rows) => (
                 <ul>
@@ -62,23 +70,27 @@ export function DentistDetails({
                 </ul>
               )}
             </Items>
-            <Items items={detail.data.hours} empty="Sem expediente.">
-              {(rows) => (
-                <ul>
-                  {rows.map((hour) => (
-                    <li key={hour.unitId + hour.weekday}>
-                      {unitName(hour.unitId)} ·{" "}
-                      {
-                        weekdays.find(
-                          ({ value }) => value === String(hour.weekday),
-                        )?.label
-                      }{" "}
-                      · {formatTime(hour.opens)} – {formatTime(hour.closes)}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Items>
+            <WeekSummary hours={detail.data.hours} units={assigned} />
+            <FormDialog
+              open={editingWeek}
+              onClose={() => setEditingWeek(false)}
+              title={"Expediente de " + row.name}
+              description="Marque os dias de atendimento. A pausa, como o almoço, fica fora da agenda."
+            >
+              <DentistWeek
+                path={path}
+                hours={detail.data.hours}
+                units={assigned}
+                onSaved={() => {
+                  setEditingWeek(false);
+                  setSavedWeek((count) => count + 1);
+                  detail.reload();
+                }}
+              />
+            </FormDialog>
+            {savedWeek ? (
+              <Toast key={savedWeek}>Expediente salvo.</Toast>
+            ) : null}
             {editable ? (
               <>
                 <ActionForm
@@ -115,33 +127,6 @@ export function DentistDetails({
                       detail.reload();
                     }}
                   />
-                  {assigned.length ? (
-                    <ActionForm
-                      fields={[
-                        field("unit", "Unidade do horário", {
-                          options: assigned,
-                          required: true,
-                        }),
-                        field("weekday", "Dia do horário", {
-                          options: weekdays,
-                          required: true,
-                        }),
-                        ...range.map((item) => ({ ...item, required: true })),
-                        numeric("step", "Intervalo em minutos", 30, 5),
-                      ]}
-                      title="Horário do dentista"
-                      label="Salvar horário do dentista"
-                      onSubmit={async (data) => {
-                        await saveDentistHours(
-                          path,
-                          text(data, "unit"),
-                          text(data, "weekday"),
-                          dentistHoursPayload(data),
-                        );
-                        detail.reload();
-                      }}
-                    />
-                  ) : null}
                 </div>
                 {row.email && row.state === "active" ? (
                   <ActionForm

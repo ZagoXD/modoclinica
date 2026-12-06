@@ -814,3 +814,115 @@ form.form-grid + * {
     font-size: 1rem;
   }
 }
+
+/* Expediente do dentista: resumo da semana e edição em grade. */
+.week-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.week-summary section {
+  padding: 1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-control);
+}
+.week-summary h4 {
+  margin: 0 0 0.625rem;
+  font-size: var(--fs-label);
+}
+.week-summary dl {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+}
+.week-summary dl > div {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  gap: 0.5rem;
+}
+.week-summary dt {
+  color: var(--text-2);
+  font-weight: var(--fw-label);
+}
+.week-summary dd {
+  display: grid;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.week-summary dd small {
+  color: var(--muted);
+}
+.week-summary .is-off dd {
+  color: var(--muted);
+}
+.week {
+  display: grid;
+  gap: 0.375rem;
+  margin-top: 1rem;
+}
+.week-head,
+.week-day {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr 1fr minmax(0, 1.6fr);
+  align-items: center;
+  gap: 0.75rem;
+}
+.week-head {
+  padding-inline: 0.75rem;
+  color: var(--muted);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-label);
+}
+.week-day {
+  min-height: 3.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--r-control);
+  background: var(--sunken);
+  transition: background-color var(--dur-quick) var(--ease);
+}
+.week-day.is-off {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+.week-day .check {
+  font-weight: var(--fw-label);
+}
+.week-break {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--muted);
+}
+.week-break-label {
+  display: none;
+}
+.week-off {
+  grid-column: 2 / -1;
+  color: var(--muted);
+}
+.week-copy {
+  width: fit-content;
+  margin-top: 0.75rem;
+}
+@media (max-width: 640px) {
+  .week-head {
+    display: none;
+  }
+  .week-day {
+    grid-template-columns: 1fr 1fr;
+  }
+  .week-day .check,
+  .week-break,
+  .week-off {
+    grid-column: 1 / -1;
+  }
+  .week-break {
+    grid-template-columns: auto 1fr auto 1fr;
+  }
+  .week-break-label {
+    display: block;
+    font-size: var(--fs-caption);
+  }
+}
