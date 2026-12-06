@@ -102,6 +102,8 @@ allowlist = {
     "api": common | ({
         "Billing__CheckoutMode", "Billing__TestAccessToken", "Billing__TestSellerId",
         "Billing__TestWebhookSecret", "Billing__SimulationRecipient",
+        "WhatsApp__HostedSimulationEnabled", "WhatsApp__LinkFixtureClinicId",
+        "WhatsApp__LinkFixtureSender", "WhatsApp__LinkFixtureSource",
     } if environment == "dev" else {
         "App__DemoClinicId", "WhatsApp__ProductionDemoEnabled", "WhatsApp__AccountSid", "WhatsApp__AuthToken",
         "WhatsApp__Sender", "WhatsApp__DemoRecipient", "WhatsApp__Templates__receipt",

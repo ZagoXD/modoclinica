@@ -19,6 +19,11 @@ internal sealed class WhatsAppDispatch(
         configuration.GetValue("WhatsApp:ProductionDemoEnabled", false) &&
         configuration["App:PublicOrigin"] == "https://modoclinica.com";
 
+    internal static bool SimulationEnabled(IHostEnvironment environment, IConfiguration configuration) =>
+        environment.IsDevelopment() ||
+        (configuration["App:PublicOrigin"] == "https://dev.modoclinica.com" &&
+         configuration.GetValue("WhatsApp:HostedSimulationEnabled", false));
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));

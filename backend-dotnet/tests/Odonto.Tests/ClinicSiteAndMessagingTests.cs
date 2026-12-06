@@ -67,6 +67,27 @@ public sealed class ClinicSiteAndMessagingTests
     }
 
     [Theory]
+    [InlineData("Development", null, null, true)]
+    [InlineData("Production", "https://dev.modoclinica.com", true, true)]
+    [InlineData("Production", "https://dev.modoclinica.com", false, false)]
+    [InlineData("Production", "https://dev.modoclinica.com", null, false)]
+    [InlineData("Production", "https://modoclinica.com", true, false)]
+    [InlineData("Production", "https://clinica-piloto.modoclinica.com", true, false)]
+    [InlineData("Production", "http://dev.modoclinica.com", true, false)]
+    [InlineData("Production", null, true, false)]
+    public void HostedMessagingSimulationRequiresExactDevOriginAndOptIn(
+        string environment, string? origin, bool? enabled, bool expected)
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = environment });
+        builder.Configuration["App:PublicOrigin"] = origin;
+        builder.Configuration["WhatsApp:HostedSimulationEnabled"] = enabled?.ToString();
+        builder.Configuration["WhatsApp:ProductionDemoEnabled"] = "true";
+
+        Assert.Equal(expected, WhatsAppDispatch.SimulationEnabled(builder.Environment, builder.Configuration));
+        Assert.False(expected && WhatsAppDispatch.LiveEnabled(builder.Configuration));
+    }
+
+    [Theory]
     [InlineData("Development", true, "provider-fixture")]
     [InlineData("Development", false, "api.twilio.com")]
     [InlineData("Production", true, "api.twilio.com")]

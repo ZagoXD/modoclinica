@@ -30,7 +30,7 @@ internal static class WhatsAppEndpoints
         actor.RequireRole("operator");
         var mode = configuration.GetValue<Guid?>("App:DemoClinicId") == clinicId && WhatsAppDispatch.LiveEnabled(configuration)
             ? "production_demo" : "simulator";
-        if (mode == "simulator" && !environment.IsDevelopment())
+        if (mode == "simulator" && !WhatsAppDispatch.SimulationEnabled(environment, configuration))
         {
             throw ApiException.NotFound();
         }

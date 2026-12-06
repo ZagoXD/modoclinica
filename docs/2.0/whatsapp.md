@@ -67,3 +67,7 @@ A aprovação fica registrada separadamente do canal de envio. O vínculo real e
 A operação associa uma subconta sintética exclusiva da clínica e abre ciclos sem sobreposição. As transações da fila reservam por agendamento de envio e mantêm cada crédito ocupado até aceite ou recusa definitiva. Respostas incertas entram em revisão, com reserva preservada e sem novo envio automático. Assinatura suspensa, falta de consentimento, opt-out, agendamento inválido e horário inelegível são avaliados antes da reserva.
 
 Na Agenda, administração e recepção veem saldo, envios em revisão, alerta a partir de 80% e bloqueio ao atingir o teto. A operação pode pausar a subconta. A conciliação local registra o custo em milionésimos de dólar com uma referência por item, incluindo eventual custo de tentativa recusada. As referências impedem duplicação no relatório. Subcontas, saldo e cobranças reais continuam sujeitos ao fluxo comercial e à homologação do provedor. O teto da demonstração real continua independente.
+
+### Simulador no dev implantado
+
+O dev da AWS pode habilitar `WhatsApp__HostedSimulationEnabled` no parâmetro privado `release-2-0`. A API mantém a configuração de hospedagem `Production`. A disponibilidade do simulador exige o endereço exato `https://dev.modoclinica.com`. O ambiente de produção comercial não aceita a chave. Os vínculos e a franquia continuam sintéticos, e o envio simulado não usa credenciais da Twilio nem consome o limite da demo Luma WA.
