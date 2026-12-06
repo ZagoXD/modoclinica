@@ -61,3 +61,9 @@ Em Development, o administrador solicita o vínculo em Configurações, informan
 O comando de teste `python -B backend-dotnet/tests/run_stack.py whatsapp -v` exercita reenvio idempotente de solicitações, pedidos concorrentes, bloqueio de número já reservado, recusa, aprovação e desvinculação. Para ativar a prova sintética em uma instância Development, configure `WhatsApp__LinkFixtureClinicId`, `WhatsApp__LinkFixtureSender` e `WhatsApp__LinkFixtureSource` com dados de uma clínica fictícia. A configuração vazia impede a verificação.
 
 A aprovação fica registrada separadamente do canal de envio. O vínculo real exige homologação de Tech Provider, consentimento da clínica no Embedded Signup e aprovação explícita antes de migrar um remetente ou trocar os webhooks.
+
+## Franquia por subconta no simulador
+
+A operação associa uma subconta sintética exclusiva da clínica e abre ciclos sem sobreposição. As transações da fila reservam por agendamento de envio e mantêm cada crédito ocupado até aceite ou recusa definitiva. Respostas incertas entram em revisão, com reserva preservada e sem novo envio automático. Assinatura suspensa, falta de consentimento, opt-out, agendamento inválido e horário inelegível são avaliados antes da reserva.
+
+Na Agenda, administração e recepção veem saldo, envios em revisão, alerta a partir de 80% e bloqueio ao atingir o teto. A operação pode pausar a subconta. A conciliação local registra o custo em milionésimos de dólar com uma referência por item, incluindo eventual custo de tentativa recusada. As referências impedem duplicação no relatório. Subcontas, saldo e cobranças reais continuam sujeitos ao fluxo comercial e à homologação do provedor. O teto da demonstração real continua independente.

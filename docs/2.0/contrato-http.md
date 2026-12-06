@@ -59,3 +59,15 @@ A caixa humana classifica texto recebido como `message` e botões de confirmaç�
 | V2-33 | `POST /api/v1/operations/clinics/{clinicId}/whatsapp/sender-link/{id}/decision` | Operação. Aprova pedido verificado ou rejeita pedido pendente ou verificado. |
 
 O contrato está habilitado em Development. A leitura retorna uma lista com zero ou um registro. Um pedido idêntico aberto devolve o mesmo identificador. A desvinculação libera outro pedido e preserva a trilha de auditoria. A aprovação local registra a decisão de operação. Cadastro externo, OTP, migração de WABA e alteração dos canais de envio dependem da homologação real.
+
+## Franquia WhatsApp simulada
+
+| Caso | Operação | Acesso |
+| --- | --- | --- |
+| V2-34 | `GET /api/v1/clinic/whatsapp/quota` | Administração e recepção da própria clínica. Consulta o ciclo vigente e o saldo. |
+| V2-35 | `PUT /api/v1/operations/clinics/{clinicId}/whatsapp/quota/account` | Operação. Associa uma subconta sintética exclusiva e altera sua pausa. |
+| V2-36 | `PUT /api/v1/operations/clinics/{clinicId}/whatsapp/quota/cycles/{cycleId}` | Operação. Registra ciclo sintético sem sobreposição. |
+| V2-37 | `GET /api/v1/operations/clinics/{clinicId}/whatsapp/quota/cycles/{cycleId}` | Operação. Relatório por ciclo e subconta, com custo em milionésimos de dólar. |
+| V2-38 | `PUT /api/v1/operations/clinics/{clinicId}/whatsapp/quota/cycles/{cycleId}/deliveries/{jobId}` | Operação. Concilia uma entrega do simulador com resultado, custo e referência sintética. |
+
+Rotas de Development. Um envio aceito ocupa o crédito, ainda que venha a falhar na entrega. Uma recusa definitiva anterior ao aceite libera o crédito. A incerteza mantém o crédito reservado até a conciliação. Operações da demonstração real usam um teto independente de três tentativas.

@@ -173,6 +173,7 @@ if (app.Environment.IsDevelopment())
 {
     PhoneLineOrders.Map(api);
     WhatsAppSenderLinks.Map(api);
+    WhatsAppQuotaEndpoints.Map(api);
 }
 
 await app.RunAsync();

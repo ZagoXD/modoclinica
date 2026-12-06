@@ -25,7 +25,7 @@ PUBLIC_OPERATIONS = {
 
 
 def contract_probe(method, template):
-    values = {"id": PLACEHOLDER_ID, "weekday": "1", "day": "2026-01-10"}
+    values = {"id": PLACEHOLDER_ID, "weekday": "1", "jobId": "1", "day": "2026-01-10"}
     path = re.sub(r"\{(\w+)\}", lambda m: values.get(m[1], PLACEHOLDER_ID), template)
     if template == "/notifications/{id}/read":
         path = "/notifications/1/read"
@@ -256,6 +256,10 @@ OPERATOR_ROUTES = {
     "V2-31",
     "V2-32",
     "V2-33",
+    "V2-35",
+    "V2-36",
+    "V2-37",
+    "V2-38",
 }
 
 

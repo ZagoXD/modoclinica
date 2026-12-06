@@ -1001,5 +1001,41 @@
     "cases": [
       "V2-28 esconde o formulário em produção"
     ]
+  },
+  {
+    "story": "módulos-franquia-de-whatsapp--recupera-consulta",
+    "cases": [
+      "V2-34 mostra carregamento e recupera falha da consulta"
+    ]
+  },
+  {
+    "story": "módulos-franquia-de-whatsapp--aproxima-do-limite",
+    "cases": [
+      "V2-34 alerta a 80% e mostra envios em revisão"
+    ]
+  },
+  {
+    "story": "módulos-franquia-de-whatsapp--limite-atingido",
+    "cases": [
+      "V2-34 orienta atendimento manual com franquia esgotada"
+    ]
+  },
+  {
+    "story": "módulos-franquia-de-whatsapp--operacao-pausada",
+    "cases": [
+      "V2-34 indica pausa das automações pela operação"
+    ]
+  },
+  {
+    "story": "módulos-franquia-de-whatsapp--sem-ciclo-vigente",
+    "cases": [
+      "V2-34 oculta franquia quando ainda não há ciclo"
+    ]
+  },
+  {
+    "story": "módulos-franquia-de-whatsapp--ambiente-sem-simulador",
+    "cases": [
+      "V2-34 permite ambiente sem rotas de simulação"
+    ]
   }
 ]
