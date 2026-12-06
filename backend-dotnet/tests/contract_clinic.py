@@ -78,13 +78,13 @@ class ClinicFixture:
             {"context": self.context(), "day": self.day.isoformat()},
         )
 
-    def actor_client(self, role, dentist_id=None):
+    def actor_client(self, role, dentist_id=None, *, clinic_id=None):
         self.assert_valid_actor(role, dentist_id)
         actor_id = str(uuid4())
         email = f"{role}-{actor_id}@example.test"
         token = uuid4().hex.upper() + uuid4().hex.upper()
         digest = hashlib.sha256(token.encode()).hexdigest().upper()
-        clinic = "NULL" if role == "operator" else f"'{self.clinic}'"
+        clinic = "NULL" if role == "operator" else f"'{clinic_id or self.clinic}'"
         dentist = "NULL" if dentist_id is None else f"'{dentist_id}'"
         postgres(f"""
             BEGIN;

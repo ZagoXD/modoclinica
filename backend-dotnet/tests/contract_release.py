@@ -291,8 +291,7 @@ class ReleaseContract(TestCase):
             404,
         )
         self.assertEqual(operator.request(path, "PUT", dict(grant, reason=""))[0], 400)
-        viewer = Client()
-        self.assertEqual(viewer.login("recepcao@consultorio.example.test")[0], 204)
+        viewer, _, _ = clinic.actor_client("reception", clinic_id=target)
         try:
             for reason in ("expirada", "revogada"):
                 self.assertEqual(operator.request(path, "PUT", grant)[0], 200)
@@ -318,13 +317,13 @@ class ReleaseContract(TestCase):
                 self.assertFalse(
                     viewer.request("/dashboard/summary")[1]["billing"]["canOperate"]
                 )
+                status, problem = viewer.request(
+                    "/appointments",
+                    "POST",
+                    {"context": clinic.context(), "start": "2027-01-01T12:00:00Z"},
+                )
                 self.assertEqual(
-                    viewer.request(
-                        "/appointments",
-                        "POST",
-                        {"context": clinic.context(), "start": "2027-01-01T12:00:00Z"},
-                    )[0],
-                    409,
+                    (status, problem["code"]), (409, "subscription_suspended")
                 )
         finally:
             postgres(f"""DELETE FROM odonto.demonstration_grants WHERE clinic_id='{target}';
