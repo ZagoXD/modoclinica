@@ -255,10 +255,10 @@ v5.0.0-12.1.4,3,selecionar_por_risco,pendente,pendente,
 v5.0.0-12.1.5,3,selecionar_por_risco,pendente,pendente,
 v5.0.0-12.2.1,1,aplicável,parcial,parcial,HTTP redirecionou ao mesmo caminho em HTTPS e TLS 1.2 respondeu. Falta confirmar a configuração de todos os serviços externos.
 v5.0.0-12.2.2,1,aplicável,conforme,conforme,A conexão TLS 1.2 com validação padrão da cadeia pública respondeu em ambos os hosts.
-v5.0.0-12.3.1,2,aplicável,não conforme,não conforme,Frontend–API e API–PostgreSQL exigem TLS. O salto local Cloudflare Tunnel–frontend ainda usa HTTP.
-v5.0.0-12.3.2,2,aplicável,parcial,parcial,Certificados verificados no HTTPS público e nos dois saltos internos. Revisão completa das integrações externas pendente.
-v5.0.0-12.3.3,2,aplicável,não conforme,não conforme,Frontend–API aceita apenas HTTPS. Cloudflare Tunnel–frontend ainda usa HTTP dentro da instância.
-v5.0.0-12.3.4,2,aplicável,conforme,conforme,CAs privadas distintas por ambiente. Frontend e API confiaram na CA local e rejeitaram ausência da CA e nome incorreto.
+v5.0.0-12.3.1,2,aplicável,parcial,parcial,TLS obrigatório em todos os saltos da aplicação e do Tunnel verificados. A revisão completa das conexões externas e operacionais permanece pendente.
+v5.0.0-12.3.2,2,aplicável,parcial,parcial,Certificados e nomes verificados no HTTPS público e nos saltos Tunnel–frontend e frontend–API e API–PostgreSQL. Revisão das integrações externas pendente.
+v5.0.0-12.3.3,2,aplicável,conforme,conforme,Cloudflare Tunnel–frontend e frontend–API operam em HTTPS. Os listeners HTTP estão fechados. Smoke público e origem testados em dev e prod.
+v5.0.0-12.3.4,2,aplicável,parcial,parcial,CA privada por ambiente e nome interno verificados. Cloudflared adiciona a CA de origem ao seu conjunto de confiança padrão.
 v5.0.0-12.3.5,3,selecionar_por_risco,pendente,pendente,
 v5.0.0-13.1.1,2,avaliar,pendente,pendente,
 v5.0.0-13.1.2,3,selecionar_por_risco,pendente,pendente,
