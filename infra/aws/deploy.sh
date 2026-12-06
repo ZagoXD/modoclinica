@@ -105,7 +105,7 @@ allowlist = {
         "WhatsApp__HostedSimulationEnabled", "WhatsApp__LinkFixtureClinicId",
         "WhatsApp__LinkFixtureSender", "WhatsApp__LinkFixtureSource",
     } if environment == "dev" else {
-        "App__DemoClinicId", "WhatsApp__ProductionDemoEnabled", "WhatsApp__AccountSid", "WhatsApp__AuthToken",
+        "App__DemoClinicId", "App__DemoSiteHostname", "WhatsApp__ProductionDemoEnabled", "WhatsApp__AccountSid", "WhatsApp__AuthToken",
         "WhatsApp__Sender", "WhatsApp__DemoRecipient", "WhatsApp__Templates__receipt",
         "WhatsApp__Templates__reminder", "WhatsApp__Templates__reschedule", "WhatsApp__Templates__cancellation",
     }),

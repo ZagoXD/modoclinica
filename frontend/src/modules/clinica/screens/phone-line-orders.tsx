@@ -19,7 +19,12 @@ const states: Record<string, string> = {
   requested: "Aguardando cotação",
   offered: "Cotação disponível",
   accepted: "Aguardando operação",
+  stock_unavailable: "DDD indisponível no estoque",
+  purchase_declined: "Compra simulada recusada",
+  purchase_review: "Resultado da compra em análise",
   simulated: "Provisionamento simulado",
+  registration_denied: "Registro do WhatsApp recusado",
+  release_pending: "Aguardando confirmação da liberação",
   released: "Encerrado",
 };
 

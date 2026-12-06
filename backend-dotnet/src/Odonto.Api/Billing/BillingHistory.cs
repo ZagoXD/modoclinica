@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Dapper;
 using Npgsql;
 using Odonto.Api.Identity;
@@ -27,7 +28,8 @@ internal static class BillingHistory
         var entries = await db.QueryAsync<BillingHistoryEntry>(new CommandDefinition("""
             SELECT a.id AS "CheckoutId", a.plan, a.amount_cents AS "AmountCents",
                    to_char(p.competence,'YYYY-MM') AS "Competence", p.approved_at AS "ApprovedAt",
-                   CASE WHEN p.reference LIKE 'simulated:%' THEN 'simulator' ELSE 'mercado_pago_test' END AS "Source"
+                   CASE WHEN p.reference LIKE 'simulated:%' THEN 'simulator' ELSE 'mercado_pago_test' END AS "Source",
+                   a.site_monthly_cents AS "SiteMonthlyCents"
             FROM odonto.checkout_test_payments p
             JOIN odonto.checkout_attempts a ON a.id=p.checkout_id
             WHERE a.clinic_id=@clinic
@@ -42,4 +44,5 @@ internal static class BillingHistory
 
 internal sealed record BillingHistoryPage(int Page, bool HasMore, BillingHistoryEntry[] Entries);
 internal sealed record BillingHistoryEntry(Guid CheckoutId, string Plan, int AmountCents, string Competence,
-    DateTime ApprovedAt, string Source);
+    DateTime ApprovedAt, string Source,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? SiteMonthlyCents = null);

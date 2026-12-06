@@ -309,6 +309,51 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
     },
   });
   expect(offer.status()).toBe(200);
+  await admin.goto("/configuracoes");
+  const dedicated = admin.getByRole("region", {
+    name: "Linha dedicada (simulação)",
+  });
+  await dedicated.getByLabel("DDD da linha").fill("16");
+  await dedicated
+    .getByRole("button", { name: "Solicitar cotação da linha" })
+    .click();
+  await expect(dedicated.getByText(/Aguardando cotação/)).toBeVisible();
+  const lineOrders = "/api/v1/clinic/whatsapp/line-orders";
+  const lines = await admin.request.get(lineOrders);
+  expect(lines.status()).toBe(200);
+  const [line] = (await lines.json()) as { id: string }[];
+  const linePath =
+    "/api/v1/operations/clinics/" +
+    clinicId +
+    "/whatsapp/line-orders/" +
+    line.id;
+  expect(
+    (
+      await page.request.post(linePath + "/quote", { headers: writeHeaders })
+    ).status(),
+  ).toBe(200);
+  await admin.reload();
+  await dedicated
+    .getByRole("button", { name: "Aceitar cotação da linha" })
+    .click();
+  await expect(dedicated.getByText(/Aguardando operação/)).toBeVisible();
+  const missingStock = await page.request.post(linePath + "/provision", {
+    headers: writeHeaders,
+    data: {
+      documentsApproved: true,
+      maximumMonthlyCents: 4900,
+      simulation: "out_of_stock",
+    },
+  });
+  expect(missingStock.status()).toBe(200);
+  await admin.reload();
+  await expect(
+    dedicated.getByText(/DDD indisponível no estoque/),
+  ).toBeVisible();
+  await expect(
+    dedicated.getByRole("button", { name: "Aceitar cotação da linha" }),
+  ).toHaveCount(0);
+
   await admin.goto("/configuracoes/site");
   const quotes = admin.getByRole("region", { name: "Cotações de domínio" });
   await expect(quotes.getByRole("heading", { name: hostname })).toBeVisible();

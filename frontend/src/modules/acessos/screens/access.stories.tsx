@@ -344,6 +344,114 @@ export const CheckoutDeTeste = meta.story({
   },
 });
 
+export const ContratacaoDeSiteEmTeste = meta.story({
+  render: () => <Subscription allowed />,
+  beforeEach: ({ msw }) => {
+    let checkout: object | undefined;
+    msw.use(
+      http.get("/api/v1/clinic/subscription", () =>
+        HttpResponse.json(historySubscription),
+      ),
+      http.get("/api/v1/clinic/billing/offers", () =>
+        HttpResponse.json({
+          version: 2,
+          plans: [
+            subscription.plan,
+            {
+              ...subscription.plan,
+              code: "clinic",
+              name: "Clínica",
+              monthlyBrl: 149,
+            },
+          ],
+          addons: [
+            {
+              code: "site",
+              name: "Site",
+              monthlyCents: 4900,
+              canCheckout: true,
+            },
+            {
+              code: "whatsapp_300",
+              name: "WhatsApp 300",
+              monthlyCents: 5900,
+              canCheckout: false,
+            },
+          ],
+        }),
+      ),
+      http.get("/api/v1/clinic/billing/checkout", () =>
+        checkout
+          ? HttpResponse.json(checkout)
+          : new HttpResponse(null, { status: 204 }),
+      ),
+      http.post("/api/v1/clinic/billing/checkout", async ({ request }) => {
+        const input = (await request.json()) as {
+          id: string;
+          offerVersion: number;
+          plan: string;
+          addons: string[];
+        };
+        if (
+          input.offerVersion !== 2 ||
+          input.plan !== "clinic" ||
+          input.addons.join() !== "site"
+        ) {
+          return HttpResponse.json(
+            { title: "A oferta recebida diverge do aceite." },
+            { status: 409 },
+          );
+        }
+        checkout = {
+          id: input.id,
+          plan: input.plan,
+          state: "pending",
+          amountCents: 19800,
+          siteMonthlyCents: 4900,
+        };
+        return HttpResponse.json(checkout);
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const checkout = within(
+      await canvas.findByRole("form", { name: "Iniciar teste de assinatura" }),
+    );
+    await expect(
+      checkout.getByText(/Total mensal de teste R\$\s?79,00/),
+    ).toBeVisible();
+    await userEvent.selectOptions(
+      checkout.getByRole("combobox", { name: "Plano" }),
+      "clinic",
+    );
+    await expect(
+      checkout.getByText(/Total mensal de teste R\$\s?149,00/),
+    ).toBeVisible();
+    await userEvent.click(
+      checkout.getByRole("checkbox", { name: /Incluir Site/ }),
+    );
+    await expect(
+      checkout.getByText(/Total mensal de teste R\$\s?198,00/),
+    ).toBeVisible();
+    await expect(
+      checkout.queryByRole("checkbox", { name: /WhatsApp/ }),
+    ).toBeNull();
+    await userEvent.type(
+      checkout.getByRole("textbox", { name: "E-mail do comprador de teste" }),
+      "buyer@testuser.com",
+    );
+    await userEvent.click(
+      checkout.getByRole("button", { name: "Iniciar checkout de teste" }),
+    );
+    await expect(
+      await canvas.findByText(/Total de teste R\$\s?198,00/),
+    ).toBeVisible();
+    await expect(
+      await canvas.findByText("Aguardando confirmação de pagamento."),
+    ).toBeVisible();
+  },
+});
+
 export const CancelamentoSolicitadoNoPainel = meta.story({
   render: () => <Subscription allowed />,
   beforeEach: ({ msw }) => {
@@ -509,7 +617,8 @@ export const HistoricoDeFaturamento = meta.story({
               checkoutId: "historico-teste",
               competence: page === 1 ? "2026-12" : "2026-11",
               plan: page === 1 ? "solo" : "clinic",
-              amountCents: page === 1 ? 7900 : 14900,
+              amountCents: page === 1 ? 12800 : 14900,
+              siteMonthlyCents: page === 1 ? 4900 : undefined,
               approvedAt: "2026-12-01T12:00:00Z",
               source: page === 1 ? "mercado_pago_test" : "simulator",
             },
@@ -541,6 +650,7 @@ export const HistoricoDeFaturamento = meta.story({
     );
     await expect(await table.findByText("12/2026")).toBeVisible();
     await expect(table.getByText("Mercado Pago Teste")).toBeVisible();
+    await expect(table.getByText(/Site R\$\s?49,00/)).toBeVisible();
     await expect(
       canvas.getByRole("button", { name: "Página anterior" }),
     ).toBeDisabled();

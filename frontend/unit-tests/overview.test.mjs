@@ -21,3 +21,9 @@ test("AT-04 estados conhecidos são traduzidos e eventos novos continuam legíve
   assert.equal(notificationLabel("rescheduled"), "Consulta remarcada");
   assert.equal(notificationLabel("Novo aviso"), "Novo aviso");
 });
+
+test("BIL-05 apresenta os três avisos de vencimento e carência", () => {
+  assert.match(notificationLabel("billing_grace_0"), /vence hoje/);
+  assert.match(notificationLabel("billing_grace_3"), /três dias/);
+  assert.match(notificationLabel("billing_grace_7"), /Último dia de carência/);
+});

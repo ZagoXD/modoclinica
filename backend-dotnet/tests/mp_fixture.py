@@ -95,6 +95,7 @@ class Handler(BaseHTTPRequestHandler):
                 "collector_id": 7,
                 "external_reference": data["external_reference"],
                 "status": "pending",
+                "auto_recurring": data["auto_recurring"],
             }
         self.reply(
             201,
@@ -111,7 +112,7 @@ class Handler(BaseHTTPRequestHandler):
         ):
             self.reply(404, {})
             return
-        if json.loads(self.request_body()) != {"status": "canceled"}:
+        if json.loads(self.request_body()) != {"status": "cancelled"}:
             self.reply(400, {})
             return
         identifier = self.path.removeprefix("/preapproval/")
@@ -120,7 +121,7 @@ class Handler(BaseHTTPRequestHandler):
             current = resources.get(self.path)
             behavior = resources.get(f"/fixtures/cancel-behavior/{identifier}")
             if current is not None and behavior != "still_pending":
-                current = {**current, "status": "canceled"}
+                current = {**current, "status": "cancelled"}
                 resources[self.path] = current
             if behavior == "timeout_after_commit":
                 changed.wait_for(

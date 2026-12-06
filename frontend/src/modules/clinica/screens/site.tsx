@@ -84,6 +84,9 @@ export function ClinicSiteEditor({
             ) : (
               <p>A operação ainda precisa vincular um domínio à clínica.</p>
             )}
+            {site.data.verified && !site.data.publicationAllowed ? (
+              <p>Ative o adicional Site antes de publicar.</p>
+            ) : null}
             <form aria-label="Rascunho do site" onSubmit={submit}>
               <Field label="Nome público" required>
                 {(control) => (
@@ -173,7 +176,10 @@ export function ClinicSiteEditor({
                 <SitePresentation content={draft} preview />
               </details>
             ) : null}
-            {editable && site.data.verified && draft ? (
+            {editable &&
+            site.data.verified &&
+            site.data.publicationAllowed &&
+            draft ? (
               <Button
                 variant="secondary"
                 disabled={Boolean(action)}

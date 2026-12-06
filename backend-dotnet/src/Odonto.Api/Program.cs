@@ -50,6 +50,10 @@ builder.Services.AddHttpClient("twilio", client =>
 }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHostedService<WhatsAppDispatch>();
 var checkoutMode = Checkout.Mode(builder.Environment, builder.Configuration);
+if (checkoutMode is "simulator" or "test")
+{
+    builder.Services.AddHostedService<BillingNoticeWorker>();
+}
 if (checkoutMode == "test")
 {
     builder.Services.AddHostedService<MercadoPagoInbox>();

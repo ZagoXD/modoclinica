@@ -131,3 +131,115 @@ export const ForaDoSimulador = meta.story({
     );
   },
 });
+
+export const EstoqueIndisponivel = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(route, () =>
+        HttpResponse.json([{ ...offer, state: "stock_unavailable" }]),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(/DDD 16 · DDD indisponível no estoque/),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Aceitar cotação da linha" }),
+    ).toBeNull();
+  },
+});
+
+export const CompraRecusada = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(route, () =>
+        HttpResponse.json([{ ...offer, state: "purchase_declined" }]),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(/DDD 16 · Compra simulada recusada/),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Aceitar cotação da linha" }),
+    ).toBeNull();
+  },
+});
+
+export const CompraEmAnalise = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(route, () =>
+        HttpResponse.json([{ ...offer, state: "purchase_review" }]),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(/DDD 16 · Resultado da compra em análise/),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Aceitar cotação da linha" }),
+    ).toBeNull();
+  },
+});
+
+export const RegistroRecusado = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(route, () =>
+        HttpResponse.json([{ ...offer, state: "registration_denied" }]),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(/DDD 16 · Registro do WhatsApp recusado/),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Aceitar cotação da linha" }),
+    ).toBeNull();
+  },
+});
+
+export const LiberacaoPendente = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(route, () =>
+        HttpResponse.json([{ ...offer, state: "release_pending" }]),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(/DDD 16 · Aguardando confirmação da liberação/),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Aceitar cotação da linha" }),
+    ).toBeNull();
+  },
+});
+
+export const SolicitacaoSemCotacao = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(route, () =>
+        HttpResponse.json([
+          {
+            ...offer,
+            state: "requested",
+            monthlyCents: null,
+            setupCents: null,
+            expiresAt: null,
+          },
+        ]),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/Aguardando cotação/)).toBeVisible();
+    await expect(canvas.queryByText(/por mês/)).toBeNull();
+  },
+});

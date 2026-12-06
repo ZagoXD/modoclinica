@@ -13,7 +13,8 @@ internal static class Checkout
     private const string ClinicPath = "/clinic/billing";
     private const string Columns = """
         id, clinic_id AS "ClinicId", offer_version AS "OfferVersion", plan, amount_cents AS "AmountCents",
-        payer_email AS "PayerEmail", state, provider_id AS "ProviderId", checkout_url AS "CheckoutUrl"
+        payer_email AS "PayerEmail", state, provider_id AS "ProviderId", checkout_url AS "CheckoutUrl",
+        site_monthly_cents AS "SiteMonthlyCents"
         """;
 
     internal static void Map(RouteGroupBuilder api, string mode)
@@ -116,13 +117,13 @@ internal static class Checkout
         {
             throw ApiException.Invalid("invalid_checkout_id", "Informe um identificador de contratação.");
         }
-        if (input.Addons is { Length: > 0 })
+        var hasSite = input.Addons is [CommercialQuote.SiteCode];
+        if (input.Addons is { Length: > 0 } && !hasSite)
         {
             throw ApiException.Conflict("checkout_addons_unavailable", "Adicionais ainda precisam de aprovação antes de cobrar.");
         }
 
         var email = Input.Email(input.PayerEmail);
-        var amount = CheckoutOffer.AmountCents(input.Plan, input.OfferVersion);
         var plan = BillingRules.For(input.Plan).Code;
         var mode = Mode(environment, configuration);
         if (mode == "test" && !email.EndsWith("@testuser.com", StringComparison.Ordinal))
@@ -144,7 +145,8 @@ internal static class Checkout
             """, new { clinicId }, tx);
         if (existing is not null)
         {
-            if (existing.Plan != plan || existing.OfferVersion != input.OfferVersion || existing.PayerEmail != email)
+            if (existing.Plan != plan || existing.OfferVersion != input.OfferVersion ||
+                existing.PayerEmail != email || existing.SiteMonthlyCents.HasValue != hasSite)
             {
                 throw ApiException.Conflict("checkout_in_progress", "Já existe uma tentativa com outra oferta ou pagador.");
             }
@@ -152,15 +154,18 @@ internal static class Checkout
             return TypedResults.Ok(ToView(existing));
         }
 
+        int? site = hasSite ? CommercialQuote.SiteMonthlyCents : null;
+        var amount = CheckoutOffer.AmountCents(plan, input.OfferVersion) + site.GetValueOrDefault();
         var state = mode == "simulator" ? "pending" : "creating";
         var created = await db.QuerySingleOrDefaultAsync<CheckoutRecord>("""
             INSERT INTO odonto.checkout_attempts
-              (id,clinic_id,offer_version,plan,amount_cents,payer_email,state,created_at,protected_billing_profile,reconcile_after)
-            VALUES (@Id,@clinicId,@OfferVersion,@plan,@amount,@email,@state,@now,
+              (id,clinic_id,offer_version,plan,amount_cents,payer_email,state,created_at,site_monthly_cents,
+                protected_billing_profile,reconcile_after)
+            VALUES (@Id,@clinicId,@OfferVersion,@plan,@amount,@email,@state,@now,@site,
                 (SELECT protected_profile FROM odonto.billing_profiles WHERE clinic_id=@clinicId),
                 CASE WHEN @state='creating' THEN @now+interval '30 seconds' ELSE @now END)
             ON CONFLICT DO NOTHING RETURNING
-            """ + " " + Columns, new { input.Id, clinicId, input.OfferVersion, plan, amount, email, state, now = clock.GetUtcNow() }, tx)
+            """ + " " + Columns, new { input.Id, clinicId, input.OfferVersion, plan, amount, email, state, site, now = clock.GetUtcNow() }, tx)
             ?? throw ApiException.Conflict("invalid_checkout_id", "Use um novo identificador de contratação.");
         await Audit.AddAsync(db, tx, actor, "billing.checkout.started", created.Id);
         await tx.CommitAsync(http.RequestAborted);
@@ -247,6 +252,8 @@ internal static class Checkout
         var competence = new DateOnly(local.Year, local.Month, 1);
         var competenceText = competence.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var paidUntil = scheduledDebit?.AddMonths(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var sitePaidUntil = attempt.SiteMonthlyCents.HasValue
+            ? local.AddMonths(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
         var updated = await db.ExecuteAsync("""
             INSERT INTO odonto.checkout_test_payments (reference,checkout_id,competence,approved_at)
             VALUES (@reference,@Id,CAST(@competenceText AS date),@approvedAt) ON CONFLICT DO NOTHING
@@ -259,9 +266,10 @@ internal static class Checkout
         await db.ExecuteAsync("""
             UPDATE odonto.checkout_attempts SET state='approved' WHERE id=@Id;
             UPDATE odonto.subscriptions SET plan=@Plan, overdue_since=NULL,
-                test_paid_until=GREATEST(test_paid_until, CAST(@paidUntil AS date))
+                test_paid_until=GREATEST(test_paid_until, CAST(@paidUntil AS date)),
+                test_site_paid_until=GREATEST(test_site_paid_until, CAST(@sitePaidUntil AS date))
                 WHERE clinic_id=@ClinicId AND NOT is_demonstration;
-            """, new { attempt.Id, attempt.Plan, attempt.ClinicId, paidUntil }, tx);
+            """, new { attempt.Id, attempt.Plan, attempt.ClinicId, paidUntil, sitePaidUntil }, tx);
         var recipient = configuration["Billing:SimulationRecipient"];
         if (!string.IsNullOrWhiteSpace(recipient))
         {
@@ -288,7 +296,8 @@ internal static class Checkout
                    NULLIF(@canCancel AND a.provider_id IS NOT NULL AND a.state IN ('pending','approved')
                        AND NOT s.is_demonstration AND r.state IS DISTINCT FROM 'pending',FALSE) AS "CanCancel",
                    NULLIF(@canCancel AND a.provider_id IS NOT NULL AND a.state='approved'
-                       AND NOT s.is_demonstration AND r.state IS NULL,FALSE) AS "CanManagePayment"
+                       AND NOT s.is_demonstration AND r.state IS NULL,FALSE) AS "CanManagePayment",
+                   a.site_monthly_cents AS "SiteMonthlyCents"
             FROM odonto.checkout_attempts a
             JOIN odonto.subscriptions s ON s.clinic_id=a.clinic_id
             LEFT JOIN odonto.checkout_cancellation_requests r ON r.checkout_id=a.id
@@ -307,15 +316,16 @@ internal static class Checkout
     }
 
     private static CheckoutView ToView(CheckoutRecord attempt) =>
-        new(attempt.Id, attempt.Plan, attempt.AmountCents, attempt.State, attempt.CheckoutUrl);
+        new(attempt.Id, attempt.Plan, attempt.AmountCents, attempt.State, attempt.CheckoutUrl, SiteMonthlyCents: attempt.SiteMonthlyCents);
 }
 
 internal sealed record CheckoutRecord(Guid Id, Guid ClinicId, int OfferVersion, string Plan,
-    int AmountCents, string PayerEmail, string State, string? ProviderId, string? CheckoutUrl);
+    int AmountCents, string PayerEmail, string State, string? ProviderId, string? CheckoutUrl, int? SiteMonthlyCents = null);
 internal sealed record CheckoutInput(Guid Id, string? Plan, int OfferVersion, string? PayerEmail, string[]? Addons = null);
 internal sealed record CheckoutSimulation(string? State);
 internal sealed record CheckoutView(Guid Id, string Plan, int AmountCents, string State, string? CheckoutUrl,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CancellationState = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? CanCancel = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? CanManagePayment = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? CanManagePayment = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? SiteMonthlyCents = null);
 internal sealed record CheckoutCancellationView(Guid CheckoutId, string State);

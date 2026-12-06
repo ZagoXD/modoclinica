@@ -30,7 +30,8 @@ As operações abaixo compõem o contrato publicado pela stack local. O callback
 | V2-24 | `POST /api/v1/clinic/whatsapp/line-orders/{id}/accept` | Administrador. Aceita a versão vigente da cotação local. |
 | V2-25 | `POST /api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/quote` | Operação. Publica ou renova cotação simulada. |
 | V2-26 | `POST /api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/provision` | Operação. Simula provisionamento após aceite, conferência e limite. |
-| V2-27 | `DELETE /api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}` | Operação. Encerra a solicitação local de forma idempotente. |
+| V2-27 | `DELETE /api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}` | Operação. Encerra a solicitação local de forma idempotente. Retorna 202 se faltar confirmar a liberação e 204 ao concluir. |
+| V2-40 | `POST /api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/reconcile` | Operação. Consulta o registro independente do simulador antes de autorizar nova tentativa. |
 | PUB-07 | `GET /api/v1/clinic/site/quotes` | Administrador. Consulta as cotações de domínio da própria clínica. |
 | PUB-08 | `POST /api/v1/clinic/site/quotes/{quoteId}/accept` | Administrador fora da demonstração. Registra o aceite da versão vigente. |
 | PUB-09 | `POST /api/v1/operations/clinics/{clinicId}/site/quotes` | Operação. Registra nova cotação avulsa para a clínica. |
@@ -81,3 +82,5 @@ Rotas de Development. Um envio aceito ocupa o crédito, ainda que venha a falhar
 O parâmetro opcional `page` começa em 1. O histórico mostra 20 confirmações por página, em ordem decrescente de competência e data de aprovação. A resposta contém `page`, `hasMore` e `entries`. Cada entrada inclui o ID interno do checkout, o plano e o valor do snapshot, a competência, a data em que houve aprovação e a origem de teste. O tenant vem da sessão. A rota não expõe referência do fornecedor, e-mail do comprador, documento fiscal ou dados do cartão.
 
 O checkout devolve `canManagePayment=true` quando a assinatura de teste tem pagamento confirmado, vínculo com o provedor e nenhuma solicitação de cancelamento. O indicador permite oferecer instruções de acesso à conta do Mercado Pago. Ele não confirma troca de cartão.
+
+No caso V2-45, a oferta de teste v2 informa `canCheckout` para cada adicional. O POST de checkout aceita a lista vazia ou `["site"]`. O checkout e o histórico retornam `siteMonthlyCents` quando esse valor integra o snapshot, com `amountCents` representando o total recorrente. Um novo checkout enviado com a versão v1 recebe `409 offer_changed`. Uma tentativa existente com os mesmos dados pode ser retomada sem cobrança ou alteração de preço. O GET de site expõe `publicationAllowed`; a publicação e a reversão exigem a concessão assistida ou a vigência paga do adicional nos ambientes de teste.

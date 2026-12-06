@@ -3685,6 +3685,45 @@
         }
       }
     },
+    "/api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/reconcile": {
+      "post": {
+        "tags": [
+          "PhoneLineOrders"
+        ],
+        "parameters": [
+          {
+            "name": "clinicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineOrder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}": {
       "delete": {
         "tags": [
@@ -3711,8 +3750,11 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK"
+          "202": {
+            "description": "Accepted"
+          },
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -4736,6 +4778,15 @@
           },
           "source": {
             "type": "string"
+          },
+          "siteMonthlyCents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -5170,6 +5221,15 @@
               "null",
               "boolean"
             ]
+          },
+          "siteMonthlyCents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -5490,7 +5550,8 @@
           "hostname",
           "verified",
           "publishedAt",
-          "draft"
+          "draft",
+          "publicationAllowed"
         ],
         "type": "object",
         "properties": {
@@ -5519,6 +5580,9 @@
                 "$ref": "#/components/schemas/ClinicSiteContent"
               }
             ]
+          },
+          "publicationAllowed": {
+            "type": "boolean"
           }
         }
       },
@@ -5557,6 +5621,9 @@
             "format": "int32"
           },
           "requiresQuote": {
+            "type": "boolean"
+          },
+          "canCheckout": {
             "type": "boolean"
           }
         }
@@ -6635,6 +6702,21 @@
               "string"
             ],
             "format": "int32"
+          },
+          "inventoryMonthlyCents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "simulation": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
