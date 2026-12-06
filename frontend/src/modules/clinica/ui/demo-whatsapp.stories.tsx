@@ -208,7 +208,7 @@ export const VinculoComCortesia = meta.story({
   },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByRole("heading", { name: "WhatsApp", exact: true }),
+      await canvas.findByRole("heading", { name: /^WhatsApp$/ }),
     ).toBeVisible();
     await expect(
       await canvas.findByRole("form", { name: "Vincular remetente" }),

@@ -1084,8 +1084,7 @@ export const CortesiaAtiva = meta.story({
   play: async ({ canvas }) => {
     await expect(
       await canvas.findByRole("heading", {
-        name: "Plano e assinatura",
-        exact: true,
+        name: /^Plano e assinatura$/,
       }),
     ).toBeVisible();
     await expect(canvas.getByText("Cupom ativo")).toBeVisible();
