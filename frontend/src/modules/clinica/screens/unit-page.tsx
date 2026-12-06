@@ -8,7 +8,7 @@ import {
   FormDialog,
   Icon,
   Section,
-  SkeletonText,
+  SkeletonPage,
   StatusBadge,
   Toast,
 } from "@/design-system";
@@ -23,7 +23,7 @@ import {
 import { unitFields, unitLimits, unitPayload } from "../model/unit";
 import { UnitExceptions } from "../ui/unit-exceptions";
 import { UnitTeam } from "../ui/unit-team";
-import { WeekStrip } from "../ui/week-strip";
+import { WeekStrip, WeekStripSkeleton } from "../ui/week-strip";
 
 /**
  * Página de uma unidade: dados, funcionamento semanal, quem atende e exceções,
@@ -49,7 +49,13 @@ export function UnitPage({ id, editable }: { id: string; editable: boolean }) {
       Unidades
     </Link>
   );
-  if (!units.data && units.pending) return <SkeletonText />;
+  if (!units.data && units.pending)
+    return (
+      <>
+        {back}
+        <SkeletonPage cards={3} label="Carregando unidade…" />
+      </>
+    );
   if (!unit)
     return (
       <>
@@ -113,7 +119,7 @@ export function UnitPage({ id, editable }: { id: string; editable: boolean }) {
         {calendar.data ? (
           <WeekStrip days={calendar.data.weekly} />
         ) : (
-          <SkeletonText />
+          <WeekStripSkeleton />
         )}
       </Section>
       <UnitTeam

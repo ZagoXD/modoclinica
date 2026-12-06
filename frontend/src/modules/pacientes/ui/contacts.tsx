@@ -8,8 +8,8 @@ import {
   Icon,
   Items,
   Section,
+  SkeletonText,
   Toast,
-  Wait,
 } from "@/design-system";
 import { ActionForm, checked, field, nullable, text } from "@/shared/forms";
 import { saveResponsible, useResponsibles } from "../api/patients";
@@ -81,7 +81,7 @@ export function Contacts({
         ) : undefined
       }
     >
-      {resource.pending ? <Wait /> : null}
+      {resource.pending ? <SkeletonText /> : null}
       <Fault error={resource.error} />
       <Items items={resource.data}>
         {(rows) => (

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fault, Items, Section, Wait } from "@/design-system";
+import { Fault, Items, Section, SkeletonText } from "@/design-system";
 import { type Actor } from "@/shared/api";
 import { ActionForm, field, nullable, text } from "@/shared/forms";
 import { dateTime } from "@/shared/lib";
@@ -21,7 +21,7 @@ export function Notes({
   const notes = usePatientNotes(path);
   return (
     <Section title="Notas internas" level={3}>
-      {notes.pending ? <Wait /> : null}
+      {notes.pending ? <SkeletonText /> : null}
       <Fault error={notes.error} />
       <Items items={notes.data}>
         {(rows) => (

@@ -9,7 +9,7 @@ import {
   Fault,
   FormDialog,
   Icon,
-  SkeletonText,
+  Skeleton,
   StatusBadge,
 } from "@/design-system";
 import type { Unit } from "@/shared/api";
@@ -21,7 +21,7 @@ import {
   useUnits,
 } from "../api/clinic";
 import { unitFields, unitPayload } from "../model/unit";
-import { WeekStrip } from "../ui/week-strip";
+import { WeekStrip, WeekStripSkeleton } from "../ui/week-strip";
 
 function UnitCard({ unit }: { unit: Unit }) {
   const path = "/units/" + unit.id;
@@ -46,7 +46,7 @@ function UnitCard({ unit }: { unit: Unit }) {
         {calendar.data ? (
           <WeekStrip days={calendar.data.weekly} compact />
         ) : (
-          <SkeletonText />
+          <WeekStripSkeleton compact />
         )}
         <span className="unit-card-foot">
           <span>
@@ -86,7 +86,27 @@ export function Units({ editable }: { editable: boolean }) {
         ) : undefined
       }
     >
-      {units.pending ? <SkeletonText /> : null}
+      {units.pending && !units.data ? (
+        <div
+          className="unit-cards"
+          role="status"
+          aria-label="Carregando unidades…"
+        >
+          {[0, 1].map((key) => (
+            <div key={key} className="unit-card" aria-hidden="true">
+              <span className="unit-card-head">
+                <Skeleton width="2.25rem" height="2.25rem" />
+                <span className="unit-card-title">
+                  <Skeleton width="12rem" height="1rem" />
+                  <Skeleton width="9rem" />
+                </span>
+              </span>
+              <WeekStripSkeleton compact />
+              <Skeleton width="10rem" />
+            </div>
+          ))}
+        </div>
+      ) : null}
       <Fault error={units.error} />
       {units.data && !units.data.length ? (
         <p className="muted">Nenhuma unidade cadastrada.</p>

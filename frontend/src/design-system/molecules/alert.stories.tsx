@@ -2,7 +2,7 @@ import { expect } from "storybook/test";
 import preview from "../../../.storybook/preview";
 import { Button } from "../atoms";
 import { Alert } from "./alert";
-import { Skeleton, SkeletonText } from "./skeleton";
+import { Skeleton, SkeletonPage, SkeletonText } from "./skeleton";
 
 const meta = preview.meta({ title: "Moléculas/Alert" });
 
@@ -54,6 +54,7 @@ export const Espera = meta.story({
       <SkeletonText lines={4} />
       <SkeletonText lines={1} label="Carregando agenda…" />
       <Skeleton width="8rem" height="2rem" />
+      <SkeletonPage heading cards={2} label="Carregando página…" />
     </div>
   ),
   play: async ({ canvas, canvasElement }) => {
@@ -67,5 +68,12 @@ export const Espera = meta.story({
       canvasElement.querySelector<HTMLElement>(".sk[style*='8rem']");
     await expect(bloco).toHaveAttribute("aria-hidden", "true");
     await expect(bloco?.style.height).toBe("2rem");
+    const pagina = canvas.getByRole("status", { name: "Carregando página…" });
+    await expect(pagina.querySelectorAll(".sk-card")).toHaveLength(2);
+    await expect(pagina.querySelector(".sk-page-head")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    await expect(canvas.getAllByRole("status")).toHaveLength(3);
   },
 });

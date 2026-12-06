@@ -5,7 +5,7 @@ export { Field, type FieldControl } from "./field";
 export { Items } from "./items";
 export { Metrics } from "./metrics";
 export { type NavTab, NavTabs } from "./nav-tabs";
-export { Skeleton, SkeletonText } from "./skeleton";
+export { Skeleton, SkeletonCard, SkeletonPage, SkeletonText } from "./skeleton";
 export { type TabItem, Tabs } from "./tabs";
 export { Wait } from "./wait";
 export { type Theme, themeCookie } from "./theme";

@@ -1059,6 +1059,12 @@ form.form-grid + * {
   color: var(--muted);
   font-weight: normal;
 }
+.week-strip-skeleton .sk {
+  border-radius: var(--r-control);
+}
+.unit-card[aria-hidden="true"] {
+  pointer-events: none;
+}
 .week-strip.is-compact li {
   padding: 0.5rem 0.125rem;
 }

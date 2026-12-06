@@ -1,3 +1,4 @@
+import { Skeleton } from "@/design-system";
 import { cx } from "@/shared/lib";
 import { formatTime, weekdays } from "@/shared/forms";
 import { shortDays } from "../model/unit";
@@ -52,5 +53,19 @@ export function WeekStrip({
         );
       })}
     </ol>
+  );
+}
+
+/** A faixa da semana em espera, com os sete dias no lugar. Decorativa. */
+export function WeekStripSkeleton({ compact = false }: { compact?: boolean }) {
+  return (
+    <div
+      className={cx("week-strip week-strip-skeleton", compact && "is-compact")}
+      aria-hidden="true"
+    >
+      {shortDays.map((day) => (
+        <Skeleton key={day} height={compact ? "3.5rem" : "4.75rem"} />
+      ))}
+    </div>
   );
 }

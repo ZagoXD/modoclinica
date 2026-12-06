@@ -160,7 +160,9 @@ export function UnitTeam({
         ) : undefined
       }
     >
-      {team.pending ? <SkeletonText /> : null}
+      {team.pending && !team.data ? (
+        <SkeletonText lines={3} label="Carregando dentistas…" />
+      ) : null}
       <Fault error={team.error} />
       {team.data && !team.data.length ? (
         <p className="muted">

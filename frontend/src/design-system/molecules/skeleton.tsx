@@ -28,3 +28,49 @@ export function SkeletonText({
     </div>
   );
 }
+
+/** Cartão de espera com título, descrição e linhas. Decorativo: fica dentro de um status. */
+export function SkeletonCard({ lines = 3 }: { lines?: number }) {
+  return (
+    <div className="card sk-card" aria-hidden="true">
+      <Skeleton width="14rem" height="1.25rem" />
+      <Skeleton width="22rem" />
+      <div className="sk-stack">
+        {Array.from({ length: lines }, (_, index) => (
+          <Skeleton
+            key={index}
+            width={index === lines - 1 && lines > 1 ? "60%" : "100%"}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Página em espera: cartões com a forma do conteúdo e, com `heading`, o título
+ * e a descrição da página. Anunciada uma vez como carregamento.
+ */
+export function SkeletonPage({
+  cards = 2,
+  heading = false,
+  label = "Carregando…",
+}: {
+  cards?: number;
+  heading?: boolean;
+  label?: string;
+}) {
+  return (
+    <div role="status" aria-label={label} className="sk-page">
+      {heading ? (
+        <div className="sk-page-head" aria-hidden="true">
+          <Skeleton width="18rem" height="2.25rem" />
+          <Skeleton width="26rem" />
+        </div>
+      ) : null}
+      {Array.from({ length: cards }, (_, index) => (
+        <SkeletonCard key={index} lines={index === 0 ? 4 : 3} />
+      ))}
+    </div>
+  );
+}

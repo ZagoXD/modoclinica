@@ -16,11 +16,11 @@ import {
   Button,
   Fault,
   Icon,
-  type IconName,
   Input,
   PageHeader,
+  SkeletonPage,
   ThemeToggle,
-  Wait,
+  type IconName,
 } from "@/design-system";
 import { Operations } from "@/modules/operacao";
 import {
@@ -120,7 +120,7 @@ function ClinicContent({
   summary: ReturnType<typeof useResource<Dashboard>>;
   children: ReactNode;
 }) {
-  if (summary.pending) return <Wait />;
+  if (summary.pending) return <SkeletonPage />;
   if (summary.error)
     return (
       <>
@@ -188,7 +188,7 @@ export function PanelLayout({ children }: { children: ReactNode }) {
     return (
       <main id="conteudo" className="frame page">
         {session.pending || session.unauthorized ? (
-          <Wait />
+          <SkeletonPage heading />
         ) : (
           <>
             <Fault error={session.error} />

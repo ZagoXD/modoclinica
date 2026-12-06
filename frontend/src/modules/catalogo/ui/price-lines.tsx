@@ -1,6 +1,6 @@
 "use client";
 
-import { Fault, Items, Section, Wait } from "@/design-system";
+import { Fault, Items, Section, SkeletonText } from "@/design-system";
 import { ActionForm, field, options, text } from "@/shared/forms";
 import { money } from "@/shared/lib";
 import { savePriceLine, usePriceLines } from "../api/catalog";
@@ -24,7 +24,7 @@ export function Lines({
   const lines = usePriceLines(path);
   return (
     <Section title={"Tarifas de " + table.name} level={3}>
-      {lines.pending ? <Wait /> : null}
+      {lines.pending ? <SkeletonText /> : null}
       <Fault error={lines.error} />
       <Items items={lines.data} empty="Sem tarifas nesta tabela.">
         {(rows) => (

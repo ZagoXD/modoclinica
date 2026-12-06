@@ -60,7 +60,7 @@ export function ClinicSettings({ editable }: { editable: boolean }) {
           : "Somente a administração altera estes dados."
       }
     >
-      {settings.pending && !settings.data ? <SkeletonText /> : null}
+      {settings.pending && !settings.data ? <SkeletonText lines={6} /> : null}
       <Fault error={settings.error} />
       {settings.data && !editable ? (
         <SettingsView settings={settings.data} />

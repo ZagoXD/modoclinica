@@ -1,6 +1,6 @@
 "use client";
 
-import { Fault, Section, Wait } from "@/design-system";
+import { Fault, Section, SkeletonText } from "@/design-system";
 import { ActionForm, field, nullable, options, text } from "@/shared/forms";
 import {
   assignUnit,
@@ -32,7 +32,7 @@ export function DentistDetails({
     })) ?? [];
   return (
     <>
-      {detail.pending ? <Wait /> : null}
+      {detail.pending ? <SkeletonText /> : null}
       <Fault error={detail.error ?? units.error ?? specialties.error} />
       {detail.data ? (
         <>
