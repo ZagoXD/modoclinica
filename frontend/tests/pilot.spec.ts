@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import {
@@ -288,6 +288,62 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   await admin.getByRole("button", { name: "Salvar senha" }).click();
   await expect(admin.getByText(/Senha definida/)).toBeVisible();
   await signIn(admin, email, testPassword, true);
+
+  const clinicId = await page
+    .getByLabel("Clínica da simulação")
+    .getByRole("option", { name: clinic, exact: true })
+    .getAttribute("value");
+  const hostname = "site-" + suffix + ".example.test";
+  const sitePath = "/api/v1/operations/clinics/" + clinicId + "/site";
+  const quoteId = randomUUID();
+  const writeHeaders = { "X-Odonto-Request": "1" };
+  const offer = await page.request.post(sitePath + "/quotes", {
+    headers: writeHeaders,
+    data: {
+      id: quoteId,
+      hostname,
+      registrar: "Registro sintético",
+      periodMonths: 12,
+      amountCents: 4200,
+      operation: "registration",
+    },
+  });
+  expect(offer.status()).toBe(200);
+  await admin.goto("/configuracoes/site");
+  const quotes = admin.getByRole("region", { name: "Cotações de domínio" });
+  await expect(quotes.getByRole("heading", { name: hostname })).toBeVisible();
+  await expect(quotes.getByText(/42,00 avulso/)).toBeVisible();
+  await quotes.getByRole("button", { name: "Aceitar versão 1" }).click();
+  await expect(quotes.getByText(/Aceite registrado/)).toBeVisible();
+  const settlement = await page.request.post(
+    sitePath + "/quotes/" + quoteId + "/settlement",
+    {
+      headers: writeHeaders,
+      data: { amountCents: 4200, reference: "navegador-" + quoteId },
+    },
+  );
+  expect(settlement.status()).toBe(200);
+  const bind = await page.request.put(sitePath, {
+    headers: writeHeaders,
+    data: { hostname, verified: false },
+  });
+  expect(bind.status()).toBe(200);
+  await admin.reload();
+  await expect(quotes.getByText(/Valor conciliado/)).toBeVisible();
+  const site = admin.getByRole("region", { name: "Site da clínica" });
+  await expect(site.getByText(/Aguardando verificação/)).toBeVisible();
+  await site.getByLabel("Nome público").fill("Site de Aceite");
+  await site
+    .getByLabel("Apresentação")
+    .fill("Atendimento publicado somente após a verificação.");
+  await site.getByRole("button", { name: "Salvar rascunho" }).click();
+  await site.getByText("Prévia do rascunho salvo").click();
+  await expect(
+    site.getByRole("heading", { name: "Site de Aceite" }),
+  ).toBeVisible();
+  await expect(site.getByRole("button", { name: "Publicar site" })).toHaveCount(
+    0,
+  );
 
   await admin.getByRole("link", { name: "Configurações" }).click();
   await admin.getByRole("button", { name: "Adicionar unidade" }).click();

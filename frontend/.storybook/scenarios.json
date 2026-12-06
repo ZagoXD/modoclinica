@@ -372,6 +372,18 @@
     "cases": ["Site Sem Contato"]
   },
   {
+    "story": "módulos-cotações-de-domínio--recupera-falha-e-registra-aceite",
+    "cases": ["Recupera Falha E Registra Aceite"]
+  },
+  {
+    "story": "módulos-cotações-de-domínio--historico-em-modo-leitura",
+    "cases": ["Historico Em Modo Leitura"]
+  },
+  {
+    "story": "módulos-cotações-de-domínio--recarrega-lista-vazia",
+    "cases": ["Recarrega Lista Vazia"]
+  },
+  {
     "story": "componentes-de-domínio-acessos-ações-da-conta--convite-pendente",
     "cases": ["Convite Pendente"]
   },
