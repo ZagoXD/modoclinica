@@ -22,5 +22,10 @@ As operações abaixo compõem o contrato publicado pela stack local. O callback
 | V2-16 | `POST /api/v1/clinic/billing/quote` | Administrador. Calcula a proposta informativa sem cadastrar assinatura nem cobrar. |
 | V2-17 | `GET /api/v1/clinic/billing/profile` | Administrador. Lê o perfil fiscal da própria clínica, quando cadastrado. |
 | V2-18 | `PUT /api/v1/clinic/billing/profile` | Administrador. Atualiza o perfil fiscal sem refazer os snapshots de tentativas anteriores. |
+| PUB-07 | `GET /api/v1/clinic/site/quotes` | Administrador. Consulta as cotações de domínio da própria clínica. |
+| PUB-08 | `POST /api/v1/clinic/site/quotes/{quoteId}/accept` | Administrador fora da demonstração. Registra o aceite da versão vigente. |
+| PUB-09 | `POST /api/v1/operations/clinics/{clinicId}/site/quotes` | Operação. Registra nova cotação avulsa para a clínica. |
+| PUB-10 | `POST /api/v1/operations/clinics/{clinicId}/site/quotes/{quoteId}/settlement` | Operação. Registra a conferência de uma cobrança avulsa aceita. |
+| PUB-11 | `DELETE /api/v1/operations/clinics/{clinicId}/site/quotes/{quoteId}` | Operação. Retira uma cotação sem conciliação. |
 
 Callbacks de status e inbound da Twilio são habilitados em produção exclusivamente para o ensaio configurado, com assinatura, conta, remetente, destinatário e concessão válidos.

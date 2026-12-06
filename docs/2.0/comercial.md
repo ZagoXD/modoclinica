@@ -25,6 +25,12 @@ O piloto vende **mensalidade fixa com franquia** e separa a locação de linha. 
 - O ciclo da franquia abre quando a parcela correspondente é aprovada. Em carência pode-se consumir o saldo remanescente do ciclo anterior, sem crédito antecipado. Alertas a 80% e 100%. Atingido o teto, parar automações e mostrar ação manual no painel. Respostas recebidas continuam visíveis. Se houver pico anormal de entrada ou custo, a operação pode pausar o canal e avisar a clínica. Os demais recursos do SaaS continuam disponíveis conforme a assinatura.
 - Teto técnico por clínica e no agregado, reserva transacional por mensagem, limites por consulta e destinatário, e disjuntor de conta. Dev começa com simulador. Uma prova real usa lista de destinatários autorizados, máximo de 10 envios na sessão e teto aprovado antes de consumir saldo. Nenhuma compra de número ocorre nessa prova.
 
+## Cotação assistida de domínio
+
+No piloto, a operação registra o hostname canônico, o tipo de serviço, o registrador, o período em meses e o valor avulso em centavos de real. Cada versão vale por sete dias. O painel da clínica mostra as condições e a administração aceita explicitamente uma única versão. Uma nova cotação substitui apenas a oferta em aberto. Cotação aceita exige conciliação ou retirada auditada antes de outra emissão.
+
+A conciliação registra a referência única e o valor conferido pela operação após o aceite. Ela preserva a versão, o ator e as datas da proposta e do aceite. O piloto de teste não faz pagamento, compra ou alteração de DNS nessa etapa. Para registro, conciliar a cobrança avulsa antes de vincular o novo hostname. Para renovação, conferir o vínculo antes de propor, aceitar e conciliar. Registro e renovação ficam separados da assinatura mensal.
+
 ## Modelo de custos e revisão
 
 A Twilio lista US$ 0,005 por mensagem enviada ou recebida, mais os custos de template da Meta quando aplicáveis. Categoria, país do destinatário, janela de atendimento, falhas e demais tarifas mudam a conta. A tabela de voz da Twilio lista número local brasileiro a US$ 4,25/mês, sujeito a estoque, condições do número e requisitos cadastrais. Esse preço de linha não confirma elegibilidade para OTP ou WhatsApp. [WhatsApp Twilio](https://www.twilio.com/en-us/whatsapp/pricing) · [Números no Brasil](https://www.twilio.com/en-us/voice/pricing/br) · [Tarifas Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)

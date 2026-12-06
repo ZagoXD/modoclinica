@@ -166,6 +166,7 @@ api.MapLifecycle();
 api.MapDashboard();
 api.MapGovernance();
 ClinicSites.Map(api);
+DomainQuotes.Map(api);
 WhatsAppEndpoints.Map(api);
 
 await app.RunAsync();
