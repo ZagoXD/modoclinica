@@ -68,3 +68,10 @@ O [CI do PR #172](https://github.com/ZagoXD/modoclinica/actions/runs/47668997296
 - O [CI final](https://github.com/ZagoXD/modoclinica/actions/runs/47674678680) registrou 5.136/5.150 linhas (99,7%) e 2.509/2.534 ramificações (99,0%) na API.
 
 A emissão fiscal oficial segue na [issue #166](https://github.com/ZagoXD/modoclinica/issues/166).
+
+### Checkout transparente com CardForm
+
+- O candidato do [PR #177](https://github.com/ZagoXD/modoclinica/pull/177) foi publicado temporariamente em dev para homologação antes do merge. Em **Visão geral → Plano e assinatura simulada**, o navegador selecionou Clínica + Site, abriu a página do painel com os três campos sensíveis em iframes do Mercado Pago e enviou a assinatura com cartão e conta fictícios.
+- O Mercado Pago confirmou a primeira parcela fictícia de R$ 198 e agendou a próxima para 6 de janeiro de 2027. O webhook implantado respondeu HTTP 204, a inbox registrou a conciliação e o histórico exibiu uma parcela por R$ 198 com R$ 49 de Site. O Lettermint respondeu HTTP 202 ao disparo automático da nota para seu endereço de simulação.
+- A mesma assinatura apareceu no portal do comprador. O comprador fictício alterou o cartão principal e o provedor exibiu a confirmação. O cancelamento solicitado no painel foi confirmado pelo Mercado Pago após o ensaio.
+- A Twilio ainda retornava `pending` para os quatro templates de agenda na revisão. Os sites piloto responderam via TLS 1.3. O certificado do domínio externo estava válido até 6 de março de 2027, e a renovação efetiva permanece para observação no ciclo real.

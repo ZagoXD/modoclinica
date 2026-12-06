@@ -5123,6 +5123,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "cardToken": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -8349,6 +8355,12 @@
             "type": [
               "null",
               "boolean"
+            ]
+          },
+          "cardPublicKey": {
+            "type": [
+              "null",
+              "string"
             ]
           }
         }

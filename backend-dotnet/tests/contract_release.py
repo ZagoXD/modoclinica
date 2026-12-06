@@ -52,6 +52,15 @@ class ReleaseContract(TestCase):
             checkout, "POST", dict(payload, offerVersion=1)
         )
         self.assertEqual((status, problem["code"]), (409, "offer_changed"))
+        status, problem = clinic.client.request(
+            checkout, "POST", dict(payload, cardToken="fixture_token_approved")
+        )
+        self.assertEqual(
+            (status, problem["code"]), (400, "checkout_card_form_unavailable")
+        )
+        self.assertNotIn(
+            "cardPublicKey", clinic.client.request("/clinic/subscription")[1]
+        )
         self.assertEqual(clinic.client.request(checkout)[0], 204)
         status, pending = clinic.client.request(checkout, "POST", payload)
         self.assertEqual(

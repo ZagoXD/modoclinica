@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Configuration;
 using Odonto.Api.Billing;
 using Odonto.Api.Infrastructure;
 using Xunit;
@@ -10,6 +11,21 @@ namespace Odonto.Tests;
 
 public sealed class CheckoutTests
 {
+    [Theory]
+    [InlineData("test", "fixture-public-key", "fixture-public-key")]
+    [InlineData("test", "", null)]
+    [InlineData("test", null, null)]
+    [InlineData("simulator", "fixture-public-key", null)]
+    [InlineData("disabled", "fixture-public-key", null)]
+    public void CardFormKeyIsOnlyReturnedWhenConfiguredForDevTest(
+        string mode, string? configured, string? expected)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Billing:TestPublicKey"] = configured })
+            .Build();
+        Assert.Equal(expected, Checkout.CardPublicKey(mode, configuration));
+    }
+
     [Theory]
     [InlineData("solo", null, 7900, true)]
     [InlineData("solo", "site", 12800, true)]

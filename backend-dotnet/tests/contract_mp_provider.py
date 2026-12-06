@@ -474,10 +474,40 @@ class MercadoPagoContract(TestCase):
     ):
         clinic, other = ClinicFixture(), ClinicFixture()
         identifier = uuid4()
-        status, checkout = self.checkout(clinic, identifier)
+        path = "/clinic/billing/checkout"
+        self.assertEqual(
+            clinic.client.request("/clinic/subscription")[1]["cardPublicKey"],
+            "fixture-public-key",
+        )
+        order = {
+            "id": str(identifier),
+            "offerVersion": 2,
+            "plan": "solo",
+            "payerEmail": "test_payer@testuser.com",
+        }
+        for invalid in ("invalid!", "x" * 257, "fixture_token_invalid!"):
+            status, problem = clinic.client.request(
+                path, "POST", {**order, "cardToken": invalid}
+            )
+            self.assertEqual(
+                (status, problem["code"]), (400, "invalid_checkout_card_token")
+            )
+        status, refused = clinic.client.request(
+            path,
+            "POST",
+            {**order, "id": str(uuid4()), "cardToken": "fixture-token-declined"},
+        )
+        self.assertEqual((status, refused["state"]), (200, "rejected"))
+        authorized = {**order, "cardToken": "fixture_token_approved"}
+        status, checkout = clinic.client.request(path, "POST", authorized)
         self.assertEqual(status, 200)
         self.assertEqual(checkout["state"], "pending")
-        self.assertIn(identifier.hex, checkout["checkoutUrl"])
+        self.assertIsNone(checkout["checkoutUrl"])
+        self.assertEqual(
+            clinic.client.request(path, "POST", authorized), (200, checkout)
+        )
+        status, problem = clinic.client.request(path, "POST", order)
+        self.assertEqual((status, problem["code"]), (409, "checkout_in_progress"))
         self.assertEqual(other.client.request("/clinic/billing/checkout")[0], 204)
         self.assertEqual(notify("1901", secret="wrong-fixture-secret"), 403)
         self.assertEqual(notify("1901", topic="unsupported_topic"), 204)
@@ -644,6 +674,53 @@ class MercadoPagoContract(TestCase):
                 f"SELECT provider_id FROM odonto.checkout_attempts WHERE id='{identifier}';"
             ),
             fake_provider_id,
+        )
+
+    def test_BIL_02_card_form_recovers_an_authorized_contract_without_resending_token(
+        self,
+    ):
+        clinic = ClinicFixture()
+        identifier = uuid4()
+        path = "/clinic/billing/checkout"
+        order = {
+            "id": str(identifier),
+            "offerVersion": 2,
+            "plan": "solo",
+            "payerEmail": "timeout@testuser.com",
+            "cardToken": "fixture_token_approved",
+        }
+        self.assertEqual(
+            clinic.client.request(path, "POST", order)[1]["state"], "review"
+        )
+        contract = {
+            "id": identifier.hex,
+            "collector_id": 7,
+            "external_reference": str(identifier),
+            "status": "authorized",
+        }
+        self.assertEqual(
+            fixture(
+                {
+                    "/preapproval/search?payer_email=timeout%40testuser.com": {
+                        "results": [contract]
+                    }
+                }
+            ),
+            200,
+        )
+        postgres(
+            f"UPDATE odonto.checkout_attempts SET reconcile_after=now() WHERE id='{identifier}';"
+        )
+        self.assertEqual(
+            await_query(
+                f"SELECT state FROM odonto.checkout_attempts WHERE id='{identifier}';",
+                "pending",
+            ),
+            "pending",
+        )
+        self.assertIsNone(clinic.client.request(path)[1]["checkoutUrl"])
+        self.assertEqual(
+            clinic.client.request(path, "POST", order)[1]["state"], "pending"
         )
 
     def test_BIL_02_periodic_checkout_recovery_reuses_the_authoritative_hosted_link(

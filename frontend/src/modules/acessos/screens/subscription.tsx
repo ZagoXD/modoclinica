@@ -74,7 +74,9 @@ export function Subscription({ allowed }: { allowed: boolean }) {
                 Dados fiscais
               </Button>
               {showBillingProfile ? <BillingProfileForm /> : null}
-              <TestCheckout />
+              <TestCheckout
+                cardForm={Boolean(subscription.data.cardPublicKey)}
+              />
               <Button
                 variant="secondary"
                 aria-expanded={showBillingHistory}
@@ -266,7 +268,7 @@ function BillingProfileForm() {
   );
 }
 
-function TestCheckout() {
+function TestCheckout({ cardForm }: { cardForm: boolean }) {
   const offers = useResource<ApiSchema<"CheckoutOffers">>(
     "/clinic/billing/offers",
   );
@@ -287,7 +289,7 @@ function TestCheckout() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!offers.data) return;
+    if (cardForm || !offers.data) return;
     const data = new FormData(event.currentTarget);
     setBusy(true);
     setError(undefined);
@@ -461,9 +463,13 @@ function TestCheckout() {
               </Select>
             )}
           </Field>
-          <Field label="E-mail do comprador de teste" required>
-            {(control) => <Input {...control} name="payerEmail" type="email" />}
-          </Field>
+          {cardForm ? null : (
+            <Field label="E-mail do comprador de teste" required>
+              {(control) => (
+                <Input {...control} name="payerEmail" type="email" />
+              )}
+            </Field>
+          )}
           {siteAddon && siteAddon.monthlyCents !== null ? (
             <Checkbox
               name="addons"
@@ -477,9 +483,18 @@ function TestCheckout() {
             Total mensal de teste{" "}
             {money(selectedPlan.monthlyBrl + (includeSite ? siteMonthly : 0))}.
           </output>
-          <Button type="submit" loading={busy}>
-            Iniciar checkout de teste
-          </Button>
+          {cardForm ? (
+            <a
+              className="btn btn-primary"
+              href={`/acessos/cartao?plano=${encodeURIComponent(planCode)}&site=${includeSite ? "1" : "0"}`}
+            >
+              Continuar para pagamento com cartão
+            </a>
+          ) : (
+            <Button type="submit" loading={busy}>
+              Iniciar checkout de teste
+            </Button>
+          )}
         </form>
       ) : null}
     </section>

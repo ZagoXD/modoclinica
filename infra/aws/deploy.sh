@@ -100,7 +100,7 @@ settings = json.loads((directory / "release-2-0.json").read_text())
 common = {"App__VerifiedSiteHosts"}
 allowlist = {
     "api": common | ({
-        "Billing__CheckoutMode", "Billing__TestAccessToken", "Billing__TestSellerId",
+        "Billing__CheckoutMode", "Billing__TestAccessToken", "Billing__TestSellerId", "Billing__TestPublicKey",
         "Billing__TestWebhookSecret", "Billing__SimulationRecipient",
         "WhatsApp__HostedSimulationEnabled", "WhatsApp__LinkFixtureClinicId",
         "WhatsApp__LinkFixtureSender", "WhatsApp__LinkFixtureSource",

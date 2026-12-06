@@ -5029,6 +5029,7 @@ export interface components {
             offerVersion: number | string;
             payerEmail: null | string;
             addons?: null | string[];
+            cardToken?: null | string;
         };
         CheckoutOffers: {
             /** Format: int32 */
@@ -5766,6 +5767,7 @@ export interface components {
             /** Format: date */
             overdueSince: null | string;
             checkoutAvailable?: null | boolean;
+            cardPublicKey?: null | string;
         };
         SupportGrant: {
             /** Format: uuid */

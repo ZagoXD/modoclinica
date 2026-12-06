@@ -1,5 +1,55 @@
 [
   {
+    "story": "módulos-cardform--enviado",
+    "cases": ["BIL-04 CardForm envia só o token e aguarda conciliação"]
+  },
+  {
+    "story": "módulos-cardform--recusado",
+    "cases": ["BIL-04 recusa permite usar outro cartão"]
+  },
+  {
+    "story": "módulos-cardform--falha-de-envio",
+    "cases": ["BIL-04 envio incerto orienta consultar a tentativa"]
+  },
+  {
+    "story": "módulos-cardform--configuracao",
+    "cases": ["BIL-04 configura o cartão com o total do plano e Site"]
+  },
+  {
+    "story": "módulos-cardform--chave-ausente",
+    "cases": ["BIL-04 oferece retorno quando o SDK não está habilitado"]
+  },
+  {
+    "story": "módulos-cardform--seleciona-oferta",
+    "cases": ["BIL-04 leva plano e Site à página de cartão do painel"]
+  },
+  {
+    "story": "módulos-cardform--corrige-cartao",
+    "cases": ["BIL-04 corrige validação local antes de gerar o token"]
+  },
+  {
+    "story": "módulos-cardform--montagem-indisponivel",
+    "cases": ["BIL-04 oferece nova montagem quando os campos não carregam"]
+  },
+  {
+    "story": "módulos-cardform--sdk-indisponivel",
+    "cases": ["BIL-04 mostra retorno ao painel se o SDK falhar"]
+  },
+  {
+    "story": "módulos-cardform--api-indisponivel",
+    "cases": ["BIL-04 exibe a falha da API antes de abrir o cartão"]
+  },
+  {
+    "story": "módulos-cardform--script-sem-card-form",
+    "cases": ["BIL-04 lida com SDK carregado sem o adaptador de cartão"]
+  },
+  {
+    "story": "módulos-cardform--duplicidade",
+    "cases": [
+      "BIL-04 ignora tentativa duplicada e falha tardia do SDK durante o envio"
+    ]
+  },
+  {
     "story": "átomos-badge--estados",
     "cases": ["CP-09 selo de estado usa ponto e palavra"]
   },

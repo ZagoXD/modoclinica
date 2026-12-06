@@ -5,6 +5,11 @@ import { clinicSiteHost, saasHostAllowed } from "@/shared/lib";
 export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const development = process.env.NODE_ENV === "development";
+  const authority = request.headers.get("host");
+  const host = clinicSiteHost(authority);
+  const path = request.nextUrl.pathname;
+  const cardForm =
+    authority === "dev.modoclinica.com" && !host && path === "/acessos/cartao";
   const policy = [
     "default-src 'none'",
     "script-src 'self' 'nonce-" +
@@ -14,7 +19,15 @@ export async function proxy(request: NextRequest) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",
-    "connect-src 'self'",
+    "connect-src 'self'" +
+      (cardForm
+        ? " https://api.mercadopago.com https://secure-fields.mercadopago.com https://api-static.mercadopago.com"
+        : ""),
+    ...(cardForm
+      ? [
+          "frame-src https://sdk.mercadopago.com https://secure-fields.mercadopago.com https://api-static.mercadopago.com",
+        ]
+      : []),
     "frame-ancestors 'none'",
     "base-uri 'none'",
     "object-src 'none'",
@@ -22,9 +35,6 @@ export async function proxy(request: NextRequest) {
   ].join("; ");
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("Content-Security-Policy", policy);
-  const authority = request.headers.get("host");
-  const host = clinicSiteHost(authority);
-  const path = request.nextUrl.pathname;
   let response: NextResponse;
   let indexable = false;
   if (host && ["/", "/robots.txt", "/sitemap.xml"].includes(path)) {
