@@ -6,6 +6,8 @@ import {
   Button,
   Card,
   Checkbox,
+  type Column,
+  DataTable,
   Fault,
   Field,
   Input,
@@ -19,6 +21,7 @@ import { dateTime, money, statuses } from "@/shared/lib";
 export function Subscription({ allowed }: { allowed: boolean }) {
   const subscription = useSubscription(allowed);
   const [showBillingProfile, setShowBillingProfile] = useState(false);
+  const [showBillingHistory, setShowBillingHistory] = useState(false);
   return (
     <Card
       title={
@@ -72,6 +75,14 @@ export function Subscription({ allowed }: { allowed: boolean }) {
               </Button>
               {showBillingProfile ? <BillingProfileForm /> : null}
               <TestCheckout />
+              <Button
+                variant="secondary"
+                aria-expanded={showBillingHistory}
+                onClick={() => setShowBillingHistory((show) => !show)}
+              >
+                Histórico de pagamentos de teste
+              </Button>
+              {showBillingHistory ? <BillingHistory /> : null}
             </>
           ) : null}
         </>
@@ -82,6 +93,80 @@ export function Subscription({ allowed }: { allowed: boolean }) {
 
 const checkoutRoute = "/clinic/billing/checkout";
 const billingProfileRoute = "/clinic/billing/profile";
+
+const historyColumns: Column<ApiSchema<"BillingHistoryEntry">>[] = [
+  {
+    key: "competence",
+    header: "Competência",
+    cell: ({ competence }) => competence.split("-").reverse().join("/"),
+  },
+  {
+    key: "plan",
+    header: "Plano",
+    cell: ({ plan }) => (plan === "solo" ? "Solo" : "Clínica"),
+  },
+  {
+    key: "amount",
+    header: "Valor de teste",
+    align: "end",
+    cell: ({ amountCents }) => money(amountCents / 100),
+  },
+  {
+    key: "approved",
+    header: "Confirmado em",
+    cell: ({ approvedAt }) => dateTime(approvedAt, "America/Sao_Paulo"),
+  },
+  {
+    key: "source",
+    header: "Origem",
+    cell: ({ source }) =>
+      source === "simulator" ? "Simulador local" : "Mercado Pago Teste",
+  },
+];
+
+function BillingHistory() {
+  const [page, setPage] = useState(1);
+  const history = useResource<ApiSchema<"BillingHistoryPage">>(
+    `/clinic/billing/history?page=${page}`,
+  );
+
+  return (
+    <section aria-label="Histórico de faturamento">
+      <DataTable
+        caption="Pagamentos confirmados em teste"
+        columns={historyColumns}
+        rows={history.data?.entries}
+        rowKey={({ checkoutId, competence }) => `${checkoutId}:${competence}`}
+        loading={history.pending}
+        error={history.error}
+        empty="Nenhum pagamento de teste confirmado."
+      />
+      {history.error ? (
+        <Button variant="secondary" onClick={history.reload}>
+          Tentar novamente
+        </Button>
+      ) : null}
+      {page > 1 || history.data?.hasMore ? (
+        <nav aria-label="Páginas do histórico de pagamentos">
+          <Button
+            variant="secondary"
+            disabled={page === 1}
+            onClick={() => setPage((current) => current - 1)}
+          >
+            Página anterior
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={!history.data?.hasMore}
+            onClick={() => setPage((current) => current + 1)}
+          >
+            Próxima página
+          </Button>
+        </nav>
+      ) : null}
+    </section>
+  );
+}
 
 function BillingProfileForm() {
   const profile = useResource<ApiSchema<"BillingProfile">>(billingProfileRoute);
@@ -235,6 +320,23 @@ function TestCheckout() {
       {checkout.pending || offers.pending ? <SkeletonText /> : null}
       {current?.state === "approved" ? (
         <p>Pagamento de teste aprovado.</p>
+      ) : null}
+      {current?.canManagePayment ? (
+        <section aria-label="Meio de pagamento da assinatura">
+          <p>
+            No Mercado Pago, entre com a conta de comprador de teste. Em
+            Assinaturas, abra o Modo Clínica e escolha Meio de pagamento →
+            Alterar. Confira o resultado no Mercado Pago.
+          </p>
+          <a
+            className="btn btn-secondary"
+            href="https://www.mercadopago.com.br/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Abrir conta do Mercado Pago
+          </a>
+        </section>
       ) : null}
       {current?.state === "rejected" ? (
         <p>Pagamento de teste recusado.</p>
