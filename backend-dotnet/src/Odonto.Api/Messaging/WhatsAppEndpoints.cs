@@ -64,7 +64,7 @@ internal static class WhatsAppEndpoints
         }
 
         var status = await DemoChannelState(db, null, clinic, sender);
-        return new DemoWhatsAppChannel(sender, status == true, status.HasValue);
+        return new DemoWhatsAppChannel(status.HasValue ? sender : null, status == true, status.HasValue);
     });
 
     private static async Task<DemoWhatsAppChannel> UpdateDemoChannel(DemoWhatsAppInput input, HttpContext http,
@@ -83,9 +83,17 @@ internal static class WhatsAppEndpoints
         var now = clock.GetUtcNow();
         await RequireActiveDemo(db, tx, clinic, now);
 
-        if (!enabled && await DemoChannelState(db, tx, clinic, sender) is null)
+        if (await DemoChannelState(db, tx, clinic, sender) is null)
         {
-            return new DemoWhatsAppChannel(sender, false, false);
+            if (!enabled)
+            {
+                return new DemoWhatsAppChannel(null, false, false);
+            }
+
+            if (input.Sender?.Trim() != sender)
+            {
+                throw ApiException.Invalid("invalid_demo_sender", "Informe o número Twilio autorizado para esta demonstração.");
+            }
         }
 
         await SaveChannel(db, tx, actor, clinic, sender, "production_demo", enabled, now);
@@ -333,6 +341,6 @@ internal static class WhatsAppEndpoints
 }
 
 internal sealed record ChannelInput(string? Sender, bool Enabled);
-internal sealed record DemoWhatsAppInput(bool? Enabled);
-internal sealed record DemoWhatsAppChannel(string Sender, bool Enabled, bool Linked);
+internal sealed record DemoWhatsAppInput(bool? Enabled, string? Sender);
+internal sealed record DemoWhatsAppChannel(string? Sender, bool Enabled, bool Linked);
 internal sealed record WhatsAppActivity(long Id, Guid AppointmentId, string Kind, string State, DateTime RunAt);

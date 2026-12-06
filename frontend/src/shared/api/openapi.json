@@ -5969,7 +5969,10 @@
         "type": "object",
         "properties": {
           "sender": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "enabled": {
             "type": "boolean"
@@ -5981,7 +5984,8 @@
       },
       "DemoWhatsAppInput": {
         "required": [
-          "enabled"
+          "enabled",
+          "sender"
         ],
         "type": "object",
         "properties": {
@@ -5989,6 +5993,12 @@
             "type": [
               "null",
               "boolean"
+            ]
+          },
+          "sender": {
+            "type": [
+              "null",
+              "string"
             ]
           }
         }

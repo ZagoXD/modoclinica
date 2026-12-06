@@ -5318,12 +5318,13 @@ export interface components {
             expiresAt: string;
         };
         DemoWhatsAppChannel: {
-            sender: string;
+            sender: null | string;
             enabled: boolean;
             linked: boolean;
         };
         DemoWhatsAppInput: {
             enabled: null | boolean;
+            sender: null | string;
         };
         Dentist: {
             /** Format: uuid */
