@@ -41,7 +41,7 @@ export const Recuperar = meta.story({
 });
 
 export const Convite = meta.story({
-  name: "ID-13 convite usa fragmento e limpa a URL",
+  name: "ID-13 convite usa fragmento, limpa a URL e aceita reabrir o formulário",
   args: { purpose: "invite" },
   beforeEach: ({ msw }) => {
     msw.use(
@@ -66,6 +66,10 @@ export const Convite = meta.story({
         await canvas.findByText("Senha definida. Você já pode entrar."),
       ).toBeVisible();
       await expect(new URL(window.location.href).hash).toBe("");
+      window.location.hash = "token=outro-convite-qa";
+      await expect(
+        await canvas.findByRole("button", { name: "Salvar senha" }),
+      ).toBeVisible();
     } finally {
       window.history.replaceState(null, "", previous);
     }

@@ -410,7 +410,9 @@
   },
   {
     "story": "módulos-acesso-links--convite",
-    "cases": ["ID-13 convite usa fragmento e limpa a URL"]
+    "cases": [
+      "ID-13 convite usa fragmento, limpa a URL e aceita reabrir o formulário"
+    ]
   },
   {
     "story": "módulos-acesso-links--sem-token",
