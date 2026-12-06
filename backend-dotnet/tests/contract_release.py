@@ -13,6 +13,53 @@ from stack_sql import postgres
 
 
 class ReleaseContract(TestCase):
+    def test_NF_01_fiscal_profile_is_private_and_checkout_preserves_its_snapshot(self):
+        clinic, other = ClinicFixture(), ClinicFixture()
+        path = "/clinic/billing/profile"
+        profile = {
+            "legalName": "Consultório Sintético",
+            "billingEmail": "Fiscal@clinic.example.test",
+            "documentType": "cpf",
+            "taxId": "529.982.247-25",
+        }
+        self.assertEqual(clinic.client.request(path), (204, None))
+        status, saved = clinic.client.request(path, "PUT", profile)
+        self.assertEqual(
+            (status, saved["taxId"], saved["billingEmail"]),
+            (200, "52998224725", "fiscal@clinic.example.test"),
+        )
+        self.assertEqual(clinic.client.request(path), (200, saved))
+        self.assertEqual(other.client.request(path), (204, None))
+        identifier = uuid4()
+        self.assertEqual(
+            clinic.client.request(
+                "/clinic/billing/checkout",
+                "POST",
+                {
+                    "id": str(identifier),
+                    "plan": "solo",
+                    "offerVersion": 1,
+                    "payerEmail": "buyer@example.test",
+                },
+            )[0],
+            200,
+        )
+        protected = f"SELECT protected_billing_profile FROM odonto.checkout_attempts WHERE id='{identifier}';"
+        first = postgres(protected)
+        self.assertTrue(first)
+        self.assertNotIn(saved["taxId"], first)
+        self.assertNotIn(saved["billingEmail"], first)
+        self.assertEqual(
+            clinic.client.request(
+                path, "PUT", dict(profile, billingEmail="novo@clinic.example.test")
+            )[0],
+            200,
+        )
+        self.assertEqual(
+            clinic.client.request(path)[1]["billingEmail"], "novo@clinic.example.test"
+        )
+        self.assertEqual(postgres(protected), first)
+
     def test_BIL_01_quotes_addons_without_charging_the_plan_or_reserving_resources(
         self,
     ):

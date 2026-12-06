@@ -17,6 +17,7 @@ internal static class Checkout
 
     internal static void Map(RouteGroupBuilder api, string mode)
     {
+        BillingProfiles.Map(api);
         api.MapGet(ClinicPath + "/offers", () => TypedResults.Ok(CheckoutOffer.Catalog()));
         api.MapPost(ClinicPath + "/quote", (CommercialQuoteInput input, HttpContext http, ClinicData data) =>
         {
@@ -104,8 +105,9 @@ internal static class Checkout
         var state = mode == "simulator" ? "pending" : "creating";
         var created = await db.QuerySingleOrDefaultAsync<CheckoutRecord>("""
             INSERT INTO odonto.checkout_attempts
-              (id,clinic_id,offer_version,plan,amount_cents,payer_email,state,created_at)
-            VALUES (@Id,@clinicId,@OfferVersion,@plan,@amount,@email,@state,@now)
+              (id,clinic_id,offer_version,plan,amount_cents,payer_email,state,created_at,protected_billing_profile)
+            VALUES (@Id,@clinicId,@OfferVersion,@plan,@amount,@email,@state,@now,
+                (SELECT protected_profile FROM odonto.billing_profiles WHERE clinic_id=@clinicId))
             ON CONFLICT DO NOTHING RETURNING
             """ + " " + Columns, new { input.Id, clinicId, input.OfferVersion, plan, amount, email, state, now = clock.GetUtcNow() }, tx)
             ?? throw ApiException.Conflict("invalid_checkout_id", "Use um novo identificador de contratação.");

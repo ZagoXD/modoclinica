@@ -20,5 +20,7 @@ As operações abaixo compõem o contrato publicado pela stack local. O callback
 | V2-14 | `PUT /api/v1/operations/clinics/{clinicId}/whatsapp` | Operação. Simulador local ou clínica de demonstração autorizada. |
 | V2-15 | `GET /api/v1/clinic/whatsapp/activity` | Administração e recepção da própria clínica. |
 | V2-16 | `POST /api/v1/clinic/billing/quote` | Administrador. Calcula a proposta informativa sem cadastrar assinatura nem cobrar. |
+| V2-17 | `GET /api/v1/clinic/billing/profile` | Administrador. Lê o perfil fiscal da própria clínica, quando cadastrado. |
+| V2-18 | `PUT /api/v1/clinic/billing/profile` | Administrador. Atualiza o perfil fiscal sem refazer os snapshots de tentativas anteriores. |
 
 Callbacks de status e inbound da Twilio são habilitados em produção exclusivamente para o ensaio configurado, com assinatura, conta, remetente, destinatário e concessão válidos.

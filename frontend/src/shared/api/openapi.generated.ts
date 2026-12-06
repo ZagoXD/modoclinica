@@ -173,6 +173,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/clinic/billing/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BillingProfile"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BillingProfileInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BillingProfile"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/clinic/billing/offers": {
         parameters: {
             query?: never;
@@ -3740,6 +3798,18 @@ export interface components {
         AvailabilityView: {
             quote: components["schemas"]["Quote"];
             slots: components["schemas"]["Slot"][];
+        };
+        BillingProfile: {
+            legalName: string;
+            billingEmail: string;
+            documentType: string;
+            taxId: string;
+        };
+        BillingProfileInput: {
+            legalName: null | string;
+            billingEmail: null | string;
+            documentType: null | string;
+            taxId: null | string;
         };
         BillingSimulation: {
             /** Format: uuid */

@@ -589,3 +589,105 @@ export const PropostaDeAdicionais = meta.story({
     await expect(form.queryByText(/128,00 por mês/)).toBeNull();
   },
 });
+
+export const PerfilFiscal = meta.story({
+  render: () => <Subscription allowed />,
+  beforeEach: ({ msw }) => {
+    let firstRead = true;
+    let fiscalProfile: Record<string, string> | undefined;
+    msw.use(
+      http.get("/api/v1/clinic/subscription", () =>
+        HttpResponse.json({
+          ...subscription,
+          state: {
+            code: "active",
+            canOperate: true,
+            daysOverdue: 0,
+            showNotice: false,
+          },
+          checkoutAvailable: true,
+        }),
+      ),
+      http.get("/api/v1/clinic/billing/offers", () =>
+        HttpResponse.json({
+          version: 1,
+          plans: [subscription.plan],
+          addons: [],
+        }),
+      ),
+      http.get(
+        "/api/v1/clinic/billing/checkout",
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+      http.get("/api/v1/clinic/billing/profile", () => {
+        if (firstRead) {
+          firstRead = false;
+          return HttpResponse.json(
+            { title: "Perfil fiscal temporariamente indisponível." },
+            { status: 503 },
+          );
+        }
+        return fiscalProfile
+          ? HttpResponse.json(fiscalProfile)
+          : new HttpResponse(null, { status: 204 });
+      }),
+      http.put("/api/v1/clinic/billing/profile", async ({ request }) => {
+        const entered = (await request.json()) as Record<string, string>;
+        await delay(200);
+        if (
+          entered.documentType !== "cnpj" ||
+          entered.taxId !== "12.ABC.345/01DE-35"
+        ) {
+          return HttpResponse.json(
+            { title: "Informe um CNPJ válido." },
+            { status: 400 },
+          );
+        }
+        fiscalProfile = { ...entered, taxId: "12ABC34501DE35" };
+        return HttpResponse.json(fiscalProfile);
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const toggle = await canvas.findByRole("button", { name: "Dados fiscais" });
+    await userEvent.click(toggle);
+    const section = within(
+      await canvas.findByRole("region", { name: "Dados fiscais da clínica" }),
+    );
+    await expect(await section.findByRole("alert")).toHaveTextContent(
+      "Perfil fiscal temporariamente indisponível.",
+    );
+    await userEvent.click(
+      section.getByRole("button", { name: "Tentar carregar novamente" }),
+    );
+    await userEvent.type(
+      await section.findByLabelText("Nome fiscal"),
+      "Clínica Sintética",
+    );
+    await userEvent.type(
+      section.getByLabelText("E-mail fiscal"),
+      "fiscal@clinic.example.test",
+    );
+    const number = section.getByLabelText("Número do documento");
+    await userEvent.type(number, "123");
+    const save = section.getByRole("button", { name: "Salvar dados fiscais" });
+    await userEvent.click(save);
+    await expect(save).toHaveAttribute("aria-busy", "true");
+    await expect(await section.findByRole("alert")).toHaveTextContent(
+      "Informe um CNPJ válido.",
+    );
+    await userEvent.clear(number);
+    await userEvent.type(number, "12.ABC.345/01DE-35");
+    await userEvent.click(save);
+    await expect(await section.findByRole("status")).toHaveTextContent(
+      "Dados fiscais salvos.",
+    );
+    await expect(
+      await section.findByLabelText("Número do documento"),
+    ).toHaveValue("12ABC34501DE35");
+    await userEvent.click(toggle);
+    await expect(
+      canvas.queryByRole("region", { name: "Dados fiscais da clínica" }),
+    ).toBeNull();
+  },
+});

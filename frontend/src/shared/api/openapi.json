@@ -138,6 +138,52 @@
         }
       }
     },
+    "/api/v1/clinic/billing/profile": {
+      "get": {
+        "tags": [
+          "BillingProfiles"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingProfile"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "BillingProfiles"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingProfileInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingProfile"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/clinic/billing/offers": {
       "get": {
         "tags": [
@@ -3595,6 +3641,64 @@
           }
         }
       },
+      "BillingProfile": {
+        "required": [
+          "legalName",
+          "billingEmail",
+          "documentType",
+          "taxId"
+        ],
+        "type": "object",
+        "properties": {
+          "legalName": {
+            "type": "string"
+          },
+          "billingEmail": {
+            "type": "string"
+          },
+          "documentType": {
+            "type": "string"
+          },
+          "taxId": {
+            "type": "string"
+          }
+        }
+      },
+      "BillingProfileInput": {
+        "required": [
+          "legalName",
+          "billingEmail",
+          "documentType",
+          "taxId"
+        ],
+        "type": "object",
+        "properties": {
+          "legalName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "billingEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "documentType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "taxId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "BillingSimulation": {
         "required": [
           "eventId",
@@ -6797,6 +6901,9 @@
     },
     {
       "name": "BillingEndpoints"
+    },
+    {
+      "name": "BillingProfiles"
     },
     {
       "name": "Checkout"

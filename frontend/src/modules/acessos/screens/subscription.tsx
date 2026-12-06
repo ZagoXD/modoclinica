@@ -18,6 +18,7 @@ import { dateTime, money, statuses } from "@/shared/lib";
 
 export function Subscription({ allowed }: { allowed: boolean }) {
   const subscription = useSubscription(allowed);
+  const [showBillingProfile, setShowBillingProfile] = useState(false);
   return (
     <Card
       title={
@@ -60,7 +61,19 @@ export function Subscription({ allowed }: { allowed: boolean }) {
               .
             </p>
           ) : null}
-          {subscription.data.checkoutAvailable ? <TestCheckout /> : null}
+          {subscription.data.checkoutAvailable ? (
+            <>
+              <Button
+                variant="secondary"
+                aria-expanded={showBillingProfile}
+                onClick={() => setShowBillingProfile((show) => !show)}
+              >
+                Dados fiscais
+              </Button>
+              {showBillingProfile ? <BillingProfileForm /> : null}
+              <TestCheckout />
+            </>
+          ) : null}
         </>
       ) : null}
     </Card>
@@ -68,6 +81,98 @@ export function Subscription({ allowed }: { allowed: boolean }) {
 }
 
 const checkoutRoute = "/clinic/billing/checkout";
+const billingProfileRoute = "/clinic/billing/profile";
+
+function BillingProfileForm() {
+  const profile = useResource<ApiSchema<"BillingProfile">>(billingProfileRoute);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<Error>();
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(undefined);
+    setSaved(false);
+    setSaving(true);
+    try {
+      await api(
+        billingProfileRoute,
+        "PUT",
+        Object.fromEntries(new FormData(event.currentTarget)),
+      );
+      profile.reload();
+      setSaved(true);
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause
+          : new Error("Dados fiscais indisponíveis."),
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section aria-label="Dados fiscais da clínica">
+      <Fault error={error ?? profile.error} />
+      {profile.pending ? <SkeletonText /> : null}
+      {profile.error ? (
+        <Button variant="secondary" onClick={profile.reload}>
+          Tentar carregar novamente
+        </Button>
+      ) : null}
+      {!profile.pending && !profile.error ? (
+        <form aria-label="Perfil fiscal" onSubmit={save}>
+          <Field label="Nome fiscal" required>
+            {(control) => (
+              <Input
+                {...control}
+                name="legalName"
+                defaultValue={profile.data?.legalName}
+              />
+            )}
+          </Field>
+          <Field label="E-mail fiscal" required>
+            {(control) => (
+              <Input
+                {...control}
+                name="billingEmail"
+                type="email"
+                defaultValue={profile.data?.billingEmail}
+              />
+            )}
+          </Field>
+          <Field label="Tipo de documento" required>
+            {(control) => (
+              <Select
+                {...control}
+                name="documentType"
+                defaultValue={profile.data?.documentType}
+              >
+                <option value="cnpj">CNPJ</option>
+                <option value="cpf">CPF</option>
+              </Select>
+            )}
+          </Field>
+          <Field label="Número do documento" required>
+            {(control) => (
+              <Input
+                {...control}
+                name="taxId"
+                defaultValue={profile.data?.taxId}
+              />
+            )}
+          </Field>
+          <Button type="submit" loading={saving}>
+            Salvar dados fiscais
+          </Button>
+        </form>
+      ) : null}
+      {saved ? <p role="status">Dados fiscais salvos.</p> : null}
+    </section>
+  );
+}
 
 function TestCheckout() {
   const offers = useResource<ApiSchema<"CheckoutOffers">>(
