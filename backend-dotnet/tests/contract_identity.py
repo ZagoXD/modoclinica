@@ -14,7 +14,7 @@ from urllib.request import urlopen
 from uuid import uuid4
 
 from contract_clinic import ClinicFixture
-from http_support import Client, MAILPIT
+from http_support import Client, MAILPIT, totp
 from stack_sql import (
     compose_command,
     db_tool,
@@ -520,15 +520,31 @@ class IdentityDecisionContract(unittest.TestCase):
         self,
     ):
         clinic = ClinicFixture()
-        _, user, _ = clinic.actor_client("admin")
+        _, user, email = clinic.actor_client("admin")
         client = Client()
-        token = token_hex(32).upper()
-        digest = hashlib.sha256(token.encode()).hexdigest().upper()
         postgres(f"""
             DELETE FROM odonto.sessions WHERE user_id='{user}';
-            INSERT INTO odonto.mfa_challenges (user_id, token_hash, expires_at)
-            VALUES ('{user}', '{digest}', now()+interval '5 minutes');
+            UPDATE odonto.users SET password_hash=(
+                SELECT password_hash FROM odonto.users WHERE email='recepcao@clinica.example.test'
+            ) WHERE id='{user}';
             """)
+        login = db_tool(
+            "wget",
+            "-q",
+            "-T",
+            "5",
+            "-O",
+            "-",
+            "--header",
+            "X-Odonto-Request: 1",
+            "--header",
+            "Content-Type: application/json",
+            "--post-data",
+            json.dumps({"email": email, "password": "Demo-local-only-2026!"}),
+            "http://api:8080/api/v1/auth/login",
+        )
+        challenge = json.loads(login.stdout)
+        self.assertTrue(challenge["enrollment"])
         lock_name = f"mfa-revoke-{uuid4()}"
         with (
             ThreadPoolExecutor(max_workers=1) as pool,
@@ -548,7 +564,10 @@ class IdentityDecisionContract(unittest.TestCase):
                 client.request,
                 "/auth/mfa/verify",
                 "POST",
-                {"challenge": token, "code": "012345"},
+                {
+                    "challenge": challenge["challenge"],
+                    "code": totp(challenge["secret"]),
+                },
             )
             wait_for_postgres(
                 "SELECT EXISTS (SELECT 1 FROM pg_stat_activity "
