@@ -10,6 +10,8 @@ No teste de criação da assinatura, a API do Mercado Pago aceitou `test_payer@t
 
 Os contratos locais de fornecedor exercitam a API C# e o PostgreSQL com servidores HTTP descartáveis, sem credenciais externas. Use `python backend-dotnet/tests/run_stack.py provider -v` para checkout, recuperação da parcela e vigência. Use `python backend-dotnet/tests/run_stack.py whatsapp -v` para entrega, confirmação, opt-out, isolamento e limite de três mensagens. O CI agrega a cobertura dessas duas execuções à cobertura unitária e de contrato.
 
+No dev implantado, configurar `Billing__SimulationRecipient=ok@lettermint.dev` no parâmetro privado da release. Esse destino produz entrega simulada na Lettermint e fica fora da franquia. Na homologação, conferir um pagamento aprovado, uma linha fiscal de teste, o processamento da fila e um evento de entrega do provedor. Associar a evidência à referência interna da tentativa, sem divulgar os segredos do webhook. [Destinos de teste da Lettermint](https://lettermint.co/docs/platform/emails/sending-test-emails)
+
 ## Clínica fictícia em produção
 
 O operador provisiona uma clínica sintética, com contas nominativas, papéis normais de administrador/recepção/dentista e MFA aplicável. Uma **concessão temporária de demonstração** no backend libera apenas o plano e adicionais escolhidos para aquela clínica. É um direito de uso não comercial separado de assinatura e fatura. A UI mostra **Demonstração · acesso até [data] · sem cobrança**.
@@ -19,6 +21,8 @@ O operador provisiona uma clínica sintética, com contas nominativas, papéis n
 3. A clínica de demonstração não cria checkout comercial, customer no gateway, débito, recorrência, receita nem emissão fiscal real. Aplicar bloqueio no serviço de criação e no worker/adapter, inclusive em tarefas agendadas e retentativas. O extrato operacional e a auditoria identificam essa origem. Clientes comerciais e tentativas normais continuam sujeitos a pagamento e elegibilidade fiscal. A plataforma não concede demo a tenant que já tenha assinatura real.
 4. O site de produção da demo pode usar um hostname dedicado com noindex, conteúdo fictício e contato controlado, somente depois de validar o isolamento da origem de produção. O hostname piloto atual da Cloudflare aponta para dev. O painel da demo exige login normal e não usa credenciais públicas ou compartilhadas.
 5. O ensaio com o número de produção **Luma WA** é possível para a clínica fictícia depois de publicar WA-03. Validar/remover dependências atuais, salvar configuração anterior, habilitar destinatários de teste permitidos, templates pertinentes e um teto de custo. Trocar somente os callbacks de WhatsApp do remetente, evitando que mensagens legadas sejam atribuídas a um paciente fictício. Executar ensaio controlado, observar logs e desfazer o vínculo ao final ou diante de falhas. Nunca compartilhar o mesmo remetente ativo entre duas clínicas. Validação do Sandbox em dev e validação de Luma WA em produção usam roteamento explícito por ambiente.
+
+O comprovante com o botão **Confirmar horário** usa `modoclinica_agenda_comprovante_v2`. O comprovante de texto v1 tem histórico próprio. No ensaio, escolher os SIDs aprovados junto com o remetente da Luma e conferir o vínculo da resposta à revisão atual da consulta. O teto na produção é de três tentativas de envio para o único número autorizado.
 
 ## O que demonstrar
 
