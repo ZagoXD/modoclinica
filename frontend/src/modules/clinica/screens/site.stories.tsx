@@ -167,3 +167,44 @@ export const PreviaSemDominioVerificado = meta.story({
     ).toBeNull();
   },
 });
+
+export const RascunhoAposEncerramento = meta.story({
+  render: () => <ClinicSiteEditor editable includeDomainExits />,
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(root, () =>
+        HttpResponse.json({
+          hostname: null,
+          verified: false,
+          draft,
+          publishedAt: null,
+        }),
+      ),
+      http.get(root + "/exits", () =>
+        HttpResponse.json([
+          {
+            id: "encerramento-sintetico",
+            hostname: "clinica-antiga.example.test",
+            kind: "closure",
+            requestedAt: "2026-12-06T15:30:00Z",
+            completedAt: "2026-12-07T15:30:00Z",
+          },
+        ]),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(/precisa vincular um domínio/),
+    ).toBeVisible();
+    await expect(
+      await canvas.findByRole("textbox", { name: "Nome público" }),
+    ).toHaveValue(draft.name);
+    await expect(
+      await canvas.findByText(/Encerramento de .* · Concluído/),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Publicar site" }),
+    ).toBeNull();
+  },
+});

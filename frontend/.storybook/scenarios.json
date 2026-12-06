@@ -364,6 +364,18 @@
     "cases": ["Previa Sem Dominio Verificado"]
   },
   {
+    "story": "módulos-site-da-clínica--rascunho-apos-encerramento",
+    "cases": ["Rascunho Apos Encerramento"]
+  },
+  {
+    "story": "módulos-saída-de-domínio--retenta-encerramento",
+    "cases": ["Retenta Encerramento"]
+  },
+  {
+    "story": "módulos-saída-de-domínio--consulta-transferencia-concluida",
+    "cases": ["Consulta Transferencia Concluida"]
+  },
+  {
     "story": "módulos-site-da-clínica-apresentação--site-com-contato",
     "cases": ["Site Com Contato"]
   },
