@@ -14,6 +14,7 @@ from urllib.request import Request, urlopen
 from uuid import uuid4
 
 from contract_clinic import ClinicFixture
+from contract_billing_notices import await_notice, notices
 from contract_identity import mailbox
 from http_support import BASE, Client
 from stack_sql import postgres
@@ -99,6 +100,26 @@ def invoice_for(provider_id, payment_id, debit=None):
 
 
 class MercadoPagoContract(TestCase):
+    def test_BIL_05_provider_test_uses_the_paid_cycle_instead_of_simulated_debt(self):
+        paid, simulation, initial = ClinicFixture(), ClinicFixture(), ClinicFixture()
+        postgres(f"""
+            UPDATE odonto.clinics SET time_zone='Pacific/Kiritimati' WHERE id='{paid.clinic}';
+            UPDATE odonto.subscriptions SET test_paid_until=(now() AT TIME ZONE 'America/Sao_Paulo')::date-3,
+                overdue_since=(now() AT TIME ZONE 'Pacific/Kiritimati')::date-7 WHERE clinic_id='{paid.clinic}';
+            UPDATE odonto.subscriptions SET overdue_since=(now() AT TIME ZONE 'America/Sao_Paulo')::date-3
+                WHERE clinic_id='{simulation.clinic}';
+            """)
+        self.assertEqual(
+            [entry["kind"] for entry in await_notice(paid.client, "billing_grace_3")],
+            ["billing_grace_3"],
+        )
+        self.assertEqual(notices(simulation.client), [])
+        self.assertEqual(notices(initial.client), [])
+        self.assertEqual(
+            paid.client.request("/clinic/subscription")[1]["state"]["daysOverdue"],
+            3,
+        )
+
     def checkout(self, clinic, identifier, email="test_payer@testuser.com"):
         return clinic.client.request(
             "/clinic/billing/checkout",

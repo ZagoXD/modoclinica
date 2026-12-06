@@ -116,7 +116,7 @@ internal static class BillingEndpoints
         if (!subscription.IsDemonstration)
         {
             return subscription.TestPaidUntil is { } paid
-                ? BillingRules.State(DateOnly.FromDateTime(paid), Today(clock, "America/Sao_Paulo"))
+                ? BillingRules.State(DateOnly.FromDateTime(paid), Today(clock, BillingCalendar.ProviderTimeZone))
                 : BillingRules.State(AsDate(subscription.OverdueSince), Today(clock, subscription.TimeZone));
         }
 

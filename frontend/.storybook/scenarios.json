@@ -782,6 +782,10 @@
     "cases": ["Caixa Vazia"]
   },
   {
+    "story": "componentes-de-domínio-painel-notificações--avisos-de-carencia",
+    "cases": ["Avisos De Carencia"]
+  },
+  {
     "story": "módulos-privacidade--protocolo",
     "cases": [
       "GV-03 a GV-07 busca, verificação, exportação de uso único e resolução"
