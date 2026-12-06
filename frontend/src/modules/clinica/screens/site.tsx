@@ -249,7 +249,7 @@ export function ClinicSiteEditor({
                     key={id}
                     name="visibleSection"
                     value={id}
-                    label={label}
+                    label={`Exibir ${label.toLowerCase()}`}
                     defaultChecked={!draft?.hiddenSections?.includes(id)}
                   />
                 ))}

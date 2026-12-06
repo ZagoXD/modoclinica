@@ -111,7 +111,7 @@ export const EdicaoEPublicacao = meta.story({
     await userEvent.clear(name);
     await userEvent.type(name, "Clínica Demo Editada");
     await userEvent.click(
-      canvas.getByRole("checkbox", { name: "Apresentação" }),
+      canvas.getByRole("checkbox", { name: "Exibir apresentação" }),
     );
 
     await userEvent.click(
