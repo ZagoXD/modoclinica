@@ -1,12 +1,17 @@
 """Exercise upgrades and rollback using an auxiliary database in the test stack."""
 
 from contextlib import contextmanager
+import json
 from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
 import time
 import unittest
 from uuid import uuid4
 
 from stack_sql import compose_command, db_tool, docker, postgres
+from http_support import Client
 
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "src/Odonto.Api/Migrations"
@@ -64,6 +69,82 @@ def applied(database):
 
 
 class OperationContract(unittest.TestCase):
+    def test_OP_07_synthetic_bootstrap_authenticates_distinct_roles_and_refuses_nonempty_prod(
+        self,
+    ):
+        root = Path(__file__).resolve().parents[2]
+        with TemporaryDirectory() as temporary:
+            prepared = Path(temporary)
+            for environment in ("dev", "prod"):
+                subprocess.run(
+                    [
+                        sys.executable,
+                        str(root / "infra/aws/prepare-demo.py"),
+                        environment,
+                        str(prepared / environment),
+                    ],
+                    check=True,
+                    capture_output=True,
+                    timeout=8,
+                )
+            prod = (prepared / "prod/fixture.sql").read_text(encoding="utf-8")
+            rejected = db_tool(
+                "psql",
+                "-XqAt",
+                "-U",
+                "odonto_local",
+                "-d",
+                "odonto_v1",
+                content=prod,
+                check=False,
+            )
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn("requires an empty application database", rejected.stderr)
+            self.assertEqual(
+                postgres(
+                    "SELECT count(*) FROM odonto.clinics WHERE slug='modo20-demo-prod';"
+                ),
+                "0",
+            )
+            dev = (prepared / "dev/fixture.sql").read_text(encoding="utf-8")
+            postgres(dev)
+            accounts = json.loads(
+                (prepared / "dev/access.json").read_text(encoding="utf-8")
+            )
+
+        clinic_id = accounts["clinicId"]
+        self.assertEqual(
+            postgres(
+                f"SELECT count(*) FROM odonto.users WHERE clinic_id='{clinic_id}';"
+            ),
+            "3",
+        )
+        self.assertEqual(
+            postgres(
+                f"SELECT count(*) FROM odonto.patients WHERE clinic_id='{clinic_id}' AND phone IS NULL AND NOT whatsapp;"
+            ),
+            "1",
+        )
+        for role, user in accounts["accounts"].items():
+            payload = db_tool(
+                "wget",
+                "-T",
+                "5",
+                "-S",
+                "-O",
+                "-",
+                "--header",
+                "X-Odonto-Request: 1",
+                "--header",
+                "Content-Type: application/json",
+                "--post-data",
+                json.dumps(user),
+                "http://api:8080/api/v1/auth/login",
+                check=False,
+            )
+            code = 202 if role in {"operator", "admin"} else 204
+            self.assertIn(f"HTTP/1.1 {code}", payload.stderr)
+
     def test_OP_01_production_demo_seed_fails_before_changing_the_schema(self):
         database = f"modo_invalid_seed_{uuid4().hex[:12]}"
         db_tool("createdb", "-U", "odonto_local", database)

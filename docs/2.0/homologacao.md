@@ -24,6 +24,8 @@ O operador provisiona uma clínica sintética, com contas nominativas, papéis n
 
 O comprovante com o botão **Confirmar horário** usa `modoclinica_agenda_comprovante_v2`. O comprovante de texto v1 tem histórico próprio. No ensaio, escolher os SIDs aprovados junto com o remetente da Luma e conferir o vínculo da resposta à revisão atual da consulta. O teto na produção é de três tentativas de envio para o único número autorizado.
 
+Para preparar acessos sintéticos em um ambiente ainda sem operações, gerar a fixture com `python infra/aws/prepare-demo.py prod <diretório-privado>` ou usar `dev` para credenciais distintas. O SQL contém apenas hashes e dados fictícios. O arquivo `access.json` contém senhas aleatórias e deve ficar no diretório privado escolhido. Aplicar o SQL somente após a promoção e a confirmação do banco de destino. Em produção o script aborta se já houver clínica ou conta cadastrada. Configurar `App__DemoClinicId` com o ID gerado, usar a conta temporária de operação para conceder a demo e desativá-la após a configuração. Cada perfil do painel usa as regras normais de login e MFA do ambiente.
+
 ## O que demonstrar
 
 | Local | Prova |
