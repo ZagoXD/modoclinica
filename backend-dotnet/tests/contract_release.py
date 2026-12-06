@@ -997,11 +997,48 @@ class ReleaseContract(TestCase):
             self.assertTrue(state["canOperate"])
             self.assertFalse(state["showNotice"])
             self.assertEqual(state["accessCoupon"], "CORTESIA30")
+            host = "domain-coupon.example.test"
+            binding = f"/operations/clinics/{target}/site"
+            request = "/clinic/site/domain-request"
+            self.assertEqual(
+                admin.request(request, "PUT", {"hostname": host, "mode": "connect"})[0],
+                200,
+            )
+            status, rejected = operator.request(
+                binding, "PUT", {"hostname": host, "verified": True}
+            )
+            self.assertEqual(
+                (status, rejected["code"]), (409, "domain_ownership_pending")
+            )
+            postgres(
+                f"UPDATE odonto.domain_onboarding SET ownership_at=now() WHERE clinic_id='{target}';"
+            )
+            self.assertEqual(
+                operator.request(binding, "PUT", {"hostname": host, "verified": True})[
+                    0
+                ],
+                200,
+            )
+            self.assertEqual(
+                admin.request(
+                    "/clinic/site/draft",
+                    "PUT",
+                    {
+                        "name": "Clínica com cortesia",
+                        "intro": "Atendimento de teste",
+                        "layout": "clareza",
+                    },
+                )[0],
+                200,
+            )
+            self.assertEqual(admin.request("/clinic/site/publication", "POST")[0], 200)
+            self.assertEqual(Client().request(f"/public/clinic-sites/{host}")[0], 200)
             postgres(f"""UPDATE odonto.demonstration_grants SET starts_at=now()-interval '30 days', expires_at=now()
                 WHERE clinic_id='{target}';""")
             state = admin.request("/clinic/subscription")[1]["state"]
             self.assertFalse(state["canOperate"])
             self.assertEqual(state["code"], "suspended")
+            self.assertEqual(Client().request(f"/public/clinic-sites/{host}")[0], 404)
             self.assertEqual(
                 admin.request(
                     "/clinic/whatsapp/preferences", "PUT", {"disabledKinds": []}
@@ -1009,5 +1046,7 @@ class ReleaseContract(TestCase):
                 409,
             )
         finally:
-            postgres(f"""DELETE FROM odonto.demonstration_grants WHERE clinic_id='{target}';
+            postgres(f"""DELETE FROM odonto.clinic_sites WHERE clinic_id='{target}' AND hostname='domain-coupon.example.test';
+                DELETE FROM odonto.domain_onboarding WHERE clinic_id='{target}' AND hostname='domain-coupon.example.test';
+                DELETE FROM odonto.demonstration_grants WHERE clinic_id='{target}';
                 UPDATE odonto.subscriptions SET is_demonstration=false WHERE clinic_id='{target}';""")

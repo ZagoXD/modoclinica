@@ -392,7 +392,7 @@ internal static class ClinicSites
         (legacy && releasedAt is null) ||
         (environment.IsDevelopment() && host is not null &&
             ApprovedFor(host, clinic, configuration["App:AssistedSiteHosts"], true, now, releasedAt)) ||
-        (host is not null && host == configuration["App:DemoSiteHostname"] &&
+        (host is not null && (subscription.CouponCode == "CORTESIA30" || host == configuration["App:DemoSiteHostname"]) &&
             Demonstration.IsConfiguredClinic(configuration, clinic) && BillingEndpoints.HasActiveDemonstration(subscription, now)) ||
         (Checkout.Mode(environment, configuration) != "disabled" && BillingEndpoints.HasPaidSite(subscription, now));
 

@@ -33,7 +33,7 @@ services:
       App__KeyPath: /keys
       App__DemoClinicId: "10000000-0000-4000-8000-000000000002"
       Billing__SimulationRecipient: billing-test@example.test
-      App__VerifiedSiteHosts: domain-onboarding.example.test,clinica-a.example.test,clinica-b.example.test,clinica-prova.example.test=6d67d002-73da-4c9a-83b8-09d24e792ff5,clinica-troca.example.test=6d67d002-73da-4c9a-83b8-09d24e792ff5,clinica-encerramento.example.test,clinica-transferencia.example.test=8f1107ab-069d-40b7-a3ea-6f45e8870991@1767225600000,clinica-seo.example.com=88667244-79b1-4c8d-8a74-12b8b8bcde61,clinica-cobertura.example.test
+      App__VerifiedSiteHosts: domain-coupon.example.test,domain-onboarding.example.test,clinica-a.example.test,clinica-b.example.test,clinica-prova.example.test=6d67d002-73da-4c9a-83b8-09d24e792ff5,clinica-troca.example.test=6d67d002-73da-4c9a-83b8-09d24e792ff5,clinica-encerramento.example.test,clinica-transferencia.example.test=8f1107ab-069d-40b7-a3ea-6f45e8870991@1767225600000,clinica-seo.example.com=88667244-79b1-4c8d-8a74-12b8b8bcde61,clinica-cobertura.example.test
       App__AssistedSiteHosts: clinica-a.example.test,clinica-b.example.test,clinica-prova.example.test=6d67d002-73da-4c9a-83b8-09d24e792ff5,clinica-troca.example.test=6d67d002-73da-4c9a-83b8-09d24e792ff5,clinica-encerramento.example.test,clinica-transferencia.example.test=8f1107ab-069d-40b7-a3ea-6f45e8870991@1767225600000,clinica-seo.example.com=88667244-79b1-4c8d-8a74-12b8b8bcde61
       App__IndexableSiteHosts: clinica-seo.example.com=88667244-79b1-4c8d-8a74-12b8b8bcde61
     depends_on:
