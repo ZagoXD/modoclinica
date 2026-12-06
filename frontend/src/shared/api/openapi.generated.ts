@@ -231,6 +231,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/clinic/billing/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    page?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BillingHistoryPage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/clinic/billing/offers": {
         parameters: {
             query?: never;
@@ -4857,6 +4894,23 @@ export interface components {
             quote: components["schemas"]["Quote"];
             slots: components["schemas"]["Slot"][];
         };
+        BillingHistoryEntry: {
+            /** Format: uuid */
+            checkoutId: string;
+            plan: string;
+            /** Format: int32 */
+            amountCents: number | string;
+            competence: string;
+            /** Format: date-time */
+            approvedAt: string;
+            source: string;
+        };
+        BillingHistoryPage: {
+            /** Format: int32 */
+            page: number | string;
+            hasMore: boolean;
+            entries: components["schemas"]["BillingHistoryEntry"][];
+        };
         BillingProfile: {
             legalName: string;
             billingEmail: string;
@@ -4948,6 +5002,7 @@ export interface components {
             checkoutUrl: null | string;
             cancellationState?: null | string;
             canCancel?: null | boolean;
+            canManagePayment?: null | boolean;
         };
         ClinicDiagnostics: {
             /** Format: uuid */
