@@ -301,7 +301,7 @@ class RecoveryContract(unittest.TestCase):
                 ):
                     continue
                 match = re.search(
-                    r"redefinir-senha\?token=([0-9A-F]{64})", message["Text"]
+                    r"redefinir-senha#token=([0-9A-F]{64})", message["Text"]
                 )
                 if match:
                     token = match[1]
@@ -502,7 +502,7 @@ class BillingContract(unittest.TestCase):
                 ):
                     continue
                 match = re.search(
-                    r"aceitar-convite\?token=([0-9A-F]{64})", message["Text"]
+                    r"aceitar-convite#token=([0-9A-F]{64})", message["Text"]
                 )
                 if match:
                     token = match[1]

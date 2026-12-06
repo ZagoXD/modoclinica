@@ -145,7 +145,7 @@ class LinkUseContract(unittest.TestCase):
         message = await_condition(
             "Replacement invitation was not delivered", latest_mail
         )
-        token = re.search(r"aceitar-convite\?token=([A-F0-9]{64})", message)
+        token = re.search(r"aceitar-convite#token=([A-F0-9]{64})", message)
         self.assertIsNotNone(token)
         self.assertNotEqual(token[1], previous)
         password = "Convite-reemitido-QA!"
@@ -206,7 +206,7 @@ class MailDeliveryContract(unittest.TestCase):
         self.assertEqual(len(messages), 1)
         self.assertEqual(messages[0]["Subject"], "Modo Clínica: redefina sua senha")
         received = mailbox("message/" + messages[0]["ID"])
-        match = re.search(r"redefinir-senha\?token=([A-F0-9]{64})", received["Text"])
+        match = re.search(r"redefinir-senha#token=([A-F0-9]{64})", received["Text"])
         self.assertIsNotNone(match)
         await_condition(
             "Delivered message is still present in the outbox",

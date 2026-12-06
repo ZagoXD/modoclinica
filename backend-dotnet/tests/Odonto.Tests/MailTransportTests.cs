@@ -13,7 +13,7 @@ public sealed class MailTransportTests
     public async Task ResendSendsPlainTextWithStableIdempotencyKey()
     {
         var id = Guid.NewGuid();
-        const string body = "Acesse https://example.test/redefinir-senha?token=sintetico";
+        const string body = "Acesse https://example.test/redefinir-senha#token=sintetico";
         var attempts = 0;
         using var handler = new TestHandler(async (request, cancellationToken) =>
         {

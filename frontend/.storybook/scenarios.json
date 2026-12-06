@@ -410,7 +410,7 @@
   },
   {
     "story": "módulos-acesso-links--convite",
-    "cases": ["ID-13 convite troca senha e remove o token da URL"]
+    "cases": ["ID-13 convite usa fragmento e limpa a URL"]
   },
   {
     "story": "módulos-acesso-links--sem-token",

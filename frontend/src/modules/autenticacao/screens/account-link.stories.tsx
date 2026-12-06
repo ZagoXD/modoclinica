@@ -41,7 +41,7 @@ export const Recuperar = meta.story({
 });
 
 export const Convite = meta.story({
-  name: "ID-13 convite troca senha e remove o token da URL",
+  name: "ID-13 convite usa fragmento e limpa a URL",
   args: { purpose: "invite" },
   beforeEach: ({ msw }) => {
     msw.use(
@@ -58,16 +58,14 @@ export const Convite = meta.story({
   play: async ({ canvas }) => {
     const previous = window.location.href;
     const url = new URL(previous);
-    url.searchParams.set("token", "convite-qa");
+    url.hash = "token=convite-qa";
     window.history.replaceState(null, "", url);
     try {
       await submitPassword(canvas);
       await expect(
         await canvas.findByText("Senha definida. Você já pode entrar."),
       ).toBeVisible();
-      await expect(
-        new URL(window.location.href).searchParams.has("token"),
-      ).toBe(false);
+      await expect(new URL(window.location.href).hash).toBe("");
     } finally {
       window.history.replaceState(null, "", previous);
     }
