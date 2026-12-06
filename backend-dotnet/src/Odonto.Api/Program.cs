@@ -17,7 +17,7 @@ builder.Services.AddOpenApi("v1", options =>
 {
     options.AddDocumentTransformer((document, _, _) =>
     {
-        document.Info.Title = "Modo ClÃ­nica API";
+        document.Info.Title = "Modo Clínica API";
         return Task.CompletedTask;
     });
 });
