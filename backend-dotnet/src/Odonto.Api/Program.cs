@@ -10,6 +10,7 @@ using Odonto.Api.Infrastructure;
 using Odonto.Api.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 256 * 1024);
 builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
 builder.Services.AddOpenApi("v1", options =>
 {

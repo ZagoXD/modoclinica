@@ -46,10 +46,42 @@ function request(method, options = {}) {
       method,
       headers: { host: url.host, ...options.headers },
       body: options.body,
+      ...(options.body instanceof ReadableStream ? { duplex: "half" } : {}),
     }),
     { nextUrl: url },
   );
 }
+
+test("ASVS-04 encaminha exatamente 256 KiB de JSON em bytes", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({}),
+  );
+  const body = `"${"á".repeat(128 * 1024 - 1)}"`;
+  const response = await POST(request("POST", { body }), params(["items"]));
+
+  assert.equal(response.status, 200);
+  const forwarded = fetch.mock.calls[0].arguments[1].body;
+  assert.equal(forwarded.byteLength, 256 * 1024);
+  assert.equal(new TextDecoder().decode(forwarded), body);
+});
+
+test("ASVS-04 interrompe o corpo sem tamanho declarado ao ultrapassar 256 KiB", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch");
+  const cancel = vi.fn();
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(256 * 1024));
+      controller.enqueue(new Uint8Array([32]));
+    },
+    cancel,
+  });
+  const response = await POST(request("POST", { body }), params(["items"]));
+
+  assert.equal(response.status, 413);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(fetch.mock.callCount(), 0);
+  assert.equal(cancel.mock.calls.length, 1);
+});
 
 test("CT-01 proxy encaminha consulta e cookies com os cabeçalhos necessários", async (t) => {
   const fetch = t.mock.method(globalThis, "fetch", async () =>
