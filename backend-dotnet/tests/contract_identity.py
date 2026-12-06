@@ -1,10 +1,12 @@
 """Account-link single use, expiry, and local SMTP recovery."""
 
 from concurrent.futures import ThreadPoolExecutor
+import base64
 import hashlib
 import json
 import re
 from secrets import token_hex
+import struct
 import threading
 import time
 import unittest
@@ -99,7 +101,20 @@ class PasswordChangeContract(unittest.TestCase):
             ),
             "0",
         )
-        self.assertEqual(Client().login(email, new_password)[0], 204)
+        # Check the committed Identity V3 payload without using the shared login quota.
+        stored = base64.b64decode(
+            postgres(f"SELECT password_hash FROM odonto.users WHERE id = '{user}';")
+        )
+        algorithm, iterations, salt_size = struct.unpack(">III", stored[1:13])
+        self.assertEqual((stored[0], algorithm), (1, 2))
+        salt = stored[13 : 13 + salt_size]
+        key = stored[13 + salt_size :]
+        self.assertEqual(
+            hashlib.pbkdf2_hmac(
+                "sha512", new_password.encode(), salt, iterations, len(key)
+            ),
+            key,
+        )
 
 
 class LinkUseContract(unittest.TestCase):
