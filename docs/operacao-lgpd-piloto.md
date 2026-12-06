@@ -25,6 +25,8 @@ Referência para bases, direitos, segurança e transferência. [Texto vigente da
 
 Durante a homologação em dev e produção, o transporte transacional aceita somente destinatários de teste do domínio `resend.dev`. A liberação para destinatários de clientes depende de um mecanismo de transferência aplicável ao fornecedor e do aceite registrado no piloto.
 
+O escopo sintético se refere a contas clínicas, fichas, agenda e operações de teste do painel. As páginas públicas ainda recebem conexões reais. Metadados de conexão tratados pelos fornecedores e mensagens recebidas no canal de privacidade continuam no inventário, com finalidades e prazos próprios.
+
 | Fornecedor | Evidência e condição para dados reais |
 | --- | --- |
 | AWS | EC2, SSM, CloudWatch, S3 e ECR operam em Ohio. Identificar as exceções de tratamento por serviço e registrar o mecanismo de transferência aplicável à conta e aos dados. [Documentação AWS sobre tratamento regional](https://docs.aws.amazon.com/whitepapers/latest/navigating-gdpr-compliance/in-summary.html) |
