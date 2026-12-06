@@ -76,6 +76,16 @@ class ReleaseContract(TestCase):
             operator.request(simulation, "POST", {"state": "approved"})[0], 200
         )
         self.assertTrue(postgres(paid))
+        history = clinic.client.request("/clinic/billing/history")[1]["entries"]
+        self.assertEqual(len(history), 1)
+        self.assertEqual(
+            (
+                history[0]["checkoutId"],
+                history[0]["amountCents"],
+                history[0]["siteMonthlyCents"],
+            ),
+            (str(identifier), 12800, 4900),
+        )
         self.assertEqual(clinic.client.request(publication, "POST")[0], 200)
         self.assertEqual(Client().request(public)[1]["content"]["name"], draft["name"])
 
