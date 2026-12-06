@@ -48,12 +48,9 @@ builder.Services.AddHttpClient("twilio", client =>
     client.BaseAddress = Program.TwilioOrigin(builder.Environment, builder.Configuration);
     client.Timeout = TimeSpan.FromSeconds(8);
 }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
-builder.Services.AddHttpClient<DomainDns>((services, client) =>
+builder.Services.AddHttpClient<DomainDns>(client =>
 {
-    var environment = services.GetRequiredService<IWebHostEnvironment>();
-    var configuration = services.GetRequiredService<IConfiguration>();
-    client.BaseAddress = environment.IsDevelopment() && configuration.GetValue<bool>("App:UseLocalDomainFixture")
-        ? new Uri("http://provider-fixture:8080/") : new Uri("https://cloudflare-dns.com/");
+    client.BaseAddress = Program.DomainDnsOrigin(builder.Environment, builder.Configuration);
     client.Timeout = TimeSpan.FromSeconds(4);
 }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHostedService<WhatsAppDispatch>();
@@ -194,6 +191,10 @@ await app.RunAsync();
 
 public partial class Program
 {
+    internal static Uri DomainDnsOrigin(IHostEnvironment environment, IConfiguration configuration) =>
+        environment.IsDevelopment() && configuration.GetValue<bool>("App:UseLocalDomainFixture")
+            ? new Uri("http://provider-fixture:8080/") : new Uri("https://cloudflare-dns.com/");
+
     internal static Uri TwilioOrigin(IHostEnvironment environment, IConfiguration configuration) =>
         environment.IsDevelopment() && configuration.GetValue<bool>("WhatsApp:UseLocalProviderFixture")
             ? new Uri("http://provider-fixture:8080/") : new Uri("https://api.twilio.com/");

@@ -14,6 +14,17 @@ namespace Odonto.Tests;
 public sealed class ClinicSiteAndMessagingTests
 {
     [Theory]
+    [InlineData("Development", true, "provider-fixture")]
+    [InlineData("Development", false, "cloudflare-dns.com")]
+    [InlineData("Production", true, "cloudflare-dns.com")]
+    public void DnsFixtureCannotReplaceTheProductionResolver(string environment, bool enabled, string host)
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = environment });
+        builder.Configuration["App:UseLocalDomainFixture"] = enabled.ToString();
+        Assert.Equal(host, Program.DomainDnsOrigin(builder.Environment, builder.Configuration).Host);
+    }
+
+    [Theory]
     [InlineData("intro")]
     [InlineData("services")]
     [InlineData("address")]
