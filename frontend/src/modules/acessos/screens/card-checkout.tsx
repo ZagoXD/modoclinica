@@ -89,8 +89,6 @@ function CardFields({
     useState<Pick<ApiSchema<"CheckoutView">, "state">>();
 
   useEffect(() => {
-    const form = document.getElementById(id);
-    if (!form) return;
     let sending = false;
     let active = true;
 

@@ -75,6 +75,10 @@ test("BIL-04 iframe de pagamento fica restrito à rota de cartão em dev", async
     );
     assert.equal(policy.includes("frame-src https://"), allowed);
     assert.equal(policy.includes("https://api.mercadopago.com"), allowed);
+    assert.equal(
+      policy.includes("https://api-static.mercadopago.com"),
+      allowed,
+    );
     assert.match(policy, /frame-ancestors 'none'/);
   }
 });

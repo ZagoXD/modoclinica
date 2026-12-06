@@ -19,10 +19,13 @@ export async function proxy(request: NextRequest) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",
-    "connect-src 'self'" + (cardForm ? " https://api.mercadopago.com" : ""),
+    "connect-src 'self'" +
+      (cardForm
+        ? " https://api.mercadopago.com https://secure-fields.mercadopago.com https://api-static.mercadopago.com"
+        : ""),
     ...(cardForm
       ? [
-          "frame-src https://sdk.mercadopago.com https://secure-fields.mercadopago.com",
+          "frame-src https://sdk.mercadopago.com https://secure-fields.mercadopago.com https://api-static.mercadopago.com",
         ]
       : []),
     "frame-ancestors 'none'",
