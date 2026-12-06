@@ -44,6 +44,7 @@ public sealed class ClinicSiteAndMessagingTests
     [InlineData("  ", null)]
     [InlineData("01999", null)]
     [InlineData("+1234567890123456", null)]
+    [InlineData("+01234567890", null)]
     [InlineData("0 111 222 333 444 555", null)]
     [InlineData("11 99999-2222", "+5511999992222")]
     [InlineData("(16) 3333-4444", "+551633334444")]

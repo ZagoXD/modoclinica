@@ -36,6 +36,20 @@ public sealed class WhatsAppScheduleTests
             WhatsAppSchedule.Reminder(Timestamp(now), Timestamp(appointment), Clinic));
     }
 
+    [Fact]
+    public void OpeningMovesToTheFirstValidMinuteAcrossATimeZoneGap()
+    {
+        var start = TimeZoneInfo.TransitionTime.CreateFixedDateRule(new DateTime(1, 1, 1, 8, 0, 0), 3, 8);
+        var end = TimeZoneInfo.TransitionTime.CreateFixedDateRule(new DateTime(1, 1, 1, 8, 0, 0), 10, 1);
+        var rule = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(
+            new DateTime(2026, 1, 1), new DateTime(2026, 12, 31), TimeSpan.FromHours(1), start, end);
+        var zone = TimeZoneInfo.CreateCustomTimeZone("clinic.fixture", TimeSpan.FromHours(-3),
+            "Fixture", "Standard", "Daylight", [rule]);
+
+        Assert.Equal(Timestamp("2026-03-08T11:00:00Z"), WhatsAppSchedule.NextDelivery(
+            Timestamp("2026-03-08T10:30:00Z"), Timestamp("2026-03-09T14:00:00Z"), "receipt", zone));
+    }
+
     private static DateTimeOffset Timestamp(string value) =>
         DateTimeOffset.Parse(value, CultureInfo.InvariantCulture);
 }
