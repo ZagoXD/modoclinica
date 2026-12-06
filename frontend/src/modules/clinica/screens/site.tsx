@@ -13,6 +13,7 @@ import {
   Textarea,
 } from "@/design-system";
 import { api, ApiError, type ApiSchema, useResource } from "@/shared/api";
+import { SitePresentation } from "../ui/site-presentation";
 
 const root = "/clinic/site";
 
@@ -154,6 +155,12 @@ export function ClinicSiteEditor({ editable }: { editable: boolean }) {
               </Button>
             ) : null}
           </form>
+          {draft ? (
+            <details>
+              <summary>Prévia do rascunho salvo</summary>
+              <SitePresentation content={draft} preview />
+            </details>
+          ) : null}
           {editable && site.data.verified && draft ? (
             <Button
               variant="secondary"

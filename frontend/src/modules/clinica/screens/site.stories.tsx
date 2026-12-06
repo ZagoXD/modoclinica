@@ -1,5 +1,5 @@
 import { http, HttpResponse } from "msw";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview";
 import { ClinicSiteEditor } from "./site";
 
@@ -120,6 +120,47 @@ export const AguardandoDominio = meta.story({
     ).toBeDisabled();
     await expect(
       canvas.queryByRole("button", { name: "Salvar rascunho" }),
+    ).toBeNull();
+    await expect(
+      canvas.queryByRole("button", { name: "Publicar site" }),
+    ).toBeNull();
+  },
+});
+
+export const PreviaSemDominioVerificado = meta.story({
+  render: () => <ClinicSiteEditor editable />,
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(root, () =>
+        HttpResponse.json({
+          hostname: "clinica-a.example.test",
+          verified: false,
+          draft: {
+            ...draft,
+            phone: "+551140002001",
+            address: "Rua da Clínica, 100",
+            services: "Avaliação e limpeza",
+          },
+          publishedAt: null,
+        }),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByText("Prévia do rascunho salvo"));
+    const presentation = within(
+      canvas.getByRole("region", { name: "Informações da clínica" }),
+    );
+    await expect(
+      presentation.getByRole("heading", { name: "Clínica Demo" }),
+    ).toBeVisible();
+    await expect(presentation.getByText("Avaliação e limpeza")).toBeVisible();
+    await expect(presentation.getByText("Rua da Clínica, 100")).toBeVisible();
+    await expect(
+      presentation.getByText("Telefone público +551140002001"),
+    ).toBeVisible();
+    await expect(
+      presentation.queryByRole("link", { name: "Falar com a clínica" }),
     ).toBeNull();
     await expect(
       canvas.queryByRole("button", { name: "Publicar site" }),
