@@ -79,6 +79,8 @@ printf '%s\n' "ASPNETCORE_ENVIRONMENT=Production" "Database__ApplyMigrations=tru
   "ConnectionStrings__Odonto=Host=postgres;Database=modoclinica;Username=modo;Password=$db_app;SSL Mode=VerifyFull;Root Certificate=/tls/ca.crt;GSS Encryption Mode=Disable" >"$scratch/api.env"
 if [[ $environment == dev ]]; then
   printf '%s\n' 'App__PasswordOnlySyntheticDev=true' >>"$scratch/api.env"
+else
+  printf '%s\n' 'App__RequireMfaForAll=true' >>"$scratch/api.env"
 fi
 printf '%s\n' "TUNNEL_TOKEN=$tunnel" >"$scratch/tunnel.env"
 printf '%s\n' "MODO_EDGE_PROXY_KEY=$proxy_key" >"$scratch/frontend.env"

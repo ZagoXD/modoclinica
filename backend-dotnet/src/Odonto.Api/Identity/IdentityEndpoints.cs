@@ -71,9 +71,14 @@ internal static class IdentityEndpoints
     }
 
     internal static bool RequiresMfa(string role, IConfiguration configuration) =>
-        role is "admin" or "operator" &&
-        !(configuration["App:PublicOrigin"] == "https://dev.modoclinica.com" &&
-            configuration.GetValue("App:PasswordOnlySyntheticDev", false));
+        RequiresMfaForAll(configuration) || (role is "admin" or "operator" && !SyntheticDevBypass(configuration));
+
+    internal static bool RequiresMfaForAll(IConfiguration configuration) =>
+        configuration.GetValue("App:RequireMfaForAll", false) && !SyntheticDevBypass(configuration);
+
+    private static bool SyntheticDevBypass(IConfiguration configuration) =>
+        configuration["App:PublicOrigin"] == "https://dev.modoclinica.com" &&
+        configuration.GetValue("App:PasswordOnlySyntheticDev", false);
 
     private static async Task<IResult> ChangePassword(
         ChangePasswordInput input, HttpContext http, SessionAccess access, NpgsqlDataSource dataSource,
@@ -144,19 +149,19 @@ internal static class IdentityEndpoints
             throw ApiException.Unauthorized();
         }
 
-        var expires = await connection.QuerySingleOrDefaultAsync<DateTime?>("""
+        var previous = await connection.QuerySingleOrDefaultAsync<SessionRefresh>("""
             DELETE FROM odonto.sessions
             WHERE token_hash = @hash AND user_id = @id AND expires_at > @now
-            RETURNING expires_at
+            RETURNING expires_at AS "ExpiresAt", mfa_verified AS "MfaVerified"
             """, new { hash = SessionAccess.Hash(SessionAccess.RequestToken(http, environment)!), actor.Id, now },
             transaction);
-        if (expires is null)
+        if (previous is null)
         {
             throw ApiException.Unauthorized();
         }
 
         await IssueSession(http, connection, transaction, actor.Id, now, environment,
-            new DateTimeOffset(expires.Value, TimeSpan.Zero));
+            new DateTimeOffset(previous.ExpiresAt, TimeSpan.Zero), previous.MfaVerified);
         await transaction.CommitAsync(http.RequestAborted);
         return TypedResults.NoContent();
     }
@@ -178,7 +183,8 @@ internal static class IdentityEndpoints
 
     internal static async Task IssueSession(
         HttpContext http, NpgsqlConnection connection, NpgsqlTransaction transaction,
-        Guid userId, DateTimeOffset now, IWebHostEnvironment environment, DateTimeOffset? absoluteExpiry = null)
+        Guid userId, DateTimeOffset now, IWebHostEnvironment environment, DateTimeOffset? absoluteExpiry = null,
+        bool mfaVerified = false)
     {
         var token = SessionAccess.NewToken();
         var expires = absoluteExpiry ?? now + SessionAccess.AbsoluteLifetime;
@@ -186,9 +192,9 @@ internal static class IdentityEndpoints
         var previousHash = previousToken is { Length: 64 } ? SessionAccess.Hash(previousToken) : null;
         await connection.ExecuteAsync("""
             DELETE FROM odonto.sessions WHERE token_hash = @previousHash;
-            INSERT INTO odonto.sessions (token_hash, user_id, expires_at, created_at, last_seen_at)
-            VALUES (@hash, @userId, @expires, @now, @now)
-            """, new { previousHash, hash = SessionAccess.Hash(token), userId, expires, now }, transaction);
+            INSERT INTO odonto.sessions (token_hash, user_id, expires_at, created_at, last_seen_at, mfa_verified)
+            VALUES (@hash, @userId, @expires, @now, @now, @mfaVerified)
+            """, new { previousHash, hash = SessionAccess.Hash(token), userId, expires, now, mfaVerified }, transaction);
         var options = SessionCookie(environment);
         options.Expires = expires;
         http.Response.Cookies.Append(SessionAccess.CookieName(environment), token, options);
@@ -213,6 +219,7 @@ internal static class IdentityEndpoints
     private sealed record LoginAccount(Guid Id, Guid? ClinicId, string Role, string? PasswordHash,
         bool HasMfa, bool Active);
     private sealed record PasswordAccount(string Email, string PasswordHash);
+    private sealed record SessionRefresh(DateTime ExpiresAt, bool MfaVerified);
 }
 
 internal sealed record LoginInput(string? Email, string? Password);

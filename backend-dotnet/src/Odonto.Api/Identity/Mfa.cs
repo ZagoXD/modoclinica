@@ -111,7 +111,7 @@ internal sealed class Mfa(IDataProtectionProvider protection)
                 transaction);
         }
 
-        await IdentityEndpoints.IssueSession(http, db, transaction, user.Id, now, environment);
+        await IdentityEndpoints.IssueSession(http, db, transaction, user.Id, now, environment, mfaVerified: true);
         await Audit.AddAsync(db, transaction, new Actor(user.Id, user.ClinicId, null, user.Role, false),
             usedRecovery ? "auth.mfa.recovery" : "auth.mfa.verified");
         await transaction.CommitAsync(http.RequestAborted);
