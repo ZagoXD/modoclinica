@@ -75,9 +75,10 @@ printf '%s\n' "ASPNETCORE_ENVIRONMENT=Production" "Database__ApplyMigrations=tru
   'Kestrel__Endpoints__Internal__Certificate__Path=/tls/server.crt' \
   'Kestrel__Endpoints__Internal__Certificate__KeyPath=/tls/server.key' \
   "Mail__Provider=resend" "Mail__ResendApiKey=$resend" 'Mail__From=Modo Clínica <acesso@modoclinica.com>' \
+  'Mail__RecipientDomain=resend.dev' \
   "ConnectionStrings__Odonto=Host=postgres;Database=modoclinica;Username=modo;Password=$db_app;SSL Mode=VerifyFull;Root Certificate=/tls/ca.crt;GSS Encryption Mode=Disable" >"$scratch/api.env"
 if [[ $environment == dev ]]; then
-  printf '%s\n' 'Mail__RecipientDomain=resend.dev' 'App__PasswordOnlySyntheticDev=true' >>"$scratch/api.env"
+  printf '%s\n' 'App__PasswordOnlySyntheticDev=true' >>"$scratch/api.env"
 fi
 printf '%s\n' "TUNNEL_TOKEN=$tunnel" >"$scratch/tunnel.env"
 printf '%s\n' "MODO_EDGE_PROXY_KEY=$proxy_key" >"$scratch/frontend.env"

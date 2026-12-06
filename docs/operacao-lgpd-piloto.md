@@ -23,6 +23,8 @@ Referência para bases, direitos, segurança e transferência. [Texto vigente da
 
 ## Fornecedores
 
+Durante a homologação em dev e produção, o transporte transacional aceita somente destinatários de teste do domínio `resend.dev`. A liberação para destinatários de clientes depende de um mecanismo de transferência aplicável ao fornecedor e do aceite registrado no piloto.
+
 | Fornecedor | Evidência e condição para dados reais |
 | --- | --- |
 | AWS | EC2, SSM, CloudWatch, S3 e ECR operam em Ohio. Identificar as exceções de tratamento por serviço e registrar o mecanismo de transferência aplicável à conta e aos dados. [Documentação AWS sobre tratamento regional](https://docs.aws.amazon.com/whitepapers/latest/navigating-gdpr-compliance/in-summary.html) |
