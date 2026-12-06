@@ -76,8 +76,8 @@ Rotas de Development. Um envio aceito ocupa o crédito, ainda que venha a falhar
 
 | Caso | Operação | Acesso |
 | --- | --- | --- |
-| V2-39 | `GET /api/v1/clinic/billing/history?page=1` | Administrador da própria clínica. Lista confirmações de pagamento de teste. |
+| V2-39 | `GET /api/v1/clinic/billing/history` | Administrador da própria clínica. Lista confirmações de pagamento de teste. |
 
-O histórico mostra 20 confirmações por página, em ordem decrescente de competência e data de aprovação. A resposta contém `page`, `hasMore` e `entries`. Cada entrada inclui o ID interno do checkout, o plano e o valor do snapshot, a competência, a data em que houve aprovação e a origem de teste. O tenant vem da sessão. A rota não expõe referência do fornecedor, e-mail do comprador, documento fiscal ou dados do cartão.
+O parâmetro opcional `page` começa em 1. O histórico mostra 20 confirmações por página, em ordem decrescente de competência e data de aprovação. A resposta contém `page`, `hasMore` e `entries`. Cada entrada inclui o ID interno do checkout, o plano e o valor do snapshot, a competência, a data em que houve aprovação e a origem de teste. O tenant vem da sessão. A rota não expõe referência do fornecedor, e-mail do comprador, documento fiscal ou dados do cartão.
 
 O checkout devolve `canManagePayment=true` quando a assinatura de teste tem pagamento confirmado, vínculo com o provedor e nenhuma solicitação de cancelamento. O indicador permite oferecer instruções de acesso à conta do Mercado Pago. Ele não confirma troca de cartão.
