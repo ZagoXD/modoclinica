@@ -39,6 +39,69 @@ def link(user, purpose, seconds):
     return token, digest
 
 
+class PasswordChangeContract(unittest.TestCase):
+    def test_ID_14_requires_current_password_and_revokes_sessions_and_links(self):
+        clinic = ClinicFixture()
+        current, user, email = clinic.actor_client("reception")
+        path = "/auth/change-password"
+        original_password = "Demo-local-only-2026!"
+        new_password = "Senha-alterada-em-QA-2026!"
+        body = {
+            "currentPassword": original_password,
+            "password": new_password,
+            "confirmation": new_password,
+        }
+        self.assertEqual(current.request(path, "POST", body)[0], 401)
+        # Reuse the seeded demo hash without consuming an extra request in the login rate limit.
+        previous_hash = postgres(f"""
+            UPDATE odonto.users SET password_hash = (
+                SELECT password_hash FROM odonto.users WHERE email = 'recepcao@clinica.example.test'
+            ) WHERE id = '{user}' RETURNING password_hash;
+        """)
+        self.assertTrue(previous_hash)
+        other = Client()
+        other.session_token = token_hex(32).upper()
+        digest = hashlib.sha256(other.session_token.encode()).hexdigest().upper()
+        postgres(f"""
+            INSERT INTO odonto.sessions (token_hash, user_id, expires_at)
+            VALUES ('{digest}', '{user}', now() + interval '1 hour');
+        """)
+        link(user, "reset", 60)
+        self.assertEqual(Client().request(path, "POST", body)[0], 401)
+        self.assertEqual(
+            current.request(path, "POST", body, request_header=False)[0], 403
+        )
+        for payload, expected in (
+            (dict(body, confirmation="outra"), "invalid_password"),
+            (
+                dict(
+                    body, password="Modo Clínica@2026", confirmation="Modo Clínica@2026"
+                ),
+                "weak_password",
+            ),
+            (dict(body, currentPassword=""), "invalid_current_password"),
+            (dict(body, currentPassword="senha-incorreta"), "invalid_current_password"),
+            (
+                dict(body, password=original_password, confirmation=original_password),
+                "password_unchanged",
+            ),
+        ):
+            with self.subTest(expected=expected):
+                status, problem = current.request(path, "POST", payload)
+                self.assertEqual((status, problem["code"]), (400, expected))
+        self.assertEqual(other.request("/auth/me")[0], 200)
+        self.assertEqual(current.request(path, "POST", body)[0], 204)
+        self.assertEqual(current.request("/auth/me")[0], 401)
+        self.assertEqual(other.request("/auth/me")[0], 401)
+        self.assertEqual(
+            postgres(
+                f"SELECT count(*) FROM odonto.account_links WHERE user_id = '{user}';"
+            ),
+            "0",
+        )
+        self.assertEqual(Client().login(email, new_password)[0], 204)
+
+
 class LinkUseContract(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -409,6 +409,14 @@
     "cases": ["ID-11 resposta neutra de recuperação"]
   },
   {
+    "story": "módulos-acesso-alterar-senha--alterada",
+    "cases": ["ID-14 confirma a alteração e pede novo login"]
+  },
+  {
+    "story": "módulos-acesso-alterar-senha--senha-incorreta",
+    "cases": ["ID-14 permite correção quando a senha atual é incorreta"]
+  },
+  {
     "story": "módulos-acesso-links--convite",
     "cases": [
       "ID-13 convite usa fragmento, limpa a URL e aceita reabrir o formulário"

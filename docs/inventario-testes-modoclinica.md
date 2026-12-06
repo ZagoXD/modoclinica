@@ -95,6 +95,7 @@ Este inventário fixa o escopo da API do piloto a partir do OpenAPI do commit `3
 | ID-11 | `POST /api/v1/auth/recover` | QT-03 | OD1-06–10 | F02, F04, F10 / W02 |
 | ID-12 | `POST /api/v1/auth/reset` | QT-03 | OD1-06–10 | F02, F04, F10 / W02 |
 | ID-13 | `POST /api/v1/auth/accept-invite` | QT-03 | OD1-06–10 | F02, F04, F10 / W02 |
+| ID-14 | `POST /api/v1/auth/change-password` | QT-03 | OD1-06–10 | F02 / W02 |
 
 ## Jornadas e verificação fora do contrato HTTP
 
