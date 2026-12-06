@@ -168,6 +168,10 @@ api.MapGovernance();
 ClinicSites.Map(api);
 DomainQuotes.Map(api);
 WhatsAppEndpoints.Map(api);
+if (app.Environment.IsDevelopment())
+{
+    PhoneLineOrders.Map(api);
+}
 
 await app.RunAsync();
 

@@ -197,6 +197,9 @@ class RoleBoundaryContract(unittest.TestCase):
 
 
 ADMIN_ROUTES = {
+    "V2-22",
+    "V2-23",
+    "V2-24",
     "V2-16",
     "V2-17",
     "V2-18",
@@ -238,7 +241,16 @@ ADMIN_ROUTES = {
     "GV-09",
     "GV-10",
 }
-OPERATOR_ROUTES = {"CM-03", "CM-05", "CM-06", "CM-07", "GV-11"}
+OPERATOR_ROUTES = {
+    "V2-25",
+    "V2-26",
+    "V2-27",
+    "CM-03",
+    "CM-05",
+    "CM-06",
+    "CM-07",
+    "GV-11",
+}
 
 
 def role_case(method, template, role):

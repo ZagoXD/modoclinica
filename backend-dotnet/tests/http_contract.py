@@ -20,6 +20,7 @@ import contract_decisions
 import contract_clinic
 import contract_identity
 import contract_operation
+import contract_phone_lines
 import contract_pilot
 import contract_release
 import contract_site_domains
@@ -1059,6 +1060,7 @@ def load_tests(loader, tests, pattern):
     tests.addTests(loader.loadTestsFromModule(contract_clinic))
     tests.addTests(loader.loadTestsFromModule(contract_identity))
     tests.addTests(loader.loadTestsFromModule(contract_operation))
+    tests.addTests(loader.loadTestsFromModule(contract_phone_lines))
     tests.addTests(loader.loadTestsFromModule(contract_pilot))
     tests.addTests(loader.loadTestsFromModule(contract_release))
     tests.addTests(loader.loadTestsFromModule(contract_site_domains))

@@ -24,6 +24,12 @@ As operações abaixo compõem o contrato publicado pela stack local. O callback
 | V2-18 | `PUT /api/v1/clinic/billing/profile` | Administrador. Atualiza o perfil fiscal sem refazer os snapshots de tentativas anteriores. |
 | V2-19 | `GET /api/v1/clinic/whatsapp/inbox` | Administração e recepção da própria clínica. Lista as mensagens abertas e não expiradas, em ordem de chegada. |
 | V2-20 | `PUT /api/v1/clinic/whatsapp/inbox/{id}/resolve` | Administração e recepção da própria clínica quando a operação está disponível. Marca o item como resolvido de forma idempotente. |
+| V2-22 | `GET /api/v1/clinic/whatsapp/line-orders` | Administrador. Consulta suas solicitações de linha simuladas. |
+| V2-23 | `POST /api/v1/clinic/whatsapp/line-orders` | Administrador. Solicita cotação simulada para um DDD. |
+| V2-24 | `POST /api/v1/clinic/whatsapp/line-orders/{id}/accept` | Administrador. Aceita a versão vigente da cotação local. |
+| V2-25 | `POST /api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/quote` | Operação. Publica ou renova cotação simulada. |
+| V2-26 | `POST /api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/provision` | Operação. Simula provisionamento após aceite, conferência e limite. |
+| V2-27 | `DELETE /api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}` | Operação. Encerra a solicitação local de forma idempotente. |
 | PUB-07 | `GET /api/v1/clinic/site/quotes` | Administrador. Consulta as cotações de domínio da própria clínica. |
 | PUB-08 | `POST /api/v1/clinic/site/quotes/{quoteId}/accept` | Administrador fora da demonstração. Registra o aceite da versão vigente. |
 | PUB-09 | `POST /api/v1/operations/clinics/{clinicId}/site/quotes` | Operação. Registra nova cotação avulsa para a clínica. |
