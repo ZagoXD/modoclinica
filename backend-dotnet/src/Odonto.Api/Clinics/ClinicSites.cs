@@ -119,7 +119,8 @@ internal static class ClinicSites
             WHERE s.hostname=@canonical AND s.verified_at IS NOT NULL AND s.published IS NOT NULL
               AND c.state='active'
             """, new { canonical }) ?? throw ApiException.NotFound();
-        if (!CurrentProof(canonical, row.ClinicId, row.VerifiedAt, row.ReleasedAt, clock.GetUtcNow(), configuration, environment))
+        var now = clock.GetUtcNow();
+        if (!CurrentProof(canonical, row.ClinicId, row.VerifiedAt, row.ReleasedAt, now, configuration, environment))
         {
             throw ApiException.NotFound();
         }
@@ -130,8 +131,18 @@ internal static class ClinicSites
             throw ApiException.NotFound();
         }
 
+        http.Response.Headers["X-Modo-Site-Indexable"] =
+            Indexable(canonical, row.ClinicId, subscription.IsDemonstration, configuration["App:IndexableSiteHosts"], now, row.ReleasedAt)
+                ? "true" : "false";
         return TypedResults.Ok(new PublishedClinicSite(canonical, JsonSerializer.Deserialize<ClinicSiteContent>(row.Json, Json)!));
     }
+
+    internal static bool Indexable(
+        string hostname, Guid clinic, bool demonstration, string? approvals, DateTimeOffset now, DateTime? releasedAt) =>
+        !demonstration &&
+        !hostname.EndsWith(".example.test", StringComparison.Ordinal) &&
+        !hostname.EndsWith(".modoclinica.com", StringComparison.Ordinal) &&
+        ApprovedFor(hostname, clinic, approvals, false, now, releasedAt);
 
     private static Task<ClinicSiteView> Read(
         HttpContext http, ClinicData data, TimeProvider clock, IConfiguration configuration, IWebHostEnvironment environment) =>

@@ -65,6 +65,20 @@ public sealed class ClinicDomainTests
     }
 
     [Theory]
+    [InlineData("site.example.com", false, true)]
+    [InlineData("site.example.com", true, false)]
+    [InlineData("clinica-piloto.modoclinica.com", false, false)]
+    [InlineData("site.example.test", false, false)]
+    public void OnlyOptedInNonDemoCustomerDomainsCanBeIndexed(string hostname, bool demo, bool expected)
+    {
+        var approval = $"{hostname}={Clinic}";
+        Assert.Equal(expected, ClinicSites.Indexable(hostname, Guid.Parse(Clinic), demo, approval, Now, null));
+        Assert.False(ClinicSites.Indexable(hostname, Guid.Empty, demo, approval, Now, null));
+        Assert.False(ClinicSites.Indexable(hostname, Guid.Parse(Clinic), demo, approval, Now, Now.UtcDateTime));
+        Assert.False(ClinicSites.Indexable(hostname, Guid.Parse(Clinic), demo, null, Now, null));
+    }
+
+    [Theory]
     [InlineData("5511900000000")]
     [InlineData("+0511900000000")]
     [InlineData("+5511900000A00")]

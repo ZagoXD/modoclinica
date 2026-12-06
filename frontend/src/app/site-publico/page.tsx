@@ -13,12 +13,20 @@ const readSite = cache(async () => {
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { hostname, content } = await readSite();
+  const { hostname, content, indexable } = await readSite();
+  const canonical = "https://" + hostname + "/";
   return {
     title: content.name,
     description: content.intro,
-    alternates: { canonical: "https://" + hostname },
-    robots: { index: false, follow: false },
+    alternates: { canonical },
+    robots: { index: indexable, follow: indexable },
+    openGraph: {
+      type: "website",
+      locale: "pt_BR",
+      title: content.name ?? undefined,
+      description: content.intro ?? undefined,
+      url: canonical,
+    },
   };
 }
 

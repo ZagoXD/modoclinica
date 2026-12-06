@@ -8,6 +8,49 @@ from stack_sql import postgres
 
 
 class SiteDomainContract(TestCase):
+    def test_PUB_01_indexing_is_explicit_and_revoked_for_demo(self):
+        clinic = ClinicFixture("88667244-79b1-4c8d-8a74-12b8b8bcde61")
+        operator, operator_id, _ = clinic.actor_client("operator")
+        site = f"/operations/clinics/{clinic.clinic}/site"
+        host = "clinica-seo.example.com"
+        public = Client()
+        resource = "/public/clinic-sites/" + host
+        self.assertEqual(public.request(resource)[0], 404)
+        self.assertNotIn("X-Modo-Site-Indexable", public.response_headers)
+        self.assertEqual(
+            operator.request(site, "PUT", {"hostname": host, "verified": True})[0],
+            200,
+        )
+        self.assertEqual(
+            clinic.client.request(
+                "/clinic/site/draft",
+                "PUT",
+                {
+                    "name": "Clínica SEO",
+                    "intro": "Descrição pública",
+                    "layout": "essencial",
+                },
+            )[0],
+            200,
+        )
+        self.assertEqual(
+            clinic.client.request("/clinic/site/publication", "POST")[0], 200
+        )
+        self.assertEqual(public.request(resource)[0], 200)
+        self.assertEqual(public.response_headers["X-Modo-Site-Indexable"], "true")
+        postgres(f"""
+            UPDATE odonto.subscriptions SET is_demonstration=true
+                WHERE clinic_id='{clinic.clinic}';
+            INSERT INTO odonto.demonstration_grants
+                (clinic_id, plan, starts_at, expires_at, reason, changed_by)
+            VALUES ('{clinic.clinic}', 'clinic', now(), now()+interval '1 day', 'QA', '{operator_id}');
+            """)
+        self.assertEqual(public.request(resource)[0], 200)
+        self.assertEqual(public.response_headers["X-Modo-Site-Indexable"], "false")
+        self.assertEqual(operator.request(site, "DELETE")[0], 204)
+        self.assertEqual(public.request(resource)[0], 404)
+        self.assertNotIn("X-Modo-Site-Indexable", public.response_headers)
+
     def test_PUB_02_PUB_05_proof_is_current_tenant_bound_and_replaced_atomically(self):
         clinic = ClinicFixture("6d67d002-73da-4c9a-83b8-09d24e792ff5")
         other = ClinicFixture()

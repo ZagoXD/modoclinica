@@ -13,14 +13,22 @@ export async function readPublicClinicSite(hostname: string) {
     "/api/v1/public/clinic-sites/" + encodeURIComponent(hostname),
     origin,
   );
-  const response = await fetch(resource, {
-    cache: "no-store",
-    redirect: "error",
-    signal: AbortSignal.timeout(5000),
-  });
-  return response.ok
-    ? ((await response.json()) as ApiSchema<"PublishedClinicSite">)
-    : null;
+  try {
+    const response = await fetch(resource, {
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return null;
+    const site = (await response.json()) as ApiSchema<"PublishedClinicSite">;
+    if (site.hostname !== hostname) return null;
+    return {
+      ...site,
+      indexable: response.headers.get("X-Modo-Site-Indexable") === "true",
+    };
+  } catch {
+    return null;
+  }
 }
 
 export class ApiError extends Error {

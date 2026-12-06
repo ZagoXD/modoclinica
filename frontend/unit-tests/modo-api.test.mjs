@@ -38,6 +38,7 @@ test("DOM-03 projeção pública usa transporte interno permitido e sem cookies"
     vi.stubEnv("INTERNAL_API_URL", undefined);
     assert.deepEqual(await readPublicClinicSite("clinica-a.example.test"), {
       hostname: "clinica-a.example.test",
+      indexable: false,
     });
     assert.equal(
       fetch.mock.calls[0].arguments[0].origin,
