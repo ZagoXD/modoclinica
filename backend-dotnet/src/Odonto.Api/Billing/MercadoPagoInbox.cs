@@ -13,6 +13,8 @@ internal sealed class MercadoPagoInbox(
     NpgsqlDataSource database, MercadoPagoTest provider, IConfiguration configuration, MailOutbox mail,
     TimeProvider clock, ILogger<MercadoPagoInbox> logger) : BackgroundService
 {
+    private readonly CheckoutCancellationWorker cancellations = new(database, provider, clock);
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         try
@@ -23,6 +25,7 @@ internal sealed class MercadoPagoInbox(
                 try
                 {
                     await ProcessNext(stoppingToken);
+                    await cancellations.ProcessNext(stoppingToken);
                     await RecoverCheckout(stoppingToken);
                     await DiscoverInvoices(stoppingToken);
                 }

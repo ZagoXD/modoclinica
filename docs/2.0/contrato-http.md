@@ -24,6 +24,7 @@ As operações abaixo compõem o contrato publicado pela stack local. O callback
 | V2-18 | `PUT /api/v1/clinic/billing/profile` | Administrador. Atualiza o perfil fiscal sem refazer os snapshots de tentativas anteriores. |
 | V2-19 | `GET /api/v1/clinic/whatsapp/inbox` | Administração e recepção da própria clínica. Lista as mensagens abertas e não expiradas, em ordem de chegada. |
 | V2-20 | `PUT /api/v1/clinic/whatsapp/inbox/{id}/resolve` | Administração e recepção da própria clínica quando a operação está disponível. Marca o item como resolvido de forma idempotente. |
+| V2-21 | `POST /api/v1/clinic/billing/checkouts/{id}/cancel` | Administrador da própria clínica no Mercado Pago Teste, fora da demonstração. |
 | V2-22 | `GET /api/v1/clinic/whatsapp/line-orders` | Administrador. Consulta suas solicitações de linha simuladas. |
 | V2-23 | `POST /api/v1/clinic/whatsapp/line-orders` | Administrador. Solicita cotação simulada para um DDD. |
 | V2-24 | `POST /api/v1/clinic/whatsapp/line-orders/{id}/accept` | Administrador. Aceita a versão vigente da cotação local. |
@@ -39,6 +40,8 @@ As operações abaixo compõem o contrato publicado pela stack local. O callback
 | PUB-13 | `POST /api/v1/clinic/site/exits` | Administrador. Solicita saída e suspende a publicação do hostname. |
 | PUB-14 | `GET /api/v1/operations/clinics/{clinicId}/site/exits` | Operação. Consulta pedidos da clínica indicada. |
 | PUB-15 | `POST /api/v1/operations/clinics/{clinicId}/site/exits/{id}/complete` | Operação. Confere a referência do registrador e libera a reserva do hostname. |
+
+O cancelamento devolve `202` com `state=pending` e `Location: /api/v1/clinic/billing/checkout` enquanto aguarda confirmação. Repetir a solicitação durante a espera preserva o mesmo trabalho. O cancelamento confirmado devolve `200` com `state=cancelled`. O GET de checkout expõe `cancellationState` como `pending`, `cancelled` ou `review` após uma solicitação. Um administrador pode solicitar nova verificação após `review`. Uma tentativa de outra clínica ou um ambiente fora do modo Teste devolve `404`. Uma tentativa ainda sem vínculo verificável ou uma clínica de demonstração devolve `409`.
 
 Callbacks de status e inbound da Twilio são habilitados em produção exclusivamente para o ensaio configurado, com assinatura, conta, remetente, destinatário e concessão válidos.
 

@@ -278,6 +278,46 @@
         }
       }
     },
+    "/api/v1/clinic/billing/checkouts/{id}/cancel": {
+      "post": {
+        "tags": [
+          "Checkout"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutCancellationView"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutCancellationView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/operations/billing/checkouts/{id}/simulate": {
       "post": {
         "tags": [
@@ -4139,6 +4179,22 @@
           }
         }
       },
+      "CheckoutCancellationView": {
+        "required": [
+          "checkoutId",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "checkoutId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      },
       "CheckoutInput": {
         "required": [
           "id",
@@ -4259,6 +4315,18 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "cancellationState": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "canCancel": {
+            "type": [
+              "null",
+              "boolean"
             ]
           }
         }

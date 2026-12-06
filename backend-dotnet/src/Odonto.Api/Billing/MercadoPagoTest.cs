@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text.Json.Serialization;
 using Odonto.Api.Infrastructure;
@@ -9,18 +10,7 @@ internal sealed class MercadoPagoTest(HttpClient client, IConfiguration configur
     internal async Task<ProviderCheckout?> Create(
         CheckoutRecord attempt, Uri origin, CancellationToken cancellationToken)
     {
-        var seller = configuration["Billing:TestSellerId"];
-        if (string.IsNullOrWhiteSpace(seller))
-        {
-            throw MissingTestIdentity();
-        }
-
-        var identity = await Get<TestIdentity>("users/me", cancellationToken);
-        if (identity is null || identity.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) !=
-            seller || identity.Tags?.Contains("test_user") != true)
-        {
-            throw MissingTestIdentity();
-        }
+        await RequireTestSeller(cancellationToken);
 
         using var request = Request(HttpMethod.Post, "preapproval");
         request.Content = JsonContent.Create(new
@@ -47,6 +37,65 @@ internal sealed class MercadoPagoTest(HttpClient client, IConfiguration configur
         var result = await response.Content.ReadFromJsonAsync<ProviderCheckout>(cancellationToken);
         return result is not null && !string.IsNullOrWhiteSpace(result.Id) && IsHostedCheckout(result.InitPoint)
             ? result : null;
+    }
+
+    internal async Task<ProviderCancellation> Cancel(
+        Guid checkoutId, string providerId, CancellationToken cancellationToken)
+    {
+        var sellerId = await RequireTestSeller(cancellationToken);
+        var path = "preapproval/" + Uri.EscapeDataString(providerId);
+        var existing = await Get<ProviderSubscription>(path, cancellationToken);
+        var current = CancellationStatus(existing, checkoutId, providerId, sellerId);
+        if (current != ProviderCancellation.Eligible)
+        {
+            return current;
+        }
+
+        using var request = Request(HttpMethod.Put, path);
+        request.Content = JsonContent.Create(new { status = "canceled" });
+        using var response = await client.SendAsync(request, cancellationToken);
+        var updated = response.IsSuccessStatusCode
+            ? await response.Content.ReadFromJsonAsync<ProviderSubscription>(cancellationToken)
+            : null;
+        return CancellationStatus(updated, checkoutId, providerId, sellerId);
+    }
+
+    private static ProviderCancellation CancellationStatus(
+        ProviderSubscription? subscription, Guid checkoutId, string providerId, long sellerId)
+    {
+        if (subscription is null || string.IsNullOrWhiteSpace(subscription.Id) ||
+            string.IsNullOrWhiteSpace(subscription.ExternalReference) || subscription.CollectorId <= 0)
+        {
+            return ProviderCancellation.Pending;
+        }
+        if (subscription.Id != providerId || subscription.CollectorId != sellerId ||
+            !Guid.TryParse(subscription.ExternalReference, out var reference) || reference != checkoutId)
+        {
+            return ProviderCancellation.Review;
+        }
+        return subscription.Status switch
+        {
+            "canceled" or "cancelled" => ProviderCancellation.Confirmed,
+            "pending" or "paused" or "authorized" => ProviderCancellation.Eligible,
+            _ => ProviderCancellation.Pending
+        };
+    }
+
+    private async Task<long> RequireTestSeller(CancellationToken cancellationToken)
+    {
+        var seller = configuration["Billing:TestSellerId"];
+        if (string.IsNullOrWhiteSpace(seller))
+        {
+            throw MissingTestIdentity();
+        }
+
+        var identity = await Get<TestIdentity>("users/me", cancellationToken);
+        if (identity is null || identity.Id.ToString(CultureInfo.InvariantCulture) !=
+            seller || identity.Tags?.Contains("test_user") != true)
+        {
+            throw MissingTestIdentity();
+        }
+        return identity.Id;
     }
 
     private static ApiException MissingTestIdentity() =>
@@ -80,6 +129,10 @@ internal sealed class MercadoPagoTest(HttpClient client, IConfiguration configur
     }
 
     private sealed record TestIdentity(long Id, string[]? Tags);
+    private sealed record ProviderSubscription(string? Id,
+        [property: JsonPropertyName("external_reference")] string? ExternalReference,
+        [property: JsonPropertyName("collector_id")] long CollectorId, string? Status);
 }
 
 internal sealed record ProviderCheckout(string Id, [property: JsonPropertyName("init_point")] string? InitPoint);
+internal enum ProviderCancellation { Pending, Eligible, Confirmed, Review }

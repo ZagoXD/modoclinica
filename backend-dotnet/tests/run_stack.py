@@ -119,6 +119,8 @@ def run_stack(suite, port, arguments, coverage=None):
                     )
     except (subprocess.SubprocessError, RuntimeError):
         run([*compose, "ps", "--all"], check=False)
+        if suite == "provider":
+            run([*compose, "logs", "--tail", "60", "provider-fixture"], check=False)
         raise
     finally:
         failed = sys.exc_info()[0] is not None
