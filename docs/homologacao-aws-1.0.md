@@ -10,7 +10,7 @@ Decisão do responsável pelo projeto em 5 de dezembro de 2026: manter o piloto 
 | --- | --- | --- | --- |
 | AWS | Aplicação, PostgreSQL, credenciais, logs operacionais e backups | Ohio (`us-east-2`), Estados Unidos | Confirmar aprovação da localização e mecanismo aplicável à transferência antes de dados reais. |
 | Cloudflare | DNS, TLS, encaminhamento pelo Tunnel e metadados do perímetro | Rede do fornecedor | Confirmar contrato de tratamento, suboperadores, retenção e condições de transferência. |
-| Resend | E-mail e texto das mensagens transacionais, status de entrega e devoluções | Domínio de envio identificado como `sa-east-1` no Resend | Confirmar contrato, suboperadores, locais de tratamento e retenção dos eventos. |
+| Resend | E-mail e texto das mensagens transacionais, status de entrega e devoluções | Envio configurado em `sa-east-1`. Armazenamento informado pelo fornecedor nos EUA. | Validar mecanismo de transferência e retenção. [Inventário](operacao-lgpd-piloto.md#fornecedores) |
 | GitHub | Código, CI, resultados de testes e deployments | Serviço gerenciado | Restringir evidências públicas a dados sintéticos, sem relatórios sensíveis, tokens ou credenciais. |
 
 Os papéis, bases por finalidade, tabela de retenção para dados reais, identificação pública e canal de atendimento devem ser aprovados pelos responsáveis. O inventário detalha os fluxos, os fornecedores, os critérios de abertura e o exercício de incidente. O runbook registra retenção sintética, RPO e RTO. [Operação de privacidade](operacao-lgpd-piloto.md) · [Recuperação AWS](runbook-restauracao-aws.md)
@@ -71,8 +71,19 @@ O recorte de nível 3 já selecionado prioriza credenciais privilegiadas, valida
 | PRD-04 e PRD-04.2 | Encerrar a homologação sintética de recuperação. A gravação separada do manifesto permite rejeitar pares incompletos e a restauração em destino descartável protege as bases em operação. As metas adotadas usam o timer e o volume atuais. [Runbook](runbook-restauracao-aws.md) |
 | PRD-05, PRD-05.1 e PRD-05.2 | TLS verificado entre Cloudflare Tunnel, frontend, API e PostgreSQL em dev e produção. O aceite integral permanece aberto pelos demais requisitos e pela revisão do conjunto de confiança do conector. [Matriz ASVS](asvs-5-0-0-matriz-implantacao.csv) |
 | PRD-06, PRD-06.1 e PRD-06.2 | Manter o piloto sintético e a abertura real em aberto. A captação pública na AWS fica suspensa para evitar tratamento de contatos antes de validar a finalidade, retenção e canal. O cadastro de clínicas em produção fica suspenso. A aprovação exige responsáveis nominados, contratos e ensaio com confirmação de entrega, além dos controles técnicos. [Operação de privacidade](operacao-lgpd-piloto.md) |
+
+## Cabeçalhos e TLS públicos
+
+Em 5 de dezembro de 2026, ampliamos o HSTS de um dia para 365 dias e ativamos `includeSubDomains` na zona Cloudflare Free. Conferimos o cabeçalho HTTPS no domínio principal, em dev e em `www`, incluindo páginas e respostas da API. Mantivemos o preload desabilitado para que a política não dependa de listas incorporadas aos navegadores. As rotas da aplicação verificadas também apresentaram `nosniff` e `no-referrer`.
+
+TLS 1.2 e 1.3 foram aceitos com cadeia pública válida nos três hosts. TLS 1.3 foi negociado por padrão e TLS 1.0 e 1.1 foram recusados. O preflight de origem externa não recebeu permissão CORS. A API recusou a escrita de sessão sem o cabeçalho exigido. [Configuração HSTS](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/http-strict-transport-security/) · [Matriz ASVS](asvs-5-0-0-matriz-implantacao.csv)
+
+A regra de resposta `modoclinica_api_csp` na Cloudflare adiciona CSP a respostas JSON HTTPS de `/api/v1/` que chegarem à borda sem esse cabeçalho. Conferimos a versão da API com HTTP 200, sessão anônima com HTTP 401 e preservação do nonce do Next.js na página de login nos dois ambientes. [Regras de cabeçalho de resposta](https://developers.cloudflare.com/rules/transform/response-header-modification/)
+
 ## Ensaio de clínicas fictícias nos ambientes implantados
 
 Em 5 de dezembro de 2026, a versão `9c3af3a459526761adf11040aa7575130d3499a9` recebeu duas clínicas descartáveis por ambiente, com dois dentistas da mesma clínica e três fichas fictícias. Conferimos a recusa de uma sessão anônima, os papéis de administrador, dentista e recepção, a exigência de MFA privilegiado em produção e a separação dos pacientes por clínica e por dentista.
 
 O ensaio confirmou a verificação de identidade antes da exportação, o download de uso único, o encerramento do protocolo e a trilha de auditoria. A consulta após a limpeza registrou zero clínicas, contas, pacientes e entradas de auditoria do ensaio nos dois ambientes. O provisionamento ficou desabilitado em produção. A versão ensaiada manteve a sessão anterior válida após um novo login. O contrato de regressão ID_09 registra essa falha e exige revogação no servidor.
+
+A correção entrou em `5263ddb0eccffedaf9f4a592062d5bcf8386d7df`. Em dev e produção, um novo login com sessão ativa revogou a sessão anterior. O teste também confirmou revogação após renovação e logout, recusa de uso e renovação após inatividade ou expiração e revogação de duas sessões após desativação do usuário. O download da exportação informou o nome `exportacao-{id}.json` em `Content-Disposition` e `Cache-Control: no-store`. O reteste removeu os cadastros descartáveis e confirmou ausência de registros residuais do ensaio nos dois ambientes. [PR 151](https://github.com/ZagoXD/modoclinica/pull/151) · [CI](https://github.com/ZagoXD/modoclinica/actions/runs/47589138861) · [Dev](https://github.com/ZagoXD/modoclinica/actions/runs/47589594190) · [Produção](https://github.com/ZagoXD/modoclinica/actions/runs/47589922867)
