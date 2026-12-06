@@ -1,5 +1,5 @@
 requisito,nivel,aplicabilidade,dev,prod,evidencia
-v5.0.0-1.1.1,2,aplicável,pendente,pendente,Revisar limites de decodificação no proxy Next.js e binds ASP.NET antes da validação de entradas.
+v5.0.0-1.1.1,2,aplicável,parcial,parcial,Proxy e Kestrel recebem no máximo 256 KiB de corpo e o reteste público passou em dev e produção. Completar a revisão de decodificação e validação para as demais entradas.
 v5.0.0-1.1.2,2,aplicável,parcial,parcial,React renderiza texto e ASP.NET serializa DTOs em JSON. Verificar o conjunto de contextos de saída HTTP e URLs geradas.
 v5.0.0-1.2.1,1,aplicável,parcial,parcial,React renderiza texto e ASP.NET serializa DTOs em JSON. Verificar o conjunto de contextos de saída HTTP e URLs geradas.
 v5.0.0-1.2.2,1,aplicável,parcial,parcial,O proxy usa encodeURIComponent no caminho e a origem interna configurada. Revisar os links externos e links de recuperação.
@@ -108,7 +108,7 @@ v5.0.0-6.1.3,2,aplicável,conforme,conforme,O plano documenta login por perfil e
 v5.0.0-6.2.1,1,aplicável,conforme,conforme,AccountLinks admite 12 a 128 caracteres sem regra de composição. IdentityEndpoints entrega a senha como recebida ao PasswordHasher.
 v5.0.0-6.2.2,1,aplicável,conforme,conforme,A interface Minha conta e /auth/change-password oferecem troca autenticada de senha. O contrato ID_14 e o ensaio com conta sintética verificaram a mudança e novo login.
 v5.0.0-6.2.3,1,aplicável,conforme,conforme,O servidor exige sessão válida e compara a senha atual antes de gravar a nova. O contrato ID_14 e o ensaio AWS recusaram a senha atual incorreta.
-v5.0.0-6.2.4,1,aplicável,não conforme,não conforme,AccountLinks valida comprimento e confirmação. Falta rejeitar senhas comuns e comprometidas conforme a política ASVS.
+v5.0.0-6.2.4,1,aplicável,conforme,conforme,Lista local de 6000 senhas ordenadas por frequência que atendem à política de comprimento. Contratos cobrem convite e redefinição e troca autenticada. Reteste AWS demonstrou recusa e preservação de sessão e link.
 v5.0.0-6.2.5,1,aplicável,conforme,conforme,AccountLinks admite 12 a 128 caracteres sem regra de composição. IdentityEndpoints entrega a senha como recebida ao PasswordHasher.
 v5.0.0-6.2.6,1,aplicável,parcial,parcial,Formulários de autenticação usam campos de senha. Confirmar preenchimento pelo gerenciador e colagem em login e redefinição no navegador.
 v5.0.0-6.2.7,1,aplicável,parcial,parcial,Formulários de autenticação usam campos de senha. Confirmar preenchimento pelo gerenciador e colagem em login e redefinição no navegador.
@@ -116,7 +116,7 @@ v5.0.0-6.2.8,1,aplicável,conforme,conforme,AccountLinks admite 12 a 128 caracte
 v5.0.0-6.2.9,2,aplicável,conforme,conforme,AccountLinks admite 12 a 128 caracteres sem regra de composição. IdentityEndpoints entrega a senha como recebida ao PasswordHasher.
 v5.0.0-6.2.10,2,aplicável,conforme,conforme,A autenticação em IdentityEndpoints não exige troca periódica. Alteração em AccountLinks redefine a credencial por ação explícita.
 v5.0.0-6.2.11,2,aplicável,conforme,conforme,Convite e redefinição e troca autenticada usam a lista contextual documentada. A regressão do PR 158 e o ensaio de troca em AWS recusaram a palavra de produto.
-v5.0.0-6.2.12,2,aplicável,não conforme,não conforme,AccountLinks valida comprimento e confirmação. Falta rejeitar senhas comuns e comprometidas conforme a política ASVS.
+v5.0.0-6.2.12,2,aplicável,conforme,conforme,A API consulta localmente um conjunto de senhas do corpus de vazamentos XATO nos três fluxos. Contratos HTTP e retestes sintéticos de redefinição passaram em dev e produção.
 v5.0.0-6.3.1,1,aplicável,parcial,parcial,O limitador usa origem autenticada e caminho nas rotas de identidade documentadas. Os testes cobrem a prova do proxy. A revisão de abuso distribuído e bloqueio de terceiros continua aberta.
 v5.0.0-6.3.2,1,aplicável,conforme,conforme,DemoSeed só roda em Development. A consulta AWS após o ensaio 5263ddb confirmou zero contas ativas em produção.
 v5.0.0-6.3.3,2,aplicável,parcial,parcial,MFA de administrador e operador é exigido em produção e foi testado. Dentista e recepção usam senha. Dev sintético tem exceção para privilegiados.
@@ -305,7 +305,7 @@ v5.0.0-15.2.3,2,aplicável,parcial,parcial,Ambientes publicados omitem OpenAPI p
 v5.0.0-15.2.4,3,selecionado_por_risco,pendente,pendente,Selecionado para dependências e superfícies que processam dados clínicos e autenticação. Identificar componentes de risco e origem dos artefatos.
 v5.0.0-15.2.5,3,selecionado_por_risco,pendente,pendente,Selecionado para dependências e superfícies que processam dados clínicos e autenticação. Identificar componentes de risco e origem dos artefatos.
 v5.0.0-15.3.1,1,aplicável,parcial,parcial,Os endpoints usam projections e DTOs próprios para consulta e atualização. Validar lista de campos por ação e papel em toda a API.
-v5.0.0-15.3.2,2,aplicável,conforme,conforme,Revisão dos clientes HTTP confirmou redirect manual no proxy Next e AllowAutoRedirect=false no HttpClient do Resend. Esses são os clientes HTTP do lado servidor da aplicação.
+v5.0.0-15.3.2,2,aplicável,conforme,conforme,Proxy Next usa redirect manual e o HttpClient do Lettermint desabilita redirecionamento. Esses são os clientes HTTP do lado servidor da aplicação.
 v5.0.0-15.3.3,2,aplicável,parcial,parcial,Os endpoints usam projections e DTOs próprios para consulta e atualização. Validar lista de campos por ação e papel em toda a API.
 v5.0.0-15.3.4,2,aplicável,parcial,parcial,O Next autentica a origem fornecida pela Cloudflare e a API só usa o endereço assinado para a limitação de taxa. O aplicativo não persiste o endereço em logs. A verificação combinada de segurança e logging continua aberta.
 v5.0.0-15.3.5,2,aplicável,parcial,parcial,DTOs discriminam corpo e rota e query. Completar revisão de conversões TypeScript e dicionários e parâmetros duplicados.

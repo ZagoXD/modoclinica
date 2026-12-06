@@ -23,3 +23,8 @@ Este backlog detalha [#54](https://github.com/ZagoXD/modoclinica/issues/54) e [#
 Os capítulos seguem a numeração da matriz. A fila contém V1 (17), V2 (11), V3 (15), V4 (8), V5 (1), V6 (24), V7 (8), V8 (10), V11 (23), V12 (7), V13 (15), V14 (12), V15 (20) e V16 (17). V9, V10 e V17 não tinham controles em aberto na linha de base. ASVS-01 e ASVS-02 dividem V6 pelos IDs indicados. ASVS-11 consolida o resultado das demais tarefas.
 
 As não conformidades confirmadas de identidade e infraestrutura têm prioridade sobre as verificações ainda sem evidência. Trabalhos independentes, como ASVS-04, podem avançar enquanto os insumos de outras tarefas são avaliados. Ao encontrar falha durante a revisão, registrar o ID e o resultado esperado, corrigir e retestar. Cada alteração da matriz precisa de evidência específica para dev e produção. Aplicabilidade ou escopo só mudam com justificativa ligada à capacidade implantada e à seleção por risco.
+
+## Evidências por tarefa
+
+- **ASVS-01 concluída.** Os três fluxos passaram nos contratos. O reteste de redefinição em dev e produção confirmou recusa da senha comprometida e preservação de dados de segurança. [Homologação](homologacao-aws-1.0.md#limite-de-requisição-senhas-comprometidas-e-migração-de-e-mail)
+- **ASVS-04 em andamento.** O limite de 256 KiB foi implantado e verificado nos dois ambientes. A análise das demais entradas e do transporte continua na matriz. [Homologação](homologacao-aws-1.0.md#limite-de-requisição-senhas-comprometidas-e-migração-de-e-mail)
