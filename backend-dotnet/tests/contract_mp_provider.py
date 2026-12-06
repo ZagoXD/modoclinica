@@ -365,6 +365,32 @@ class MercadoPagoContract(TestCase):
         self.assertEqual(fixture_read_count(contract), previous)
         self.assertEqual(fixture_write_count(contract), 0)
 
+    def test_BIL_06_restored_cancellation_without_a_provider_link_enters_review(self):
+        clinic = ClinicFixture()
+        identifier = uuid4()
+        self.assertEqual(self.checkout(clinic, identifier)[1]["state"], "pending")
+        postgres(f"""
+            BEGIN;
+            UPDATE odonto.checkout_attempts SET provider_id=NULL,reconcile_after=now()+interval '10 minutes'
+            WHERE id='{identifier}';
+            INSERT INTO odonto.checkout_cancellation_requests (checkout_id,state,next_attempt_at)
+            VALUES ('{identifier}','pending',now());
+            COMMIT;
+            """)
+        queue = f"SELECT state FROM odonto.checkout_cancellation_requests WHERE checkout_id='{identifier}';"
+        self.assertEqual(await_query(queue, "review"), "review")
+        current = clinic.client.request("/clinic/billing/checkout")[1]
+        self.assertEqual(
+            (current["state"], current["cancellationState"]), ("pending", "review")
+        )
+        self.assertNotIn("canCancel", current)
+        path = f"/clinic/billing/checkouts/{identifier}/cancel"
+        status, problem = clinic.client.request(path, "POST")
+        self.assertEqual(
+            (status, problem["code"]), (409, "checkout_cancellation_unavailable")
+        )
+        self.assertEqual(fixture_write_count(f"/preapproval/{identifier.hex}"), 0)
+
     def test_BIL_01_hosted_checkout_is_test_only_and_uncertain_results_are_retained(
         self,
     ):

@@ -422,27 +422,33 @@ export const CancelamentoSolicitadoNoPainel = meta.story({
       "Cancelamento temporariamente indisponível.",
     );
     await userEvent.click(confirm);
-    await expect(await canvas.findByRole("status")).toHaveTextContent(
-      "Cancelamento aguardando confirmação do Mercado Pago.",
-    );
+    await expect(
+      await canvas.findByText(
+        "Cancelamento aguardando confirmação do Mercado Pago.",
+      ),
+    ).toHaveAttribute("role", "status");
     await expect(
       canvas.getByText("Pagamento de teste aprovado."),
     ).toBeVisible();
     await userEvent.click(
       canvas.getByRole("button", { name: "Atualizar status" }),
     );
-    await expect(await canvas.findByRole("status")).toHaveTextContent(
-      "Cancelamento em revisão. A renovação ainda pode estar ativa.",
-    );
+    await expect(
+      await canvas.findByText(
+        "Cancelamento em revisão. A renovação ainda pode estar ativa.",
+      ),
+    ).toHaveAttribute("role", "status");
     await userEvent.click(
       canvas.getByRole("button", { name: "Solicitar nova verificação" }),
     );
     await userEvent.click(
       canvas.getByRole("button", { name: "Confirmar cancelamento" }),
     );
-    await expect(await canvas.findByRole("status")).toHaveTextContent(
-      "Cancelamento aguardando confirmação do Mercado Pago.",
-    );
+    await expect(
+      await canvas.findByText(
+        "Cancelamento aguardando confirmação do Mercado Pago.",
+      ),
+    ).toHaveAttribute("role", "status");
     await userEvent.click(
       canvas.getByRole("button", { name: "Atualizar status" }),
     );
