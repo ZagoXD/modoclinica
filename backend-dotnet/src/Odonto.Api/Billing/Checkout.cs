@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 using Dapper;
 using Npgsql;
 using Odonto.Api.Identity;
@@ -34,10 +35,13 @@ internal static class Checkout
         {
             var actor = await RequireAdmin(http, access);
             await using var db = await database.OpenConnectionAsync(http.RequestAborted);
-            var item = await Latest(db, actor.RequireClinic());
-            return item is null ? Results.NoContent() : Results.Ok(ToView(item));
+            var item = await Latest(db, actor.RequireClinic(), mode == "test");
+            return item is null ? Results.NoContent() : Results.Ok(item);
         }).Produces<CheckoutView>();
         api.MapPost(ClinicPath + "/checkout", Start).Produces<CheckoutView>();
+        api.MapPost(ClinicPath + "/checkouts/{id:guid}/cancel", RequestCancellation)
+            .Produces<CheckoutCancellationView>(StatusCodes.Status202Accepted)
+            .Produces<CheckoutCancellationView>();
         if (mode == "simulator")
         {
             api.MapPost("/operations/billing/checkouts/{id:guid}/simulate", Simulate).Produces<CheckoutView>();
@@ -54,6 +58,51 @@ internal static class Checkout
 
         return requested == "test" && configuration["App:PublicOrigin"] == "https://dev.modoclinica.com"
             ? "test" : "disabled";
+    }
+
+    private static async Task<IResult> RequestCancellation(
+        Guid id, HttpContext http, SessionAccess access, IConfiguration configuration,
+        IWebHostEnvironment environment, NpgsqlDataSource database, TimeProvider clock)
+    {
+        var actor = await RequireAdmin(http, access);
+        if (Mode(environment, configuration) != "test")
+        {
+            throw ApiException.NotFound();
+        }
+
+        var clinicId = actor.RequireClinic();
+        var token = http.RequestAborted;
+        await using var db = await database.OpenConnectionAsync(token);
+        await using var tx = await db.BeginTransactionAsync(token);
+        var subscription = await BillingEndpoints.Get(db, clinicId, tx, locked: true);
+        if (subscription.IsDemonstration)
+        {
+            throw ApiException.Conflict("demonstration_billing_disabled", "A clínica de demonstração não gera cobrança.");
+        }
+
+        var attempt = await Read(db, tx, clinicId, id) ?? throw ApiException.NotFound();
+        if (attempt.State == "cancelled")
+        {
+            return TypedResults.Ok(new CheckoutCancellationView(id, "cancelled"));
+        }
+        if (attempt.State is not ("pending" or "approved") || string.IsNullOrWhiteSpace(attempt.ProviderId))
+        {
+            throw ApiException.Conflict("checkout_cancellation_unavailable", "Aguarde a confirmação do checkout antes de cancelar.");
+        }
+
+        var changed = await db.ExecuteAsync(new CommandDefinition("""
+            INSERT INTO odonto.checkout_cancellation_requests (checkout_id,state,next_attempt_at)
+            VALUES (@id,'pending',@now) ON CONFLICT (checkout_id) DO UPDATE
+            SET state='pending',attempts=0,next_attempt_at=excluded.next_attempt_at
+            WHERE odonto.checkout_cancellation_requests.state='review'
+            """, new { id, now = clock.GetUtcNow() }, tx, cancellationToken: token));
+        if (changed != 0)
+        {
+            await Audit.AddAsync(db, tx, actor, "billing.checkout.cancellation_requested", id);
+        }
+
+        await tx.CommitAsync(token);
+        return TypedResults.Accepted("/api/v1" + ClinicPath + "/checkout", new CheckoutCancellationView(id, "pending"));
     }
 
     private static async Task<IResult> Start(
@@ -229,9 +278,17 @@ internal static class Checkout
         db.QuerySingleOrDefaultAsync<CheckoutRecord>("SELECT " + Columns +
             " FROM odonto.checkout_attempts WHERE id=@id", new { id }, tx);
 
-    private static Task<CheckoutRecord?> Latest(NpgsqlConnection db, Guid clinicId) =>
-        db.QueryFirstOrDefaultAsync<CheckoutRecord>("SELECT " + Columns +
-            " FROM odonto.checkout_attempts WHERE clinic_id=@clinicId ORDER BY created_at DESC,id DESC LIMIT 1", new { clinicId });
+    private static Task<CheckoutView?> Latest(NpgsqlConnection db, Guid clinicId, bool canCancel) =>
+        db.QueryFirstOrDefaultAsync<CheckoutView>("""
+            SELECT a.id,a.plan,a.amount_cents AS "AmountCents",a.state,a.checkout_url AS "CheckoutUrl",
+                   CASE WHEN a.state='cancelled' AND r.state IS NOT NULL THEN 'cancelled' ELSE r.state END AS "CancellationState",
+                   NULLIF(@canCancel AND a.provider_id IS NOT NULL AND a.state IN ('pending','approved')
+                       AND NOT s.is_demonstration AND r.state IS DISTINCT FROM 'pending',FALSE) AS "CanCancel"
+            FROM odonto.checkout_attempts a
+            JOIN odonto.subscriptions s ON s.clinic_id=a.clinic_id
+            LEFT JOIN odonto.checkout_cancellation_requests r ON r.checkout_id=a.id
+            WHERE a.clinic_id=@clinicId ORDER BY a.created_at DESC,a.id DESC LIMIT 1
+            """, new { clinicId, canCancel });
 
     private static Task<CheckoutRecord?> Read(NpgsqlConnection db, NpgsqlTransaction tx, Guid clinicId, Guid id) =>
         db.QuerySingleOrDefaultAsync<CheckoutRecord>("SELECT " + Columns +
@@ -252,4 +309,7 @@ internal sealed record CheckoutRecord(Guid Id, Guid ClinicId, int OfferVersion, 
     int AmountCents, string PayerEmail, string State, string? ProviderId, string? CheckoutUrl);
 internal sealed record CheckoutInput(Guid Id, string? Plan, int OfferVersion, string? PayerEmail, string[]? Addons = null);
 internal sealed record CheckoutSimulation(string? State);
-internal sealed record CheckoutView(Guid Id, string Plan, int AmountCents, string State, string? CheckoutUrl);
+internal sealed record CheckoutView(Guid Id, string Plan, int AmountCents, string State, string? CheckoutUrl,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CancellationState = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? CanCancel = null);
+internal sealed record CheckoutCancellationView(Guid CheckoutId, string State);

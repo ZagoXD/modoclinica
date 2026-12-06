@@ -100,6 +100,98 @@ public sealed class MercadoPagoProviderTests
         Assert.Equal(0, transport.Calls);
     }
 
+    [Theory]
+    [InlineData("null", "Pending")]
+    [InlineData("{}", "Pending")]
+    [InlineData("{\"id\":\"expected\"}", "Pending")]
+    [InlineData("{\"id\":\"expected\",\"external_reference\":\"00000000-0000-0000-0000-000000000011\"}", "Pending")]
+    [InlineData("{\"id\":\"another\",\"external_reference\":\"00000000-0000-0000-0000-000000000011\",\"collector_id\":7}", "Review")]
+    [InlineData("{\"id\":\"expected\",\"external_reference\":\"00000000-0000-0000-0000-000000000011\",\"collector_id\":8}", "Review")]
+    [InlineData("{\"id\":\"expected\",\"external_reference\":\"wrong\",\"collector_id\":7}", "Review")]
+    [InlineData("{\"id\":\"expected\",\"external_reference\":\"00000000-0000-0000-0000-000000000012\",\"collector_id\":7}", "Review")]
+    [InlineData("{\"id\":\"expected\",\"external_reference\":\"00000000-0000-0000-0000-000000000011\",\"collector_id\":7,\"status\":\"unknown\"}", "Pending")]
+    public async Task OnlyAnIdentifiedActiveTestSubscriptionCanBeChanged(string contract, string expected)
+    {
+        using var transport = new FixtureTransport((request, call) =>
+        {
+            Assert.Equal(HttpMethod.Get, request.Method);
+            return call == 1 ? Reply(HttpStatusCode.OK, """{"id":7,"tags":["test_user"]}""") : Reply(HttpStatusCode.OK, contract);
+        });
+        using var http = Client(transport);
+        var decision = await new MercadoPagoTest(http, Configuration()).Cancel(Attempt.Id, "expected", default);
+
+        Assert.Equal(expected, decision.ToString());
+        Assert.Equal(2, transport.Calls);
+    }
+
+    [Theory]
+    [InlineData("canceled")]
+    [InlineData("cancelled")]
+    public async Task ConfirmedExternalCancellationDoesNotSendAnotherPut(string providerStatus)
+    {
+        using var transport = new FixtureTransport((request, call) =>
+        {
+            Assert.Equal(HttpMethod.Get, request.Method);
+            return call == 1 ? Reply(HttpStatusCode.OK, """{"id":7,"tags":["test_user"]}""") :
+                SubscriptionResponse(HttpStatusCode.OK, providerStatus);
+        });
+        using var http = Client(transport);
+
+        Assert.Equal(ProviderCancellation.Confirmed,
+            await new MercadoPagoTest(http, Configuration()).Cancel(Attempt.Id, "expected", default));
+        Assert.Equal(2, transport.Calls);
+    }
+
+    [Theory]
+    [InlineData("authorized", "canceled", 200, "Confirmed")]
+    [InlineData("pending", "authorized", 200, "Eligible")]
+    [InlineData("paused", "canceled", 503, "Pending")]
+    public async Task CancellationSendsTheProviderTermAndChecksTheResponse(
+        string currentStatus, string responseStatus, int statusCode, string expected)
+    {
+        using var transport = new FixtureTransport((request, call) =>
+        {
+            Assert.Equal("Bearer fixture-token", request.Headers.Authorization?.ToString());
+            if (call == 1)
+            {
+                Assert.Equal("/users/me", request.RequestUri!.AbsolutePath);
+                return Reply(HttpStatusCode.OK, """{"id":7,"tags":["test_user"]}""");
+            }
+
+            Assert.Equal("/preapproval/expected", request.RequestUri!.AbsolutePath);
+            if (call == 2)
+            {
+                Assert.Equal(HttpMethod.Get, request.Method);
+                return SubscriptionResponse(HttpStatusCode.OK, currentStatus);
+            }
+
+            Assert.Equal(HttpMethod.Put, request.Method);
+            using var body = JsonDocument.Parse(request.Content!.ReadAsStream());
+            Assert.Equal("canceled", body.RootElement.GetProperty("status").GetString());
+            Assert.Single(body.RootElement.EnumerateObject());
+            return SubscriptionResponse((HttpStatusCode)statusCode, responseStatus);
+        });
+        using var http = Client(transport);
+
+        var decision = await new MercadoPagoTest(http, Configuration()).Cancel(Attempt.Id, "expected", default);
+        Assert.Equal(expected, decision.ToString());
+        Assert.Equal(3, transport.Calls);
+    }
+
+    [Theory]
+    [InlineData("Pending", "pending", 1, "pending")]
+    [InlineData("Pending", "pending", 12, "review")]
+    [InlineData("Eligible", "approved", 11, "pending")]
+    [InlineData("Review", "approved", 1, "review")]
+    [InlineData("Confirmed", "pending", 1, "cancelled")]
+    [InlineData("Pending", "cancelled", 1, "cancelled")]
+    public void CancellationOutcomePreservesAnExistingConfirmationAndBoundsRetries(
+        string decision, string current, int attempts, string expected) =>
+        Assert.Equal(expected, CheckoutCancellationWorker.Outcome(Enum.Parse<ProviderCancellation>(decision), current, attempts));
+
+    private static HttpResponseMessage SubscriptionResponse(HttpStatusCode code, string status) =>
+        Reply(code, $$"""{"id":"expected","collector_id":7,"external_reference":"{{Attempt.Id}}","status":"{{status}}"}""");
+
     private static HttpClient Client(HttpMessageHandler handler) =>
         new(handler, disposeHandler: false) { BaseAddress = new Uri("https://api.mercadopago.com/") };
 

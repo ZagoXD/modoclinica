@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readPublicClinicSite } from "@/shared/api/client";
 import { clinicSiteHost, saasHostAllowed } from "@/shared/lib";
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const development = process.env.NODE_ENV === "development";
   const policy = [
@@ -23,17 +24,36 @@ export function proxy(request: NextRequest) {
   requestHeaders.set("Content-Security-Policy", policy);
   const authority = request.headers.get("host");
   const host = clinicSiteHost(authority);
+  const path = request.nextUrl.pathname;
   let response: NextResponse;
-  if (host && request.nextUrl.pathname === "/") {
+  let indexable = false;
+  if (host && ["/", "/robots.txt", "/sitemap.xml"].includes(path)) {
+    indexable = (await readPublicClinicSite(host))?.indexable === true;
+  }
+  if (host && path === "/") {
     const target = request.nextUrl.clone();
     target.pathname = "/site-publico";
     response = NextResponse.rewrite(target, {
       request: { headers: requestHeaders },
     });
-  } else if (host && request.nextUrl.pathname === "/robots.txt") {
-    response = new NextResponse("User-agent: *\nDisallow: /\n", {
-      headers: { "Content-Type": "text/plain; charset=utf-8" },
-    });
+  } else if (host && path === "/robots.txt") {
+    const sitemap = indexable
+      ? "Sitemap: https://" + host + "/sitemap.xml\n"
+      : "";
+    response = new NextResponse(
+      "User-agent: *\nAllow: /$\nDisallow: /\n" + sitemap,
+      {
+        headers: { "Content-Type": "text/plain; charset=utf-8" },
+      },
+    );
+  } else if (host && path === "/sitemap.xml" && indexable) {
+    response = new NextResponse(
+      '<?xml version="1.0" encoding="UTF-8"?>\n' +
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://' +
+        host +
+        "/</loc></url></urlset>",
+      { headers: { "Content-Type": "application/xml; charset=utf-8" } },
+    );
   } else if (host || !saasHostAllowed(authority)) {
     response = new NextResponse(null, { status: 404 });
   } else {
@@ -41,7 +61,7 @@ export function proxy(request: NextRequest) {
   }
   response.headers.set("Content-Security-Policy", policy);
   response.headers.set("Cache-Control", "no-store");
-  if (host) response.headers.set("X-Robots-Tag", "noindex");
+  if (host && !indexable) response.headers.set("X-Robots-Tag", "noindex");
   return response;
 }
 

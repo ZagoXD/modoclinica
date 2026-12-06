@@ -167,7 +167,14 @@ api.MapDashboard();
 api.MapGovernance();
 ClinicSites.Map(api);
 DomainQuotes.Map(api);
+DomainExits.Map(api);
 WhatsAppEndpoints.Map(api);
+if (app.Environment.IsDevelopment())
+{
+    PhoneLineOrders.Map(api);
+    WhatsAppSenderLinks.Map(api);
+    WhatsAppQuotaEndpoints.Map(api);
+}
 
 await app.RunAsync();
 

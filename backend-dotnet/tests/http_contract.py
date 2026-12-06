@@ -20,10 +20,12 @@ import contract_decisions
 import contract_clinic
 import contract_identity
 import contract_operation
+import contract_phone_lines
 import contract_pilot
 import contract_release
 import contract_site_domains
 import contract_domain_quotes
+import contract_domain_exits
 import contract_schedule
 from http_support import BASE, MAILPIT, Client, documented_operations, totp
 from stack_sql import compose_command, postgres
@@ -1059,10 +1061,12 @@ def load_tests(loader, tests, pattern):
     tests.addTests(loader.loadTestsFromModule(contract_clinic))
     tests.addTests(loader.loadTestsFromModule(contract_identity))
     tests.addTests(loader.loadTestsFromModule(contract_operation))
+    tests.addTests(loader.loadTestsFromModule(contract_phone_lines))
     tests.addTests(loader.loadTestsFromModule(contract_pilot))
     tests.addTests(loader.loadTestsFromModule(contract_release))
     tests.addTests(loader.loadTestsFromModule(contract_site_domains))
     tests.addTests(loader.loadTestsFromModule(contract_domain_quotes))
+    tests.addTests(loader.loadTestsFromModule(contract_domain_exits))
     tests.addTests(loader.loadTestsFromModule(contract_schedule))
     return reverse_suite(tests) if os.environ.get("MODO_HTTP_REVERSE") == "1" else tests
 

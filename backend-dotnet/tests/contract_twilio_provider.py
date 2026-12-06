@@ -1,12 +1,13 @@
 """Real HTTP with a synthetic Twilio sender, callbacks and destination."""
 
-from datetime import timedelta
-import json
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
+import json
 import os
 from unittest import TestCase, main
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+from uuid import uuid4
 
 from contract_clinic import ClinicFixture
 from contract_mp_provider import await_query
@@ -191,6 +192,395 @@ class TwilioContract(TestCase):
         self.assertEqual(sent_messages(), [])
         self.assertEqual(operator.request(grant, "DELETE")[0], 204)
         postgres(f"DELETE FROM odonto.whatsapp_opt_out WHERE clinic_id='{DEMO}';")
+
+    def test_V2_28_to_33_assisted_sender_lifecycle(self):
+        admin, other = self.demo.client, ClinicFixture()
+        operator, _, _ = self.demo.actor_client("operator")
+        own = "/clinic/whatsapp/sender-link"
+        ops = f"/operations/clinics/{DEMO}/whatsapp/sender-link"
+        outsider_ops = f"/operations/clinics/{other.clinic}/whatsapp/sender-link"
+        sender = "+12025550118"
+        request = {"sender": sender, "source": "clinic_number"}
+
+        self.assertEqual(admin.request(own), (200, []))
+        for invalid in (None, "12025550118", "+1 2025550118"):
+            self.assertEqual(
+                admin.request(own, "POST", dict(request, sender=invalid))[1]["code"],
+                "invalid_sender",
+            )
+        self.assertEqual(
+            admin.request(own, "POST", dict(request, source="purchased"))[1]["code"],
+            "invalid_sender_source",
+        )
+        second_admin, _, _ = self.demo.actor_client("admin")
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            responses = list(
+                pool.map(
+                    lambda client: client.request(own, "POST", request),
+                    (admin, second_admin),
+                )
+            )
+        status, pending = responses[0]
+        self.assertEqual(status, 200, pending)
+        self.assertEqual(responses[0], responses[1])
+        self.assertEqual(pending["state"], "pending")
+        link = pending["id"]
+        self.assertEqual(admin.request(own), (200, [pending]))
+        self.assertEqual(operator.request(ops), (200, [pending]))
+        self.assertEqual(other.client.request(own), (200, []))
+        self.assertEqual(other.client.request(f"{own}/{link}", "DELETE")[0], 404)
+        self.assertEqual(
+            admin.request(own, "POST", dict(request, source="existing_twilio"))[1][
+                "code"
+            ],
+            "sender_link_state",
+        )
+        self.assertEqual(
+            operator.request(f"{outsider_ops}/{link}/verify", "POST")[0], 404
+        )
+        self.assertEqual(
+            operator.request(
+                f"{ops}/{link}/decision", "POST", {"decision": "approved"}
+            )[1]["code"],
+            "sender_link_state",
+        )
+        self.assertEqual(
+            operator.request(f"{ops}/{link}/decision", "POST", {"decision": "publish"})[
+                1
+            ]["code"],
+            "invalid_sender_link_decision",
+        )
+
+        status, outside_pending = other.client.request(own, "POST", request)
+        self.assertEqual(status, 200, outside_pending)
+        outside_link = outside_pending["id"]
+        self.assertEqual(
+            operator.request(f"{outsider_ops}/{outside_link}/verify", "POST")[1][
+                "code"
+            ],
+            "sender_ownership_unverified",
+        )
+        # Simulate an independently verified reservation already persisted by an earlier fixture.
+        postgres(
+            f"UPDATE odonto.whatsapp_sender_links SET state='verified' WHERE id='{outside_link}';"
+        )
+        self.assertEqual(
+            operator.request(f"{ops}/{link}/verify", "POST")[1]["code"], "sender_in_use"
+        )
+        status, rejected = operator.request(
+            f"{outsider_ops}/{outside_link}/decision", "POST", {"decision": "rejected"}
+        )
+        self.assertEqual((status, rejected["state"]), (200, "rejected"))
+        status, verified = operator.request(f"{ops}/{link}/verify", "POST")
+        self.assertEqual((status, verified["state"]), (200, "verified"))
+        self.assertEqual(
+            operator.request(f"{ops}/{link}/verify", "POST"), (200, verified)
+        )
+        status, approved = operator.request(
+            f"{ops}/{link}/decision", "POST", {"decision": "approved"}
+        )
+        self.assertEqual((status, approved["state"]), (200, "approved"))
+        self.assertEqual(
+            operator.request(f"{ops}/{link}/verify", "POST"), (200, approved)
+        )
+        self.assertEqual(
+            operator.request(
+                f"{ops}/{link}/decision", "POST", {"decision": "approved"}
+            ),
+            (200, approved),
+        )
+        self.assertEqual(admin.request(f"{own}/{link}", "DELETE")[0], 204)
+        self.assertEqual(admin.request(f"{own}/{link}", "DELETE")[0], 204)
+        self.assertEqual(admin.request(own)[1][0]["state"], "detached")
+        self.assertEqual(
+            operator.request(f"{ops}/{link}/verify", "POST")[1]["code"],
+            "sender_link_state",
+        )
+        self.assertEqual(
+            operator.request(
+                f"{ops}/{link}/decision", "POST", {"decision": "rejected"}
+            )[1]["code"],
+            "sender_link_state",
+        )
+
+        status, replacement = admin.request(
+            own, "POST", dict(request, source="existing_twilio")
+        )
+        self.assertEqual((status, replacement["state"]), (200, "pending"))
+        self.assertNotEqual(replacement["id"], link)
+        replacement_path = f"{ops}/{replacement['id']}"
+        self.assertEqual(
+            operator.request(f"{replacement_path}/verify", "POST")[1]["code"],
+            "sender_ownership_unverified",
+        )
+        status, rejected = operator.request(
+            f"{replacement_path}/decision", "POST", {"decision": "rejected"}
+        )
+        self.assertEqual((status, rejected["state"]), (200, "rejected"))
+        self.assertEqual(
+            operator.request(
+                f"{replacement_path}/decision", "POST", {"decision": "rejected"}
+            ),
+            (200, rejected),
+        )
+        status, wrong_sender = admin.request(
+            own, "POST", dict(request, sender="+12025550119")
+        )
+        self.assertEqual(status, 200, wrong_sender)
+        self.assertEqual(
+            operator.request(f"{ops}/{wrong_sender['id']}/verify", "POST")[1]["code"],
+            "sender_ownership_unverified",
+        )
+        self.assertEqual(admin.request(f"{own}/{wrong_sender['id']}", "DELETE")[0], 204)
+
+        events = postgres(
+            f"SELECT action FROM odonto.audit WHERE object_id='{link}' ORDER BY id;"
+        ).splitlines()
+        self.assertEqual(
+            events,
+            [
+                f"whatsapp.sender_link.{state}"
+                for state in ("requested", "verified", "approved", "detached")
+            ],
+        )
+        self.assertEqual(
+            postgres(
+                f"SELECT count(*) FROM odonto.whatsapp_channels WHERE sender='{sender}';"
+            ).strip(),
+            "0",
+        )
+        self.assertEqual(sent_messages(), [])
+
+    def test_V2_34_to_38_quota_blocks_releases_and_reconciles(self):
+        clinic, other = ClinicFixture(), ClinicFixture()
+        operator, _, _ = clinic.actor_client("operator")
+        reception, _, _ = clinic.actor_client("reception")
+        dentist, _, _ = clinic.actor_client("dentist", clinic.dentist)
+        set_whatsapp_local_hour(clinic.clinic, 12)
+        own = "/clinic/whatsapp/quota"
+        ops = f"/operations/clinics/{clinic.clinic}/whatsapp/quota"
+        other_ops = f"/operations/clinics/{other.clinic}/whatsapp/quota"
+        cycle = str(uuid4())
+        cycle_path = f"{ops}/cycles/{cycle}"
+        now = datetime.now(UTC)
+        interval = {
+            "startsAt": (now - timedelta(days=1)).isoformat(),
+            "endsAt": (now + timedelta(days=1)).isoformat(),
+            "capacity": 1,
+        }
+        account = {"subaccount": "fixture-quota-first", "paused": False}
+        self.assertEqual(reception.request(own), (200, []))
+        self.assertEqual(dentist.request(own)[0], 403)
+        self.assertEqual(
+            operator.request(cycle_path, "PUT", interval)[1]["code"], "quota_conflict"
+        )
+        for bad in (None, "fixture-valido\n", "AC" + "0" * 32):
+            self.assertEqual(
+                operator.request(
+                    f"{ops}/account", "PUT", dict(account, subaccount=bad)
+                )[1]["code"],
+                "quota_subaccount",
+            )
+        self.assertEqual(operator.request(f"{ops}/account", "PUT", account)[0], 204)
+        self.assertEqual(operator.request(f"{ops}/account", "PUT", account)[0], 204)
+        self.assertEqual(
+            operator.request(
+                f"{ops}/account", "PUT", dict(account, subaccount="fixture-outro")
+            )[1]["code"],
+            "quota_subaccount",
+        )
+        self.assertEqual(
+            operator.request(f"{other_ops}/account", "PUT", account)[1]["code"],
+            "quota_conflict",
+        )
+        empty_cycle = f"{ops}/cycles/{'0' * 8}-0000-0000-0000-{'0' * 12}"
+        self.assertEqual(
+            operator.request(empty_cycle, "PUT", interval)[1]["code"], "quota_cycle"
+        )
+        for bad in (
+            dict(interval, startsAt="0001-01-01T00:00:00Z"),
+            dict(interval, capacity=0),
+            dict(interval, capacity=801),
+            dict(interval, endsAt=interval["startsAt"]),
+        ):
+            self.assertEqual(
+                operator.request(cycle_path, "PUT", bad)[1]["code"], "quota_cycle"
+            )
+        self.assertEqual(operator.request(cycle_path, "PUT", interval)[0], 204)
+        self.assertEqual(operator.request(cycle_path, "PUT", interval)[0], 204)
+        self.assertEqual(
+            operator.request(cycle_path, "PUT", dict(interval, capacity=2))[1]["code"],
+            "quota_cycle",
+        )
+        self.assertEqual(
+            operator.request(f"{ops}/cycles/{uuid4()}", "PUT", interval)[1]["code"],
+            "quota_conflict",
+        )
+        self.assertEqual(operator.request(f"{other_ops}/cycles/{cycle}")[0], 404)
+        self.assertEqual(clinic.client.request(own)[1][0]["alert"], "normal")
+        self.assertEqual(other.client.request(own), (200, []))
+
+        browser_slots = clinic.availability()[1]
+        status, booking = clinic.client.request(
+            "/appointments",
+            "POST",
+            {
+                "context": clinic.context(),
+                "start": browser_slots["slots"][0]["start"],
+                "quoteKey": browser_slots["quote"]["key"],
+            },
+        )
+        self.assertEqual(status, 201, booking)
+        appointment = booking["id"]
+        channel = f"/operations/clinics/{clinic.clinic}/whatsapp"
+        self.assertEqual(
+            operator.request(
+                channel, "PUT", {"sender": "+12025550128", "enabled": True}
+            )[0],
+            204,
+        )
+        postgres(
+            f"UPDATE odonto.patients SET whatsapp=true WHERE id='{clinic.patient}';"
+        )
+
+        def queue(kind, *, due=True):
+            run_at = "now()" if due else "now()+interval '1 day'"
+            return int(
+                postgres(f"""
+                INSERT INTO odonto.whatsapp_jobs (clinic_id,appointment_id,kind,starts_at,run_at)
+                SELECT clinic_id,id,'{kind}',starts_at,{run_at} FROM odonto.appointments WHERE id='{appointment}'
+                RETURNING id;
+            """)
+            )
+
+        def outcome(job, expected):
+            check = f"SELECT state FROM odonto.whatsapp_jobs WHERE id={job}"
+            self.assertEqual(await_query(check, expected), expected)
+
+        def reconcile(job, state, cost=5000, statement="fixture-line1"):
+            return operator.request(
+                f"{cycle_path}/deliveries/{job}",
+                "PUT",
+                {"state": state, "costMicroUsd": cost, "statementRef": statement},
+            )
+
+        baseline = len(sent_messages())
+        self.assertEqual(
+            operator.request(f"{ops}/account", "PUT", dict(account, paused=True))[0],
+            204,
+        )
+        self.assertTrue(clinic.client.request(own)[1][0]["paused"])
+        outcome(queue("receipt"), "quota_blocked")
+        self.assertEqual(operator.request(f"{ops}/account", "PUT", account)[0], 204)
+
+        rejected = queue("reschedule")
+        outcome(rejected, "failed")
+        self.assertEqual(clinic.client.request(own)[1][0]["available"], 1)
+        self.assertEqual(reconcile(rejected, "released", cost=1000)[0], 204)
+        self.assertEqual(
+            reconcile(rejected, "accepted")[1]["code"], "quota_reconciliation"
+        )
+
+        uncertain = queue("receipt")
+        outcome(uncertain, "review")
+        self.assertEqual(clinic.client.request(own)[1][0]["alert"], "limit")
+        outcome(queue("reminder"), "quota_blocked")
+        self.assertEqual(
+            reconcile(uncertain, "invalid")[1]["code"], "quota_reconciliation"
+        )
+        for cost, statement in (
+            (None, "fixture-line2"),
+            (-1, "fixture-line2"),
+            (100000000001, "fixture-line2"),
+            (5000, None),
+            (5000, "invalid"),
+        ):
+            self.assertEqual(
+                reconcile(uncertain, "released", cost, statement)[1]["code"],
+                "quota_reconciliation",
+            )
+        self.assertEqual(
+            reconcile(uncertain, "released", statement="fixture-line1")[1]["code"],
+            "quota_conflict",
+        )
+        self.assertEqual(reconcile(9999, "released")[0], 404)
+        self.assertEqual(
+            reconcile(uncertain, "released", statement="fixture-line2")[0], 204
+        )
+        self.assertEqual(
+            reconcile(uncertain, "released", statement="fixture-line2")[0], 204
+        )
+        outcome(uncertain, "failed")
+        self.assertEqual(clinic.client.request(own)[1][0]["available"], 1)
+
+        postgres(
+            f"INSERT INTO odonto.whatsapp_opt_out (clinic_id,phone,created_at) VALUES ('{clinic.clinic}','+5511911112222',now());"
+        )
+        outcome(queue("receipt"), "superseded")
+        self.assertEqual(clinic.client.request(own)[1][0]["available"], 1)
+        postgres(
+            f"DELETE FROM odonto.whatsapp_opt_out WHERE clinic_id='{clinic.clinic}';"
+        )
+
+        jobs = [queue("reminder", due=False), queue("reminder", due=False)]
+
+        def reserve(job):
+            return postgres(
+                f"SELECT odonto.reserve_whatsapp_quota('{clinic.clinic}',{job},now());"
+            )
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            concurrent = list(executor.map(reserve, jobs))
+        self.assertCountEqual(concurrent, ["held", "blocked"])
+        winner = jobs[concurrent.index("held")]
+        self.assertEqual(reserve(winner), "retained")
+        postgres(f"UPDATE odonto.whatsapp_jobs SET run_at=now() WHERE id={winner};")
+        outcome(winner, "review")
+        self.assertEqual(
+            reconcile(winner, "released", statement="fixture-line3")[0], 204
+        )
+
+        accepted = queue("reminder")
+        outcome(accepted, "simulated")
+        report = operator.request(cycle_path)[1]
+        self.assertEqual(
+            (
+                report["accepted"],
+                report["released"],
+                report["costPending"],
+                report["costMicroUsd"],
+            ),
+            (1, 3, 1, 11000),
+        )
+        for job, expected in ((accepted, "simulated"), (rejected, "failed")):
+            postgres(f"UPDATE odonto.whatsapp_jobs SET state='pending' WHERE id={job};")
+            outcome(job, expected)
+        self.assertEqual(
+            reconcile(accepted, "accepted", statement="fixture-line4")[0], 204
+        )
+        self.assertEqual(operator.request(cycle_path)[1]["costMicroUsd"], 16000)
+        self.assertNotIn("subaccount", clinic.client.request(own)[1][0])
+
+        # No early top-up. A later consecutive cycle is considered only after its start.
+        adjacent = dict(
+            interval,
+            startsAt=interval["endsAt"],
+            endsAt=(now + timedelta(days=2)).isoformat(),
+        )
+        adjacent_path = f"{ops}/cycles/{uuid4()}"
+        self.assertEqual(operator.request(adjacent_path, "PUT", adjacent)[0], 204)
+        self.assertEqual(clinic.client.request(own)[1][0]["available"], 0)
+        boundary_job = queue("receipt", due=False)
+        boundary = adjacent["startsAt"]
+        self.assertEqual(
+            postgres(
+                f"SELECT odonto.reserve_whatsapp_quota('{clinic.clinic}',{boundary_job},'{boundary}');"
+            ),
+            "held",
+        )
+        self.assertEqual(operator.request(adjacent_path)[1]["pendingReview"], 1)
+        self.assertEqual(operator.request(cycle_path)[1]["pendingReview"], 0)
+        self.assertEqual(len(sent_messages()), baseline)
 
     def test_WAP_10_rejects_bad_callback_signature_and_wrong_sender_or_account(self):
         sample = {

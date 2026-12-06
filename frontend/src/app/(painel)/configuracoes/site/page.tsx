@@ -10,7 +10,7 @@ export default function Page() {
   const editable = summary.billing.canOperate;
   return (
     <>
-      <ClinicSiteEditor editable={editable} />
+      <ClinicSiteEditor editable={editable} includeDomainExits />
       <DomainQuotes editable={editable} />
     </>
   );

@@ -8,10 +8,15 @@ from urllib.parse import parse_qs, urlsplit
 
 resources = {}
 reads = {}
+writes = {}
 changed = Condition()
 
 
 class Handler(BaseHTTPRequestHandler):
+    def log_request(self, code="-", size="-"):
+        endpoint = urlsplit(self.path).path.lstrip("/").partition("/")[0]
+        self.log_message("%s /%s %s", self.command, endpoint, str(code))
+
     def reply(self, status, value):
         payload = json.dumps(value).encode()
         self.send_response(status)
@@ -23,10 +28,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             self.reply(200, {"ready": True})
-        elif self.path.startswith("/fixtures/read-count?"):
+        elif self.path.startswith(("/fixtures/read-count?", "/fixtures/write-count?")):
             path = parse_qs(urlsplit(self.path).query)["path"][0]
             with changed:
-                count = reads.get(path, 0)
+                counters = (
+                    reads if self.path.startswith("/fixtures/read-count?") else writes
+                )
+                count = counters.get(path, 0)
             self.reply(200, count)
         elif self.headers.get("Authorization") != "Bearer fixture-token":
             self.reply(401, {})
@@ -35,6 +43,17 @@ class Handler(BaseHTTPRequestHandler):
         else:
             with changed:
                 reads[self.path] = reads.get(self.path, 0) + 1
+                identifier = self.path.removeprefix("/preapproval/")
+                if (
+                    writes.get(self.path, 0)
+                    and resources.get(f"/fixtures/cancel-behavior/{identifier}")
+                    == "timeout_after_commit"
+                ):
+                    changed.wait_for(
+                        lambda: f"/fixtures/release-cancel-read/{identifier}"
+                        in resources,
+                        timeout=6,
+                    )
                 status, value = (
                     (200, resources[self.path]) if self.path in resources else (404, {})
                 )
@@ -69,13 +88,52 @@ class Handler(BaseHTTPRequestHandler):
             if not released:
                 self.reply(503, {})
                 return
+        checkout_url = f"https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id={identifier}"
+        with changed:
+            resources[f"/preapproval/{identifier}"] = {
+                "id": identifier,
+                "collector_id": 7,
+                "external_reference": data["external_reference"],
+                "status": "pending",
+            }
         self.reply(
             201,
             {
                 "id": identifier,
-                "init_point": f"https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id={identifier}",
+                "init_point": checkout_url,
             },
         )
+
+    def do_PUT(self):
+        if (
+            not self.path.startswith("/preapproval/")
+            or self.headers.get("Authorization") != "Bearer fixture-token"
+        ):
+            self.reply(404, {})
+            return
+        if json.loads(self.request_body()) != {"status": "canceled"}:
+            self.reply(400, {})
+            return
+        identifier = self.path.removeprefix("/preapproval/")
+        with changed:
+            writes[self.path] = writes.get(self.path, 0) + 1
+            current = resources.get(self.path)
+            behavior = resources.get(f"/fixtures/cancel-behavior/{identifier}")
+            if current is not None and behavior != "still_pending":
+                current = {**current, "status": "canceled"}
+                resources[self.path] = current
+            if behavior == "timeout_after_commit":
+                changed.wait_for(
+                    lambda: f"/fixtures/release-cancel/{identifier}" in resources,
+                    timeout=9,
+                )
+        if current is None:
+            self.reply(404, {})
+        else:
+            try:
+                self.reply(200, current)
+            except (BrokenPipeError, ConnectionResetError):
+                return
 
     def request_body(self):
         if self.headers.get("Transfer-Encoding") != "chunked":

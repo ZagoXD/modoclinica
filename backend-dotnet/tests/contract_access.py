@@ -25,7 +25,7 @@ PUBLIC_OPERATIONS = {
 
 
 def contract_probe(method, template):
-    values = {"id": PLACEHOLDER_ID, "weekday": "1", "day": "2026-01-10"}
+    values = {"id": PLACEHOLDER_ID, "weekday": "1", "jobId": "1", "day": "2026-01-10"}
     path = re.sub(r"\{(\w+)\}", lambda m: values.get(m[1], PLACEHOLDER_ID), template)
     if template == "/notifications/{id}/read":
         path = "/notifications/1/read"
@@ -197,9 +197,15 @@ class RoleBoundaryContract(unittest.TestCase):
 
 
 ADMIN_ROUTES = {
+    "V2-22",
+    "V2-23",
+    "V2-24",
     "V2-16",
     "V2-17",
     "V2-18",
+    "V2-28",
+    "V2-29",
+    "V2-30",
     "ID-02",
     "ID-03",
     "ID-04",
@@ -238,7 +244,23 @@ ADMIN_ROUTES = {
     "GV-09",
     "GV-10",
 }
-OPERATOR_ROUTES = {"CM-03", "CM-05", "CM-06", "CM-07", "GV-11"}
+OPERATOR_ROUTES = {
+    "V2-25",
+    "V2-26",
+    "V2-27",
+    "CM-03",
+    "CM-05",
+    "CM-06",
+    "CM-07",
+    "GV-11",
+    "V2-31",
+    "V2-32",
+    "V2-33",
+    "V2-35",
+    "V2-36",
+    "V2-37",
+    "V2-38",
+}
 
 
 def role_case(method, template, role):

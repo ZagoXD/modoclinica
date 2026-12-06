@@ -6,6 +6,11 @@ services:
       Billing__UseLocalProviderFixture: "false"
       WhatsApp__ProductionDemoEnabled: "true"
       WhatsApp__UseLocalProviderFixture: "true"
+      WhatsApp__LinkFixtureClinicId: 10000000-0000-4000-8000-000000000002
+      WhatsApp__LinkFixtureSender: "+12025550118"
+      WhatsApp__LinkFixtureSource: clinic_number
+      WhatsApp__QuotaFixtureResult__receipt: uncertain
+      WhatsApp__QuotaFixtureResult__reschedule: rejected
       WhatsApp__AccountSid: AC00000000000000000000000000000001
       WhatsApp__AuthToken: fixture-twilio-token
       WhatsApp__Sender: "+12025550101"

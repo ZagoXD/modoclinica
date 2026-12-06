@@ -24,12 +24,50 @@ As operações abaixo compõem o contrato publicado pela stack local. O callback
 | V2-18 | `PUT /api/v1/clinic/billing/profile` | Administrador. Atualiza o perfil fiscal sem refazer os snapshots de tentativas anteriores. |
 | V2-19 | `GET /api/v1/clinic/whatsapp/inbox` | Administração e recepção da própria clínica. Lista as mensagens abertas e não expiradas, em ordem de chegada. |
 | V2-20 | `PUT /api/v1/clinic/whatsapp/inbox/{id}/resolve` | Administração e recepção da própria clínica quando a operação está disponível. Marca o item como resolvido de forma idempotente. |
+| V2-21 | `POST /api/v1/clinic/billing/checkouts/{id}/cancel` | Administrador da própria clínica no Mercado Pago Teste, fora da demonstração. |
+| V2-22 | `GET /api/v1/clinic/whatsapp/line-orders` | Administrador. Consulta suas solicitações de linha simuladas. |
+| V2-23 | `POST /api/v1/clinic/whatsapp/line-orders` | Administrador. Solicita cotação simulada para um DDD. |
+| V2-24 | `POST /api/v1/clinic/whatsapp/line-orders/{id}/accept` | Administrador. Aceita a versão vigente da cotação local. |
+| V2-25 | `POST /api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/quote` | Operação. Publica ou renova cotação simulada. |
+| V2-26 | `POST /api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/provision` | Operação. Simula provisionamento após aceite, conferência e limite. |
+| V2-27 | `DELETE /api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}` | Operação. Encerra a solicitação local de forma idempotente. |
 | PUB-07 | `GET /api/v1/clinic/site/quotes` | Administrador. Consulta as cotações de domínio da própria clínica. |
 | PUB-08 | `POST /api/v1/clinic/site/quotes/{quoteId}/accept` | Administrador fora da demonstração. Registra o aceite da versão vigente. |
 | PUB-09 | `POST /api/v1/operations/clinics/{clinicId}/site/quotes` | Operação. Registra nova cotação avulsa para a clínica. |
 | PUB-10 | `POST /api/v1/operations/clinics/{clinicId}/site/quotes/{quoteId}/settlement` | Operação. Registra a conferência de uma cobrança avulsa aceita. |
 | PUB-11 | `DELETE /api/v1/operations/clinics/{clinicId}/site/quotes/{quoteId}` | Operação. Retira uma cotação sem conciliação. |
+| PUB-12 | `GET /api/v1/clinic/site/exits` | Administrador. Histórico de transferências e encerramentos da própria clínica. |
+| PUB-13 | `POST /api/v1/clinic/site/exits` | Administrador. Solicita saída e suspende a publicação do hostname. |
+| PUB-14 | `GET /api/v1/operations/clinics/{clinicId}/site/exits` | Operação. Consulta pedidos da clínica indicada. |
+| PUB-15 | `POST /api/v1/operations/clinics/{clinicId}/site/exits/{id}/complete` | Operação. Confere a referência do registrador e libera a reserva do hostname. |
+
+O cancelamento devolve `202` com `state=pending` e `Location: /api/v1/clinic/billing/checkout` enquanto aguarda confirmação. Repetir a solicitação durante a espera preserva o mesmo trabalho. O cancelamento confirmado devolve `200` com `state=cancelled`. O GET de checkout expõe `cancellationState` como `pending`, `cancelled` ou `review` após uma solicitação. O campo `canCancel=true` indica que o painel pode oferecer o cancelamento ou solicitar nova verificação após `review`. Uma tentativa de outra clínica ou um ambiente fora do modo Teste devolve `404`. Uma tentativa ainda sem vínculo verificável ou uma clínica de demonstração devolve `409`.
 
 Callbacks de status e inbound da Twilio são habilitados em produção exclusivamente para o ensaio configurado, com assinatura, conta, remetente, destinatário e concessão válidos.
 
 A caixa humana classifica texto recebido como `message` e botões de confirmação sem associação inequívoca como `confirmation_review`. No piloto sintético, o contato e o texto ficam cifrados por clínica e expiram em sete dias. Comandos de saída continuam no opt-out. A visualização e a resolução permanecem internas.
+
+## Vínculo assistido de remetente existente
+
+| Caso | Operação | Acesso |
+| --- | --- | --- |
+| V2-28 | `GET /api/v1/clinic/whatsapp/sender-link` | Administrador. Consulta o estado do último pedido da própria clínica. |
+| V2-29 | `POST /api/v1/clinic/whatsapp/sender-link` | Administrador. Registra pedido idempotente com número E.164 e origem `clinic_number` ou `existing_twilio`. |
+| V2-30 | `DELETE /api/v1/clinic/whatsapp/sender-link/{id}` | Administrador. Desvinculação idempotente do registro da própria clínica. |
+| V2-31 | `GET /api/v1/operations/clinics/{clinicId}/whatsapp/sender-link` | Operação. Consulta o último pedido da clínica identificada. |
+| V2-32 | `POST /api/v1/operations/clinics/{clinicId}/whatsapp/sender-link/{id}/verify` | Operação. Confirma titularidade contra o fixture independente vinculado à clínica, ao número e à origem. |
+| V2-33 | `POST /api/v1/operations/clinics/{clinicId}/whatsapp/sender-link/{id}/decision` | Operação. Aprova pedido verificado ou rejeita pedido pendente ou verificado. |
+
+O contrato está habilitado em Development. A leitura retorna uma lista com zero ou um registro. Um pedido idêntico aberto devolve o mesmo identificador. A desvinculação libera outro pedido e preserva a trilha de auditoria. A aprovação local registra a decisão de operação. Cadastro externo, OTP, migração de WABA e alteração dos canais de envio dependem da homologação real.
+
+## Franquia WhatsApp simulada
+
+| Caso | Operação | Acesso |
+| --- | --- | --- |
+| V2-34 | `GET /api/v1/clinic/whatsapp/quota` | Administração e recepção da própria clínica. Consulta o ciclo vigente e o saldo. |
+| V2-35 | `PUT /api/v1/operations/clinics/{clinicId}/whatsapp/quota/account` | Operação. Associa uma subconta sintética exclusiva e altera sua pausa. |
+| V2-36 | `PUT /api/v1/operations/clinics/{clinicId}/whatsapp/quota/cycles/{cycleId}` | Operação. Registra ciclo sintético sem sobreposição. |
+| V2-37 | `GET /api/v1/operations/clinics/{clinicId}/whatsapp/quota/cycles/{cycleId}` | Operação. Relatório por ciclo e subconta, com custo em milionésimos de dólar. |
+| V2-38 | `PUT /api/v1/operations/clinics/{clinicId}/whatsapp/quota/cycles/{cycleId}/deliveries/{jobId}` | Operação. Concilia uma entrega do simulador com resultado, custo e referência sintética. |
+
+Rotas de Development. Um envio aceito ocupa o crédito, ainda que venha a falhar na entrega. Uma recusa definitiva anterior ao aceite libera o crédito. A incerteza mantém o crédito reservado até a conciliação. Operações da demonstração real usam um teto independente de três tentativas.

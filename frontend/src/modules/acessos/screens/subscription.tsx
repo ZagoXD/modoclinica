@@ -12,7 +12,7 @@ import {
   Select,
   SkeletonText,
 } from "@/design-system";
-import { api, type ApiSchema, useResource } from "@/shared/api";
+import { api, ApiError, type ApiSchema, useResource } from "@/shared/api";
 import { useSubscription } from "../api/access";
 import { dateTime, money, statuses } from "@/shared/lib";
 
@@ -181,6 +181,8 @@ function TestCheckout() {
   const checkout = useResource<ApiSchema<"CheckoutView">>(checkoutRoute);
   const [error, setError] = useState<Error>();
   const [busy, setBusy] = useState(false);
+  const [confirmCancellation, setConfirmCancellation] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [attemptId] = useState(() => globalThis.crypto.randomUUID());
   const current = checkout.data;
 
@@ -207,6 +209,24 @@ function TestCheckout() {
     }
   }
 
+  async function cancelCheckout(checkoutId: string) {
+    setError(undefined);
+    setCancelling(true);
+    try {
+      await api(`/clinic/billing/checkouts/${checkoutId}/cancel`, "POST");
+      setConfirmCancellation(false);
+      checkout.reload();
+    } catch (cause) {
+      setError(
+        cause instanceof ApiError
+          ? cause
+          : new Error("Não foi possível solicitar o cancelamento."),
+      );
+    } finally {
+      setCancelling(false);
+    }
+  }
+
   return (
     <section aria-label="Checkout de teste">
       <h3>Checkout de teste</h3>
@@ -225,7 +245,7 @@ function TestCheckout() {
       {current?.state === "pending" ? (
         <>
           <p>Aguardando confirmação de pagamento.</p>
-          {current.checkoutUrl ? (
+          {current.checkoutUrl && !current.cancellationState ? (
             <a className="btn btn-primary" href={current.checkoutUrl}>
               Abrir Mercado Pago
             </a>
@@ -244,6 +264,56 @@ function TestCheckout() {
             Atualizar status
           </Button>
         </>
+      ) : null}
+      {current?.cancellationState === "pending" ? (
+        <p role="status">
+          Cancelamento aguardando confirmação do Mercado Pago.
+        </p>
+      ) : null}
+      {current?.cancellationState === "review" ? (
+        <p role="status">
+          Cancelamento em revisão. A renovação ainda pode estar ativa.
+        </p>
+      ) : null}
+      {current?.state === "approved" &&
+      (current.cancellationState === "pending" ||
+        current.cancellationState === "review") ? (
+        <Button variant="secondary" onClick={checkout.reload}>
+          Atualizar status
+        </Button>
+      ) : null}
+      {!checkout.pending && current?.canCancel ? (
+        confirmCancellation ? (
+          <div role="group" aria-label="Confirmar cancelamento da assinatura">
+            <p>
+              O cancelamento interrompe a renovação após a confirmação do
+              Mercado Pago. O período já pago é preservado.
+            </p>
+            <Button
+              variant="danger"
+              loading={cancelling}
+              onClick={() => void cancelCheckout(current.id)}
+            >
+              Confirmar cancelamento
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={cancelling}
+              onClick={() => setConfirmCancellation(false)}
+            >
+              Voltar
+            </Button>
+          </div>
+        ) : (
+          <Button
+            variant="secondary"
+            onClick={() => setConfirmCancellation(true)}
+          >
+            {current.cancellationState === "review"
+              ? "Solicitar nova verificação"
+              : "Cancelar renovação"}
+          </Button>
+        )
       ) : null}
       {offers.data &&
       !checkout.pending &&

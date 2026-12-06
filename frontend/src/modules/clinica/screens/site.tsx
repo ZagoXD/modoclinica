@@ -14,10 +14,17 @@ import {
 } from "@/design-system";
 import { api, ApiError, type ApiSchema, useResource } from "@/shared/api";
 import { SitePresentation } from "../ui/site-presentation";
+import { DomainExits } from "./domain-exits";
 
 const root = "/clinic/site";
 
-export function ClinicSiteEditor({ editable }: { editable: boolean }) {
+export function ClinicSiteEditor({
+  editable,
+  includeDomainExits = false,
+}: {
+  editable: boolean;
+  includeDomainExits?: boolean;
+}) {
   const site = useResource<ApiSchema<"ClinicSiteView">>(root);
   const [error, setError] = useState<Error>();
   const [action, setAction] = useState<string>();
@@ -57,138 +64,150 @@ export function ClinicSiteEditor({ editable }: { editable: boolean }) {
     site.error instanceof ApiError && site.error.status === 404;
   const draft = site.data?.draft;
   return (
-    <Card title="Site da clínica">
-      {site.pending ? <SkeletonText /> : null}
-      {unavailable ? (
-        <p>A operação ainda precisa vincular um domínio à clínica.</p>
-      ) : null}
-      <Fault error={error ?? (unavailable ? undefined : site.error)} />
-      {notice ? <Alert tone="success">{notice}</Alert> : null}
-      {site.data ? (
-        <>
-          <p>
-            {site.data.hostname} ·{" "}
-            {site.data.verified
-              ? "Domínio verificado"
-              : "Aguardando verificação"}
-          </p>
-          <form aria-label="Rascunho do site" onSubmit={submit}>
-            <Field label="Nome público" required>
-              {(control) => (
-                <Input
-                  {...control}
-                  name="name"
-                  defaultValue={draft?.name ?? ""}
-                  maxLength={120}
-                  disabled={!editable}
-                />
-              )}
-            </Field>
-            <Field label="Apresentação" required>
-              {(control) => (
-                <Textarea
-                  {...control}
-                  name="intro"
-                  defaultValue={draft?.intro ?? ""}
-                  maxLength={600}
-                  disabled={!editable}
-                />
-              )}
-            </Field>
-            <Field label="Layout" required>
-              {(control) => (
-                <Select
-                  {...control}
-                  name="layout"
-                  defaultValue={draft?.layout ?? "essencial"}
-                  disabled={!editable}
-                >
-                  <option value="essencial">Essencial</option>
-                  <option value="clareza">Clareza</option>
-                </Select>
-              )}
-            </Field>
-            <Field
-              label="Telefone público"
-              hint="Use o formato internacional com + e DDD."
-            >
-              {(control) => (
-                <Input
-                  {...control}
-                  name="phone"
-                  type="tel"
-                  defaultValue={draft?.phone ?? ""}
-                  maxLength={16}
-                  disabled={!editable}
-                />
-              )}
-            </Field>
-            <Field label="Endereço público">
-              {(control) => (
-                <Input
-                  {...control}
-                  name="address"
-                  defaultValue={draft?.address ?? ""}
-                  maxLength={220}
-                  disabled={!editable}
-                />
-              )}
-            </Field>
-            <Field label="Serviços exibidos">
-              {(control) => (
-                <Textarea
-                  {...control}
-                  name="services"
-                  defaultValue={draft?.services ?? ""}
-                  maxLength={850}
-                  disabled={!editable}
-                />
-              )}
-            </Field>
-            {editable ? (
-              <Button
-                type="submit"
-                loading={action === "Rascunho salvo"}
-                disabled={Boolean(action)}
+    <>
+      <Card title="Site da clínica">
+        {site.pending ? <SkeletonText /> : null}
+        {unavailable ? (
+          <p>A operação ainda precisa vincular um domínio à clínica.</p>
+        ) : null}
+        <Fault error={error ?? (unavailable ? undefined : site.error)} />
+        {notice ? <Alert tone="success">{notice}</Alert> : null}
+        {site.data ? (
+          <>
+            {site.data.hostname ? (
+              <p>
+                {site.data.hostname} ·{" "}
+                {site.data.verified
+                  ? "Domínio verificado"
+                  : "Aguardando verificação"}
+              </p>
+            ) : (
+              <p>A operação ainda precisa vincular um domínio à clínica.</p>
+            )}
+            <form aria-label="Rascunho do site" onSubmit={submit}>
+              <Field label="Nome público" required>
+                {(control) => (
+                  <Input
+                    {...control}
+                    name="name"
+                    defaultValue={draft?.name ?? ""}
+                    maxLength={120}
+                    disabled={!editable}
+                  />
+                )}
+              </Field>
+              <Field label="Apresentação" required>
+                {(control) => (
+                  <Textarea
+                    {...control}
+                    name="intro"
+                    defaultValue={draft?.intro ?? ""}
+                    maxLength={600}
+                    disabled={!editable}
+                  />
+                )}
+              </Field>
+              <Field label="Layout" required>
+                {(control) => (
+                  <Select
+                    {...control}
+                    name="layout"
+                    defaultValue={draft?.layout ?? "essencial"}
+                    disabled={!editable}
+                  >
+                    <option value="essencial">Essencial</option>
+                    <option value="clareza">Clareza</option>
+                  </Select>
+                )}
+              </Field>
+              <Field
+                label="Telefone público"
+                hint="Use o formato internacional com + e DDD."
               >
-                Salvar rascunho
+                {(control) => (
+                  <Input
+                    {...control}
+                    name="phone"
+                    type="tel"
+                    defaultValue={draft?.phone ?? ""}
+                    maxLength={16}
+                    disabled={!editable}
+                  />
+                )}
+              </Field>
+              <Field label="Endereço público">
+                {(control) => (
+                  <Input
+                    {...control}
+                    name="address"
+                    defaultValue={draft?.address ?? ""}
+                    maxLength={220}
+                    disabled={!editable}
+                  />
+                )}
+              </Field>
+              <Field label="Serviços exibidos">
+                {(control) => (
+                  <Textarea
+                    {...control}
+                    name="services"
+                    defaultValue={draft?.services ?? ""}
+                    maxLength={850}
+                    disabled={!editable}
+                  />
+                )}
+              </Field>
+              {editable ? (
+                <Button
+                  type="submit"
+                  loading={action === "Rascunho salvo"}
+                  disabled={Boolean(action)}
+                >
+                  Salvar rascunho
+                </Button>
+              ) : null}
+            </form>
+            {draft ? (
+              <details>
+                <summary>Prévia do rascunho salvo</summary>
+                <SitePresentation content={draft} preview />
+              </details>
+            ) : null}
+            {editable && site.data.verified && draft ? (
+              <Button
+                variant="secondary"
+                disabled={Boolean(action)}
+                onClick={() =>
+                  change("Site publicado", () =>
+                    api(root + "/publication", "POST"),
+                  )
+                }
+              >
+                Publicar site
               </Button>
             ) : null}
-          </form>
-          {draft ? (
-            <details>
-              <summary>Prévia do rascunho salvo</summary>
-              <SitePresentation content={draft} preview />
-            </details>
-          ) : null}
-          {editable && site.data.verified && draft ? (
-            <Button
-              variant="secondary"
-              disabled={Boolean(action)}
-              onClick={() =>
-                change("Site publicado", () =>
-                  api(root + "/publication", "POST"),
-                )
-              }
-            >
-              Publicar site
-            </Button>
-          ) : null}
-          {editable && site.data.publishedAt ? (
-            <Button
-              variant="ghost"
-              disabled={Boolean(action)}
-              onClick={() =>
-                change("Publicação anterior restaurada", () =>
-                  api(root + "/rollback", "POST"),
-                )
-              }
-            >
-              Restaurar publicação anterior
-            </Button>
-          ) : null}
-        </>
+            {editable && site.data.publishedAt ? (
+              <Button
+                variant="ghost"
+                disabled={Boolean(action)}
+                onClick={() =>
+                  change("Publicação anterior restaurada", () =>
+                    api(root + "/rollback", "POST"),
+                  )
+                }
+              >
+                Restaurar publicação anterior
+              </Button>
+            ) : null}
+          </>
+        ) : null}
+      </Card>
+      {includeDomainExits && !unavailable ? (
+        <DomainExits
+          hostname={site.data?.hostname ?? null}
+          onRequested={site.reload}
+        />
       ) : null}
-    </Card>
+    </>
   );
 }

@@ -108,7 +108,8 @@ internal sealed class WhatsAppDispatch(
 
         if (job.Mode == "simulator")
         {
-            await Mark(db, tx, next.Id, "simulated");
+            var simulated = await WhatsAppQuota.Simulate(db, tx, next.ClinicId, next.Id, job.Kind, configuration, now);
+            await Mark(db, tx, next.Id, simulated);
             await tx.CommitAsync(token);
             return;
         }

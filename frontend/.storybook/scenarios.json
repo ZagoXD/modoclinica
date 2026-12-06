@@ -324,6 +324,12 @@
     "cases": ["Checkout De Teste"]
   },
   {
+    "story": "módulos-acessos--cancelamento-solicitado-no-painel",
+    "cases": [
+      "V2-21 confirmação, falha recuperável, pendência, revisão e cancelamento confirmado"
+    ]
+  },
+  {
     "story": "módulos-acessos--demonstracao-ate-data",
     "cases": ["Demonstracao Ate Data"]
   },
@@ -362,6 +368,18 @@
   {
     "story": "módulos-site-da-clínica--previa-sem-dominio-verificado",
     "cases": ["Previa Sem Dominio Verificado"]
+  },
+  {
+    "story": "módulos-site-da-clínica--rascunho-apos-encerramento",
+    "cases": ["Rascunho Apos Encerramento"]
+  },
+  {
+    "story": "módulos-saída-de-domínio--retenta-encerramento",
+    "cases": ["Retenta Encerramento"]
+  },
+  {
+    "story": "módulos-saída-de-domínio--consulta-transferencia-concluida",
+    "cases": ["Consulta Transferencia Concluida"]
   },
   {
     "story": "módulos-site-da-clínica-apresentação--site-com-contato",
@@ -938,5 +956,68 @@
   {
     "story": "componentes-de-domínio-agenda-caixa-whatsapp--troca-de-clinica",
     "cases": ["Troca De Clinica"]
+  },
+  {
+    "story": "módulos-linha-dedicada--solicitar-e-aceitar",
+    "cases": ["Solicitar E Aceitar"]
+  },
+  {
+    "story": "módulos-linha-dedicada--somente-leitura",
+    "cases": ["Somente Leitura"]
+  },
+  {
+    "story": "módulos-linha-dedicada--fora-do-simulador",
+    "cases": ["Fora Do Simulador"]
+  },
+  {
+    "story": "módulos-vínculo-de-whatsapp--solicita-e-desvincula",
+    "cases": [
+      "V2-28 indicador de carregamento",
+      "V2-29 recupera falha e solicita",
+      "V2-30 recupera falha e desvincula"
+    ]
+  },
+  {
+    "story": "módulos-vínculo-de-whatsapp--leitura-da-aprovacao",
+    "cases": ["V2-33 aprovação disponível em modo leitura"]
+  },
+  {
+    "story": "módulos-vínculo-de-whatsapp--recusa-apos-verificacao",
+    "cases": ["V2-33 recusa libera novo pedido"]
+  },
+  {
+    "story": "módulos-vínculo-de-whatsapp--recupera-consulta",
+    "cases": [
+      "V2-28 recupera erro de leitura",
+      "V2-32 exibe titularidade verificada"
+    ]
+  },
+  {
+    "story": "módulos-vínculo-de-whatsapp--ambiente-sem-simulador",
+    "cases": ["V2-28 esconde o formulário em produção"]
+  },
+  {
+    "story": "módulos-franquia-de-whatsapp--recupera-consulta",
+    "cases": ["V2-34 mostra carregamento e recupera falha da consulta"]
+  },
+  {
+    "story": "módulos-franquia-de-whatsapp--aproxima-do-limite",
+    "cases": ["V2-34 alerta a 80% e mostra envios em revisão"]
+  },
+  {
+    "story": "módulos-franquia-de-whatsapp--limite-atingido",
+    "cases": ["V2-34 orienta atendimento manual com franquia esgotada"]
+  },
+  {
+    "story": "módulos-franquia-de-whatsapp--operacao-pausada",
+    "cases": ["V2-34 indica pausa das automações pela operação"]
+  },
+  {
+    "story": "módulos-franquia-de-whatsapp--sem-ciclo-vigente",
+    "cases": ["V2-34 oculta franquia quando ainda não há ciclo"]
+  },
+  {
+    "story": "módulos-franquia-de-whatsapp--ambiente-sem-simulador",
+    "cases": ["V2-34 permite ambiente sem rotas de simulação"]
   }
 ]

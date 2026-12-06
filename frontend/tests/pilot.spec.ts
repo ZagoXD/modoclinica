@@ -344,6 +344,58 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   await expect(site.getByRole("button", { name: "Publicar site" })).toHaveCount(
     0,
   );
+  const publicHost = "clinica-a.example.test";
+  const verified = await page.request.put(sitePath, {
+    headers: writeHeaders,
+    data: { hostname: publicHost, verified: true },
+  });
+  expect(verified.status()).toBe(200);
+  await admin.reload();
+  await site.getByRole("button", { name: "Publicar site" }).click();
+  await expect(site.getByText("Site publicado")).toBeVisible();
+  const publicHeaders = { host: publicHost };
+  const publicHome = await request.get("/", { headers: publicHeaders });
+  expect(publicHome.status()).toBe(200);
+  expect(publicHome.headers()["x-robots-tag"]).toBe("noindex");
+  expect(await publicHome.text()).toContain(
+    'rel="canonical" href="https://' + publicHost + '/"',
+  );
+  expect(await publicHome.text()).toContain(
+    'name="robots" content="noindex, nofollow"',
+  );
+  const robots = await request.get("/robots.txt", { headers: publicHeaders });
+  expect(await robots.text()).toContain("Allow: /$");
+  expect(await robots.text()).not.toContain("Sitemap:");
+  expect(
+    (await request.get("/sitemap.xml", { headers: publicHeaders })).status(),
+  ).toBe(404);
+
+  const exits = admin.getByRole("region", {
+    name: "Transferência e encerramento do domínio",
+  });
+  await exits.getByLabel("Tipo de pedido").selectOption("closure");
+  await exits
+    .getByRole("button", { name: "Pausar site e solicitar saída" })
+    .click();
+  await expect(exits.getByText(/Aguardando operação/)).toBeVisible();
+  expect((await request.get("/", { headers: publicHeaders })).status()).toBe(
+    404,
+  );
+  const history = await page.request.get(sitePath + "/exits");
+  expect(history.status()).toBe(200);
+  const [exit] = (await history.json()) as { id: string }[];
+  const completed = await page.request.post(
+    sitePath + "/exits/" + exit.id + "/complete",
+    {
+      headers: writeHeaders,
+      data: { registrarReference: "navegador-" + exit.id },
+    },
+  );
+  expect(completed.status()).toBe(200);
+  await admin.reload();
+  await expect(exits.getByText(/Encerramento de .* · Concluído/)).toBeVisible();
+  await expect(site.getByText(/precisa vincular um domínio/)).toBeVisible();
+  await expect(site.getByLabel("Nome público")).toHaveValue("Site de Aceite");
 
   await admin.getByRole("link", { name: "Configurações" }).click();
   await admin.getByRole("button", { name: "Adicionar unidade" }).click();

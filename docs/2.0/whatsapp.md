@@ -32,6 +32,8 @@ Nos fluxos de clínica externa, não prometer portabilidade telefônica, uso sim
 3. No backend, travar pedido e consultar a situação mais recente antes de usar o endpoint de provisionamento na subconta. Registrar identificador da linha e custo. Em timeout, listar os números já provisionados para determinar se a compra ocorreu. Se estoque ou preço mudarem, voltar à cotação sem comprar substituto automaticamente. Se linha comprada e registro WhatsApp falhar, pausar uso, abrir tarefa operacional e decidir correção, devolução ou liberação conforme termos do fornecedor. Conciliar eventual cobrança e reembolso com a clínica.
 4. A linha só é anunciada como **WhatsApp ativo** após a etapa de vínculo e aprovação. Na contratação, estipular quem é o titular da linha e quem paga cada etapa. Manter histórico de pedidos, valores e aceite. Impedir compra se o teto financeiro da plataforma, a conta, a região ou o bundle do cliente estiverem inválidos. Em dev testar inventário, cotação, ordem idempotente, timeout e liberação com adaptador falso.
 
+A solicitação de linha local usa um orçamento de referência simulado. A operação publica a cotação, a clínica aceita a versão vigente e a operação simula o provisionamento após conferir documentos e limite. Uma cotação vence em 24 h. O encerramento libera nova solicitação e preserva auditoria. O simulador gera apenas uma referência interna, sem reservar ou comprar número na Twilio.
+
 ## Jornada de agenda e conversas
 
 - No cadastro do contato, a clínica registra permissão e preferência específica de WhatsApp, com origem, data e política apresentada. Paciente pode sair por palavra-chave ou atendimento da recepção, e a automação para antes do próximo envio. Confirmar número do responsável quando aplicável. A clínica continua podendo agendar e contactar por seus meios autorizados. Usar só dados operacionais necessários, sem diagnóstico, procedimento sensível, anamnese ou prontuário. [Política do WhatsApp Business](https://business.whatsapp.com/policy)
@@ -51,3 +53,17 @@ A caixa humana da Agenda recebe texto e confirmações ambíguas do callback ass
 ## Ensaio com o que já existe
 
 Local e CI usam simulador e relógio controlável. Em dev, o Sandbox da conta paga **My first Twilio account** valida inbound, outbound e callbacks com o celular aderente e limite explícito. O remetente **Luma WA**, já online, pode validar o caminho de produção com destinatário sintético autorizado depois de rotacionar credenciais e aprovar templates apropriados. Manter voz/SMS e os webhooks legados até validar o caminho de troca. A passagem para clientes externos depende do fluxo Tech Provider, limites, credenciais segregadas e aplicação dos requisitos de LGPD, ASVS e política do canal.
+
+## Vínculo assistido no simulador
+
+Em Development, o administrador solicita o vínculo em Configurações, informando o número no formato E.164 e se ele pertence à clínica ou já é um remetente Twilio. A operação usa as rotas V2-31 a V2-33 do [contrato HTTP](contrato-http.md) para consultar, verificar e decidir. O fixture do ensaio Twilio autoriza exclusivamente a clínica sintética configurada, seu número fictício e a origem correspondente. Os mesmos dados no pedido de outra clínica ficam pendentes de verificação.
+
+O comando de teste `python -B backend-dotnet/tests/run_stack.py whatsapp -v` exercita reenvio idempotente de solicitações, pedidos concorrentes, bloqueio de número já reservado, recusa, aprovação e desvinculação. Para ativar a prova sintética em uma instância Development, configure `WhatsApp__LinkFixtureClinicId`, `WhatsApp__LinkFixtureSender` e `WhatsApp__LinkFixtureSource` com dados de uma clínica fictícia. A configuração vazia impede a verificação.
+
+A aprovação fica registrada separadamente do canal de envio. O vínculo real exige homologação de Tech Provider, consentimento da clínica no Embedded Signup e aprovação explícita antes de migrar um remetente ou trocar os webhooks.
+
+## Franquia por subconta no simulador
+
+A operação associa uma subconta sintética exclusiva da clínica e abre ciclos sem sobreposição. As transações da fila reservam por agendamento de envio e mantêm cada crédito ocupado até aceite ou recusa definitiva. Respostas incertas entram em revisão, com reserva preservada e sem novo envio automático. Assinatura suspensa, falta de consentimento, opt-out, agendamento inválido e horário inelegível são avaliados antes da reserva.
+
+Na Agenda, administração e recepção veem saldo, envios em revisão, alerta a partir de 80% e bloqueio ao atingir o teto. A operação pode pausar a subconta. A conciliação local registra o custo em milionésimos de dólar com uma referência por item, incluindo eventual custo de tentativa recusada. As referências impedem duplicação no relatório. Subcontas, saldo e cobranças reais continuam sujeitos ao fluxo comercial e à homologação do provedor. O teto da demonstração real continua independente.

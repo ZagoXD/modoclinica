@@ -392,6 +392,12 @@ class ReleaseContract(TestCase):
         self.assertEqual(status, 200, pending)
         self.assertEqual((pending["state"], pending["amountCents"]), ("pending", 7900))
         self.assertEqual(
+            clinic.client.request(
+                f"/clinic/billing/checkouts/{pending['id']}/cancel", "POST"
+            )[0],
+            404,
+        )
+        self.assertEqual(
             clinic.client.request(route, "POST", dict(payload, plan="clinic"))[0], 409
         )
         other = ClinicFixture()
@@ -449,7 +455,7 @@ class ReleaseContract(TestCase):
         clinic = ClinicFixture()
         lock_name = f"checkout-read-{uuid4()}"
         read_query = """wait_event_type='Lock' AND
-            query LIKE '%FROM odonto.checkout_attempts WHERE clinic_id%ORDER BY created_at DESC,id DESC LIMIT 1%'"""
+            query LIKE '%FROM odonto.checkout_attempts a%ORDER BY a.created_at DESC,a.id DESC LIMIT 1%'"""
         with (
             ThreadPoolExecutor(max_workers=1) as pool,
             postgres_transaction() as execute,
