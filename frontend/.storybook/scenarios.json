@@ -444,6 +444,13 @@
     "cases": ["Rascunho Apos Encerramento"]
   },
   {
+    "story": "módulos-site-da-clínica--desvincula-e-depois-vincula-dominio-demo",
+    "cases": [
+      "V2-52 vincula o domínio reservado após rejeitar outro endereço",
+      "V2-53 desvincula, recupera falha e preserva rascunho"
+    ]
+  },
+  {
     "story": "módulos-saída-de-domínio--retenta-encerramento",
     "cases": ["Retenta Encerramento"]
   },
@@ -1077,7 +1084,8 @@
   {
     "story": "módulos-whatsapp-da-demonstração--vincula-e-pausa",
     "cases": [
-      "WAP-00 recupera falha de consulta e alteração, vincula e pausa o remetente autorizado"
+      "WAP-00 recupera falha de consulta e alteração, vincula e pausa o remetente autorizado",
+      "V2-51 desvincula e retorna à etapa de vínculo após falha de exclusão"
     ]
   },
   {

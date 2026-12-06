@@ -93,6 +93,28 @@ public sealed class ClinicSiteAndMessagingTests
     }
 
     [Theory]
+    [InlineData(false, "demo.example.test", null)]
+    [InlineData(true, null, null)]
+    [InlineData(true, "", null)]
+    [InlineData(true, "demo.example.test", "demo.example.test")]
+    public void DemoHostnameRequiresAReservationForTheCurrentClinic(bool configuredClinic, string? hostname, string? expected)
+    {
+        var clinic = Guid.NewGuid();
+        var configuration = new ConfigurationManager();
+        configuration["App:DemoClinicId"] = (configuredClinic ? clinic : Guid.NewGuid()).ToString();
+        configuration["App:DemoSiteHostname"] = hostname;
+
+        if (expected is null)
+        {
+            Assert.Equal(404, Assert.Throws<ApiException>(() => ClinicSites.DemoHostname(clinic, configuration)).Status);
+        }
+        else
+        {
+            Assert.Equal(expected, ClinicSites.DemoHostname(clinic, configuration));
+        }
+    }
+
+    [Theory]
     [InlineData("Development", null, null, true)]
     [InlineData("Production", "https://dev.modoclinica.com", true, true)]
     [InlineData("Production", "https://dev.modoclinica.com", false, false)]

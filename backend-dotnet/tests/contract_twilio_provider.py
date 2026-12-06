@@ -84,6 +84,7 @@ class TwilioContract(TestCase):
         self.assertEqual(demo.client.request(channel)[0], 404)
         self.assertEqual(outsider.request(channel)[0], 404)
         self.assertEqual(outsider.request(channel, "PUT", {"enabled": True})[0], 404)
+        self.assertEqual(outsider.request(channel, "DELETE")[0], 404)
         self.assertEqual(
             operator.request(grant, "PUT", {"plan": "clinic", "reason": "Painel demo"})[
                 0
@@ -92,35 +93,114 @@ class TwilioContract(TestCase):
         )
         try:
             self.assertEqual(reception.request(channel)[0], 403)
+            self.assertEqual(reception.request(channel, "DELETE")[0], 403)
             self.assertEqual(
                 reception.request(channel, "PUT", {"enabled": True})[0], 403
             )
             self.assertEqual(
                 demo.client.request(channel),
-                (200, {"sender": SENDER, "enabled": False}),
+                (200, {"sender": SENDER, "enabled": False, "linked": False}),
+            )
+            self.assertEqual(
+                demo.client.request(channel, "PUT", {"enabled": False})[1]["linked"],
+                False,
             )
             self.assertEqual(demo.client.request(channel, "PUT", {})[0], 400)
             self.assertEqual(
                 demo.client.request(
                     channel, "PUT", {"enabled": True, "sender": RECIPIENT}
                 ),
-                (200, {"sender": SENDER, "enabled": True}),
-            )
-            self.assertEqual(
-                demo.client.request(channel), (200, {"sender": SENDER, "enabled": True})
-            )
-            self.assertEqual(
-                demo.client.request(channel, "PUT", {"enabled": False}),
-                (200, {"sender": SENDER, "enabled": False}),
+                (200, {"sender": SENDER, "enabled": True, "linked": True}),
             )
             self.assertEqual(
                 demo.client.request(channel),
-                (200, {"sender": SENDER, "enabled": False}),
+                (200, {"sender": SENDER, "enabled": True, "linked": True}),
             )
+            self.assertEqual(
+                demo.client.request(channel, "PUT", {"enabled": False}),
+                (200, {"sender": SENDER, "enabled": False, "linked": True}),
+            )
+            self.assertEqual(
+                demo.client.request(channel),
+                (200, {"sender": SENDER, "enabled": False, "linked": True}),
+            )
+            self.assertEqual(demo.client.request(channel, "DELETE")[0], 204)
+            self.assertEqual(demo.client.request(channel, "DELETE")[0], 204)
+            self.assertEqual(demo.client.request(channel)[1]["linked"], False)
+            self.assertEqual(
+                postgres(
+                    f"SELECT count(*) FROM odonto.whatsapp_channels WHERE clinic_id='{DEMO}';"
+                ),
+                "0",
+            )
+            self.assertEqual(
+                demo.client.request(channel, "PUT", {"enabled": True})[1]["linked"],
+                True,
+            )
+            self.assertEqual(demo.client.request(channel, "DELETE")[0], 204)
         finally:
             self.assertEqual(operator.request(grant, "DELETE")[0], 204)
         self.assertEqual(demo.client.request(channel)[0], 404)
         self.assertEqual(demo.client.request(channel, "PUT", {"enabled": True})[0], 404)
+        self.assertEqual(demo.client.request(channel, "DELETE")[0], 404)
+
+    def test_WAP_01_demo_admin_can_detach_and_rebind_the_reserved_hostname(self):
+        demo = self.demo
+        operator, _, _ = demo.actor_client("operator")
+        reception, _, _ = demo.actor_client("reception")
+        outsider = ClinicFixture().client
+        grant = f"/operations/clinics/{DEMO}/demonstration"
+        domain = "/clinic/site/demo-domain"
+        host = {"hostname": "demo-site.example.test"}
+        public = f"/public/clinic-sites/{host['hostname']}"
+        self.assertEqual(demo.client.request(domain, "PUT", host)[0], 404)
+        self.assertEqual(demo.client.request(domain, "DELETE")[0], 404)
+        self.assertEqual(outsider.request(domain, "PUT", host)[0], 404)
+        self.assertEqual(outsider.request(domain, "DELETE")[0], 404)
+        self.assertEqual(
+            operator.request(grant, "PUT", {"plan": "clinic", "reason": "Site demo"})[
+                0
+            ],
+            200,
+        )
+        try:
+            self.assertEqual(reception.request(domain, "PUT", host)[0], 403)
+            self.assertEqual(reception.request(domain, "DELETE")[0], 403)
+            self.assertEqual(
+                demo.client.request(domain, "PUT", {"hostname": "other.example.test"})[
+                    0
+                ],
+                400,
+            )
+            self.assertEqual(
+                demo.client.request(domain, "PUT", host)[1]["verified"], True
+            )
+            draft = {
+                "name": "Clínica fictícia",
+                "intro": "Rascunho",
+                "layout": "essencial",
+            }
+            self.assertEqual(
+                demo.client.request("/clinic/site/draft", "PUT", draft)[0], 200
+            )
+            self.assertEqual(
+                demo.client.request("/clinic/site/publication", "POST")[0], 200
+            )
+            self.assertEqual(demo.client.request(public)[0], 200)
+            self.assertEqual(demo.client.request(domain, "DELETE")[0], 204)
+            self.assertEqual(demo.client.request(domain, "DELETE")[0], 204)
+            self.assertEqual(demo.client.request(public)[0], 404)
+            removed = demo.client.request("/clinic/site")[1]
+            self.assertIsNone(removed["hostname"])
+            self.assertFalse(removed["verified"])
+            self.assertEqual(removed["draft"]["name"], draft["name"])
+            self.assertEqual(
+                demo.client.request(domain, "PUT", host)[1]["verified"], True
+            )
+            self.assertEqual(demo.client.request(public)[0], 404)
+            self.assertEqual(demo.client.request(domain, "DELETE")[0], 204)
+        finally:
+            self.assertEqual(operator.request(grant, "DELETE")[0], 204)
 
     def test_WAP_08_routes_unmatched_inbound_to_the_tenant_inbox_and_resolves_once(
         self,

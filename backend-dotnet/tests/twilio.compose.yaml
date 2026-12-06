@@ -2,6 +2,8 @@ services:
   api:
     environment:
       App__PublicOrigin: https://modoclinica.com
+      App__DemoSiteHostname: demo-site.example.test
+      App__VerifiedSiteHosts: demo-site.example.test=10000000-0000-4000-8000-000000000002
       Billing__CheckoutMode: disabled
       Billing__UseLocalProviderFixture: "false"
       WhatsApp__ProductionDemoEnabled: "true"

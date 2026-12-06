@@ -13,11 +13,12 @@ export function DemoWhatsApp({ editable }: { editable: boolean }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<Error>();
 
-  async function change(enabled: boolean) {
+  async function change(enabled: boolean | null) {
     setSaving(true);
     setError(undefined);
     try {
-      await api(endpoint, "PUT", { enabled });
+      if (enabled === null) await api(endpoint, "DELETE");
+      else await api(endpoint, "PUT", { enabled });
       channel.reload();
     } catch (cause) {
       setError(cause as Error);
@@ -40,9 +41,13 @@ export function DemoWhatsApp({ editable }: { editable: boolean }) {
       ) : null}
       {current ? (
         <>
-          <p>Remetente Twilio {current.sender}</p>
+          <p>Número Twilio autorizado {current.sender}</p>
           <p role="status">
-            {current.enabled ? "Remetente vinculado" : "Canal pausado"}
+            {current.linked
+              ? current.enabled
+                ? "Remetente vinculado"
+                : "Canal pausado"
+              : "Nenhum remetente vinculado"}
           </p>
           <p>
             O teste usa apenas o destinatário autorizado para esta demonstração.
@@ -53,7 +58,20 @@ export function DemoWhatsApp({ editable }: { editable: boolean }) {
               loading={saving}
               onClick={() => void change(!current.enabled)}
             >
-              {current.enabled ? "Pausar WhatsApp" : "Vincular remetente"}
+              {current.linked
+                ? current.enabled
+                  ? "Pausar WhatsApp"
+                  : "Reativar WhatsApp"
+                : "Vincular remetente"}
+            </Button>
+          ) : null}
+          {editable && current.linked ? (
+            <Button
+              variant="secondary"
+              disabled={saving}
+              onClick={() => void change(null)}
+            >
+              Desvincular remetente
             </Button>
           ) : null}
           <Link className="btn btn-secondary" href="/agenda">

@@ -3012,6 +3012,45 @@
         }
       }
     },
+    "/api/v1/clinic/site/demo-domain": {
+      "put": {
+        "tags": [
+          "ClinicSites"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoDomainInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicSiteView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ClinicSites"
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/operations/clinics/{clinicId}/site": {
       "put": {
         "tags": [
@@ -3469,6 +3508,16 @@
                 }
               }
             }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "WhatsAppEndpoints"
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -5860,6 +5909,20 @@
           }
         }
       },
+      "DemoDomainInput": {
+        "required": [
+          "hostname"
+        ],
+        "type": "object",
+        "properties": {
+          "hostname": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "DemonstrationInput": {
         "required": [
           "plan",
@@ -5900,7 +5963,8 @@
       "DemoWhatsAppChannel": {
         "required": [
           "sender",
-          "enabled"
+          "enabled",
+          "linked"
         ],
         "type": "object",
         "properties": {
@@ -5908,6 +5972,9 @@
             "type": "string"
           },
           "enabled": {
+            "type": "boolean"
+          },
+          "linked": {
             "type": "boolean"
           }
         }
