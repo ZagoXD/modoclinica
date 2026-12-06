@@ -172,6 +172,7 @@ WhatsAppEndpoints.Map(api);
 if (app.Environment.IsDevelopment())
 {
     PhoneLineOrders.Map(api);
+    WhatsAppSenderLinks.Map(api);
 }
 
 await app.RunAsync();

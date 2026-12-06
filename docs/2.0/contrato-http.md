@@ -46,3 +46,16 @@ O cancelamento devolve `202` com `state=pending` e `Location: /api/v1/clinic/bil
 Callbacks de status e inbound da Twilio são habilitados em produção exclusivamente para o ensaio configurado, com assinatura, conta, remetente, destinatário e concessão válidos.
 
 A caixa humana classifica texto recebido como `message` e botões de confirmação sem associação inequívoca como `confirmation_review`. No piloto sintético, o contato e o texto ficam cifrados por clínica e expiram em sete dias. Comandos de saída continuam no opt-out. A visualização e a resolução permanecem internas.
+
+## Vínculo assistido de remetente existente
+
+| Caso | Operação | Acesso |
+| --- | --- | --- |
+| V2-28 | `GET /api/v1/clinic/whatsapp/sender-link` | Administrador. Consulta o estado do último pedido da própria clínica. |
+| V2-29 | `POST /api/v1/clinic/whatsapp/sender-link` | Administrador. Registra pedido idempotente com número E.164 e origem `clinic_number` ou `existing_twilio`. |
+| V2-30 | `DELETE /api/v1/clinic/whatsapp/sender-link/{id}` | Administrador. Desvinculação idempotente do registro da própria clínica. |
+| V2-31 | `GET /api/v1/operations/clinics/{clinicId}/whatsapp/sender-link` | Operação. Consulta o último pedido da clínica identificada. |
+| V2-32 | `POST /api/v1/operations/clinics/{clinicId}/whatsapp/sender-link/{id}/verify` | Operação. Confirma titularidade contra o fixture independente vinculado à clínica, ao número e à origem. |
+| V2-33 | `POST /api/v1/operations/clinics/{clinicId}/whatsapp/sender-link/{id}/decision` | Operação. Aprova pedido verificado ou rejeita pedido pendente ou verificado. |
+
+O contrato está habilitado em Development. A leitura retorna uma lista com zero ou um registro. Um pedido idêntico aberto devolve o mesmo identificador. A desvinculação libera outro pedido e preserva a trilha de auditoria. A aprovação local registra a decisão de operação. Cadastro externo, OTP, migração de WABA e alteração dos canais de envio dependem da homologação real.

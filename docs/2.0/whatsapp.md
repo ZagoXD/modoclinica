@@ -53,3 +53,11 @@ A caixa humana da Agenda recebe texto e confirmações ambíguas do callback ass
 ## Ensaio com o que já existe
 
 Local e CI usam simulador e relógio controlável. Em dev, o Sandbox da conta paga **My first Twilio account** valida inbound, outbound e callbacks com o celular aderente e limite explícito. O remetente **Luma WA**, já online, pode validar o caminho de produção com destinatário sintético autorizado depois de rotacionar credenciais e aprovar templates apropriados. Manter voz/SMS e os webhooks legados até validar o caminho de troca. A passagem para clientes externos depende do fluxo Tech Provider, limites, credenciais segregadas e aplicação dos requisitos de LGPD, ASVS e política do canal.
+
+## Vínculo assistido no simulador
+
+Em Development, o administrador solicita o vínculo em Configurações, informando o número no formato E.164 e se ele pertence à clínica ou já é um remetente Twilio. A operação usa as rotas V2-31 a V2-33 do [contrato HTTP](contrato-http.md) para consultar, verificar e decidir. O fixture do ensaio Twilio autoriza exclusivamente a clínica sintética configurada, seu número fictício e a origem correspondente. Os mesmos dados no pedido de outra clínica ficam pendentes de verificação.
+
+O comando de teste `python -B backend-dotnet/tests/run_stack.py whatsapp -v` exercita reenvio idempotente de solicitações, pedidos concorrentes, bloqueio de número já reservado, recusa, aprovação e desvinculação. Para ativar a prova sintética em uma instância Development, configure `WhatsApp__LinkFixtureClinicId`, `WhatsApp__LinkFixtureSender` e `WhatsApp__LinkFixtureSource` com dados de uma clínica fictícia. A configuração vazia impede a verificação.
+
+A aprovação fica registrada separadamente do canal de envio. O vínculo real exige homologação de Tech Provider, consentimento da clínica no Embedded Signup e aprovação explícita antes de migrar um remetente ou trocar os webhooks.

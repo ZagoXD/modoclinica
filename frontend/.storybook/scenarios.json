@@ -968,5 +968,38 @@
   {
     "story": "módulos-linha-dedicada--fora-do-simulador",
     "cases": ["Fora Do Simulador"]
+  },
+  {
+    "story": "módulos-vínculo-de-whatsapp--solicita-e-desvincula",
+    "cases": [
+      "V2-28 indicador de carregamento",
+      "V2-29 recupera falha e solicita",
+      "V2-30 recupera falha e desvincula"
+    ]
+  },
+  {
+    "story": "módulos-vínculo-de-whatsapp--leitura-da-aprovacao",
+    "cases": [
+      "V2-33 aprovação disponível em modo leitura"
+    ]
+  },
+  {
+    "story": "módulos-vínculo-de-whatsapp--recusa-apos-verificacao",
+    "cases": [
+      "V2-33 recusa libera novo pedido"
+    ]
+  },
+  {
+    "story": "módulos-vínculo-de-whatsapp--recupera-consulta",
+    "cases": [
+      "V2-28 recupera erro de leitura",
+      "V2-32 exibe titularidade verificada"
+    ]
+  },
+  {
+    "story": "módulos-vínculo-de-whatsapp--ambiente-sem-simulador",
+    "cases": [
+      "V2-28 esconde o formulário em produção"
+    ]
   }
 ]

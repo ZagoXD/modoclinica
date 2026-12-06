@@ -1,8 +1,8 @@
 """Real HTTP with a synthetic Twilio sender, callbacks and destination."""
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 import json
-from concurrent.futures import ThreadPoolExecutor
 import os
 from unittest import TestCase, main
 from urllib.error import HTTPError
@@ -191,6 +191,164 @@ class TwilioContract(TestCase):
         self.assertEqual(sent_messages(), [])
         self.assertEqual(operator.request(grant, "DELETE")[0], 204)
         postgres(f"DELETE FROM odonto.whatsapp_opt_out WHERE clinic_id='{DEMO}';")
+
+    def test_V2_28_to_33_assisted_sender_lifecycle(self):
+        admin, other = self.demo.client, ClinicFixture()
+        operator, _, _ = self.demo.actor_client("operator")
+        own = "/clinic/whatsapp/sender-link"
+        ops = f"/operations/clinics/{DEMO}/whatsapp/sender-link"
+        outsider_ops = f"/operations/clinics/{other.clinic}/whatsapp/sender-link"
+        sender = "+12025550118"
+        request = {"sender": sender, "source": "clinic_number"}
+
+        self.assertEqual(admin.request(own), (200, []))
+        for invalid in (None, "12025550118", "+1 2025550118"):
+            self.assertEqual(
+                admin.request(own, "POST", dict(request, sender=invalid))[1]["code"],
+                "invalid_sender",
+            )
+        self.assertEqual(
+            admin.request(own, "POST", dict(request, source="purchased"))[1]["code"],
+            "invalid_sender_source",
+        )
+        second_admin, _, _ = self.demo.actor_client("admin")
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            responses = list(
+                pool.map(
+                    lambda client: client.request(own, "POST", request),
+                    (admin, second_admin),
+                )
+            )
+        status, pending = responses[0]
+        self.assertEqual(status, 200, pending)
+        self.assertEqual(responses[0], responses[1])
+        self.assertEqual(pending["state"], "pending")
+        link = pending["id"]
+        self.assertEqual(admin.request(own), (200, [pending]))
+        self.assertEqual(operator.request(ops), (200, [pending]))
+        self.assertEqual(other.client.request(own), (200, []))
+        self.assertEqual(other.client.request(f"{own}/{link}", "DELETE")[0], 404)
+        self.assertEqual(
+            admin.request(own, "POST", dict(request, source="existing_twilio"))[1][
+                "code"
+            ],
+            "sender_link_state",
+        )
+        self.assertEqual(
+            operator.request(f"{outsider_ops}/{link}/verify", "POST")[0], 404
+        )
+        self.assertEqual(
+            operator.request(
+                f"{ops}/{link}/decision", "POST", {"decision": "approved"}
+            )[1]["code"],
+            "sender_link_state",
+        )
+        self.assertEqual(
+            operator.request(f"{ops}/{link}/decision", "POST", {"decision": "publish"})[
+                1
+            ]["code"],
+            "invalid_sender_link_decision",
+        )
+
+        status, outside_pending = other.client.request(own, "POST", request)
+        self.assertEqual(status, 200, outside_pending)
+        outside_link = outside_pending["id"]
+        self.assertEqual(
+            operator.request(f"{outsider_ops}/{outside_link}/verify", "POST")[1][
+                "code"
+            ],
+            "sender_ownership_unverified",
+        )
+        # Simulate an independently verified reservation already persisted by an earlier fixture.
+        postgres(
+            f"UPDATE odonto.whatsapp_sender_links SET state='verified' WHERE id='{outside_link}';"
+        )
+        self.assertEqual(
+            operator.request(f"{ops}/{link}/verify", "POST")[1]["code"], "sender_in_use"
+        )
+        status, rejected = operator.request(
+            f"{outsider_ops}/{outside_link}/decision", "POST", {"decision": "rejected"}
+        )
+        self.assertEqual((status, rejected["state"]), (200, "rejected"))
+        status, verified = operator.request(f"{ops}/{link}/verify", "POST")
+        self.assertEqual((status, verified["state"]), (200, "verified"))
+        self.assertEqual(
+            operator.request(f"{ops}/{link}/verify", "POST"), (200, verified)
+        )
+        status, approved = operator.request(
+            f"{ops}/{link}/decision", "POST", {"decision": "approved"}
+        )
+        self.assertEqual((status, approved["state"]), (200, "approved"))
+        self.assertEqual(
+            operator.request(f"{ops}/{link}/verify", "POST"), (200, approved)
+        )
+        self.assertEqual(
+            operator.request(
+                f"{ops}/{link}/decision", "POST", {"decision": "approved"}
+            ),
+            (200, approved),
+        )
+        self.assertEqual(admin.request(f"{own}/{link}", "DELETE")[0], 204)
+        self.assertEqual(admin.request(f"{own}/{link}", "DELETE")[0], 204)
+        self.assertEqual(admin.request(own)[1][0]["state"], "detached")
+        self.assertEqual(
+            operator.request(f"{ops}/{link}/verify", "POST")[1]["code"],
+            "sender_link_state",
+        )
+        self.assertEqual(
+            operator.request(
+                f"{ops}/{link}/decision", "POST", {"decision": "rejected"}
+            )[1]["code"],
+            "sender_link_state",
+        )
+
+        status, replacement = admin.request(
+            own, "POST", dict(request, source="existing_twilio")
+        )
+        self.assertEqual((status, replacement["state"]), (200, "pending"))
+        self.assertNotEqual(replacement["id"], link)
+        replacement_path = f"{ops}/{replacement['id']}"
+        self.assertEqual(
+            operator.request(f"{replacement_path}/verify", "POST")[1]["code"],
+            "sender_ownership_unverified",
+        )
+        status, rejected = operator.request(
+            f"{replacement_path}/decision", "POST", {"decision": "rejected"}
+        )
+        self.assertEqual((status, rejected["state"]), (200, "rejected"))
+        self.assertEqual(
+            operator.request(
+                f"{replacement_path}/decision", "POST", {"decision": "rejected"}
+            ),
+            (200, rejected),
+        )
+        status, wrong_sender = admin.request(
+            own, "POST", dict(request, sender="+12025550119")
+        )
+        self.assertEqual(status, 200, wrong_sender)
+        self.assertEqual(
+            operator.request(f"{ops}/{wrong_sender['id']}/verify", "POST")[1]["code"],
+            "sender_ownership_unverified",
+        )
+        self.assertEqual(admin.request(f"{own}/{wrong_sender['id']}", "DELETE")[0], 204)
+
+        events = postgres(
+            f"SELECT action FROM odonto.audit WHERE object_id='{link}' ORDER BY id;"
+        ).splitlines()
+        self.assertEqual(
+            events,
+            [
+                f"whatsapp.sender_link.{state}"
+                for state in ("requested", "verified", "approved", "detached")
+            ],
+        )
+        self.assertEqual(
+            postgres(
+                f"SELECT count(*) FROM odonto.whatsapp_channels WHERE sender='{sender}';"
+            ).strip(),
+            "0",
+        )
+        self.assertEqual(sent_messages(), [])
 
     def test_WAP_10_rejects_bad_callback_signature_and_wrong_sender_or_account(self):
         sample = {

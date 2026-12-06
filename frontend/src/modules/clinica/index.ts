@@ -7,3 +7,4 @@ export { ClinicSiteEditor } from "./screens/site";
 export { DomainQuotes } from "./screens/domain-quotes";
 export { SitePresentation } from "./ui/site-presentation";
 export { PhoneLineOrders } from "./screens/phone-line-orders";
+export { WhatsAppSenderLink } from "./ui/whatsapp-sender-link";
