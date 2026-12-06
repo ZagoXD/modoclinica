@@ -86,17 +86,19 @@ internal static class IdentityEndpoints
             throw ApiException.Unauthorized();
         }
 
-        var removed = await connection.ExecuteAsync("""
+        var expires = await connection.QuerySingleOrDefaultAsync<DateTime?>("""
             DELETE FROM odonto.sessions
             WHERE token_hash = @hash AND user_id = @id AND expires_at > @now
+            RETURNING expires_at
             """, new { hash = SessionAccess.Hash(http.Request.Cookies[SessionAccess.Cookie]!), actor.Id, now },
             transaction);
-        if (removed != 1)
+        if (expires is null)
         {
             throw ApiException.Unauthorized();
         }
 
-        await IssueSession(http, connection, transaction, actor.Id, now, environment);
+        await IssueSession(http, connection, transaction, actor.Id, now, environment,
+            new DateTimeOffset(expires.Value, TimeSpan.Zero));
         await transaction.CommitAsync(http.RequestAborted);
         return TypedResults.NoContent();
     }
@@ -118,14 +120,14 @@ internal static class IdentityEndpoints
 
     internal static async Task IssueSession(
         HttpContext http, NpgsqlConnection connection, NpgsqlTransaction transaction,
-        Guid userId, DateTimeOffset now, IWebHostEnvironment environment)
+        Guid userId, DateTimeOffset now, IWebHostEnvironment environment, DateTimeOffset? absoluteExpiry = null)
     {
         var token = SessionAccess.NewToken();
-        var expires = now.AddHours(8);
+        var expires = absoluteExpiry ?? now + SessionAccess.AbsoluteLifetime;
         await connection.ExecuteAsync("""
-            INSERT INTO odonto.sessions (token_hash, user_id, expires_at)
-            VALUES (@hash, @userId, @expires)
-            """, new { hash = SessionAccess.Hash(token), userId, expires }, transaction);
+            INSERT INTO odonto.sessions (token_hash, user_id, expires_at, created_at, last_seen_at)
+            VALUES (@hash, @userId, @expires, @now, @now)
+            """, new { hash = SessionAccess.Hash(token), userId, expires, now }, transaction);
         var options = SessionCookie(environment);
         options.Expires = expires;
         http.Response.Cookies.Append(SessionAccess.Cookie, token, options);

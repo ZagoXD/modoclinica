@@ -2,6 +2,12 @@
 
 Decisão de 5 de dezembro de 2026 — homologação exclusivamente com dados sintéticos. A landing e o login ficam públicos. A aplicação restringe o acesso a dados às sessões e aos papéis autorizados. Esta decisão impede a abertura do piloto real enquanto os critérios abaixo estiverem pendentes. [Critérios LGPD](lgpd-modoclinica.md) · [Homologação](homologacao-aws-1.0.md)
 
+## Responsável e canal de privacidade
+
+O responsável pelo Modo Clínica e pela decisão de abertura do piloto é Gustavo Luiz Conceicao Zago, titular da empresa 64.406.839 GUSTAVO LUIZ CONCEICAO ZAGO (Gustavo Dev), CNPJ 64.406.839/0001-07. O canal informado para privacidade é `skyziinxd@gmail.com`. A identidade do controlador dos dados de atendimento e o tratamento das solicitações de cada clínica serão definidos no contrato. No ensaio, as clínicas participantes são fictícias.
+
+O e-mail de simulação `MC-LGPD-SIM-001` foi enviado ao canal indicado, sem dados de pacientes. O aceite desta etapa exige evidência de recebimento e de resposta.
+
 ## Inventário para revisão
 
 | Finalidade | Dados, origem e acessos | Responsabilidade a formalizar para dados reais | Retenção e descarte |
