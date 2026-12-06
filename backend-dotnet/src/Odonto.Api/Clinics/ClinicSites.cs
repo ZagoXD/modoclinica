@@ -50,7 +50,8 @@ internal static class ClinicSites
         return host;
     }
 
-    internal static bool ApprovedFor(string host, Guid clinic, string? approvals, bool development)
+    internal static bool ApprovedFor(
+        string host, Guid clinic, string? approvals, bool development, DateTimeOffset now, DateTime? releasedAt = null)
     {
         string? approval = null;
         foreach (var entry in (approvals ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
@@ -74,15 +75,33 @@ internal static class ClinicSites
             return false;
         }
 
-        return approval.Length == host.Length
-            ? development && host.EndsWith(".example.test", StringComparison.Ordinal)
-            : Guid.TryParseExact(approval.AsSpan(host.Length + 1), "D", out var id) && id == clinic;
+        if (approval.Length == host.Length)
+        {
+            return releasedAt is null && development && host.EndsWith(".example.test", StringComparison.Ordinal);
+        }
+
+        var claim = approval.AsSpan(host.Length + 1);
+        var separatorAt = claim.IndexOf('@');
+        if (!Guid.TryParseExact(separatorAt < 0 ? claim : claim[..separatorAt], "D", out var id) || id != clinic)
+        {
+            return false;
+        }
+
+        if (separatorAt < 0)
+        {
+            return releasedAt is null;
+        }
+
+        return long.TryParse(claim[(separatorAt + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out var evidence) &&
+            evidence <= now.ToUnixTimeMilliseconds() &&
+            (releasedAt is null || evidence > new DateTimeOffset(releasedAt.Value).ToUnixTimeMilliseconds());
     }
 
     private static bool CurrentProof(
-        string host, Guid clinic, DateTime? verifiedAt, DateTimeOffset now, IConfiguration configuration, IHostEnvironment environment) =>
-        verifiedAt is { } date && date <= now.UtcDateTime && date > (now - ProofValidity).UtcDateTime &&
-        ApprovedFor(host, clinic, configuration["App:VerifiedSiteHosts"], environment.IsDevelopment());
+        string? host, Guid clinic, DateTime? verifiedAt, DateTime? releasedAt, DateTimeOffset now,
+        IConfiguration configuration, IHostEnvironment environment) =>
+        host is not null && verifiedAt is { } date && date <= now.UtcDateTime && date > (now - ProofValidity).UtcDateTime &&
+        ApprovedFor(host, clinic, configuration["App:VerifiedSiteHosts"], environment.IsDevelopment(), now, releasedAt);
 
     private static ApiException InvalidHost() =>
         ApiException.Invalid("invalid_hostname", "Informe apenas um hostname público e disponível.");
@@ -94,12 +113,13 @@ internal static class ClinicSites
         var canonical = Hostname(hostname);
         await using var db = await database.OpenConnectionAsync(http.RequestAborted);
         var row = await db.QuerySingleOrDefaultAsync<PublishedRow>("""
-            SELECT s.clinic_id AS "ClinicId", s.published::text AS "Json", s.verified_at AS "VerifiedAt"
+            SELECT s.clinic_id AS "ClinicId", s.published::text AS "Json", s.verified_at AS "VerifiedAt",
+                (SELECT max(completed_at) FROM odonto.domain_exits e WHERE e.hostname=s.hostname) AS "ReleasedAt"
             FROM odonto.clinic_sites s JOIN odonto.clinics c ON c.id=s.clinic_id
             WHERE s.hostname=@canonical AND s.verified_at IS NOT NULL AND s.published IS NOT NULL
               AND c.state='active'
             """, new { canonical }) ?? throw ApiException.NotFound();
-        if (!CurrentProof(canonical, row.ClinicId, row.VerifiedAt, clock.GetUtcNow(), configuration, environment))
+        if (!CurrentProof(canonical, row.ClinicId, row.VerifiedAt, row.ReleasedAt, clock.GetUtcNow(), configuration, environment))
         {
             throw ApiException.NotFound();
         }
@@ -153,7 +173,7 @@ internal static class ClinicSites
         {
             var now = clock.GetUtcNow();
             var site = await FindSite(db, clinic, tx);
-            if (site is null || !CurrentProof(site.Hostname, clinic, site.VerifiedAt, now, configuration, environment))
+            if (site is null || !CurrentProof(site.Hostname, clinic, site.VerifiedAt, site.ReleasedAt, now, configuration, environment))
             {
                 throw SiteNotReady();
             }
@@ -183,16 +203,22 @@ internal static class ClinicSites
         var actor = await access.RequireAsync(http);
         actor.RequireRole("operator");
         var host = Hostname(input.Hostname);
-        if (input.Verified && !ApprovedFor(host, clinicId, configuration["App:VerifiedSiteHosts"], environment.IsDevelopment()))
-        {
-            throw ApiException.Conflict("site_not_verified", "A operação ainda não verificou o DNS e o certificado deste hostname.");
-        }
         await using var db = await database.OpenConnectionAsync(http.RequestAborted);
         await using var tx = await db.BeginTransactionAsync(http.RequestAborted);
         await BillingEndpoints.RequireOperational(db, tx, clinicId, clock);
+        await DomainExits.RequireNoPending(db, tx, clinicId);
         var now = clock.GetUtcNow();
+        if (input.Verified)
+        {
+            var releasedAt = await db.QuerySingleAsync<DateTime?>(
+                "SELECT max(completed_at) FROM odonto.domain_exits WHERE hostname=@host", new { host }, tx);
+            if (!ApprovedFor(host, clinicId, configuration["App:VerifiedSiteHosts"], environment.IsDevelopment(), now, releasedAt))
+            {
+                throw ApiException.Conflict("site_not_verified", "A operação precisa apresentar prova vigente de DNS e TLS para este hostname.");
+            }
+        }
         if (!input.Verified && await FindSite(db, clinicId, tx) is { PublishedAt: not null } current &&
-            current.Hostname != host && CurrentProof(current.Hostname, clinicId, current.VerifiedAt, now, configuration, environment))
+            current.Hostname != host && CurrentProof(current.Hostname, clinicId, current.VerifiedAt, current.ReleasedAt, now, configuration, environment))
         {
             throw ApiException.Conflict("site_replacement_unverified", "Verifique o novo domínio antes de substituir o site publicado.");
         }
@@ -245,14 +271,15 @@ internal static class ClinicSites
 
     private static Task<SiteRow?> FindSite(NpgsqlConnection db, Guid clinic, NpgsqlTransaction? tx) =>
         db.QuerySingleOrDefaultAsync<SiteRow>("""
-            SELECT hostname, verified_at AS "VerifiedAt", draft::text AS Draft, published_at AS "PublishedAt"
-            FROM odonto.clinic_sites WHERE clinic_id=@clinic
+            SELECT s.hostname, s.verified_at AS "VerifiedAt", s.draft::text AS Draft, s.published_at AS "PublishedAt",
+                (SELECT max(completed_at) FROM odonto.domain_exits e WHERE e.hostname=s.hostname) AS "ReleasedAt"
+            FROM odonto.clinic_sites s WHERE s.clinic_id=@clinic
             """, new { clinic }, tx);
 
     private static ClinicSiteView View(
         SiteRow row, Guid clinic, DateTimeOffset now, IConfiguration configuration, IHostEnvironment environment)
     {
-        var verified = CurrentProof(row.Hostname, clinic, row.VerifiedAt, now, configuration, environment);
+        var verified = CurrentProof(row.Hostname, clinic, row.VerifiedAt, row.ReleasedAt, now, configuration, environment);
         return new ClinicSiteView(row.Hostname, verified, verified ? row.PublishedAt : null,
             row.Draft is null ? null : JsonSerializer.Deserialize<ClinicSiteContent>(row.Draft, Json));
     }
@@ -274,11 +301,11 @@ internal static class ClinicSites
             Input.Optional(content.Address, "endereço", 220), Input.Optional(content.Services, "serviços", 850));
     }
 
-    private sealed record SiteRow(string Hostname, DateTime? VerifiedAt, string? Draft, DateTime? PublishedAt);
-    private sealed record PublishedRow(Guid ClinicId, string Json, DateTime? VerifiedAt);
+    private sealed record SiteRow(string? Hostname, DateTime? VerifiedAt, string? Draft, DateTime? PublishedAt, DateTime? ReleasedAt);
+    private sealed record PublishedRow(Guid ClinicId, string Json, DateTime? VerifiedAt, DateTime? ReleasedAt);
 }
 
 internal sealed record ClinicSiteContent(string? Name, string? Intro, string? Layout, string? Phone, string? Address, string? Services);
 internal sealed record PublishedClinicSite(string Hostname, ClinicSiteContent Content);
-internal sealed record ClinicSiteView(string Hostname, bool Verified, DateTime? PublishedAt, ClinicSiteContent? Draft);
+internal sealed record ClinicSiteView(string? Hostname, bool Verified, DateTime? PublishedAt, ClinicSiteContent? Draft);
 internal sealed record SiteHost(string? Hostname, bool Verified);

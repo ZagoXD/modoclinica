@@ -35,6 +35,10 @@ As operações abaixo compõem o contrato publicado pela stack local. O callback
 | PUB-09 | `POST /api/v1/operations/clinics/{clinicId}/site/quotes` | Operação. Registra nova cotação avulsa para a clínica. |
 | PUB-10 | `POST /api/v1/operations/clinics/{clinicId}/site/quotes/{quoteId}/settlement` | Operação. Registra a conferência de uma cobrança avulsa aceita. |
 | PUB-11 | `DELETE /api/v1/operations/clinics/{clinicId}/site/quotes/{quoteId}` | Operação. Retira uma cotação sem conciliação. |
+| PUB-12 | `GET /api/v1/clinic/site/exits` | Administrador. Histórico de transferências e encerramentos da própria clínica. |
+| PUB-13 | `POST /api/v1/clinic/site/exits` | Administrador. Solicita saída e suspende a publicação do hostname. |
+| PUB-14 | `GET /api/v1/operations/clinics/{clinicId}/site/exits` | Operação. Consulta pedidos da clínica indicada. |
+| PUB-15 | `POST /api/v1/operations/clinics/{clinicId}/site/exits/{id}/complete` | Operação. Confere a referência do registrador e libera a reserva do hostname. |
 
 Callbacks de status e inbound da Twilio são habilitados em produção exclusivamente para o ensaio configurado, com assinatura, conta, remetente, destinatário e concessão válidos.
 

@@ -167,6 +167,7 @@ api.MapDashboard();
 api.MapGovernance();
 ClinicSites.Map(api);
 DomainQuotes.Map(api);
+DomainExits.Map(api);
 WhatsAppEndpoints.Map(api);
 if (app.Environment.IsDevelopment())
 {

@@ -7,6 +7,7 @@ namespace Odonto.Tests;
 public sealed class ClinicDomainTests
 {
     private const string Clinic = "6d67d002-73da-4c9a-83b8-09d24e792ff5";
+    private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeMilliseconds(1767225602000);
 
     [Theory]
     [InlineData("clinic.example.test..")]
@@ -33,13 +34,34 @@ public sealed class ClinicDomainTests
     [InlineData(null, true, false)]
     public void MatchesAnExplicitHostnameAndTenant(string? approvals, bool development, bool expected)
     {
-        Assert.Equal(expected, ClinicSites.ApprovedFor("site.example.test", Guid.Parse(Clinic), approvals, development));
+        Assert.Equal(expected, ClinicSites.ApprovedFor("site.example.test", Guid.Parse(Clinic), approvals, development, Now));
     }
 
     [Fact]
     public void PlainLocalFixturesCannotAuthorizeARealHostname()
     {
-        Assert.False(ClinicSites.ApprovedFor("clinic.example.com", Guid.Parse(Clinic), "clinic.example.com", true));
+        Assert.False(ClinicSites.ApprovedFor("clinic.example.com", Guid.Parse(Clinic), "clinic.example.com", true, Now));
+    }
+
+    [Theory]
+    [InlineData("site.example.test", false)]
+    [InlineData("site.example.test=" + Clinic, false)]
+    [InlineData("site.example.test=" + Clinic + "@invalid", false)]
+    [InlineData("site.example.test=" + Clinic + "@1767225599000", false)]
+    [InlineData("site.example.test=" + Clinic + "@1767225600000", false)]
+    [InlineData("site.example.test=" + Clinic + "@1767225601000", true)]
+    [InlineData("site.example.test=" + Clinic + "@1767225603000", false)]
+    public void ReleasedHostRequiresFreshProofForItsOwner(string approval, bool expected)
+    {
+        var releasedAt = DateTimeOffset.FromUnixTimeMilliseconds(1767225600000).UtcDateTime;
+        Assert.Equal(expected, ClinicSites.ApprovedFor("site.example.test", Guid.Parse(Clinic), approval, true, Now, releasedAt));
+    }
+
+    [Fact]
+    public void AFirstBindingCanUseTimestampedProof()
+    {
+        const string approval = "site.example.test=" + Clinic + "@1767225601000";
+        Assert.True(ClinicSites.ApprovedFor("site.example.test", Guid.Parse(Clinic), approval, false, Now));
     }
 
     [Theory]
