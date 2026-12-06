@@ -151,7 +151,8 @@ internal static class WhatsAppEndpoints
                     WITH changed AS (
                         UPDATE odonto.appointments a SET status='confirmed'
                         FROM odonto.whatsapp_jobs j
-                        WHERE j.clinic_id=@clinicId AND j.kind='reminder' AND j.provider_sid=@original
+                        WHERE j.clinic_id=@clinicId AND j.kind IN ('receipt','reminder','reschedule')
+                          AND j.provider_sid=@original AND j.invalidated_at IS NULL
                           AND a.clinic_id=j.clinic_id AND a.id=j.appointment_id AND a.starts_at=j.starts_at
                           AND a.status='scheduled' AND a.starts_at>@now
                         RETURNING a.id

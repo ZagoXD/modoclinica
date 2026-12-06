@@ -5,6 +5,7 @@ import hashlib
 import hmac
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
+from time import monotonic
 from urllib.parse import parse_qs, urlencode
 from urllib.request import Request, urlopen
 
@@ -15,6 +16,9 @@ ORIGIN = "https://modoclinica.com"
 STATUS = "/api/v1/webhooks/twilio/status"
 INBOUND = "/api/v1/webhooks/twilio/inbound"
 MESSAGES = []
+ATTEMPTS = []
+OUTCOMES = []
+next_sid = 1
 
 
 def callback_request(origin, path, fields, signature_origin=ORIGIN, token=TOKEN):
@@ -35,11 +39,13 @@ def callback_request(origin, path, fields, signature_origin=ORIGIN, token=TOKEN)
 
 
 class Handler(BaseHTTPRequestHandler):
-    def reply(self, status, value):
+    def reply(self, status, value, retry_after=None):
         payload = json.dumps(value).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(payload)))
+        if retry_after is not None:
+            self.send_header("Retry-After", str(retry_after))
         self.end_headers()
         self.wfile.write(payload)
 
@@ -48,10 +54,19 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200, {})
         elif self.path == "/fixtures/messages":
             self.reply(200, MESSAGES)
+        elif self.path == "/fixtures/attempts":
+            self.reply(200, ATTEMPTS)
         else:
             self.reply(404, {})
 
     def do_POST(self):
+        if self.path == "/fixtures/reset":
+            body = self.rfile.read(int(self.headers["Content-Length"]))
+            MESSAGES.clear()
+            ATTEMPTS.clear()
+            OUTCOMES[:] = json.loads(body)
+            self.reply(200, {})
+            return
         auth = b64encode(f"{ACCOUNT}:{TOKEN}".encode()).decode()
         if (
             self.path != f"/2010-04-01/Accounts/{ACCOUNT}/Messages.json"
@@ -61,7 +76,17 @@ class Handler(BaseHTTPRequestHandler):
             return
         body = self.rfile.read(int(self.headers["Content-Length"])).decode()
         fields = {key: values[0] for key, values in parse_qs(body).items()}
-        sid = f"SM{len(MESSAGES) + 1:032x}"
+        status = OUTCOMES.pop(0) if OUTCOMES else 201
+        ATTEMPTS.append({"status": status, "at": monotonic()})
+        if status == 429:
+            self.reply(429, {"code": 20429}, retry_after=3)
+            return
+        if status != 201:
+            self.reply(status, {})
+            return
+        global next_sid
+        sid = f"SM{next_sid:032x}"
+        next_sid += 1
         MESSAGES.append({**fields, "sid": sid})
         event = {
             "AccountSid": ACCOUNT,

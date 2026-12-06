@@ -21,26 +21,45 @@ internal static class WhatsAppQueue
         }
 
         await db.ExecuteAsync("""
-            UPDATE odonto.whatsapp_jobs SET state='superseded'
-            WHERE clinic_id=@clinic AND appointment_id=@appointment AND state='pending'
+            UPDATE odonto.whatsapp_jobs
+            SET state=CASE WHEN state='pending' THEN 'superseded' ELSE state END,
+                invalidated_at=transaction_timestamp()
+            WHERE clinic_id=@clinic AND appointment_id=@appointment AND invalidated_at IS NULL
             """, new { clinic, appointment }, tx);
         if (kind is null)
         {
             return;
         }
 
+        var schedule = await db.QuerySingleOrDefaultAsync<AppointmentSchedule>("""
+            SELECT a.starts_at AS "StartsAt", c.time_zone AS "TimeZone",
+                   transaction_timestamp() AS "Now", p.phone
+            FROM odonto.appointments a JOIN odonto.whatsapp_channels w ON w.clinic_id=a.clinic_id AND w.enabled
+            JOIN odonto.clinics c ON c.id=a.clinic_id
+            JOIN odonto.patients p ON p.clinic_id=a.clinic_id AND p.id=a.patient_id
+            WHERE a.clinic_id=@clinic AND a.id=@appointment AND p.whatsapp AND p.age_group='adult'
+              AND p.state='active' AND p.phone IS NOT NULL AND a.starts_at > transaction_timestamp()
+            """, new { clinic, appointment }, tx);
+        if (schedule is null || NormalizeDestination(schedule.Phone) is null)
+        {
+            return;
+        }
+
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(schedule.TimeZone);
+        var jobs = new[]
+        {
+            new { clinic, appointment, kind, schedule.StartsAt,
+                runAt = WhatsAppSchedule.NextDelivery(schedule.Now, schedule.StartsAt, kind, zone) },
+            new { clinic, appointment, kind = "reminder", schedule.StartsAt,
+                runAt = kind == "cancellation" ? null : WhatsAppSchedule.Reminder(schedule.Now, schedule.StartsAt, zone) }
+        };
         await db.ExecuteAsync("""
             INSERT INTO odonto.whatsapp_jobs (clinic_id,appointment_id,kind,starts_at,run_at)
-            SELECT a.clinic_id,a.id,v.kind,a.starts_at,v.run_at
-            FROM odonto.appointments a JOIN odonto.whatsapp_channels w ON w.clinic_id=a.clinic_id AND w.enabled
-            JOIN odonto.patients p ON p.clinic_id=a.clinic_id AND p.id=a.patient_id
-            CROSS JOIN LATERAL (VALUES (@kind,now()),
-                ('reminder',a.starts_at-interval '24 hours')) AS v(kind,run_at)
-            WHERE a.clinic_id=@clinic AND a.id=@appointment AND p.whatsapp AND p.age_group='adult'
-              AND p.state='active' AND p.phone IS NOT NULL AND a.starts_at > now()
-              AND (v.kind <> 'reminder' OR (@kind <> 'cancellation' AND v.run_at > now()))
-            """, new { clinic, appointment, kind }, tx);
+            VALUES (@clinic,@appointment,@kind,@StartsAt,@runAt)
+            """, jobs.Where(job => job.runAt.HasValue), tx);
     }
+
+    private sealed record AppointmentSchedule(DateTime StartsAt, string TimeZone, DateTime Now, string Phone);
 
     internal static string? NormalizeDestination(string? value)
     {

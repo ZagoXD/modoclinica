@@ -10,6 +10,7 @@ from contract_clinic import ClinicFixture
 from contract_identity import mailbox
 from http_support import Client
 from stack_sql import postgres
+from whatsapp_support import set_whatsapp_local_hour
 
 
 class ReleaseContract(TestCase):
@@ -228,6 +229,7 @@ class ReleaseContract(TestCase):
     def test_V2_14_whatsapp_simulator_respects_opt_in_and_cancellation(self):
         clinic = ClinicFixture()
         other = ClinicFixture()
+        set_whatsapp_local_hour(clinic.clinic, 12)
         operator, _, _ = clinic.actor_client("operator")
         sender = "+5511999992222"
         body = {"sender": sender, "enabled": True}
@@ -286,6 +288,75 @@ class ReleaseContract(TestCase):
         }
         self.assertEqual(changes["reminder"], "superseded")
         self.assertIn(changes["cancellation"], {"pending", "simulated"})
+
+    def test_WAP_06_delivery_waits_for_local_opening_and_moving_supersedes_pending_jobs(
+        self,
+    ):
+        clinic = ClinicFixture()
+        set_whatsapp_local_hour(clinic.clinic, 2)
+        operator, _, _ = clinic.actor_client("operator")
+        self.assertEqual(
+            operator.request(
+                f"/operations/clinics/{clinic.clinic}/whatsapp",
+                "PUT",
+                {"sender": "+5511999992223", "enabled": True},
+            )[0],
+            204,
+        )
+        postgres(
+            f"UPDATE odonto.patients SET whatsapp=true WHERE id='{clinic.patient}';"
+        )
+        status, availability = clinic.availability()
+        self.assertEqual(status, 200, availability)
+        booking = {
+            "context": clinic.context(),
+            "start": availability["slots"][0]["start"],
+            "quoteKey": availability["quote"]["key"],
+        }
+        status, appointment = clinic.client.request("/appointments", "POST", booking)
+        self.assertEqual(status, 201, appointment)
+        appointment_id = appointment["id"]
+        receipt = f"""
+            SELECT j.state || ':' || to_char(j.run_at AT TIME ZONE c.time_zone,'HH24:MI')
+            FROM odonto.whatsapp_jobs j JOIN odonto.clinics c ON c.id=j.clinic_id
+            WHERE appointment_id='{appointment_id}' AND kind='receipt' AND run_at>now();
+            """
+        self.assertEqual(postgres(receipt), "pending:08:00")
+        postgres(f"""
+            UPDATE odonto.whatsapp_jobs SET run_at=now()
+            WHERE appointment_id='{appointment_id}' AND kind='receipt';
+            """)
+        deadline = monotonic() + 8
+        while not (rescheduled_receipt := postgres(receipt)) and monotonic() < deadline:
+            sleep(0.2)
+        self.assertEqual(rescheduled_receipt, "pending:08:00")
+
+        new_slot = availability["slots"][1]["start"]
+        status, moved = clinic.client.request(
+            f"/appointments/{appointment_id}", "PUT", dict(booking, start=new_slot)
+        )
+        self.assertEqual(status, 200, moved)
+        jobs = postgres(f"""
+            SELECT kind || ':' || state || ':' || (invalidated_at IS NOT NULL)::text
+            FROM odonto.whatsapp_jobs WHERE appointment_id='{appointment_id}' ORDER BY id;
+            """).splitlines()
+        self.assertEqual(
+            jobs,
+            [
+                "receipt:superseded:true",
+                "reminder:superseded:true",
+                "reschedule:pending:false",
+                "reminder:pending:false",
+            ],
+        )
+        self.assertEqual(
+            postgres(f"""
+            SELECT count(*) FROM odonto.whatsapp_jobs j
+            JOIN odonto.appointments a ON a.clinic_id=j.clinic_id AND a.id=j.appointment_id
+            WHERE appointment_id='{appointment_id}' AND state='pending' AND j.starts_at=a.starts_at;
+            """),
+            "2",
+        )
 
     def test_V2_03_checkout_is_idempotent_and_fiscal_simulation_is_sent_once(self):
         clinic = ClinicFixture()

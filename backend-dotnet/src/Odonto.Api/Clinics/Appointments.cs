@@ -174,7 +174,8 @@ internal static partial class Appointments
 
     internal static async Task Event(
         NpgsqlConnection db, NpgsqlTransaction tx, Actor actor, Guid clinic, Guid id,
-        string action, string? previous, string status, string? reason, object? prior, object? updated)
+        string action, string? previous, string status, string? reason, object? prior, object? updated,
+        bool scheduleChanged = false)
     {
         await db.ExecuteAsync("""
             INSERT INTO odonto.appointment_events (clinic_id,appointment_id,actor_id,action,
@@ -195,7 +196,7 @@ internal static partial class Appointments
         }, tx);
         await Audit.AddAsync(db, tx, actor, $"appointment.{action}", id);
         await DashboardEndpoints.NotifyAppointment(db, tx, clinic, id, action);
-        await WhatsAppQueue.RecordAppointment(db, tx, clinic, id, action, status);
+        await WhatsAppQueue.RecordAppointment(db, tx, clinic, id, scheduleChanged ? "rescheduled" : action, status);
     }
 }
 
