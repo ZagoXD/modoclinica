@@ -1,6 +1,6 @@
 """Live HTTP and PostgreSQL, with Mercado Pago confined to the local fixture."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import hmac
@@ -489,6 +489,7 @@ class MercadoPagoContract(TestCase):
         )
         count = f"SELECT count(*) FROM odonto.checkout_test_payments WHERE checkout_id='{identifier}';"
         self.assertEqual(postgres(count), "0")
+        approved_at = datetime.now(timezone(timedelta(hours=-4))).isoformat()
         self.assertEqual(
             fixture(
                 {
@@ -500,13 +501,20 @@ class MercadoPagoContract(TestCase):
                         "collector_id": 7,
                         "currency_id": "BRL",
                         "transaction_amount": 79,
-                        "date_approved": datetime.now(UTC).isoformat(),
+                        "date_approved": approved_at,
                     },
                 }
             ),
             200,
         )
         self.assertEqual(await_query(count, "1"), "1")
+        self.assertEqual(
+            postgres(
+                f"SELECT (approved_at='{approved_at}'::timestamptz)::text "
+                f"FROM odonto.checkout_test_payments WHERE checkout_id='{identifier}';"
+            ),
+            "true",
+        )
         self.assertEqual(notify("1901"), 204)
         self.assertEqual(
             fixture({"/authorized_payments/1902": invoice_for(identifier.hex, 1911)}),
