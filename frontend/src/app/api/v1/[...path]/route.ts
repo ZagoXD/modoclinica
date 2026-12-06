@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import type { NextRequest } from "next/server";
-import { clinicSiteHost } from "@/shared/lib/clinic-site-host";
+import { clinicSiteHost } from "@/shared/lib";
 
 export const dynamic = "force-dynamic";
 

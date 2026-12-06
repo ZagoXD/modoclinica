@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "./support.mjs";
-import { ApiError, api } from "../src/shared/api/client.ts";
+import { vi } from "vitest";
+import {
+  ApiError,
+  api,
+  readPublicClinicSite,
+} from "../src/shared/api/client.ts";
 import { dateTime, dayAt, instantAt, money } from "../src/shared/lib/format.ts";
 
 test("CT-01 leitura usa o proxy, a sessão de mesma origem e o cache desabilitado", async (t) => {
@@ -21,6 +26,34 @@ test("CT-01 leitura usa o proxy, a sessão de mesma origem e o cache desabilitad
       signal,
     },
   ]);
+});
+
+test("DOM-03 projeção pública usa transporte interno permitido e sem cookies", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async (url) =>
+    url.pathname.endsWith("clinica-a.example.test")
+      ? Response.json({ hostname: "clinica-a.example.test" })
+      : new Response(null, { status: 404 }),
+  );
+  try {
+    vi.stubEnv("INTERNAL_API_URL", undefined);
+    assert.deepEqual(await readPublicClinicSite("clinica-a.example.test"), {
+      hostname: "clinica-a.example.test",
+    });
+    assert.equal(
+      fetch.mock.calls[0].arguments[0].origin,
+      "http://localhost:8080",
+    );
+    assert.equal(fetch.mock.calls[0].arguments[1].headers, undefined);
+    assert.equal(fetch.mock.calls[0].arguments[1].redirect, "error");
+    vi.stubEnv("INTERNAL_API_URL", "https://api:8443");
+    assert.equal(await readPublicClinicSite("unknown.example.test"), null);
+    assert.equal(fetch.mock.calls[1].arguments[0].origin, "https://api:8443");
+    vi.stubEnv("INTERNAL_API_URL", "https://external.example.test");
+    assert.equal(await readPublicClinicSite("unknown.example.test"), null);
+    assert.equal(fetch.mock.callCount(), 2);
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });
 
 for (const method of ["POST", "PUT", "DELETE"]) {

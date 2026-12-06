@@ -2,29 +2,13 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import type { ApiSchema } from "@/shared/api";
-import { clinicSiteHost } from "@/shared/lib/clinic-site-host";
+import { readPublicClinicSite } from "@/shared/api";
+import { clinicSiteHost } from "@/shared/lib";
 
-const origins = new Set([
-  "http://api:8080",
-  "https://api:8443",
-  "http://localhost:8080",
-]);
 const readSite = cache(async () => {
   const hostname = clinicSiteHost((await headers()).get("host"));
-  const apiOrigin = process.env.INTERNAL_API_URL ?? "http://localhost:8080";
-  if (!hostname || !origins.has(apiOrigin)) notFound();
-  const resource = new URL(
-    "/api/v1/public/clinic-sites/" + encodeURIComponent(hostname),
-    apiOrigin,
-  );
-  const response = await fetch(resource, {
-    cache: "no-store",
-    redirect: "error",
-    signal: AbortSignal.timeout(5000),
-  });
-  if (!response.ok) notFound();
-  return (await response.json()) as ApiSchema<"PublishedClinicSite">;
+  if (!hostname) notFound();
+  return (await readPublicClinicSite(hostname)) ?? notFound();
 });
 
 export async function generateMetadata(): Promise<Metadata> {

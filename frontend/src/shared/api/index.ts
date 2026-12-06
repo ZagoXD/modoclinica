@@ -1,4 +1,4 @@
-export { ApiError, api } from "./client";
+export { ApiError, api, readPublicClinicSite } from "./client";
 export type {
   Actor,
   ApiSchema,

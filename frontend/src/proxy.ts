@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { clinicSiteHost } from "@/shared/lib/clinic-site-host";
+import { clinicSiteHost } from "@/shared/lib";
 
 export function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");

@@ -1,6 +1,6 @@
+using System.Text.Json.Serialization;
 using Dapper;
 using Npgsql;
-using System.Text.Json.Serialization;
 using Odonto.Api.Identity;
 using Odonto.Api.Infrastructure;
 

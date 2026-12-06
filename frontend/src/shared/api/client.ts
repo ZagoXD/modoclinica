@@ -1,4 +1,27 @@
-import type { Id, Quote, Slot } from "./types";
+import type { ApiSchema, Id, Quote, Slot } from "./types";
+
+const publicSiteOrigins = new Set([
+  "http://api:8080",
+  "https://api:8443",
+  "http://localhost:8080",
+]);
+
+export async function readPublicClinicSite(hostname: string) {
+  const origin = process.env.INTERNAL_API_URL ?? "http://localhost:8080";
+  if (!publicSiteOrigins.has(origin)) return null;
+  const resource = new URL(
+    "/api/v1/public/clinic-sites/" + encodeURIComponent(hostname),
+    origin,
+  );
+  const response = await fetch(resource, {
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(5000),
+  });
+  return response.ok
+    ? ((await response.json()) as ApiSchema<"PublishedClinicSite">)
+    : null;
+}
 
 export class ApiError extends Error {
   constructor(
