@@ -94,7 +94,7 @@ internal static class WhatsAppEndpoints
         return new DemoWhatsAppChannel(sender, enabled);
     }
 
-    private static string DemoSender(Guid clinic, IConfiguration configuration) =>
+    internal static string DemoSender(Guid clinic, IConfiguration configuration) =>
         Demonstration.IsConfiguredClinic(configuration, clinic) && WhatsAppDispatch.LiveEnabled(configuration) &&
         configuration["WhatsApp:Sender"] is { Length: > 0 } sender
             ? sender : throw ApiException.NotFound();
