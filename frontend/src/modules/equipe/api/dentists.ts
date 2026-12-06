@@ -28,23 +28,6 @@ export function assignUnit(
   return api(`${path}/units/${unit}`, "PUT", input);
 }
 
-export function saveDentistHours(
-  path: string,
-  unit: string,
-  weekday: string,
-  input: ApiSchema<"DentistHoursInput">,
-) {
-  return api(`${path}/units/${unit}/hours/${weekday}`, "PUT", input);
-}
-
-export function saveDentistWeek(
-  path: string,
-  unit: string,
-  input: ApiSchema<"DentistWeekInput">,
-) {
-  return api(`${path}/units/${unit}/hours`, "PUT", input);
-}
-
 export function inviteDentist(path: string) {
   return api(path + "/invite", "POST");
 }

@@ -187,6 +187,7 @@ internal static class DentistEndpoints
         return data.Write<IResult>(http, ["admin"], async (db, tx, actor, clinic, _) =>
         {
             await RequireLink(db, tx, clinic, id, unitId);
+            await RequireUnitOpen(db, tx, clinic, unitId, [day]);
             await SaveDay(db, tx, clinic, id, unitId, day, input.Step);
             await Audit.AddAsync(db, tx, actor, "dentist.hours.saved", id);
             return TypedResults.NoContent();
@@ -211,6 +212,7 @@ internal static class DentistEndpoints
         return data.Write<IResult>(http, ["admin"], async (db, tx, actor, clinic, _) =>
         {
             await RequireLink(db, tx, clinic, id, unitId);
+            await RequireUnitOpen(db, tx, clinic, unitId, days);
             await db.ExecuteAsync("""
                 DELETE FROM odonto.dentist_hours
                 WHERE clinic_id = @clinic AND dentist_id = @id AND unit_id = @unitId
@@ -279,6 +281,24 @@ internal static class DentistEndpoints
         if (!link)
         {
             throw ApiException.NotFound();
+        }
+    }
+
+    /// <summary>O expediente do dentista cabe no funcionamento semanal da unidade.</summary>
+    private static async Task RequireUnitOpen(
+        NpgsqlConnection db, NpgsqlTransaction tx, Guid clinic, Guid unitId, IEnumerable<DentistDayInput> days)
+    {
+        var unit = (await db.QueryAsync<(int Weekday, int? Opens, int? Closes)>("""
+            SELECT weekday, opens, closes FROM odonto.unit_hours WHERE clinic_id = @clinic AND unit_id = @unitId
+            """, new { clinic, unitId }, tx)).ToDictionary(row => row.Weekday);
+        foreach (var day in days)
+        {
+            if (!unit.TryGetValue(day.Weekday, out var open) || open.Opens is not { } opens ||
+                open.Closes is not { } closes || day.Opens < opens || day.Closes > closes)
+            {
+                throw ApiException.Invalid("outside_unit_hours",
+                    "O expediente do dentista deve ficar dentro do funcionamento da unidade.");
+            }
         }
     }
 

@@ -1,15 +1,5 @@
-"use client";
-
-import { ClinicSettings, Units } from "@/modules/clinica";
-import { useClinicPanel } from "../panel-layout";
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  const { actor, summary } = useClinicPanel();
-  const editable = actor.role === "admin" && summary.billing.canOperate;
-  return (
-    <>
-      <ClinicSettings editable={editable} />
-      <Units editable={editable} />
-    </>
-  );
+  redirect("/configuracoes/clinica");
 }

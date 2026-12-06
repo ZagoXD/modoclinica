@@ -562,6 +562,37 @@
             }
           }
         }
+      },
+      "put": {
+        "tags": [
+          "ClinicEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnitWeekInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
       }
     },
     "/api/v1/units/{id}/hours/{weekday}": {
@@ -603,6 +634,39 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/units/{id}/dentists": {
+      "get": {
+        "tags": [
+          "ClinicEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnitDentist"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -3194,7 +3258,8 @@
       "AvailabilityView": {
         "required": [
           "quote",
-          "slots"
+          "slots",
+          "reason"
         ],
         "type": "object",
         "properties": {
@@ -3206,6 +3271,12 @@
             "items": {
               "$ref": "#/components/schemas/Slot"
             }
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -5835,6 +5906,74 @@
           }
         }
       },
+      "UnitDayInput": {
+        "required": [
+          "weekday",
+          "opens",
+          "closes"
+        ],
+        "type": "object",
+        "properties": {
+          "weekday": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "opens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "closes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "UnitDentist": {
+        "required": [
+          "dentistId",
+          "name",
+          "state",
+          "room",
+          "hours"
+        ],
+        "type": "object",
+        "properties": {
+          "dentistId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "room": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DentistHours"
+            }
+          }
+        }
+      },
       "UnitInput": {
         "required": [
           "code",
@@ -5942,6 +6081,23 @@
           },
           "active": {
             "type": "boolean"
+          }
+        }
+      },
+      "UnitWeekInput": {
+        "required": [
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/UnitDayInput"
+            }
           }
         }
       },

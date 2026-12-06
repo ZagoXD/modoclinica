@@ -493,18 +493,6 @@
     "width": 360
   },
   {
-    "story": "componentes-de-domínio-clínica-expediente-da-unidade--horario-com-feriado",
-    "cases": ["Horario Com Feriado"]
-  },
-  {
-    "story": "componentes-de-domínio-clínica-expediente-da-unidade--editar-expediente",
-    "cases": ["Editar Expediente"]
-  },
-  {
-    "story": "componentes-de-domínio-clínica-expediente-da-unidade--unidade-sem-expediente",
-    "cases": ["Unidade Sem Expediente"]
-  },
-  {
     "story": "componentes-de-domínio-agenda-navegação-semanal--virada-de-ano",
     "cases": ["FEV-04 navega entre semanas e volta para hoje"]
   },

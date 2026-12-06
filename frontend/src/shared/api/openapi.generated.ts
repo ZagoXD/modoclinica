@@ -676,7 +676,30 @@ export interface paths {
                 };
             };
         };
-        put?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UnitWeekInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -717,6 +740,43 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/units/{id}/dentists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UnitDentist"][];
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -3198,6 +3258,7 @@ export interface components {
         AvailabilityView: {
             quote: components["schemas"]["Quote"];
             slots: components["schemas"]["Slot"][];
+            reason: null | string;
         };
         BillingSimulation: {
             /** Format: uuid */
@@ -3799,6 +3860,22 @@ export interface components {
             weekly: components["schemas"]["WeeklyHours"][];
             exceptions: components["schemas"]["DayHours"][];
         };
+        UnitDayInput: {
+            /** Format: int32 */
+            weekday: number | string;
+            /** Format: int32 */
+            opens: number | string;
+            /** Format: int32 */
+            closes: number | string;
+        };
+        UnitDentist: {
+            /** Format: uuid */
+            dentistId: string;
+            name: string;
+            state: string;
+            room: null | string;
+            hours: components["schemas"]["DentistHours"][];
+        };
         UnitInput: {
             code: null | string;
             name: null | string;
@@ -3820,6 +3897,9 @@ export interface components {
             postalCode: null | string;
             phone: null | string;
             active: boolean;
+        };
+        UnitWeekInput: {
+            days: null | components["schemas"]["UnitDayInput"][];
         };
         UserItem: {
             /** Format: uuid */

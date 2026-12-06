@@ -1,16 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import {
-  Button,
-  Fault,
-  FormDialog,
-  Icon,
-  Items,
-  Section,
-  Toast,
-  Wait,
-} from "@/design-system";
+import { Fault, Section, Wait } from "@/design-system";
 import { ActionForm, field, nullable, options, text } from "@/shared/forms";
 import {
   assignUnit,
@@ -19,7 +9,7 @@ import {
   useDentistDetail,
 } from "../api/dentists";
 import { type Dentist, dentistFields, dentistPayload } from "../model/dentist";
-import { DentistWeek, WeekSummary } from "./dentist-week";
+import { WeekSummary } from "./dentist-week";
 
 export function DentistDetails({
   row,
@@ -31,15 +21,14 @@ export function DentistDetails({
   reload: () => void;
 }) {
   const path = "/dentists/" + row.id;
-  const [editingWeek, setEditingWeek] = useState(false);
-  const [savedWeek, setSavedWeek] = useState(0);
   const { detail, units, specialties } = useDentistDetail(path);
   const unitName = (id: string) =>
     units.data?.find((unit) => unit.id === id)?.name ?? "Unidade";
   const assigned =
-    detail.data?.units.map(({ unitId }) => ({
+    detail.data?.units.map(({ unitId, room }) => ({
       value: unitId,
       label: unitName(unitId),
+      room,
     })) ?? [];
   return (
     <>
@@ -47,50 +36,12 @@ export function DentistDetails({
       <Fault error={detail.error ?? units.error ?? specialties.error} />
       {detail.data ? (
         <>
-          <Section
-            title={"Unidades e expediente de " + row.name}
-            level={3}
-            actions={
-              editable && assigned.length ? (
-                <Button size="sm" onClick={() => setEditingWeek(true)}>
-                  <Icon name="horario" />
-                  Editar expediente
-                </Button>
-              ) : undefined
-            }
-          >
-            <Items items={detail.data.units} empty="Sem unidades vinculadas.">
-              {(rows) => (
-                <ul>
-                  {rows.map((unit) => (
-                    <li key={unit.unitId}>
-                      {unitName(unit.unitId)} {unit.room ?? ""}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Items>
-            <WeekSummary hours={detail.data.hours} units={assigned} />
-            <FormDialog
-              open={editingWeek}
-              onClose={() => setEditingWeek(false)}
-              title={"Expediente de " + row.name}
-              description="Marque os dias de atendimento. A pausa, como o almoço, fica fora da agenda."
-            >
-              <DentistWeek
-                path={path}
-                hours={detail.data.hours}
-                units={assigned}
-                onSaved={() => {
-                  setEditingWeek(false);
-                  setSavedWeek((count) => count + 1);
-                  detail.reload();
-                }}
-              />
-            </FormDialog>
-            {savedWeek ? (
-              <Toast key={savedWeek}>Expediente salvo.</Toast>
-            ) : null}
+          <Section title={"Unidades e expediente de " + row.name} level={3}>
+            <WeekSummary
+              hours={detail.data.hours}
+              units={assigned}
+              editable={editable}
+            />
             {editable ? (
               <>
                 <ActionForm

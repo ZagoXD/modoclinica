@@ -9,8 +9,8 @@ test("AT-03 os atalhos da configuração apontam para as áreas correspondentes"
   assert.deepEqual(
     checklist.map(({ key, href }) => [key, href]),
     [
-      ["units", "/configuracoes"],
-      ["unitHours", "/configuracoes"],
+      ["units", "/configuracoes/unidades"],
+      ["unitHours", "/configuracoes/unidades"],
       ["dentists", "/equipe"],
       ["procedures", "/catalogo"],
     ],

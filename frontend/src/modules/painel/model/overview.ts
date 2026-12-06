@@ -16,8 +16,8 @@ export function notificationLabel(kind: string) {
 }
 
 export const checklist = [
-  { key: "units", label: "Unidades", href: "/configuracoes" },
-  { key: "unitHours", label: "Expediente", href: "/configuracoes" },
+  { key: "units", label: "Unidades", href: "/configuracoes/unidades" },
+  { key: "unitHours", label: "Expediente", href: "/configuracoes/unidades" },
   { key: "dentists", label: "Equipe", href: "/equipe" },
   { key: "procedures", label: "Procedimentos", href: "/catalogo" },
 ] as const satisfies ReadonlyArray<{

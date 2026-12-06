@@ -60,9 +60,10 @@
   "AvailabilityView": {
     "properties": {
       "quote": {"$ref": "#/components/schemas/Quote"},
+      "reason": {"type": ["null", "string"]},
       "slots": {"items": {"$ref": "#/components/schemas/Slot"}, "type": "array"}
     },
-    "required": ["quote", "slots"],
+    "required": ["quote", "reason", "slots"],
     "type": "object"
   },
   "BillingState": {

@@ -31,7 +31,7 @@ export function panelNavigation(role: Role) {
 }
 
 export function panelArea(pathname: string, role: Role): Area {
-  const slug = pathname.slice(1);
+  const slug = pathname.split("/")[1] ?? "";
   const area = Object.hasOwn(areas, slug) ? (slug as Area) : "painel";
   return role === "operator" && area === "painel" ? "operacao" : area;
 }

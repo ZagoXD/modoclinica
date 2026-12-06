@@ -20,6 +20,7 @@ import {
 import {
   type Availability,
   type VisitDraft,
+  emptyReason,
   modes,
   origins,
 } from "../model/schedule";
@@ -184,6 +185,7 @@ export function Booking({
                     setAvailability({
                       quote: error.details.quote ?? availability.quote,
                       slots: error.details.alternatives ?? availability.slots,
+                      reason: null,
                       reservationError: error,
                     });
                   }
@@ -194,10 +196,7 @@ export function Booking({
           ) : (
             <>
               <Fault error={availability.reservationError} />
-              <p>
-                Nenhum horário disponível. Revise o dia ou as condições da
-                consulta.
-              </p>
+              <p>{emptyReason(availability.reason)}</p>
             </>
           )}
         </div>

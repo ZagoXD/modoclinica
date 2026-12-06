@@ -46,7 +46,7 @@ function InputField({ config }: { config: FieldConfig }) {
       />
     );
   return (
-    <Field label={label} required={required}>
+    <Field label={label} required={required} hint={config.hint}>
       {(control) =>
         type === "combobox" || (options && !multiple) ? (
           <Combobox

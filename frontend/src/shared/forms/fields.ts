@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export type Option = { value: string; label: string };
 export type Field = {
   name: string;
@@ -27,6 +29,8 @@ export type Field = {
   loading?: boolean;
   /** Campo com busca: texto quando nada corresponde. */
   empty?: string;
+  /** Explicação curta abaixo do campo. */
+  hint?: ReactNode;
 };
 export const options = <T extends { id: string; name: string }>(
   rows: T[] = [],
