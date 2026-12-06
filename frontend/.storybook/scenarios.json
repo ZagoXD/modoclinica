@@ -1,5 +1,29 @@
 [
   {
+    "story": "módulos-cardform--enviado",
+    "cases": ["BIL-04 CardForm envia só o token e aguarda conciliação"]
+  },
+  {
+    "story": "módulos-cardform--recusado",
+    "cases": ["BIL-04 recusa permite usar outro cartão"]
+  },
+  {
+    "story": "módulos-cardform--falha-de-envio",
+    "cases": ["BIL-04 envio incerto orienta consultar a tentativa"]
+  },
+  {
+    "story": "módulos-cardform--configuracao",
+    "cases": ["BIL-04 configura o cartão com o total do plano e Site"]
+  },
+  {
+    "story": "módulos-cardform--chave-ausente",
+    "cases": ["BIL-04 oferece retorno quando o SDK não está habilitado"]
+  },
+  {
+    "story": "módulos-cardform--seleciona-oferta",
+    "cases": ["BIL-04 leva plano e Site à página de cartão do painel"]
+  },
+  {
     "story": "átomos-badge--estados",
     "cases": ["CP-09 selo de estado usa ponto e palavra"]
   },

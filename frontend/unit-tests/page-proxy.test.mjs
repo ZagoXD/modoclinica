@@ -61,6 +61,24 @@ test("CP-05 proxy de páginas só libera eval em desenvolvimento", async () => {
     );
 });
 
+test("BIL-04 iframe de pagamento fica restrito à rota de cartão em dev", async () => {
+  for (const [host, path, allowed] of [
+    ["dev.modoclinica.com", "/acessos/cartao", true],
+    ["dev.modoclinica.com", "/acessos", false],
+    ["modoclinica.com", "/acessos/cartao", false],
+  ]) {
+    const request = new NextRequest("https://" + host + path, {
+      headers: { host },
+    });
+    const policy = (await proxy(request)).headers.get(
+      "content-security-policy",
+    );
+    assert.equal(policy.includes("frame-src https://"), allowed);
+    assert.equal(policy.includes("https://api.mercadopago.com"), allowed);
+    assert.match(policy, /frame-ancestors 'none'/);
+  }
+});
+
 test("CP-05 proxy de páginas não intercepta a API nem os arquivos estáticos", () => {
   const [pattern] = config.matcher;
   const matches = (path) => new RegExp("^" + pattern + "$").test(path);

@@ -6,6 +6,7 @@ services:
       Billing__UseLocalProviderFixture: "true"
       Billing__TestSellerId: "7"
       Billing__TestAccessToken: fixture-token
+      Billing__TestPublicKey: fixture-public-key
       Billing__TestWebhookSecret: fixture-mp-webhook
     depends_on:
       provider-fixture:

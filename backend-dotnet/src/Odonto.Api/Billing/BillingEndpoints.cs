@@ -44,8 +44,9 @@ internal static class BillingEndpoints
         var clinicId = actor.RequireClinic();
         await using var db = await dataSource.OpenConnectionAsync(http.RequestAborted);
         var subscription = await Get(db, clinicId);
+        var mode = Checkout.Mode(environment, configuration);
         return actor.Role == "admin"
-            ? TypedResults.Ok(View(subscription, clock, Checkout.Mode(environment, configuration) != "disabled"))
+            ? TypedResults.Ok(View(subscription, clock, mode != "disabled", Checkout.CardPublicKey(mode, configuration)))
             : TypedResults.Ok(State(subscription, clock));
     }
 
@@ -102,10 +103,12 @@ internal static class BillingEndpoints
         return TypedResults.Ok(View(current with { Plan = plan.Code, OverdueSince = overdueAt }, clock, checkoutAvailable));
     }
 
-    private static SubscriptionView View(Subscription subscription, TimeProvider clock, bool checkoutAvailable) =>
+    private static SubscriptionView View(Subscription subscription, TimeProvider clock, bool checkoutAvailable,
+        string? cardPublicKey = null) =>
         new(EffectivePlan(subscription), State(subscription, clock), AsDate(subscription.OverdueSince))
         {
-            CheckoutAvailable = checkoutAvailable && !subscription.IsDemonstration ? true : null
+            CheckoutAvailable = checkoutAvailable && !subscription.IsDemonstration ? true : null,
+            CardPublicKey = subscription.IsDemonstration ? null : cardPublicKey
         };
 
     private static Plan EffectivePlan(Subscription subscription) =>
@@ -172,4 +175,7 @@ internal sealed record SubscriptionView(Plan Plan, BillingState State, DateOnly?
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? CheckoutAvailable { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CardPublicKey { get; init; }
 }

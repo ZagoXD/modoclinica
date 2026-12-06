@@ -79,6 +79,12 @@ class Handler(BaseHTTPRequestHandler):
         if data["payer_email"] == "malformed@testuser.com":
             self.reply(201, [])
             return
+        card_token = data.get("card_token_id")
+        if card_token is not None and (
+            data["status"] != "authorized" or card_token != "fixture_token_approved"
+        ):
+            self.reply(400, {"error": "card_token_rejected"})
+            return
         identifier = data["external_reference"].replace("-", "")
         if data["payer_email"] == "controlled@testuser.com":
             with changed:
@@ -94,15 +100,14 @@ class Handler(BaseHTTPRequestHandler):
                 "id": identifier,
                 "collector_id": 7,
                 "external_reference": data["external_reference"],
-                "status": "pending",
+                "status": data["status"],
                 "auto_recurring": data["auto_recurring"],
             }
         self.reply(
             201,
-            {
-                "id": identifier,
-                "init_point": checkout_url,
-            },
+            {"id": identifier}
+            if card_token
+            else {"id": identifier, "init_point": checkout_url},
         )
 
     def do_PUT(self):

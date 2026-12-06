@@ -51,7 +51,7 @@ internal sealed class MercadoPagoInbox(
                 ORDER BY reconcile_after,id LIMIT 1 FOR UPDATE SKIP LOCKED
             )
             UPDATE odonto.checkout_attempts a SET reconcile_after=@next
-            FROM due WHERE a.id=due.id RETURNING a.id,a.payer_email AS "PayerEmail"
+            FROM due WHERE a.id=due.id RETURNING a.id,a.payer_email AS "PayerEmail",a.card_form AS "CardForm"
             """, new { now, next = now.AddMinutes(5) }, cancellationToken: token));
         if (checkout is null)
         {
@@ -70,7 +70,7 @@ internal sealed class MercadoPagoInbox(
             .Take(2).ToArray();
         if (candidates.Length != 1 || string.IsNullOrWhiteSpace(candidates[0].Id) ||
             candidates[0].Status is not ("pending" or "authorized") ||
-            !MercadoPagoTest.IsHostedCheckout(candidates[0].InitPoint))
+            (checkout.CardForm ? candidates[0].Status != "authorized" : !MercadoPagoTest.IsHostedCheckout(candidates[0].InitPoint)))
         {
             return;
         }
@@ -80,7 +80,7 @@ internal sealed class MercadoPagoInbox(
                 reconcile_after=@now
             WHERE id=@Id AND provider_id IS NULL AND state IN ('creating','review')
               AND NOT EXISTS (SELECT 1 FROM odonto.checkout_attempts WHERE provider_id=@providerId)
-            """, new { checkout.Id, providerId = recovered.Id, recovered.InitPoint, now }, cancellationToken: token));
+            """, new { checkout.Id, providerId = recovered.Id, InitPoint = checkout.CardForm ? null : recovered.InitPoint, now }, cancellationToken: token));
     }
 
     private async Task DiscoverInvoices(CancellationToken token)
@@ -295,7 +295,7 @@ internal sealed class MercadoPagoInbox(
 
     private sealed record InboxItem(string Topic, string ResourceId, int Attempts);
     private sealed record Result(string State, string Reason);
-    private sealed record UncertainCheckout(Guid Id, string PayerEmail);
+    private sealed record UncertainCheckout(Guid Id, string PayerEmail, bool CardForm);
     private sealed record CheckoutSearch(ProviderContract[]? Results);
     private sealed record InvoiceSearch(InvoiceSummary[]? Results);
     private sealed record InvoiceSummary(long Id, [property: JsonPropertyName("preapproval_id")] string? PreapprovalId);

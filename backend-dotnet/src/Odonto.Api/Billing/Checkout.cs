@@ -14,7 +14,7 @@ internal static class Checkout
     private const string Columns = """
         id, clinic_id AS "ClinicId", offer_version AS "OfferVersion", plan, amount_cents AS "AmountCents",
         payer_email AS "PayerEmail", state, provider_id AS "ProviderId", checkout_url AS "CheckoutUrl",
-        site_monthly_cents AS "SiteMonthlyCents"
+        site_monthly_cents AS "SiteMonthlyCents", card_form AS "CardForm"
         """;
 
     internal static void Map(RouteGroupBuilder api, string mode)
@@ -61,6 +61,9 @@ internal static class Checkout
         return requested == "test" && configuration["App:PublicOrigin"] == "https://dev.modoclinica.com"
             ? "test" : "disabled";
     }
+
+    internal static string? CardPublicKey(string mode, IConfiguration configuration) =>
+        mode == "test" && configuration["Billing:TestPublicKey"] is { Length: > 0 } key ? key : null;
 
     private static async Task<IResult> RequestCancellation(
         Guid id, HttpContext http, SessionAccess access, IConfiguration configuration,
@@ -126,6 +129,20 @@ internal static class Checkout
         var email = Input.Email(input.PayerEmail);
         var plan = BillingRules.For(input.Plan).Code;
         var mode = Mode(environment, configuration);
+        if (mode == "disabled")
+        {
+            throw ApiException.NotFound();
+        }
+        var cardForm = input.CardToken is not null;
+        if (cardForm && CardPublicKey(mode, configuration) is null)
+        {
+            throw ApiException.Invalid("checkout_card_form_unavailable", "O formulário de cartão está indisponível.");
+        }
+        if (input.CardToken is { } cardToken &&
+            (cardToken.Length is < 16 or > 256 || cardToken.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('-' or '_'))))
+        {
+            throw ApiException.Invalid("invalid_checkout_card_token", "Gere um novo token no formulário de cartão.");
+        }
         if (mode == "test" && !email.EndsWith("@testuser.com", StringComparison.Ordinal))
         {
             throw ApiException.Invalid("test_payer_required", "Use um endereço de comprador de teste do Mercado Pago.");
@@ -146,7 +163,8 @@ internal static class Checkout
         if (existing is not null)
         {
             if (existing.Plan != plan || existing.OfferVersion != input.OfferVersion ||
-                existing.PayerEmail != email || existing.SiteMonthlyCents.HasValue != hasSite)
+                existing.PayerEmail != email || existing.SiteMonthlyCents.HasValue != hasSite ||
+                existing.CardForm != cardForm)
             {
                 throw ApiException.Conflict("checkout_in_progress", "Já existe uma tentativa com outra oferta ou pagador.");
             }
@@ -160,12 +178,12 @@ internal static class Checkout
         var created = await db.QuerySingleOrDefaultAsync<CheckoutRecord>("""
             INSERT INTO odonto.checkout_attempts
               (id,clinic_id,offer_version,plan,amount_cents,payer_email,state,created_at,site_monthly_cents,
-                protected_billing_profile,reconcile_after)
+                protected_billing_profile,reconcile_after,card_form)
             VALUES (@Id,@clinicId,@OfferVersion,@plan,@amount,@email,@state,@now,@site,
                 (SELECT protected_profile FROM odonto.billing_profiles WHERE clinic_id=@clinicId),
-                CASE WHEN @state='creating' THEN @now+interval '30 seconds' ELSE @now END)
+                CASE WHEN @state='creating' THEN @now+interval '30 seconds' ELSE @now END,@cardForm)
             ON CONFLICT DO NOTHING RETURNING
-            """ + " " + Columns, new { input.Id, clinicId, input.OfferVersion, plan, amount, email, state, site, now = clock.GetUtcNow() }, tx)
+            """ + " " + Columns, new { input.Id, clinicId, input.OfferVersion, plan, amount, email, state, site, cardForm, now = clock.GetUtcNow() }, tx)
             ?? throw ApiException.Conflict("invalid_checkout_id", "Use um novo identificador de contratação.");
         await Audit.AddAsync(db, tx, actor, "billing.checkout.started", created.Id);
         await tx.CommitAsync(http.RequestAborted);
@@ -177,7 +195,7 @@ internal static class Checkout
         ProviderCheckout? hosted;
         try
         {
-            hosted = await provider.Create(created, new Uri("https://dev.modoclinica.com"), http.RequestAborted);
+            hosted = await provider.Create(created, new Uri("https://dev.modoclinica.com"), http.RequestAborted, input.CardToken);
         }
         catch (Exception error) when (error is HttpRequestException or OperationCanceledException or
             System.Text.Json.JsonException or ApiException)
@@ -187,7 +205,7 @@ internal static class Checkout
 
         var update = created with
         {
-            State = hosted is null ? "review" : "pending",
+            State = hosted?.Rejected == true ? "rejected" : hosted is null ? "review" : "pending",
             CheckoutUrl = hosted?.InitPoint,
             ProviderId = hosted?.Id
         };
@@ -320,8 +338,10 @@ internal static class Checkout
 }
 
 internal sealed record CheckoutRecord(Guid Id, Guid ClinicId, int OfferVersion, string Plan,
-    int AmountCents, string PayerEmail, string State, string? ProviderId, string? CheckoutUrl, int? SiteMonthlyCents = null);
-internal sealed record CheckoutInput(Guid Id, string? Plan, int OfferVersion, string? PayerEmail, string[]? Addons = null);
+    int AmountCents, string PayerEmail, string State, string? ProviderId, string? CheckoutUrl,
+    int? SiteMonthlyCents = null, bool CardForm = false);
+internal sealed record CheckoutInput(Guid Id, string? Plan, int OfferVersion, string? PayerEmail,
+    string[]? Addons = null, string? CardToken = null);
 internal sealed record CheckoutSimulation(string? State);
 internal sealed record CheckoutView(Guid Id, string Plan, int AmountCents, string State, string? CheckoutUrl,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CancellationState = null,

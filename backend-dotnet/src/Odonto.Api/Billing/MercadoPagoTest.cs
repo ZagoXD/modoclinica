@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json.Serialization;
 using Odonto.Api.Infrastructure;
@@ -8,35 +9,49 @@ namespace Odonto.Api.Billing;
 internal sealed class MercadoPagoTest(HttpClient client, IConfiguration configuration)
 {
     internal async Task<ProviderCheckout?> Create(
-        CheckoutRecord attempt, Uri origin, CancellationToken cancellationToken)
+        CheckoutRecord attempt, Uri origin, CancellationToken cancellationToken, string? cardToken = null)
     {
         await RequireTestSeller(cancellationToken);
 
         using var request = Request(HttpMethod.Post, "preapproval");
-        request.Content = JsonContent.Create(new
+        var payload = new Dictionary<string, object>
         {
-            reason = "Modo Clínica · assinatura de teste",
-            external_reference = attempt.Id,
-            payer_email = attempt.PayerEmail,
-            back_url = new Uri(origin, "/painel").AbsoluteUri,
-            status = "pending",
-            auto_recurring = new
+            ["reason"] = "Modo Clínica · assinatura de teste",
+            ["external_reference"] = attempt.Id,
+            ["payer_email"] = attempt.PayerEmail,
+            ["back_url"] = new Uri(origin, "/painel").AbsoluteUri,
+            ["status"] = cardToken is null ? "pending" : "authorized",
+            ["auto_recurring"] = new
             {
                 frequency = 1,
                 frequency_type = "months",
                 transaction_amount = attempt.AmountCents / 100m,
                 currency_id = "BRL"
             }
-        });
+        };
+        if (cardToken is not null)
+        {
+            payload["card_token_id"] = cardToken;
+        }
+        request.Content = JsonContent.Create(payload);
         using var response = await client.SendAsync(request, cancellationToken);
+        if (cardToken is not null && response.StatusCode == HttpStatusCode.BadRequest)
+        {
+            return new ProviderCheckout(null, null, Rejected: true);
+        }
         if (!response.IsSuccessStatusCode)
         {
             return null;
         }
 
         var result = await response.Content.ReadFromJsonAsync<ProviderCheckout>(cancellationToken);
-        return result is not null && !string.IsNullOrWhiteSpace(result.Id) && IsHostedCheckout(result.InitPoint)
-            ? result : null;
+        if (result is null || string.IsNullOrWhiteSpace(result.Id))
+        {
+            return null;
+        }
+        return cardToken is not null
+            ? result with { InitPoint = null }
+            : IsHostedCheckout(result.InitPoint) ? result : null;
     }
 
     internal async Task<ProviderCancellation> Cancel(
@@ -134,5 +149,6 @@ internal sealed class MercadoPagoTest(HttpClient client, IConfiguration configur
         [property: JsonPropertyName("collector_id")] long CollectorId, string? Status);
 }
 
-internal sealed record ProviderCheckout(string Id, [property: JsonPropertyName("init_point")] string? InitPoint);
+internal sealed record ProviderCheckout(string? Id, [property: JsonPropertyName("init_point")] string? InitPoint,
+    [property: JsonIgnore] bool Rejected = false);
 internal enum ProviderCancellation { Pending, Eligible, Confirmed, Review }
