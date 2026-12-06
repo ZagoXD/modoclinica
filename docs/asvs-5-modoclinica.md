@@ -50,9 +50,10 @@ Os ambientes publicados usam o cookie `__Host-odonto_session` com `Secure`, `Htt
 | Login de recepção ou dentista | Senha verificada pelo backend, com emissão de novo cookie. |
 | Login de administrador ou operador | Senha e verificação de desafio MFA antes da emissão do cookie em produção. Em dev AWS, a exceção de senha simples vale só na origem sintética configurada. |
 | Convite e redefinição | Token vinculado à conta e à finalidade. O consumo altera a credencial, revoga sessões anteriores e leva o usuário à autenticação normal. |
+| Troca de senha | Uma sessão ativa e a senha atual autorizam a mudança, que revoga as sessões e não emite outra. Um novo login aplica a política de MFA do perfil. |
 | Renovação e logout | Renovação exige sessão válida e mantém o vencimento original. Logout remove a sessão do banco. |
 
-O limitador de identidade aplica 12 tentativas por minuto por caminho e endereço da conexão nos ambientes publicados. Como a API recebe a conexão do proxy, o endereço usado nessa partição é o do proxy. A matriz mantém o controle de origem confiável em aberto.
+O limitador de identidade aplica 12 tentativas por minuto por caminho e origem nos ambientes publicados. O frontend recebe o endereço fornecido pela Cloudflare e o autentica para a API com HMAC e chave distinta por implantação. A API só usa o valor assinado para particionar a taxa. Na ausência de prova válida, usa o endereço da conexão. O aplicativo não persiste esse endereço. Uma rede compartilhada pode dividir a mesma cota, e o contador por IP não bloqueia permanentemente uma conta.
 
 Em **Minha conta**, cada perfil pode trocar a própria senha com uma sessão ativa e a senha atual. O servidor registra a ação e revoga todas as sessões, os links da conta e os desafios MFA pendentes na mesma transação. No próximo acesso, a política de MFA do perfil continua valendo. Convite, redefinição e troca autenticada compartilham a validação de senha. A lista contextual inclui Modo Clínica, OdontoMais, Gustavo Dev e os nomes dos perfis. Para identificar variantes óbvias, a comparação ignora espaços, números e pontuação. Essa transformação serve só para a validação. A senha armazenada e a comparação de login usam a entrada original.
 
