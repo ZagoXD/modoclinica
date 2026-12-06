@@ -313,6 +313,8 @@ internal static class ClinicSites
         (legacy && releasedAt is null) ||
         (environment.IsDevelopment() && host is not null &&
             ApprovedFor(host, clinic, configuration["App:AssistedSiteHosts"], true, now, releasedAt)) ||
+        (host is not null && host == configuration["App:DemoSiteHostname"] &&
+            Demonstration.IsConfiguredClinic(configuration, clinic) && BillingEndpoints.HasActiveDemonstration(subscription, now)) ||
         (Checkout.Mode(environment, configuration) != "disabled" && BillingEndpoints.HasPaidSite(subscription, now));
 
     internal static ClinicSiteContent Normalize(ClinicSiteContent content)

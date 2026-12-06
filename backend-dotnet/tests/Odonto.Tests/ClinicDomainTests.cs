@@ -36,6 +36,29 @@ public sealed class ClinicDomainTests
             Now, builder.Configuration, builder.Environment, subscription));
     }
 
+    [Theory]
+    [InlineData("clinica-demo.modoclinica.com", true, true, 1, true)]
+    [InlineData("clinica-demo.modoclinica.com", true, true, 0, false)]
+    [InlineData("clinica-demo.modoclinica.com", true, true, null, false)]
+    [InlineData("clinica-demo.modoclinica.com", true, false, 1, false)]
+    [InlineData("clinica-demo.modoclinica.com", false, true, 1, false)]
+    [InlineData("other.example.test", true, true, 1, false)]
+    [InlineData(null, true, true, 1, false)]
+    public void DemonstrationSiteRequiresTheConfiguredClinicHostAndActiveGrant(
+        string? host, bool configured, bool demonstration, int? hours, bool allowed)
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
+        var clinic = Guid.Parse(Clinic);
+        builder.Configuration["App:DemoClinicId"] = (configured ? clinic : Guid.Empty).ToString();
+        builder.Configuration["App:DemoSiteHostname"] = "clinica-demo.modoclinica.com";
+        builder.Configuration["App:PublicOrigin"] = "https://modoclinica.com";
+        var subscription = new BillingEndpoints.Subscription("solo", null, 0, "America/Sao_Paulo", demonstration,
+            "clinic", hours is { } offset ? Now.AddHours(offset).UtcDateTime : null, null);
+
+        Assert.Equal(allowed, ClinicSites.CanPublish(host, clinic, false, null, Now, builder.Configuration,
+            builder.Environment, subscription));
+    }
+
     [Fact]
     public void UnboundDomainDoesNotInheritAssistedEntitlement()
     {

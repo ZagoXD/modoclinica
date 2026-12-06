@@ -120,7 +120,7 @@ internal static class BillingEndpoints
                 : BillingRules.State(AsDate(subscription.OverdueSince), Today(clock, subscription.TimeZone));
         }
 
-        var active = subscription.DemonstrationExpiresAt > clock.GetUtcNow().UtcDateTime;
+        var active = HasActiveDemonstration(subscription, clock.GetUtcNow());
         return new(active ? "demonstration" : "suspended", 0, active, true)
         {
             DemonstrationExpiresAt = subscription.DemonstrationExpiresAt
@@ -129,6 +129,9 @@ internal static class BillingEndpoints
 
     private static DateOnly? AsDate(DateTime? value) =>
         value is { } date ? DateOnly.FromDateTime(date) : null;
+
+    internal static bool HasActiveDemonstration(Subscription subscription, DateTimeOffset now) =>
+        subscription.IsDemonstration && subscription.DemonstrationExpiresAt > now.UtcDateTime;
 
     internal static bool HasPaidSite(Subscription subscription, DateTimeOffset now) =>
         !subscription.IsDemonstration && subscription.TestSitePaidUntil is { } paid &&
