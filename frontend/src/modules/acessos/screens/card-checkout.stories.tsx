@@ -126,7 +126,7 @@ export const FalhaDeEnvio = meta.story({
         );
         await expect(
           canvas.getByRole("link", { name: "Voltar para assinatura" }),
-        ).toHaveAttribute("href", "/acessos");
+        ).toHaveAttribute("href", "/painel");
       },
     );
   },
@@ -381,7 +381,7 @@ export const SdkIndisponivel = meta.story({
       ).toBeVisible();
       await expect(
         canvas.getByRole("link", { name: "Voltar para assinatura" }),
-      ).toHaveAttribute("href", "/acessos");
+      ).toHaveAttribute("href", "/painel");
     });
   },
 });

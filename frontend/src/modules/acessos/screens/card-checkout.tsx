@@ -65,7 +65,7 @@ export function CardCheckout({
         createCardForm={createCardForm}
         retry={() => setRound((value) => value + 1)}
       />
-      <a href="/acessos">Voltar para assinatura</a>
+      <a href="/painel">Voltar para assinatura</a>
     </Card>
   );
 }

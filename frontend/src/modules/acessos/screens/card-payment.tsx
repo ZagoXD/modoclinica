@@ -69,7 +69,7 @@ export function CardPayment({
     return (
       <Alert tone="warning">
         Formulário de cartão indisponível.{" "}
-        <a href="/acessos">Voltar para assinatura</a>
+        <a href="/painel">Voltar para assinatura</a>
       </Alert>
     );
   }
