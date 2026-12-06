@@ -451,6 +451,16 @@
     ]
   },
   {
+    "story": "módulos-site-da-clínica--demo-sem-dominio-em-leitura",
+    "cases": [
+      "V2-52 informa ausência de domínio sem permitir vínculo em modo leitura"
+    ]
+  },
+  {
+    "story": "módulos-site-da-clínica--demo-com-dominio-em-leitura",
+    "cases": ["V2-53 exibe o domínio sem permitir desvincular em modo leitura"]
+  },
+  {
     "story": "módulos-saída-de-domínio--retenta-encerramento",
     "cases": ["Retenta Encerramento"]
   },

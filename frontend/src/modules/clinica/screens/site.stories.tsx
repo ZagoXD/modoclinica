@@ -323,3 +323,43 @@ export const DesvinculaEDepoisVinculaDominioDemo = meta.story({
     ).toBeEnabled();
   },
 });
+
+export const DemoSemDominioEmLeitura = meta.story({
+  render: () => <ClinicSiteEditor editable={false} demoDomain />,
+  beforeEach: ({ msw }) => {
+    msw.use(http.get(root, () => new HttpResponse(null, { status: 404 })));
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText("Nenhum domínio vinculado."),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Vincular domínio" }),
+    ).toBeNull();
+  },
+});
+
+export const DemoComDominioEmLeitura = meta.story({
+  render: () => <ClinicSiteEditor editable={false} demoDomain />,
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(root, () =>
+        HttpResponse.json({
+          hostname: "demo-site.example.test",
+          verified: true,
+          publicationAllowed: true,
+          publishedAt: null,
+          draft,
+        }),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(/demo-site.example.test · Domínio verificado/),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Desvincular domínio" }),
+    ).toBeNull();
+  },
+});

@@ -124,9 +124,26 @@ class TwilioContract(TestCase):
                 demo.client.request(channel),
                 (200, {"sender": SENDER, "enabled": False, "linked": True}),
             )
+            appointment = self.book()
+            postgres(f"""
+                INSERT INTO odonto.whatsapp_jobs (clinic_id,appointment_id,kind,starts_at,run_at,state)
+                SELECT clinic_id,id,j.kind,starts_at,now()+interval '1 day',j.state
+                FROM odonto.appointments CROSS JOIN (VALUES ('receipt','pending'),('reminder','sending')) j(kind,state)
+                WHERE id='{appointment}';
+                """)
             self.assertEqual(demo.client.request(channel, "DELETE")[0], 204)
             self.assertEqual(demo.client.request(channel, "DELETE")[0], 204)
             self.assertEqual(demo.client.request(channel)[1]["linked"], False)
+            self.assertEqual(
+                postgres(f"""
+                SELECT string_agg(kind || ':' || state || ':' || (invalidated_at IS NOT NULL)::text, ',' ORDER BY kind)
+                FROM odonto.whatsapp_jobs WHERE appointment_id='{appointment}';
+                """),
+                "receipt:superseded:true,reminder:sending:true",
+            )
+            postgres(
+                f"DELETE FROM odonto.whatsapp_jobs WHERE appointment_id='{appointment}';"
+            )
             self.assertEqual(
                 postgres(
                     f"SELECT count(*) FROM odonto.whatsapp_channels WHERE clinic_id='{DEMO}';"

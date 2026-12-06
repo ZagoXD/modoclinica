@@ -108,7 +108,8 @@ internal static class WhatsAppEndpoints
         var sender = DemoSender(clinic, configuration);
         await using var db = await database.OpenConnectionAsync(http.RequestAborted);
         await using var tx = await db.BeginTransactionAsync(http.RequestAborted);
-        await RequireActiveDemo(db, tx, clinic, clock.GetUtcNow());
+        var now = clock.GetUtcNow();
+        await RequireActiveDemo(db, tx, clinic, now);
 
         var changed = await db.ExecuteAsync("""
             DELETE FROM odonto.whatsapp_channels WHERE clinic_id=@clinic AND sender=@sender AND mode='production_demo'
@@ -116,8 +117,10 @@ internal static class WhatsAppEndpoints
         if (changed != 0)
         {
             await db.ExecuteAsync("""
-                UPDATE odonto.whatsapp_jobs SET state='superseded' WHERE clinic_id=@clinic AND state='pending'
-                """, new { clinic }, tx);
+                UPDATE odonto.whatsapp_jobs SET invalidated_at=COALESCE(invalidated_at,@now),
+                    state=CASE WHEN state='pending' THEN 'superseded' ELSE state END
+                WHERE clinic_id=@clinic AND state IN ('pending','sending')
+                """, new { clinic, now }, tx);
             await Audit.AddAsync(db, tx, actor, "whatsapp.channel.detached", clinic);
         }
 
