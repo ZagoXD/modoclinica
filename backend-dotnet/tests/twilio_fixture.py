@@ -64,6 +64,10 @@ class Handler(BaseHTTPRequestHandler):
             area = parse_qs(self.path.split("?", 1)[1])["Contains"][0][3:5]
             if area == "19":
                 self.reply(503, {})
+            elif area == "20":
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"malformed")
             elif area == "18":
                 self.reply(200, {"available_phone_numbers": []})
             else:

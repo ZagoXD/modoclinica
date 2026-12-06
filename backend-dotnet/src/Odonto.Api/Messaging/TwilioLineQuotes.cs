@@ -11,7 +11,7 @@ internal static class TwilioLineQuotes
     internal static void Map(RouteGroupBuilder api) =>
         api.MapGet("/clinic/whatsapp/production-lines/quote", Quote).Produces<TwilioLineQuote>();
 
-    private static Task<TwilioLineQuote> Quote(string area, HttpContext http, ClinicData data,
+    private static Task<TwilioLineQuote> Quote(string? area, HttpContext http, ClinicData data,
         IConfiguration configuration, IHttpClientFactory clients, TimeProvider clock) =>
         data.Read(http, async (db, actor, clinic) =>
         {
@@ -26,7 +26,7 @@ internal static class TwilioLineQuotes
                 throw ApiException.Conflict("subscription_suspended", "A clínica está em modo de leitura.");
             }
 
-            if (area.Length != 2 || area[0] == '0' || area.Any(value => !char.IsAsciiDigit(value)))
+            if (area?.Length != 2 || area[0] == '0' || area.Any(value => !char.IsAsciiDigit(value)))
             {
                 throw ApiException.Invalid("invalid_area_code", "Informe um DDD com dois algarismos.");
             }

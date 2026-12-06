@@ -77,10 +77,11 @@ class TwilioContract(TestCase):
         )
         try:
             path = "/clinic/whatsapp/production-lines/quote?area="
-            for area in ("1", "01", "AB"):
+            for area in ("", "1", "01", "AB"):
                 self.assertEqual(self.demo.client.request(path + area)[0], 400)
             self.assertEqual(self.demo.client.request(path + "18")[0], 409)
             self.assertEqual(self.demo.client.request(path + "19")[0], 503)
+            self.assertEqual(self.demo.client.request(path + "20")[0], 503)
             self.assertEqual(
                 self.demo.client.request(path + "16"),
                 (200, {"number": "+551640002001", "monthly": 4.25, "currency": "USD"}),

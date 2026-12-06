@@ -4060,8 +4060,8 @@ export interface paths {
         };
         get: {
             parameters: {
-                query: {
-                    area: string;
+                query?: {
+                    area?: string;
                 };
                 header?: never;
                 path?: never;

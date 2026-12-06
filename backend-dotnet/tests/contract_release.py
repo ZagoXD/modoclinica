@@ -520,6 +520,54 @@ class ReleaseContract(TestCase):
         self.assertEqual(changes["reminder"], "superseded")
         self.assertIn(changes["cancellation"], {"pending", "simulated"})
 
+    def test_V2_55_preferences_skip_new_work_and_cancel_disabled_pending_work(self):
+        clinic = ClinicFixture()
+        set_whatsapp_local_hour(clinic.clinic, 12)
+        operator, _, _ = clinic.actor_client("operator")
+        self.assertEqual(
+            operator.request(
+                f"/operations/clinics/{clinic.clinic}/whatsapp",
+                "PUT",
+                {"sender": "+5511999992228", "enabled": True},
+            )[0],
+            204,
+        )
+        postgres(
+            f"UPDATE odonto.patients SET whatsapp=true WHERE id='{clinic.patient}';"
+        )
+        path = "/clinic/whatsapp/preferences"
+        self.assertEqual(
+            clinic.client.request(path, "PUT", {"disabledKinds": ["receipt"]})[0], 200
+        )
+        status, availability = clinic.availability()
+        self.assertEqual(status, 200)
+        status, appointment = clinic.client.request(
+            "/appointments",
+            "POST",
+            {
+                "context": clinic.context(),
+                "start": availability["slots"][0]["start"],
+                "quoteKey": availability["quote"]["key"],
+            },
+        )
+        self.assertEqual(status, 201, appointment)
+        jobs = f"FROM odonto.whatsapp_jobs WHERE appointment_id='{appointment['id']}'"
+        self.assertEqual(
+            postgres("SELECT kind || ':' || state " + jobs), "reminder:pending"
+        )
+        self.assertEqual(
+            clinic.client.request(path, "PUT", {"disabledKinds": ["reminder"]})[0], 200
+        )
+        self.assertEqual(
+            postgres("SELECT kind || ':' || state " + jobs), "reminder:superseded"
+        )
+        self.assertEqual(
+            clinic.client.request(path, "PUT", {"disabledKinds": []})[0], 200
+        )
+        self.assertEqual(
+            postgres("SELECT kind || ':' || state " + jobs), "reminder:superseded"
+        )
+
     def test_WAP_06_delivery_waits_for_local_opening_and_moving_supersedes_pending_jobs(
         self,
     ):
