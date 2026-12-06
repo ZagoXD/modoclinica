@@ -155,9 +155,10 @@ internal static class Checkout
         var state = mode == "simulator" ? "pending" : "creating";
         var created = await db.QuerySingleOrDefaultAsync<CheckoutRecord>("""
             INSERT INTO odonto.checkout_attempts
-              (id,clinic_id,offer_version,plan,amount_cents,payer_email,state,created_at,protected_billing_profile)
+              (id,clinic_id,offer_version,plan,amount_cents,payer_email,state,created_at,protected_billing_profile,reconcile_after)
             VALUES (@Id,@clinicId,@OfferVersion,@plan,@amount,@email,@state,@now,
-                (SELECT protected_profile FROM odonto.billing_profiles WHERE clinic_id=@clinicId))
+                (SELECT protected_profile FROM odonto.billing_profiles WHERE clinic_id=@clinicId),
+                CASE WHEN @state='creating' THEN @now+interval '30 seconds' ELSE @now END)
             ON CONFLICT DO NOTHING RETURNING
             """ + " " + Columns, new { input.Id, clinicId, input.OfferVersion, plan, amount, email, state, now = clock.GetUtcNow() }, tx)
             ?? throw ApiException.Conflict("invalid_checkout_id", "Use um novo identificador de contratação.");
@@ -186,10 +187,11 @@ internal static class Checkout
             ProviderId = hosted?.Id
         };
         var stored = await db.QuerySingleOrDefaultAsync<CheckoutRecord>("""
-            UPDATE odonto.checkout_attempts SET state=@State, checkout_url=@CheckoutUrl, provider_id=@ProviderId
+            UPDATE odonto.checkout_attempts SET state=@State, checkout_url=@CheckoutUrl, provider_id=@ProviderId,
+                reconcile_after=@reconcileAt
             WHERE id=@Id AND state='creating'
             RETURNING
-            """ + " " + Columns, update);
+            """ + " " + Columns, new { update.Id, update.State, update.CheckoutUrl, update.ProviderId, reconcileAt = clock.GetUtcNow() });
         var current = stored ?? await ByReference(db, null, created.Id) ?? throw ApiException.NotFound();
         return TypedResults.Ok(ToView(current));
     }
