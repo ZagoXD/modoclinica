@@ -2,6 +2,7 @@ services:
   api:
     environment:
       App__PublicOrigin: https://dev.modoclinica.com
+      App__UseLocalDomainFixture: "true"
       Billing__CheckoutMode: test
       Billing__UseLocalProviderFixture: "true"
       Billing__TestSellerId: "7"

@@ -1,6 +1,10 @@
 "use client";
 
-import { ClinicSiteEditor, DomainQuotes } from "@/modules/clinica";
+import {
+  ClinicSiteEditor,
+  DomainOnboarding,
+  DomainQuotes,
+} from "@/modules/clinica";
 import { useClinicPanel } from "../../panel-layout";
 
 export default function Page() {
@@ -8,18 +12,17 @@ export default function Page() {
   if (actor.role !== "admin")
     return <p>Disponível para a administração da clínica.</p>;
   const editable = summary.billing.canOperate;
-  const demoDomain =
-    summary.billing.code === "demonstration" ||
-    Boolean(summary.billing.accessCoupon);
+  const coupon = Boolean(summary.billing.accessCoupon);
+  const demoDomain = summary.billing.code === "demonstration" && !coupon;
   return (
     <>
       <ClinicSiteEditor
         editable={editable}
         includeDomainExits={!demoDomain}
         demoDomain={demoDomain}
-        complimentary={Boolean(summary.billing.accessCoupon)}
       />
-      {demoDomain ? null : <DomainQuotes editable={editable} />}
+      <DomainOnboarding editable={editable} />
+      {demoDomain || coupon ? null : <DomainQuotes editable={editable} />}
     </>
   );
 }

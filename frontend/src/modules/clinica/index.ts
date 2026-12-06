@@ -12,3 +12,5 @@ export { DemoWhatsApp } from "./ui/demo-whatsapp";
 
 export { WhatsAppPreferences } from "./ui/whatsapp-preferences";
 export { ProductionLineQuote } from "./ui/production-line-quote";
+
+export { DomainOnboarding } from "./screens/domain-onboarding";

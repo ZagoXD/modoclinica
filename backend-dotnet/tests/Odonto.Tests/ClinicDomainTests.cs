@@ -70,6 +70,23 @@ public sealed class ClinicDomainTests
     }
 
     [Theory]
+    [InlineData("CORTESIA30", true, 1, true)]
+    [InlineData("CORTESIA30", true, 0, false)]
+    [InlineData("CORTESIA30", false, 1, false)]
+    [InlineData(null, true, 1, false)]
+    public void ActiveCouponAllowsAVerifiedHostOutsideTheReservedDomain(string? coupon, bool configured, int hours, bool allowed)
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
+        var clinic = Guid.Parse(Clinic);
+        builder.Configuration["App:DemoClinicId"] = (configured ? clinic : Guid.Empty).ToString();
+        builder.Configuration["App:DemoSiteHostname"] = "clinica-demo.modoclinica.com";
+        var subscription = new BillingEndpoints.Subscription("solo", null, 0, "America/Sao_Paulo", true,
+            "clinic", Now.AddHours(hours).UtcDateTime, null, CouponCode: coupon);
+        Assert.Equal(allowed, ClinicSites.CanPublish("www.other.example.com", clinic, false, null, Now,
+            builder.Configuration, builder.Environment, subscription));
+    }
+
+    [Theory]
     [InlineData("clinic.example.test..")]
     [InlineData("clinic..example.test")]
     [InlineData("clinic_bad.example.test")]

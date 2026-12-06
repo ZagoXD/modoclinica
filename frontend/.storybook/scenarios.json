@@ -1199,5 +1199,25 @@
       "vínculo em produção com cortesia",
       "rascunho com todas as seções visíveis"
     ]
+  },
+  {
+    "story": "módulos-configurar-domínio--dns-existente-com-falha-e-recuperacao",
+    "cases": ["TXT e CNAME externos", "falha de consulta, tentativa e retirada"]
+  },
+  {
+    "story": "módulos-configurar-domínio--migracao-aguarda-nameservers",
+    "cases": ["zona, nameservers atribuídos e propagação pendente"]
+  },
+  {
+    "story": "módulos-configurar-domínio--registro-com-encaminhamento",
+    "cases": ["solicitação avulsa, Cloudflare Registrar e Registro.br"]
+  },
+  {
+    "story": "módulos-configurar-domínio--recupera-consulta-com-solicitacao-expirada",
+    "cases": ["falha de leitura, recuperação e expiração"]
+  },
+  {
+    "story": "módulos-configurar-domínio--vinculado-em-leitura",
+    "cases": ["vinculado em modo de leitura"]
   }
 ]

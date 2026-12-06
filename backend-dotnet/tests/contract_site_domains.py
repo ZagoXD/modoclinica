@@ -8,6 +8,52 @@ from stack_sql import postgres
 
 
 class SiteDomainContract(TestCase):
+    def test_V2_60_domain_request_tracks_binding_and_removal_preserves_it(self):
+        clinic = ClinicFixture()
+        operator, _, _ = clinic.actor_client("operator")
+        receptionist, _, _ = clinic.actor_client("reception")
+        request = "/clinic/site/domain-request"
+        binding = f"/operations/clinics/{clinic.clinic}/site"
+        host = "domain-onboarding.example.test"
+        self.assertEqual(receptionist.request(request)[0], 403)
+        self.assertEqual(
+            clinic.client.request(
+                request,
+                "PUT",
+                {"hostname": "clinica.modoclinica.com", "mode": "connect"},
+            )[0],
+            400,
+        )
+        status, claim = clinic.client.request(
+            request, "PUT", {"hostname": host, "mode": "connect"}
+        )
+        self.assertEqual(status, 200, claim)
+        self.assertEqual(claim["state"], "awaiting_txt")
+        self.assertEqual(claim["txtName"], "_modoclinica." + host)
+        try:
+            status, pending = operator.request(
+                binding, "PUT", {"hostname": host, "verified": True}
+            )
+            self.assertEqual(
+                (status, pending["code"]), (409, "domain_ownership_pending")
+            )
+            postgres(
+                f"UPDATE odonto.domain_onboarding SET ownership_at=now() WHERE clinic_id='{clinic.clinic}';"
+            )
+            self.assertEqual(
+                operator.request(binding, "PUT", {"hostname": host, "verified": True})[
+                    0
+                ],
+                200,
+            )
+            self.assertEqual(clinic.client.request(request)[1]["state"], "linked")
+            self.assertEqual(clinic.client.request(request, "DELETE")[0], 204)
+            self.assertEqual(clinic.client.request("/clinic/site")[1]["hostname"], host)
+        finally:
+            postgres(
+                f"DELETE FROM odonto.clinic_sites WHERE clinic_id='{clinic.clinic}';"
+            )
+
     def test_PUB_01_indexing_is_explicit_and_revoked_for_demo(self):
         clinic = ClinicFixture("88667244-79b1-4c8d-8a74-12b8b8bcde61")
         operator, operator_id, _ = clinic.actor_client("operator")

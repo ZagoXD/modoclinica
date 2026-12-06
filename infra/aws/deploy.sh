@@ -97,7 +97,7 @@ from pathlib import Path
 environment, location = sys.argv[1:]
 directory = Path(location)
 settings = json.loads((directory / "release-2-0.json").read_text())
-common = {"App__VerifiedSiteHosts"}
+common = {"App__VerifiedSiteHosts", "App__DomainCnameTarget"}
 allowlist = {
     "api": common | ({
         "Billing__CheckoutMode", "Billing__TestAccessToken", "Billing__TestSellerId", "Billing__TestPublicKey",

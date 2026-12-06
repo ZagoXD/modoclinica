@@ -100,6 +100,139 @@ def invoice_for(provider_id, payment_id, debit=None):
 
 
 class MercadoPagoContract(TestCase):
+    def test_V2_57_domain_claim_validates_dns_and_delegation(self):
+        clinic = ClinicFixture()
+        outsider = ClinicFixture()
+        operator, _, _ = clinic.actor_client("operator")
+        path = "/clinic/site/domain-request"
+        operation = f"/operations/clinics/{clinic.clinic}/site/domain-request"
+        zone = f"clinica-{uuid4().hex}.example.test"
+        host = f"www.{zone}"
+        start = {"hostname": host, "mode": "migrate", "zone": zone}
+        servers = ["assigned-one.ns.cloudflare.com", "assigned-two.ns.cloudflare.com"]
+        self.assertEqual(clinic.client.request(path), (204, None))
+        for invalid in (
+            dict(start, mode="wrong"),
+            dict(start, zone="other.example.test"),
+        ):
+            self.assertEqual(clinic.client.request(path, "PUT", invalid)[0], 400)
+        self.assertEqual(clinic.client.request(path + "/verify", "POST")[0], 404)
+        status, claim = clinic.client.request(path, "PUT", start)
+        self.assertEqual(status, 200, claim)
+        self.assertEqual(claim["state"], "awaiting_txt")
+        self.assertEqual(claim["txtName"], "_modoclinica." + zone)
+        self.assertEqual(clinic.client.request(path, "PUT", start), (200, claim))
+        self.assertEqual(outsider.client.request(path), (204, None))
+        self.assertEqual(outsider.client.request(operation)[0], 403)
+        self.assertEqual(operator.request(operation), (200, claim))
+        assignment = {"zone": zone, "nameservers": servers}
+        for invalid in (
+            None,
+            [None, "not-cloudflare.example.test"],
+            ["single.ns.cloudflare.com"],
+        ):
+            self.assertEqual(
+                operator.request(
+                    operation + "/nameservers",
+                    "PUT",
+                    dict(assignment, nameservers=invalid),
+                )[0],
+                400,
+            )
+        self.assertEqual(
+            operator.request(operation + "/nameservers", "PUT", assignment)[0], 409
+        )
+        self.assertEqual(
+            clinic.client.request(path + "/verify", "POST")[1]["state"], "awaiting_txt"
+        )
+        proof = {
+            "name": claim["txtName"] + ".",
+            "type": 16,
+            "data": json.dumps(claim["txtValue"]),
+        }
+        txt_key = "dns:TXT:" + claim["txtName"]
+        ns_key = "dns:NS:" + zone
+        self.assertEqual(fixture({txt_key: None}), 200)
+        self.assertEqual(clinic.client.request(path + "/verify", "POST")[0], 503)
+        self.assertEqual(clinic.client.request(path)[1]["state"], "awaiting_txt")
+        self.assertEqual(
+            fixture(
+                {
+                    txt_key: {
+                        "Status": 0,
+                        "Answer": [
+                            dict(proof, name="wrong.example.test."),
+                            dict(proof, type=5),
+                        ],
+                    }
+                }
+            ),
+            200,
+        )
+        self.assertEqual(
+            clinic.client.request(path + "/verify", "POST")[1]["state"], "awaiting_txt"
+        )
+        self.assertEqual(fixture({txt_key: {"Status": 0, "Answer": [proof]}}), 200)
+        self.assertEqual(
+            clinic.client.request(path + "/verify", "POST")[1]["state"], "awaiting_zone"
+        )
+        status, assigned = operator.request(
+            operation + "/nameservers", "PUT", assignment
+        )
+        self.assertEqual(status, 200, assigned)
+        self.assertEqual(assigned["nameservers"], servers)
+        self.assertEqual(assigned["state"], "awaiting_nameservers")
+        self.assertEqual(
+            clinic.client.request(path + "/verify", "POST")[1]["state"],
+            "awaiting_nameservers",
+        )
+        self.assertEqual(
+            fixture(
+                {
+                    ns_key: {
+                        "Status": 0,
+                        "Answer": [
+                            {"name": zone + ".", "type": 2, "data": server + "."}
+                            for server in servers
+                        ],
+                    }
+                }
+            ),
+            200,
+        )
+        self.assertEqual(
+            clinic.client.request(path + "/verify", "POST")[1]["state"], "awaiting_edge"
+        )
+        self.assertEqual(Client().request("/public/clinic-sites/" + host)[0], 404)
+        self.assertEqual(fixture({txt_key: {"Status": 3}}), 200)
+        self.assertEqual(
+            clinic.client.request(path + "/verify", "POST")[1]["state"], "awaiting_txt"
+        )
+        self.assertEqual(clinic.client.request(path, "DELETE")[0], 204)
+        self.assertEqual(clinic.client.request(path, "DELETE")[0], 204)
+
+    def test_V2_58_domain_registration_request_does_not_reserve_or_charge(self):
+        clinic = ClinicFixture()
+        path = "/clinic/site/domain-request"
+        status, claim = clinic.client.request(
+            path, "PUT", {"hostname": "nova-clinica.example.test", "mode": "register"}
+        )
+        self.assertEqual(status, 200, claim)
+        self.assertEqual(claim["state"], "awaiting_quote")
+        self.assertIsNone(claim["txtName"])
+        self.assertIsNone(claim["txtValue"])
+        self.assertEqual(clinic.client.request(path + "/verify", "POST")[0], 409)
+        self.assertEqual(
+            postgres(
+                f"SELECT count(*) FROM odonto.domain_quotes WHERE clinic_id='{clinic.clinic}';"
+            ),
+            "0",
+        )
+        postgres(
+            f"UPDATE odonto.domain_onboarding SET expires_at=now() WHERE clinic_id='{clinic.clinic}';"
+        )
+        self.assertEqual(clinic.client.request(path)[1]["state"], "expired")
+
     def test_BIL_05_provider_test_uses_the_paid_cycle_instead_of_simulated_debt(self):
         paid, simulation, initial = ClinicFixture(), ClinicFixture(), ClinicFixture()
         postgres(f"""
