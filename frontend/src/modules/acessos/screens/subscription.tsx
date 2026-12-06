@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   Card,
+  Checkbox,
   Fault,
   Field,
   Input,
@@ -105,6 +106,7 @@ function TestCheckout() {
     <section aria-label="Checkout de teste">
       <h3>Checkout de teste</h3>
       <Fault error={error ?? checkout.error ?? offers.error} />
+      {offers.data?.addons?.length ? <AddonQuote offers={offers.data} /> : null}
       {checkout.pending || offers.pending ? <SkeletonText /> : null}
       {current?.state === "approved" ? (
         <p>Pagamento de teste aprovado.</p>
@@ -165,5 +167,74 @@ function TestCheckout() {
         </form>
       ) : null}
     </section>
+  );
+}
+
+function AddonQuote({ offers }: { offers: ApiSchema<"CheckoutOffers"> }) {
+  const [quote, setQuote] = useState<ApiSchema<"CommercialQuoteView">>();
+  const [error, setError] = useState<Error>();
+  const [pending, setPending] = useState(false);
+
+  async function preview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    setError(undefined);
+    setPending(true);
+    try {
+      setQuote(
+        await api("/clinic/billing/quote", "POST", {
+          plan: data.get("quotePlan"),
+          offerVersion: offers.version,
+          addons: data.getAll("addons"),
+        }),
+      );
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause : new Error("Proposta indisponível."),
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form aria-label="Proposta de adicionais" onSubmit={preview}>
+      <fieldset disabled={pending} onChange={() => setQuote(undefined)}>
+        <legend>Adicionais</legend>
+        <Field label="Plano da proposta" required>
+          {(control) => (
+            <Select {...control} name="quotePlan">
+              {offers.plans.map((plan) => (
+                <option key={plan.code} value={plan.code}>
+                  {plan.name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        {offers.addons.map((item) => (
+          <Checkbox
+            key={item.code}
+            name="addons"
+            value={item.code}
+            label={
+              item.monthlyCents === null
+                ? `${item.name} · sob cotação`
+                : `${item.name} · ${money(item.monthlyCents / 100)}/mês`
+            }
+          />
+        ))}
+      </fieldset>
+      <Button type="submit" variant="secondary" loading={pending}>
+        Calcular proposta
+      </Button>
+      <Fault error={error} />
+      {quote ? (
+        <output aria-live="polite">
+          {money(quote.quotedMonthlyCents / 100)} por mês. Proposta sem
+          cobrança.
+        </output>
+      ) : null}
+    </form>
   );
 }

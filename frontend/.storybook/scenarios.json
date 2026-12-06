@@ -340,6 +340,10 @@
     "cases": ["Checkout Cancelado"]
   },
   {
+    "story": "módulos-acessos--proposta-de-adicionais",
+    "cases": ["Proposta De Adicionais"]
+  },
+  {
     "story": "módulos-site-da-clínica--dominio-ainda-nao-vinculado",
     "cases": ["Dominio Ainda Nao Vinculado"]
   },

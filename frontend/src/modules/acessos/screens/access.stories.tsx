@@ -493,3 +493,99 @@ export const CheckoutRecusado = meta.story({
 export const CheckoutCancelado = CheckoutRecusado.extend({
   parameters: { checkoutState: "cancelled" },
 });
+
+export const PropostaDeAdicionais = meta.story({
+  render: () => <Subscription allowed />,
+  beforeEach: ({ msw }) => {
+    const site = {
+      code: "site",
+      name: "Site",
+      monthlyCents: 4900,
+      requiresQuote: false,
+      whatsAppAllowance: null,
+    };
+    const number = {
+      code: "dedicated_number",
+      name: "Número dedicado",
+      monthlyCents: null,
+      requiresQuote: true,
+      whatsAppAllowance: null,
+    };
+    msw.use(
+      http.get("/api/v1/clinic/subscription", () =>
+        HttpResponse.json({
+          ...subscription,
+          state: {
+            code: "active",
+            canOperate: true,
+            daysOverdue: 0,
+            showNotice: false,
+          },
+          checkoutAvailable: true,
+        }),
+      ),
+      http.get("/api/v1/clinic/billing/offers", () =>
+        HttpResponse.json({
+          version: 1,
+          plans: [subscription.plan],
+          addons: [site, number],
+        }),
+      ),
+      http.get(
+        "/api/v1/clinic/billing/checkout",
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+      http.post("/api/v1/clinic/billing/quote", async ({ request }) => {
+        const input = (await request.json()) as {
+          plan: string;
+          offerVersion: number;
+          addons: string[];
+        };
+        await delay(200);
+        if (input.addons.includes("dedicated_number")) {
+          return HttpResponse.json(
+            { title: "Escolha uma franquia WhatsApp para incluir uma linha." },
+            { status: 400 },
+          );
+        }
+        const amount =
+          input.offerVersion === 1 && input.addons.includes("site")
+            ? 12800
+            : 7900;
+        return HttpResponse.json({
+          offerVersion: 1,
+          plan: input.plan,
+          planMonthlyCents: 7900,
+          quotedMonthlyCents: amount,
+          addons: amount === 12800 ? [site] : [],
+          canStartTestCheckout: amount === 7900,
+        });
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const form = within(
+      await canvas.findByRole("form", { name: "Proposta de adicionais" }),
+    );
+    const site = form.getByRole("checkbox", { name: /^Site/ });
+    const number = form.getByRole("checkbox", {
+      name: /Número dedicado.*sob cotação/,
+    });
+    const calculate = form.getByRole("button", { name: "Calcular proposta" });
+    await userEvent.click(site);
+    await userEvent.click(number);
+    await userEvent.click(calculate);
+    await expect(calculate).toHaveAttribute("aria-busy", "true");
+    await expect(await form.findByRole("alert")).toHaveTextContent(
+      "Escolha uma franquia WhatsApp",
+    );
+    await userEvent.click(number);
+    await userEvent.click(calculate);
+    await expect(
+      await form.findByText(/128,00 por mês. Proposta sem cobrança/),
+    ).toBeVisible();
+    await expect(form.queryByRole("alert")).toBeNull();
+    await userEvent.click(site);
+    await expect(form.queryByText(/128,00 por mês/)).toBeNull();
+  },
+});
