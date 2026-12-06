@@ -10,6 +10,8 @@ O fluxo padrão de desenvolvimento e CI usa Mailpit. Para homologar contra o Res
 
 Na implantação, configure no backend `Mail__Provider=resend`, `Mail__ResendApiKey` via gerenciador de segredos, `Mail__From` com o remetente verificado e `App__PublicOrigin=https://modoclinica.com`. Convite, recuperação e aviso de troca de senha usam o texto gerado pelo backend. Mantenha o rastreamento de links e de abertura desligado no domínio de envio. O identificador da fila é enviado como tag `outbox_id` e como base da chave de idempotência para correlacionar tentativas no Resend.
 
+Convites e redefinições emitidos pelo backend levam o token no fragmento `#token=…`, que o navegador não envia na requisição da página. A interface transmite o token no corpo do POST e limpa a URL quando a operação termina com sucesso. Durante a transição, o frontend também interpreta links antigos que ainda estejam dentro da validade, de até 48 horas para convites e 30 minutos para redefinição.
+
 A jornada automatizada requer uma stack descartável com dados sintéticos. Use um projeto Compose exclusivo para o teste e, se as portas padrão estiverem ocupadas, ajuste `ODONTO_FRONTEND_PORT`, `ODONTO_DOTNET_PORT` e `ODONTO_MAILPIT_PORT`. Para apontar o Playwright para outras portas, ajuste `MODO_BROWSER_URL` e `MODO_MAILPIT_URL`. Informe o mesmo nome de projeto em `MODO_TEST_PROJECT` para a fixture de validade de links.
 
 ```powershell

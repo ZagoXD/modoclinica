@@ -96,7 +96,7 @@ async function mailLink(
             await request.get(mail + "/api/v1/message/" + message.ID)
           ).json()) as { Text: string };
           const match = result.Text.match(
-            new RegExp("https?://[^\\s]+" + page + "\\?token=[A-F0-9]{64}"),
+            new RegExp("https?://[^\\s]+" + page + "#token=[A-F0-9]{64}"),
           );
           if (match) {
             link = match[0];
