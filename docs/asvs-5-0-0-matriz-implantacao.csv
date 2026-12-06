@@ -46,9 +46,9 @@ v5.0.0-3.1.1,3,selecionado_por_risco,pendente,pendente,Selecionado para reduzir 
 v5.0.0-3.2.1,1,aplicável,parcial,parcial,Respostas usam nosniff e a exportação usa attachment. Revisar navegação direta e todos os tipos de recursos autenticados.
 v5.0.0-3.2.2,1,aplicável,parcial,parcial,React renderiza texto e ASP.NET serializa DTOs em JSON. Verificar o conjunto de contextos de saída HTTP e URLs geradas.
 v5.0.0-3.2.3,3,selecionado_por_risco,pendente,pendente,Selecionado pela convergência de dados de fontes diferentes no painel. Revisar parsing consistente e expressões de validação e acesso ao DOM.
-v5.0.0-3.3.1,1,aplicável,não conforme,não conforme,O cookie odonto_session tem Secure na AWS mas não usa prefixo __Host-. Migração precisa preservar renovação e invalidação de cookies legados.
+v5.0.0-3.3.1,1,aplicável,conforme,conforme,Login e renovação emitiram __Host-odonto_session com Secure nos ambientes publicados. Reteste de CI e AWS a partir do PR 154.
 v5.0.0-3.3.2,2,aplicável,conforme,conforme,IdentityEndpoints.SessionCookie define SameSite Strict e HttpOnly. Contrato ID_08 verifica atributos e a API entrega a sessão em Set-Cookie.
-v5.0.0-3.3.3,2,aplicável,não conforme,não conforme,O cookie odonto_session tem Secure na AWS mas não usa prefixo __Host-. Migração precisa preservar renovação e invalidação de cookies legados.
+v5.0.0-3.3.3,2,aplicável,conforme,conforme,Login e renovação emitiram __Host-odonto_session com Path=/ sem Domain. O cookie legado foi recusado em dev e produção.
 v5.0.0-3.3.4,2,aplicável,conforme,conforme,IdentityEndpoints.SessionCookie define SameSite Strict e HttpOnly. Contrato ID_08 verifica atributos e a API entrega a sessão em Set-Cookie.
 v5.0.0-3.3.5,3,selecionado_por_risco,pendente,pendente,Selecionado para reduzir exposição de sessões e dados no navegador. Revisar catálogo de recursos e cabeçalhos e política de sessão e diagnósticos.
 v5.0.0-3.4.1,1,aplicável,conforme,conforme,Configuração Cloudflare com HSTS de 31536000 segundos e includeSubDomains. Respostas HTTPS de páginas e API em dev e produção e do alias www verificadas.
@@ -120,7 +120,7 @@ v5.0.0-6.2.12,2,aplicável,não conforme,não conforme,AccountLinks valida compr
 v5.0.0-6.3.1,1,aplicável,parcial,parcial,Rate limit por caminho e IP do peer existe. A API atrás do Next recebe a conexão do proxy. Falta demonstrar proteção e resistência a bloqueio de terceiros.
 v5.0.0-6.3.2,1,aplicável,conforme,conforme,DemoSeed só roda em Development. A consulta AWS após o ensaio 5263ddb confirmou zero contas ativas em produção.
 v5.0.0-6.3.3,2,aplicável,parcial,parcial,MFA de administrador e operador é exigido em produção e foi testado. Dentista e recepção usam senha. Dev sintético tem exceção para privilegiados.
-v5.0.0-6.3.4,2,aplicável,pendente,pendente,Enumerar rotas de login e MFA e recuperação e comparar com os fluxos documentados e os caminhos de emissão de sessão.
+v5.0.0-6.3.4,2,aplicável,conforme,conforme,IdentityEndpoints e Mfa são os pontos de emissão. AccountLinks altera a credencial sem autenticar. Os contratos de identidade cobrem login e segundo fator e rotas de link e renovação de sessão.
 v5.0.0-6.3.5,3,selecionado_por_risco,pendente,pendente,Contas privilegiadas e atividade anômala.
 v5.0.0-6.3.6,3,selecionado_por_risco,pendente,pendente,Selecionado para proteger instalação do primeiro fator e recuperação privilegiada. Revisar fluxo de convite e links e gestão de recuperação.
 v5.0.0-6.3.7,3,selecionado_por_risco,pendente,pendente,Notificações de mudança de credencial e recuperação.
@@ -135,7 +135,7 @@ v5.0.0-6.5.1,2,aplicável,parcial,parcial,MfaContract cobre consumo de TOTP e c�
 v5.0.0-6.5.2,2,aplicável,pendente,pendente,Inventariar bits e algoritmos de armazenamento para tokens e TOTP e códigos de recuperação e confirmar o limiar de 112 bits.
 v5.0.0-6.5.3,2,aplicável,parcial,parcial,Revise RandomNumberGenerator em SessionAccess e Authenticator e a entropia dos códigos de recuperação por tipo.
 v5.0.0-6.5.4,2,aplicável,parcial,parcial,Revise RandomNumberGenerator em SessionAccess e Authenticator e a entropia dos códigos de recuperação por tipo.
-v5.0.0-6.5.5,2,aplicável,pendente,pendente,Conferir tempos máximos por finalidade no código e comportamento de fronteira para TOTP e desafios de autenticação.
+v5.0.0-6.5.5,2,aplicável,não conforme,não conforme,Mfa usa desafio de cinco minutos. Authenticator aceita o intervalo TOTP de 30 segundos e os intervalos adjacentes. Revisar a janela de aceitação para atender ao limite do requisito.
 v5.0.0-6.5.6,3,selecionado_por_risco,pendente,pendente,Revogação dos fatores de administradores e operadores.
 v5.0.0-6.5.7,3,não aplicável,não aplicável,não aplicável,A 1.0 não implementa biometria ou push MFA ou autenticação de usuário por asserções criptográficas externas.
 v5.0.0-6.5.8,3,selecionado_por_risco,pendente,pendente,Fonte de tempo para MFA de contas privilegiadas.
@@ -283,7 +283,7 @@ v5.0.0-13.4.6,3,selecionado_por_risco,pendente,pendente,Selecionado por limites 
 v5.0.0-13.4.7,3,selecionado_por_risco,pendente,pendente,Selecionado por limites do plano Free e segredos e segregação do deploy. Inventariar limites de cada serviço e verificar exposição e rotação.
 v5.0.0-14.1.1,2,aplicável,parcial,parcial,Inventário LGPD registra categorias e finalidade. Completar níveis técnicos de proteção e rastreabilidade das exigências por categoria.
 v5.0.0-14.1.2,2,aplicável,parcial,parcial,Inventário LGPD registra categorias e finalidade. Completar níveis técnicos de proteção e rastreabilidade das exigências por categoria.
-v5.0.0-14.2.1,1,aplicável,não conforme,não conforme,O link de redefinição e convite carrega token de uso único na query. Revisar separadamente troca de credencial e exposição em intermediários.
+v5.0.0-14.2.1,1,aplicável,parcial,parcial,PR 155 tira o token da query em novos links de convite e redefinição. Links antigos seguem válidos até expirar. Ensaio no navegador verificou a entrega do token do convite só no corpo do POST. Revisar as demais URLs de dados sensíveis.
 v5.0.0-14.2.2,2,aplicável,parcial,parcial,No-store e ausência de rastreadores nos fluxos amostrados estão verificados. Cobrir toda a matriz de dados e expurgo e contratos de terceiros.
 v5.0.0-14.2.3,2,aplicável,parcial,parcial,No-store e ausência de rastreadores nos fluxos amostrados estão verificados. Cobrir toda a matriz de dados e expurgo e contratos de terceiros.
 v5.0.0-14.2.4,2,aplicável,parcial,parcial,No-store e ausência de rastreadores nos fluxos amostrados estão verificados. Cobrir toda a matriz de dados e expurgo e contratos de terceiros.
@@ -305,7 +305,7 @@ v5.0.0-15.2.3,2,aplicável,parcial,parcial,Ambientes publicados omitem OpenAPI p
 v5.0.0-15.2.4,3,selecionado_por_risco,pendente,pendente,Selecionado para dependências e superfícies que processam dados clínicos e autenticação. Identificar componentes de risco e origem dos artefatos.
 v5.0.0-15.2.5,3,selecionado_por_risco,pendente,pendente,Selecionado para dependências e superfícies que processam dados clínicos e autenticação. Identificar componentes de risco e origem dos artefatos.
 v5.0.0-15.3.1,1,aplicável,parcial,parcial,Os endpoints usam projections e DTOs próprios para consulta e atualização. Validar lista de campos por ação e papel em toda a API.
-v5.0.0-15.3.2,2,aplicável,parcial,parcial,Proxy Next usa redirect manual. Revisar o HttpClient usado pelo Resend e outros clientes fora do proxy.
+v5.0.0-15.3.2,2,aplicável,conforme,conforme,Revisão dos clientes HTTP confirmou redirect manual no proxy Next e AllowAutoRedirect=false no HttpClient do Resend. Esses são os clientes HTTP do lado servidor da aplicação.
 v5.0.0-15.3.3,2,aplicável,parcial,parcial,Os endpoints usam projections e DTOs próprios para consulta e atualização. Validar lista de campos por ação e papel em toda a API.
 v5.0.0-15.3.4,2,aplicável,não conforme,não conforme,Program.cs usa RemoteIpAddress da conexão recebida do proxy. Falta propagar com cadeia de confiança explícita e separar partições por origem autorizada.
 v5.0.0-15.3.5,2,aplicável,parcial,parcial,DTOs discriminam corpo e rota e query. Completar revisão de conversões TypeScript e dicionários e parâmetros duplicados.

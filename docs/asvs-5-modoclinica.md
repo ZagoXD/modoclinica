@@ -45,6 +45,15 @@ O recorte de nível 3 concentra proteção adicional em credenciais e sessões, 
 
 Os ambientes publicados usam o cookie `__Host-odonto_session` com `Secure`, `HttpOnly`, `SameSite=Strict` e `Path=/`. O prefixo restringe a sessão ao host que a emite. O nome antigo continua funcional no desenvolvimento local por HTTP. Na promoção da mudança para dev e produção, sessões abertas com o cookie antigo exigem novo login.
 
+| Caminho | Credencial e emissão de sessão |
+| --- | --- |
+| Login de recepção ou dentista | Senha verificada pelo backend, com emissão de novo cookie. |
+| Login de administrador ou operador | Senha e verificação de desafio MFA antes da emissão do cookie em produção. Em dev AWS, a exceção de senha simples vale só na origem sintética configurada. |
+| Convite e redefinição | Token vinculado à conta e à finalidade. O consumo altera a credencial, revoga sessões anteriores e leva o usuário à autenticação normal. |
+| Renovação e logout | Renovação exige sessão válida e mantém o vencimento original. Logout remove a sessão do banco. |
+
+O limitador de identidade aplica 12 tentativas por minuto por caminho e endereço da conexão nos ambientes publicados. Como a API recebe a conexão do proxy, o endereço usado nessa partição é o do proxy. A matriz mantém o controle de origem confiável em aberto.
+
 Na 1.0, a sessão termina após 30 minutos de inatividade ou oito horas desde o login. Renovar a sessão troca o token e preserva a hora-limite original. Esses limites reduzem a exposição de sessões abandonadas em estações de recepção e exigem nova autenticação ao fim de um turno de oito horas. Alterações de credencial e desativação de usuário revogam sessões. Os casos de contrato HTTP se encontram em `SessionContract`. A revisão dos controles de sessão inclui a análise do risco por perfil e ações que exigem reautenticação. [Matriz da implantação](asvs-5-0-0-matriz-implantacao.csv)
 
 - **1.0.** Portal e painel em homologação com C# e PostgreSQL. Exigir matriz de acessos com duas clínicas e dois dentistas, autenticação e recuperação, concorrência da agenda, revogação, auditoria, teste de restauração e revisão de dependências. Em cadastros e preços, verificar proteção de CPF e carteirinha, autorização de edição de CRO e tabelas e revalidação de modalidade e cotação no servidor. Corrigir as lacunas do legado em sessão, permissão das ações e concorrência.
