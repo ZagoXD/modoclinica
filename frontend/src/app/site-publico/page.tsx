@@ -4,10 +4,11 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { SitePresentation } from "@/modules/clinica";
 import { readPublicClinicSite } from "@/shared/api";
-import { clinicSiteHost } from "@/shared/lib";
+import { clinicSiteCandidate, clinicSiteHost } from "@/shared/lib";
 
 const readSite = cache(async () => {
-  const hostname = clinicSiteHost((await headers()).get("host"));
+  const authority = (await headers()).get("host");
+  const hostname = clinicSiteHost(authority) ?? clinicSiteCandidate(authority);
   if (!hostname) notFound();
   return (await readPublicClinicSite(hostname)) ?? notFound();
 });

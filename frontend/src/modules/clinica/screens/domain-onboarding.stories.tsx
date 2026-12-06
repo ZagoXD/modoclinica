@@ -264,3 +264,66 @@ export const VinculadoEmLeitura = meta.story({
     await expect(canvas.queryByText(domain.txtValue)).toBeNull();
   },
 });
+
+export const AtivacaoAutomatica = meta.story({
+  args: { editable: true },
+  beforeEach: ({ msw }) => {
+    let staged: undefined | (typeof domain & { automatic: boolean });
+    let checks = 0;
+    const original = window.setTimeout;
+    window.setTimeout = ((
+      handler: TimerHandler,
+      delay?: number,
+      ...args: unknown[]
+    ) =>
+      original(
+        handler,
+        delay === 8000 ? 100 : delay,
+        ...args,
+      )) as typeof window.setTimeout;
+    msw.use(
+      http.get(path, () =>
+        staged
+          ? HttpResponse.json(staged)
+          : new HttpResponse(null, { status: 204 }),
+      ),
+      http.put(path, () => {
+        staged = { ...domain, automatic: true };
+        return HttpResponse.json(staged);
+      }),
+      http.post(path + "/verify", () => {
+        checks += 1;
+        if (checks === 2)
+          return HttpResponse.json(
+            { title: "Consulta indisponível." },
+            { status: 503 },
+          );
+        staged = {
+          ...domain,
+          automatic: true,
+          state: checks === 1 ? "awaiting_tls" : "linked",
+        };
+        return HttpResponse.json(staged);
+      }),
+    );
+    return () => {
+      window.setTimeout = original;
+    };
+  },
+  play: async ({ canvas }) => {
+    await userEvent.type(
+      await canvas.findByRole("textbox", { name: "Endereço do site" }),
+      domain.hostname,
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Gerar instruções" }),
+    );
+    await expect(
+      await canvas.findByText(/Aguardando o apontamento DNS e o certificado/),
+    ).toBeVisible();
+    await expect(
+      await canvas.findByText(/Domínio verificado e vinculado/),
+    ).toBeVisible();
+    await expect(canvas.queryByRole("alert")).toBeNull();
+  },
+});

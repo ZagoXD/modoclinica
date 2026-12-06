@@ -1,6 +1,7 @@
 """Mercado Pago responses for the disposable checkout contract."""
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import hashlib
 import json
 from threading import Condition
 from urllib.parse import parse_qs, urlsplit
@@ -28,6 +29,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             self.reply(200, {"ready": True})
+        elif self.path.startswith("/client/v4/"):
+            result = resources.get(
+                self.path, {"used": 1} if self.path.endswith("/quota") else []
+            )
+            self.reply(503, {}) if result is None else self.reply(
+                200, {"success": True, "result": result}
+            )
         elif self.path.startswith("/dns-query?"):
             fields = parse_qs(urlsplit(self.path).query)
             name = fields["name"][0]
@@ -73,6 +81,9 @@ class Handler(BaseHTTPRequestHandler):
                 changed.notify_all()
             self.reply(200, {})
             return
+        if self.path.startswith("/client/v4/"):
+            self.cloudflare_post(data)
+            return
         if (
             self.path != "/preapproval"
             or self.headers.get("Authorization") != "Bearer fixture-token"
@@ -115,6 +126,33 @@ class Handler(BaseHTTPRequestHandler):
             if card_token
             else {"id": identifier, "init_point": checkout_url},
         )
+
+    def cloudflare_post(self, data):
+        name = data.get("name", data.get("hostname"))
+        if self.path == "/client/v4/zones":
+            host = {
+                "id": "c" * 32,
+                "name": name,
+                "status": "pending",
+                "name_servers": ["a.ns.cloudflare.com", "b.ns.cloudflare.com"],
+            }
+            resources[f"{self.path}?name={name}&account.id={'a' * 32}"] = [host]
+        elif self.path.endswith("/custom_hostnames"):
+            host = {
+                "id": hashlib.sha256(name.encode()).hexdigest()[:32],
+                "hostname": name,
+                "status": "pending",
+                "custom_origin_server": data["custom_origin_server"],
+                "ssl": {"status": "pending_validation"},
+            }
+            resources[f"{self.path}?hostname={name}"] = [host]
+        elif self.path.endswith("/dns_records"):
+            host = {"name": name, "type": data["type"], "content": data["content"]}
+            resources[f"{self.path}?name={name}"] = [host]
+        else:
+            self.reply(404, {})
+            return
+        self.reply(200, {"success": True, "result": host})
 
     def do_PUT(self):
         if (

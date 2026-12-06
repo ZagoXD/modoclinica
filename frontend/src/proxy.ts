@@ -1,13 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readPublicClinicSite } from "@/shared/api/client";
-import { clinicSiteHost, saasHostAllowed } from "@/shared/lib";
+import {
+  clinicSiteCandidate,
+  clinicSiteHost,
+  saasHostAllowed,
+} from "@/shared/lib";
 
 export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const development = process.env.NODE_ENV === "development";
   const authority = request.headers.get("host");
-  const host = clinicSiteHost(authority);
+  const configuredHost = clinicSiteHost(authority);
   const path = request.nextUrl.pathname;
+  const publicPage = ["/", "/robots.txt", "/sitemap.xml"].includes(path);
+  const candidate = publicPage
+    ? (configuredHost ?? clinicSiteCandidate(authority))
+    : null;
+  const site = candidate ? await readPublicClinicSite(candidate) : null;
+  const host = configuredHost ?? (site ? candidate : null);
+
   const cardForm =
     authority === "dev.modoclinica.com" && !host && path === "/acessos/cartao";
   const policy = [
@@ -36,10 +47,7 @@ export async function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("Content-Security-Policy", policy);
   let response: NextResponse;
-  let indexable = false;
-  if (host && ["/", "/robots.txt", "/sitemap.xml"].includes(path)) {
-    indexable = (await readPublicClinicSite(host))?.indexable === true;
-  }
+  const indexable = site?.indexable === true;
   if (host && path === "/") {
     const target = request.nextUrl.clone();
     target.pathname = "/site-publico";

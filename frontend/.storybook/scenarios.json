@@ -1219,5 +1219,13 @@
   {
     "story": "módulos-configurar-domínio--vinculado-em-leitura",
     "cases": ["vinculado em modo de leitura"]
+  },
+  {
+    "story": "módulos-configurar-domínio--ativacao-automatica",
+    "cases": [
+      "consulta automática",
+      "nova consulta após falha de DNS",
+      "confirmação de vínculo e HTTPS"
+    ]
   }
 ]

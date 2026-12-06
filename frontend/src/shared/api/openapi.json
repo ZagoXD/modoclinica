@@ -6658,6 +6658,12 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "automatic": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },

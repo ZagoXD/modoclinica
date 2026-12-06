@@ -53,6 +53,12 @@ builder.Services.AddHttpClient<DomainDns>(client =>
     client.BaseAddress = Program.DomainDnsOrigin(builder.Environment, builder.Configuration);
     client.Timeout = TimeSpan.FromSeconds(4);
 }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddHttpClient<DomainCloudflare>(client =>
+{
+    client.BaseAddress = Program.DomainCloudflareOrigin(builder.Environment, builder.Configuration);
+    client.Timeout = TimeSpan.FromSeconds(4);
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddScoped<DomainAutomation>();
 builder.Services.AddHostedService<WhatsAppDispatch>();
 var checkoutMode = Checkout.Mode(builder.Environment, builder.Configuration);
 if (checkoutMode is "simulator" or "test")
@@ -191,6 +197,10 @@ await app.RunAsync();
 
 public partial class Program
 {
+    internal static Uri DomainCloudflareOrigin(IHostEnvironment environment, IConfiguration configuration) =>
+        environment.IsDevelopment() && configuration.GetValue<bool>("App:UseLocalDomainFixture")
+            ? new Uri("http://provider-fixture:8080/") : new Uri("https://api.cloudflare.com/");
+
     internal static Uri DomainDnsOrigin(IHostEnvironment environment, IConfiguration configuration) =>
         environment.IsDevelopment() && configuration.GetValue<bool>("App:UseLocalDomainFixture")
             ? new Uri("http://provider-fixture:8080/") : new Uri("https://cloudflare-dns.com/");
