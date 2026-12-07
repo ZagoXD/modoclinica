@@ -313,43 +313,50 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   const dedicated = admin.getByRole("region", {
     name: "Linha dedicada",
   });
+  const lineOrders = "/api/v1/clinic/whatsapp/line-orders";
+  const liveOffer = {
+    id: randomUUID(),
+    areaCode: "16",
+    state: "offered",
+    offerVersion: 1,
+    quotedNumber: "+551623980421",
+    providerMonthlyUsd: 4.25,
+    monthlyCents: 425,
+    setupCents: 0,
+    expiresAt: "2027-12-04T12:00:00Z",
+    providerReference: null,
+  };
+  let lineState = "";
+  await admin.route(`**${lineOrders}`, (route) =>
+    route.fulfill({
+      json: lineState ? [{ ...liveOffer, state: lineState }] : [],
+    }),
+  );
+  await admin.route(`**${lineOrders}/quote`, (route) => {
+    expect(route.request().postDataJSON()).toEqual({ areaCode: "16" });
+    lineState = "offered";
+    return route.fulfill({ json: liveOffer });
+  });
+  await admin.route(`**${lineOrders}/${liveOffer.id}/regulatory`, (route) =>
+    route.fulfill({
+      json: { enabled: true, state: "approved", validUntil: null },
+    }),
+  );
+  await admin.route(`**${lineOrders}/${liveOffer.id}/purchase`, (route) => {
+    expect(route.request().postDataJSON()).toEqual({ offerVersion: 1 });
+    lineState = "provisioned";
+    return route.fulfill({ json: { ...liveOffer, state: lineState } });
+  });
+  await expect(dedicated).toHaveCount(1);
   await dedicated.getByLabel("DDD da linha").fill("16");
   await dedicated
-    .getByRole("button", { name: "Solicitar cotação da linha" })
+    .getByRole("button", { name: "Consultar cotação na Twilio" })
     .click();
-  await expect(dedicated.getByText(/Aguardando cotação/)).toBeVisible();
-  const lineOrders = "/api/v1/clinic/whatsapp/line-orders";
-  const lines = await admin.request.get(lineOrders);
-  expect(lines.status()).toBe(200);
-  const [line] = (await lines.json()) as { id: string }[];
-  const linePath =
-    "/api/v1/operations/clinics/" +
-    clinicId +
-    "/whatsapp/line-orders/" +
-    line.id;
-  expect(
-    (
-      await page.request.post(linePath + "/quote", { headers: writeHeaders })
-    ).status(),
-  ).toBe(200);
-  await admin.reload();
-  await dedicated
-    .getByRole("button", { name: "Aceitar cotação da linha" })
-    .click();
-  await expect(dedicated.getByText(/Aguardando operação/)).toBeVisible();
-  const missingStock = await page.request.post(linePath + "/provision", {
-    headers: writeHeaders,
-    data: {
-      documentsApproved: true,
-      maximumMonthlyCents: 4900,
-      simulation: "out_of_stock",
-    },
-  });
-  expect(missingStock.status()).toBe(200);
-  await admin.reload();
   await expect(
-    dedicated.getByText(/DDD indisponível no estoque/),
+    dedicated.getByText(/Documentação aprovada pela Twilio/),
   ).toBeVisible();
+  await dedicated.getByRole("button", { name: "Comprar linha" }).click();
+  await expect(dedicated.getByText(/Linha contratada/)).toBeVisible();
   await expect(
     dedicated.getByRole("button", { name: "Aceitar cotação da linha" }),
   ).toHaveCount(0);

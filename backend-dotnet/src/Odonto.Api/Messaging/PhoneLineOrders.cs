@@ -12,13 +12,16 @@ internal static class PhoneLineOrders
     private const string Columns = """
         id,area_code AS "AreaCode",state,offer_version AS "OfferVersion",
         monthly_cents AS "MonthlyCents",setup_cents AS "SetupCents",
-        expires_at AS "ExpiresAt",provider_reference AS "ProviderReference",quoted_number AS "QuotedNumber"
+        expires_at AS "ExpiresAt",provider_reference AS "ProviderReference",quoted_number AS "QuotedNumber",
+        provider_monthly_usd AS "ProviderMonthlyUsd"
         """;
 
     internal static void Map(RouteGroupBuilder api, bool simulationEnabled)
     {
         api.MapGet("/clinic/whatsapp/line-orders", List).Produces<IEnumerable<LineOrder>>();
         api.MapPost("/clinic/whatsapp/line-orders", Request).Produces<LineOrder>();
+        api.MapPost("/clinic/whatsapp/line-orders/quote", QuoteFromTwilio).Produces<LineOrder>().RequireRateLimiting("identity");
+        api.MapPost("/clinic/whatsapp/line-orders/{id:guid}/purchase", PurchaseFromClinic).Produces<LineOrder>();
         api.MapPost("/clinic/whatsapp/line-orders/{id:guid}/accept", Accept).Produces<LineOrder>();
         const string operation = "/operations/clinics/{clinicId:guid}/whatsapp/line-orders/{id:guid}";
         api.MapPost(operation + "/commercial-quote", CommercialQuote).Produces<LineOrder>();
@@ -70,6 +73,10 @@ internal static class PhoneLineOrders
         data.Write(http, ["admin"], async (db, tx, actor, clinic, _) =>
         {
             var order = await Read(db, tx, clinic, id);
+            if (order.ProviderMonthlyUsd is not null)
+            {
+                throw InvalidState();
+            }
             if (order.OfferVersion != input.OfferVersion)
             {
                 throw ApiException.Conflict("line_offer_changed", "Confirme a versão atual da cotação.");
@@ -88,6 +95,48 @@ internal static class PhoneLineOrders
             await Audit.AddAsync(db, tx, actor, "whatsapp.line.accepted", id);
             return order with { State = "accepted" };
         });
+
+    private static Task<LineOrder> QuoteFromTwilio(LineRequest input, HttpContext http, ClinicData data,
+        IConfiguration config, IHttpClientFactory clients, TimeProvider clock) =>
+        data.Write(http, ["admin"], async (db, tx, actor, clinic, _) =>
+        {
+            var quote = await TwilioLineQuotes.Lookup(input.AreaCode, config, clients, http.RequestAborted);
+            var now = clock.GetUtcNow();
+            var expires = now.AddHours(24);
+            var order = await db.QuerySingleOrDefaultAsync<LineOrder>("""
+                INSERT INTO odonto.phone_line_orders (id,clinic_id,area_code,state,offer_version,quoted_number,
+                    provider_monthly_usd,monthly_cents,setup_cents,expires_at,created_at,changed_at)
+                VALUES (@id,@clinic,@area,'offered',1,@Number,@Monthly,@cents,0,@expires,@now,@now)
+                ON CONFLICT (clinic_id) WHERE state <> 'released' DO UPDATE SET
+                    area_code=excluded.area_code, state='offered', offer_version=phone_line_orders.offer_version+1,
+                    quoted_number=excluded.quoted_number, provider_monthly_usd=excluded.provider_monthly_usd,
+                    monthly_cents=excluded.monthly_cents, setup_cents=0, expires_at=excluded.expires_at, changed_at=excluded.changed_at
+                WHERE phone_line_orders.state IN ('requested','offered','stock_unavailable')
+                RETURNING
+                """ + " " + Columns, new
+            {
+                id = Guid.NewGuid(),
+                clinic,
+                area = input.AreaCode,
+                quote.Number,
+                quote.Monthly,
+                cents = decimal.ToInt32(quote.Monthly * 100),
+                expires,
+                now
+            }, tx)
+                ?? throw InvalidState();
+            await Audit.AddAsync(db, tx, actor, "whatsapp.line.provider_offer", order.Id, clinic);
+            return order;
+        });
+
+    private static async Task<LineOrder> PurchaseFromClinic(Guid id, LineOfferVersion input, HttpContext http,
+        SessionAccess sessions, NpgsqlDataSource source, TimeProvider clock, TwilioRegulatory provider)
+    {
+        var actor = await sessions.RequireAsync(http);
+        actor.RequireRole("admin");
+        var clinic = actor.ClinicId ?? throw ApiException.Forbidden();
+        return await PurchaseOrder(clinic, id, new LinePurchase(input.OfferVersion, 0, 0), actor, true, http, source, clock, provider);
+    }
 
     private static Task<LineOrder> CommercialQuote(Guid clinicId, Guid id, LineCommercialQuote input, HttpContext http,
         SessionAccess sessions, NpgsqlDataSource source, TimeProvider clock) =>
@@ -108,7 +157,7 @@ internal static class PhoneLineOrders
             var result = await db.QuerySingleAsync<LineOrder>("""
                 UPDATE odonto.phone_line_orders SET state='offered',offer_version=offer_version+1,
                     monthly_cents=@MonthlyCents,setup_cents=@SetupCents,expires_at=@expires,changed_at=@now,
-                    quoted_number=@number WHERE id=@id RETURNING
+                    quoted_number=@number,provider_monthly_usd=NULL WHERE id=@id RETURNING
                 """ + " " + Columns, new { id, input.MonthlyCents, input.SetupCents, expires = now.AddHours(24), now, number }, tx);
             await Audit.AddAsync(db, tx, actor, "whatsapp.line.commercial_offer", id, clinicId);
             return result;
@@ -124,17 +173,29 @@ internal static class PhoneLineOrders
     private static async Task<LineOrder> Purchase(Guid clinicId, Guid id, LinePurchase input, HttpContext http,
         SessionAccess sessions, NpgsqlDataSource source, TimeProvider clock, TwilioRegulatory provider)
     {
-        var booking = await Operate(clinicId, id, http, sessions, source, async (db, tx, actor, order) =>
+        var operatorActor = await sessions.RequireAsync(http);
+        operatorActor.RequireRole("operator");
+        return await PurchaseOrder(clinicId, id, input, operatorActor, false, http, source, clock, provider);
+    }
+
+    private static async Task<LineOrder> PurchaseOrder(Guid clinicId, Guid id, LinePurchase input, Actor purchaser, bool selfService,
+        HttpContext http, NpgsqlDataSource source, TimeProvider clock, TwilioRegulatory provider)
+    {
+        var booking = await WithOrder(clinicId, id, http, purchaser, source, async (db, tx, actor, order) =>
         {
             await BillingEndpoints.RequirePaidAction(db, tx, clinicId);
             await BillingEndpoints.RequireOperational(db, tx, clinicId, clock);
+            if (selfService && (await BillingEndpoints.Get(db, clinicId, tx)).IsDemonstration)
+            {
+                throw ApiException.Conflict("billing_upgrade_required", "Assine um plano no painel para concluir esta operação.");
+            }
             if (order.State == "provisioned")
             {
                 return order;
             }
             if (!provider.CanBuy(clinicId) || order.QuotedNumber is null ||
-                order.OfferVersion != input.OfferVersion || input.MaximumMonthlyCents < order.MonthlyCents ||
-                input.MaximumSetupCents < order.SetupCents)
+                order.OfferVersion != input.OfferVersion || selfService != (order.ProviderMonthlyUsd is not null) ||
+                (!selfService && (input.MaximumMonthlyCents < order.MonthlyCents || input.MaximumSetupCents < order.SetupCents)))
             {
                 throw ApiException.Conflict("line_purchase_not_authorized", "Confira a autorização, a cotação e os limites da linha.");
             }
@@ -144,24 +205,23 @@ internal static class PhoneLineOrders
                 return known is null ? order : await Transition(db, tx, actor, clinicId, order, "provisioned", clock.GetUtcNow(), known);
             }
             var now = clock.GetUtcNow();
-            RequireOffer(order, "accepted", now);
+            RequireOffer(order, selfService ? "offered" : "accepted", now);
             _ = await LineRegulatorySubmissions.RequireApproved(db, tx, clinicId, id, provider, clock, http.RequestAborted);
-            await provider.RequirePurchaseBudget(clinicId, http.RequestAborted);
+            await provider.RequirePurchaseBudget(clinicId, http.RequestAborted, order.ProviderMonthlyUsd);
             await Transition(db, tx, actor, clinicId, order, "purchase_review", now, audit: "purchase_started");
             return order;
         });
-        if (booking.State != "accepted")
+        if (booking.State != (selfService ? "offered" : "accepted"))
         {
             return booking;
         }
 
-        return await Operate(clinicId, id, http, sessions, source, async (db, tx, actor, order) =>
+        return await WithOrder(clinicId, id, http, purchaser, source, async (db, tx, actor, order) =>
         {
             try
             {
                 await BillingEndpoints.RequirePaidAction(db, tx, clinicId);
                 var approval = await LineRegulatorySubmissions.RequireApproved(db, tx, clinicId, id, provider, clock, http.RequestAborted);
-                await provider.RequirePurchaseBudget(clinicId, http.RequestAborted);
                 var reference = await provider.Buy(clinicId, id, booking.QuotedNumber!, approval, http.RequestAborted);
                 return await Transition(db, tx, actor, clinicId, order, "provisioned", clock.GetUtcNow(), reference);
             }
@@ -359,6 +419,12 @@ internal static class PhoneLineOrders
     {
         var actor = await sessions.RequireAsync(http);
         actor.RequireRole("operator");
+        return await WithOrder(clinic, id, http, actor, source, action);
+    }
+
+    private static async Task<LineOrder> WithOrder(Guid clinic, Guid id, HttpContext http, Actor actor,
+        NpgsqlDataSource source, Func<NpgsqlConnection, NpgsqlTransaction, Actor, LineOrder, Task<LineOrder>> action)
+    {
         await using var db = await source.OpenConnectionAsync(http.RequestAborted);
         await using var tx = await db.BeginTransactionAsync(http.RequestAborted);
         await BillingEndpoints.Get(db, clinic, tx, locked: true);
@@ -397,4 +463,6 @@ internal sealed record LinePurchase(int OfferVersion, int MaximumMonthlyCents, i
 internal sealed record LineOrder(Guid Id, string AreaCode, string State, int OfferVersion,
     int? MonthlyCents, int? SetupCents, DateTime? ExpiresAt, string? ProviderReference,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    string? QuotedNumber = null);
+    string? QuotedNumber = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    decimal? ProviderMonthlyUsd = null);

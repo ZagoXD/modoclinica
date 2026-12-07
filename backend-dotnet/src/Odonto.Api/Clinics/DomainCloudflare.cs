@@ -17,6 +17,10 @@ internal sealed class DomainCloudflare(HttpClient client, IConfiguration config)
         Guid.TryParseExact(config["Cloudflare:AccountId"], "N", out _) &&
         !string.IsNullOrWhiteSpace(config["Cloudflare:CnameTarget"]);
     internal string Target => config["Cloudflare:CnameTarget"]!;
+    internal bool RegistrarEnabled => Guid.TryParseExact(config["Cloudflare:AccountId"], "N", out _) &&
+        !string.IsNullOrWhiteSpace(config["Cloudflare:RegistrarToken"]);
+    internal decimal RegistrarBudget => config.GetValue<decimal>("Cloudflare:MaximumRegistrationUsd");
+    private string Registrar => "/client/v4/accounts/" + config["Cloudflare:AccountId"] + "/registrar";
     private string Hosts => "/client/v4/zones/" + config["Cloudflare:SaasZoneId"] + "/custom_hostnames";
 
     internal async Task<Zone?> FindZone(string name, CancellationToken token)
@@ -104,10 +108,67 @@ internal sealed class DomainCloudflare(HttpClient client, IConfiguration config)
         }
     }
 
-    private async Task<T> Call<T>(HttpMethod method, string path, object? body, CancellationToken token)
+    internal async Task<RegistrarOption[]> Quote(string hostname, CancellationToken token)
+    {
+        RequireRegistrar();
+        var label = hostname.Split('.')[0];
+        var options = await Call<RegistrarResult>(HttpMethod.Get,
+            Registrar + "/domain-search?limit=5&q=" + Uri.EscapeDataString(label), null, token, registrar: true);
+        var domains = options.Domains.Select(domain => domain.Name)
+            .Where(name => Uri.CheckHostName(name) == UriHostNameType.Dns).Prepend(hostname).Distinct().Take(6).ToArray();
+        return await Check(domains, token);
+    }
+
+    internal async Task<RegistrarOption[]> Check(string[] domains, CancellationToken token)
+    {
+        RequireRegistrar();
+        var result = await Call<RegistrarResult>(HttpMethod.Post, Registrar + "/domain-check", new { domains }, token, registrar: true);
+        return result.Domains.Where(domain => domains.Contains(domain.Name, StringComparer.Ordinal)).ToArray();
+    }
+
+    internal Task<RegistrarStatus> Register(string hostname, RegistrarContact contact, CancellationToken token) =>
+        Call<RegistrarStatus>(HttpMethod.Post, Registrar + "/registrations", new
+        {
+            domain_name = hostname,
+            years = 1,
+            auto_renew = false,
+            contacts = new
+            {
+                registrant = new
+                {
+                    contact.Email,
+                    contact.Phone,
+                    postal_info = new
+                    {
+                        contact.Name,
+                        organization = contact.Organization,
+                        address = new { contact.Street, contact.City, contact.State, country_code = "BR", postal_code = contact.PostalCode }
+                    }
+                }
+            }
+        }, token, registrar: true, asynchronous: true);
+
+    internal Task<RegistrarStatus> RegistrationStatus(string hostname, CancellationToken token) =>
+        Call<RegistrarStatus>(HttpMethod.Get, Registrar + "/registrations/" + Uri.EscapeDataString(hostname) + "/registration-status",
+            null, token, registrar: true);
+
+    private void RequireRegistrar()
+    {
+        if (!RegistrarEnabled)
+        {
+            throw ApiException.Conflict("registrar_unavailable", "A consulta ao registrador ainda não está habilitada neste ambiente.");
+        }
+    }
+
+    private async Task<T> Call<T>(HttpMethod method, string path, object? body, CancellationToken token, bool registrar = false,
+        bool asynchronous = false)
     {
         using var request = new HttpRequestMessage(method, path);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", config["Cloudflare:ApiToken"]);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", config[registrar ? "Cloudflare:RegistrarToken" : "Cloudflare:ApiToken"]);
+        if (asynchronous)
+        {
+            request.Headers.Add("Prefer", "respond-async");
+        }
         if (body is not null)
         {
             request.Content = JsonContent.Create(body);
@@ -115,6 +176,10 @@ internal sealed class DomainCloudflare(HttpClient client, IConfiguration config)
         try
         {
             using var response = await client.SendAsync(request, token);
+            if (asynchronous && response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.UnprocessableEntity)
+            {
+                throw ApiException.Invalid("registrar_contact_rejected", "A Cloudflare recusou os dados do registro. Confira o titular e a extensão.");
+            }
             if (!response.IsSuccessStatusCode)
             {
                 throw Unavailable();
@@ -140,4 +205,13 @@ internal sealed class DomainCloudflare(HttpClient client, IConfiguration config)
     internal sealed record EdgeHost(string Id, string Hostname, string Status,
         [property: JsonPropertyName("custom_origin_server")] string? Origin, EdgeSsl Ssl);
     internal sealed record EdgeSsl(string Status);
+    private sealed record RegistrarResult(RegistrarOption[] Domains);
 }
+
+internal sealed record RegistrarOption(string Name, bool Registrable, string? Reason, RegistrarPrice? Pricing);
+internal sealed record RegistrarPrice(string Currency,
+    [property: JsonPropertyName("registration_cost"), JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)] decimal RegistrationCost,
+    [property: JsonPropertyName("renewal_cost"), JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)] decimal RenewalCost);
+internal sealed record RegistrarStatus(string State);
+internal sealed record RegistrarContact(string Name, string? Organization, string Email, string Phone, string Street,
+    string City, string State, string PostalCode);

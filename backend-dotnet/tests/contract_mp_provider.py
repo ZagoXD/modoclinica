@@ -421,6 +421,214 @@ class MercadoPagoContract(TestCase):
                 DELETE FROM odonto.phone_line_orders WHERE id='{identifier}';
                 """)
 
+    def test_self_service_twilio_uses_live_quote_and_reconciles_the_same_number(self):
+        demo = "10000000-0000-4000-8000-000000000002"
+        clinic = ClinicFixture()
+        admin, _, _ = clinic.actor_client("admin", clinic_id=demo)
+        reception, _, _ = clinic.actor_client("reception", clinic_id=demo)
+        route = "/clinic/whatsapp/line-orders"
+        self.assertEqual(
+            reception.request(route + "/quote", "POST", {"areaCode": "16"})[0], 403
+        )
+        self.assertEqual(
+            admin.request(route + "/quote", "POST", {"areaCode": "00"})[0], 400
+        )
+        status, order = admin.request(route, "POST", {"areaCode": "16"})
+        self.assertEqual(status, 200, order)
+        identifier = order["id"]
+        purchase = f"{route}/{identifier}/purchase"
+        regulatory = f"{route}/{identifier}/regulatory"
+        bundle = "BU" + "2" * 32
+        address = "AD" + "4" * 32
+        provider = "/2010-04-01/Accounts/AC" + "1" * 32 + "/IncomingPhoneNumbers.json"
+        try:
+            status, quote = admin.request(route + "/quote", "POST", {"areaCode": "16"})
+            self.assertEqual(
+                (status, quote["id"], quote["providerMonthlyUsd"]), (200, identifier, 4)
+            )
+            self.assertEqual(quote["quotedNumber"], "+551623980421")
+            terms = {"offerVersion": quote["offerVersion"]}
+            self.assertEqual(clinic.client.request(purchase, "POST", terms)[0], 404)
+            self.assertEqual(
+                admin.request(purchase, "POST", {"offerVersion": 0})[1]["code"],
+                "line_purchase_not_authorized",
+            )
+            self.assertEqual(
+                admin.request(purchase, "POST", terms)[1]["code"],
+                "line_regulatory_approval_required",
+            )
+            postgres(f"""
+                INSERT INTO odonto.line_regulatory_submissions (order_id,clinic_id,state,bundle_sid,address_sid,submitted_at,updated_at,valid_until)
+                VALUES ('{identifier}','{demo}','approved','{bundle}','{address}',now(),now(),now()+interval '1 day');
+                """)
+            fixture(
+                {
+                    "/v2/RegulatoryCompliance/Bundles/" + bundle: {
+                        "status": "twilio-approved",
+                        "valid_until": "2027-12-02T14:00:00Z",
+                    }
+                }
+            )
+            self.assertEqual(admin.request(regulatory)[1]["state"], "approved")
+            before = fixture_write_count(provider)
+            status, purchased = admin.request(purchase, "POST", terms)
+            self.assertEqual(
+                (status, purchased["state"]), (200, "provisioned"), purchased
+            )
+            self.assertEqual(admin.request(purchase, "POST", terms), (200, purchased))
+            self.assertEqual(fixture_write_count(provider), before + 1)
+        finally:
+            postgres(f"""
+                DELETE FROM odonto.line_regulatory_submissions WHERE order_id='{identifier}';
+                DELETE FROM odonto.phone_line_orders WHERE id='{identifier}';
+                """)
+
+    def test_self_service_registrar_quotes_and_reconciles_until_https(self):
+        clinic = ClinicFixture()
+        route = "/clinic/site/registrar"
+        account = "/client/v4/accounts/" + "a" * 32 + "/registrar"
+        registrar = account + "/registrations"
+        unavailable = "ocupado.example"
+        hostname = "disponivel.example"
+        zone_path = "/client/v4/zones?name=" + hostname + "&account.id=" + "a" * 32
+        edge_path = (
+            "/client/v4/zones/" + "b" * 32 + "/custom_hostnames?hostname=" + hostname
+        )
+        status_path = registrar + f"/{hostname}/registration-status"
+        search = account + "/domain-search?limit=5&q=ocupado"
+        available = {
+            "name": hostname,
+            "registrable": True,
+            "pricing": {
+                "currency": "USD",
+                "registration_cost": "9.90",
+                "renewal_cost": "11.00",
+            },
+        }
+        fixture(
+            {
+                search: {"domains": [{"name": hostname}]},
+                "registrar:" + hostname: available,
+            }
+        )
+        self.assertEqual(clinic.client.request(route + "/order"), (204, None))
+        self.assertEqual(
+            Client().request(route + "/quote?hostname=" + unavailable)[0], 401
+        )
+        reply, options = clinic.client.request(route + "/quote?hostname=" + unavailable)
+        self.assertEqual(reply, 200, options)
+        self.assertEqual(
+            [(item["name"], item["registrable"]) for item in options],
+            [(unavailable, False), (hostname, True)],
+        )
+        terms = {
+            "hostname": hostname,
+            "registrationUsd": 9.90,
+            "renewalUsd": 11,
+            "contact": {
+                "name": "Pessoa de teste",
+                "email": "qa@example.test",
+                "phone": "+55.16900000000",
+                "street": "Rua de teste, 1",
+                "city": "Ribeirão Preto",
+                "state": "SP",
+                "postalCode": "14000000",
+            },
+        }
+        before = fixture_write_count(registrar)
+        self.assertEqual(
+            clinic.client.request(route + "/order", "POST", terms)[1]["code"],
+            "billing_upgrade_required",
+        )
+        postgres(
+            f"UPDATE odonto.subscriptions SET test_site_paid_until=current_date+30 WHERE clinic_id='{clinic.clinic}';"
+        )
+        self.assertEqual(
+            clinic.client.request(
+                route + "/order", "POST", dict(terms, registrationUsd=8)
+            )[1]["code"],
+            "registrar_price_changed",
+        )
+        self.assertEqual(
+            clinic.client.request(
+                route + "/order", "POST", dict(terms, hostname=unavailable)
+            )[1]["code"],
+            "registrar_domain_unavailable",
+        )
+        self.assertEqual(fixture_write_count(registrar), before)
+        fixture(
+            {"registrar:timeout:" + hostname: True, status_path: {"state": "pending"}}
+        )
+        self.assertEqual(
+            clinic.client.request(route + "/order", "POST", terms)[1]["state"],
+            "pending",
+        )
+        self.assertEqual(
+            clinic.client.request(route + "/order", "POST", terms)[1]["state"],
+            "pending",
+        )
+        self.assertEqual(fixture_write_count(registrar), before + 1)
+        self.assertEqual(
+            clinic.client.request(route + "/order/refresh", "POST")[1]["state"],
+            "pending",
+        )
+        fixture(
+            {
+                status_path: {"state": "succeeded"},
+                zone_path: [
+                    {
+                        "id": "c" * 32,
+                        "name": hostname,
+                        "status": "pending",
+                        "name_servers": ["a.example", "b.example"],
+                    }
+                ],
+            }
+        )
+        self.assertEqual(
+            clinic.client.request(route + "/order/refresh", "POST")[1]["state"],
+            "registered",
+        )
+        fixture(
+            {
+                zone_path: [
+                    {
+                        "id": "c" * 32,
+                        "name": hostname,
+                        "status": "active",
+                        "name_servers": ["a.example", "b.example"],
+                    }
+                ]
+            }
+        )
+        self.assertEqual(
+            clinic.client.request(route + "/order/refresh", "POST")[1]["state"],
+            "registered",
+        )
+        fixture(
+            {
+                edge_path: [
+                    {
+                        "id": hashlib.sha256(hostname.encode()).hexdigest()[:32],
+                        "hostname": hostname,
+                        "status": "active",
+                        "custom_origin_server": "sites-dev.modoclinica.com",
+                        "ssl": {"status": "active"},
+                    }
+                ]
+            }
+        )
+        self.assertEqual(
+            clinic.client.request(route + "/order/refresh", "POST")[1]["state"],
+            "linked",
+        )
+        self.assertEqual(
+            postgres(
+                f"SELECT hostname FROM odonto.clinic_sites WHERE clinic_id='{clinic.clinic}';"
+            ),
+            hostname,
+        )
+
     def test_panel_upgrade_reprices_the_same_contract_and_applies_confirmed_cycle(self):
         clinic = ClinicFixture()
         other = ClinicFixture()

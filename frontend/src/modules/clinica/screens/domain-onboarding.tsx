@@ -12,6 +12,7 @@ import {
   SkeletonText,
 } from "@/design-system";
 import { api, type ApiSchema, useResource } from "@/shared/api";
+import { DomainRegistrar } from "./domain-registrar";
 
 const path = "/clinic/site/domain-request";
 const descriptions: Record<string, string> = {
@@ -25,8 +26,7 @@ const descriptions: Record<string, string> = {
     "Posse confirmada. Aguardando a validação do endereço e do HTTPS pela operação.",
   upgrade_required:
     "A preparação do domínio foi concluída. Assine um plano para vincular.",
-  awaiting_quote:
-    "Solicitação de registro recebida. A operação vai verificar disponibilidade, preço e titularidade.",
+  awaiting_quote: "Consulte a disponibilidade e o preço do registro.",
   linked:
     "Domínio verificado e vinculado. Publique a revisão no editor do site.",
   expired: "A solicitação expirou. Inicie outra para gerar uma nova prova.",
@@ -110,28 +110,35 @@ export function DomainOnboarding({ editable }: { editable: boolean }) {
             <Link href="/painel#assinatura">Ver planos e assinatura</Link>
           ) : null}
           {request.mode === "register" && request.state === "awaiting_quote" ? (
-            <p>
-              Se preferir registrar no seu próprio nome e gerenciar a renovação,
-              confira a disponibilidade no registrador e depois inicie uma
-              solicitação de domínio existente.{" "}
-              {request.hostname.endsWith(".br") ? (
-                <a
-                  href="https://registro.br/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Consultar no Registro.br
-                </a>
-              ) : (
-                <a
-                  href="https://dash.cloudflare.com/?to=/:account/domains/register"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Consultar e registrar na Cloudflare
-                </a>
-              )}
-            </p>
+            <>
+              <DomainRegistrar
+                hostname={request.hostname}
+                editable={editable}
+                onLinked={reload}
+              />
+              <p>
+                Se preferir registrar no seu próprio nome e gerenciar a
+                renovação, confira a disponibilidade no registrador e depois
+                inicie uma solicitação de domínio existente.{" "}
+                {request.hostname.endsWith(".br") ? (
+                  <a
+                    href="https://registro.br/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Consultar no Registro.br
+                  </a>
+                ) : (
+                  <a
+                    href="https://dash.cloudflare.com/?to=/:account/domains/register"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Consultar e registrar na Cloudflare
+                  </a>
+                )}
+              </p>
+            </>
           ) : null}
           {needsSetup && request.txtName && request.txtValue ? (
             <>

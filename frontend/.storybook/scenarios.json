@@ -1,5 +1,31 @@
 [
   {
+    "story": "módulos-registro-de-domínio--seleciona-compra-e-vincula",
+    "cases": [
+      "Cotação indisponível, opção alternativa, bloqueio de cupom, registro e vínculo"
+    ]
+  },
+  {
+    "story": "módulos-registro-de-domínio--acompanha-registro-automaticamente",
+    "cases": ["Atualização automática de DNS e HTTPS até vincular"]
+  },
+  {
+    "story": "módulos-registro-de-domínio--recupera-consulta-e-confere-titular",
+    "cases": ["Falha de consulta, retomada e ação do titular"]
+  },
+  {
+    "story": "módulos-registro-de-domínio--reconsulta-extensao-e-lista-vazia",
+    "cases": [
+      "Cotação rejeitada, lista vazia, extensão não suportada e modo leitura"
+    ]
+  },
+  {
+    "story": "módulos-linha-dedicada--consulta-aprovacao-e-compra",
+    "cases": [
+      "Cotação ao vivo, revisão de documentos e aquisição pelo administrador"
+    ]
+  },
+  {
     "story": "módulos-cardform--enviado",
     "cases": ["BIL-04 CardForm envia só o token e aguarda conciliação"]
   },

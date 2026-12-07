@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import {
   Button,
   Checkbox,
@@ -31,7 +31,13 @@ const fields = [
   ["postal", "CEP"],
 ] as const;
 
-export function LineRegulatory({ orderId }: { orderId: string }) {
+export function LineRegulatory({
+  orderId,
+  purchase,
+}: {
+  orderId: string;
+  purchase?: ReactNode;
+}) {
   const path = `/clinic/whatsapp/line-orders/${orderId}/regulatory`;
   const current = useResource<ApiSchema<"RegulatoryView">>(path);
   const [editing, setEditing] = useState(false);
@@ -86,6 +92,7 @@ export function LineRegulatory({ orderId }: { orderId: string }) {
         </p>
       ) : null}
       {state ? <p role="status">{status[state]}</p> : null}
+      {current.data?.enabled && state === "approved" ? purchase : null}
       {current.data?.enabled && canSubmit && !editing ? (
         <Button onClick={() => setEditing(true)}>
           Preparar documentos da clínica

@@ -65,7 +65,7 @@ export function PhoneLineOrders({
   function request(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const areaCode = new FormData(event.currentTarget).get("areaCode");
-    void send(route, { areaCode });
+    void send(regulatory ? route + "/quote" : route, { areaCode });
   }
 
   return (
@@ -90,12 +90,23 @@ export function PhoneLineOrders({
       {list.data && current ? (
         <>
           <p>
-            DDD {current.areaCode} · {states[current.state] ?? current.state}
+            DDD {current.areaCode} ·{" "}
+            {regulatory && current.state === "requested"
+              ? "Consulte a disponibilidade na Twilio"
+              : (states[current.state] ?? current.state)}
           </p>
           {current.quotedNumber ? (
             <p>Número cotado {current.quotedNumber}</p>
           ) : null}
-          {current.monthlyCents !== null ? (
+          {current.providerMonthlyUsd ? (
+            <p>
+              {new Intl.NumberFormat("pt-BR", {
+                style: "currency",
+                currency: "USD",
+              }).format(Number(current.providerMonthlyUsd))}{" "}
+              por mês na Twilio
+            </p>
+          ) : current.monthlyCents !== null ? (
             <p>
               {money(current.monthlyCents / 100)} por mês
               {current.setupCents !== null && current.setupCents > 0
@@ -109,10 +120,44 @@ export function PhoneLineOrders({
               {dateTime(current.expiresAt, "America/Sao_Paulo")}.
             </p>
           ) : null}
-          {editable && regulatory ? (
-            <LineRegulatory orderId={current.id} />
+          {editable &&
+          regulatory &&
+          current.providerMonthlyUsd &&
+          current.state === "offered" ? (
+            <LineRegulatory
+              orderId={current.id}
+              purchase={
+                <Button
+                  loading={pending}
+                  onClick={() =>
+                    void send(`${route}/${current.id}/purchase`, {
+                      offerVersion: current.offerVersion,
+                    })
+                  }
+                >
+                  Comprar linha
+                </Button>
+              }
+            />
           ) : null}
-          {editable && current.state === "offered" ? (
+          {editable &&
+          regulatory &&
+          current.providerMonthlyUsd &&
+          current.state === "purchase_review" ? (
+            <Button
+              loading={pending}
+              onClick={() =>
+                void send(`${route}/${current.id}/purchase`, {
+                  offerVersion: current.offerVersion,
+                })
+              }
+            >
+              Consultar resultado da compra
+            </Button>
+          ) : null}
+          {editable &&
+          current.state === "offered" &&
+          !current.providerMonthlyUsd ? (
             <Button
               loading={pending}
               onClick={() =>
@@ -126,20 +171,29 @@ export function PhoneLineOrders({
           ) : null}
         </>
       ) : null}
-      {list.data && !current && editable ? (
+      {list.data &&
+      editable &&
+      (!current ||
+        (regulatory &&
+          ["requested", "offered", "stock_unavailable"].includes(
+            current.state,
+          ))) ? (
         <form aria-label="Solicitar linha" onSubmit={request}>
           <Field label="DDD da linha" required>
             {(control) => (
               <Input
                 {...control}
                 name="areaCode"
+                defaultValue={current?.areaCode}
                 inputMode="numeric"
                 maxLength={2}
               />
             )}
           </Field>
           <Button type="submit" loading={pending}>
-            Solicitar cotação da linha
+            {regulatory
+              ? "Consultar cotação na Twilio"
+              : "Solicitar cotação da linha"}
           </Button>
         </form>
       ) : null}

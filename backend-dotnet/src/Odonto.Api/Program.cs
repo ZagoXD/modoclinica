@@ -184,6 +184,7 @@ api.MapDashboard();
 api.MapGovernance();
 ClinicSites.Map(api);
 DomainQuotes.Map(api);
+DomainRegistration.Map(api);
 DomainOnboarding.Map(api);
 DomainExits.Map(api);
 WhatsAppEndpoints.Map(api);

@@ -163,7 +163,7 @@ internal sealed class TwilioRegulatory(HttpClient client, IConfiguration configu
     internal bool CanBuy(Guid clinic) => Enabled(clinic) &&
         configuration.GetValue<bool>($"TwilioRegulatory:Clinics:{clinic:N}:PurchasesEnabled");
 
-    internal async Task RequirePurchaseBudget(Guid clinic, CancellationToken token)
+    internal async Task RequirePurchaseBudget(Guid clinic, CancellationToken token, decimal? quoted = null)
     {
         var limit = configuration.GetValue<decimal>($"TwilioRegulatory:Clinics:{clinic:N}:MaximumProviderMonthlyUsd");
         var prices = await Send(clinic, HttpMethod.Get, "https://pricing.twilio.com/v1/PhoneNumbers/Countries/BR", null, token);
@@ -171,7 +171,7 @@ internal sealed class TwilioRegulatory(HttpClient client, IConfiguration configu
             .FirstOrDefault(price => price.GetProperty("number_type").GetString() == "local");
         if (prices.GetProperty("price_unit").GetString() != "USD" || local.ValueKind == JsonValueKind.Undefined ||
             !decimal.TryParse(local.GetProperty("current_price").GetString(), System.Globalization.CultureInfo.InvariantCulture,
-                out var monthly) || monthly <= 0 || monthly > limit)
+                out var monthly) || monthly <= 0 || monthly > limit || (quoted is not null && monthly != quoted))
         {
             throw ApiException.Conflict("line_cost_limit", "O valor atual da Twilio precisa de nova autorização de compra.");
         }

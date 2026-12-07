@@ -4,7 +4,6 @@ import {
   ClinicSettings,
   DemoWhatsApp,
   PhoneLineOrders,
-  ProductionLineQuote,
   WhatsAppPreferences,
   Units,
   WhatsAppSenderLink,
@@ -23,6 +22,9 @@ export default function Page() {
       <ClinicSettings editable={editable} />
       <Units editable={editable} />
       {actor.role === "admin" ? (
+        <PhoneLineOrders editable={editable} regulatory />
+      ) : null}
+      {actor.role === "admin" ? (
         demonstration ? (
           <>
             <DemoWhatsApp
@@ -31,8 +33,6 @@ export default function Page() {
             />
             {summary.billing.accessCoupon ? (
               <>
-                <ProductionLineQuote editable={editable} />
-                <PhoneLineOrders editable={editable} regulatory />
                 <WhatsAppSenderLink editable={editable} requiresUpgrade />
               </>
             ) : null}
@@ -41,10 +41,7 @@ export default function Page() {
             ) : null}
           </>
         ) : (
-          <>
-            <PhoneLineOrders editable={editable} regulatory />
-            <WhatsAppSenderLink editable={editable} />
-          </>
+          <WhatsAppSenderLink editable={editable} />
         )
       ) : null}
       {actor.role === "admin" ? (

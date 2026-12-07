@@ -166,7 +166,7 @@ from pathlib import Path
 scratch = Path(sys.argv[1])
 settings = json.loads((scratch / "cloudflare-domains.json").read_text())
 required = {"Cloudflare__AccountId", "Cloudflare__SaasZoneId", "Cloudflare__ApiToken", "Cloudflare__CnameTarget"}
-optional = {"Cloudflare__PilotHost"}
+optional = {"Cloudflare__PilotHost", "Cloudflare__RegistrarToken", "Cloudflare__MaximumRegistrationUsd"}
 if not isinstance(settings, dict) or not required <= settings.keys() or settings.keys() - required - optional:
     raise SystemExit("Invalid Cloudflare configuration keys.")
 with (scratch / "api.env").open("a") as target:

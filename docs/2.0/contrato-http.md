@@ -105,6 +105,12 @@ Rotas de Development. Um envio aceito ocupa o crédito, ainda que venha a falhar
 | V2-68 | `POST /api/v1/clinic/billing/plan-upgrade` | Administrador do contrato. Confirma a oferta vigente de Solo para Clínica ou inclui o adicional Site no contrato. |
 | V2-69 | `POST /api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/commercial-quote` | Operação. Publica oferta comercial numerada, com mensalidade e adesão em BRL. |
 | V2-70 | `POST /api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/purchase` | Operação. Confere aceite vigente, teto comercial e custo do provedor, além da aprovação regulatória. Em resultado incerto consulta a compra pelo número e pedido. |
+| V2-71 | `POST /api/v1/clinic/whatsapp/line-orders/quote` | Administrador. Consulta o DDD na Twilio e grava o número e o preço em USD no pedido da clínica. |
+| V2-72 | `POST /api/v1/clinic/whatsapp/line-orders/{id}/purchase` | Administrador da clínica. Confirma a versão vigente, com assinatura apta, documentos aprovados e teto de custo. Repete apenas a consulta em compra incerta. |
+| V2-73 | `GET /api/v1/clinic/site/registrar/quote` | Administrador. Busca alternativas e confirma disponibilidade, registro e renovação na Cloudflare. |
+| V2-74 | `GET /api/v1/clinic/site/registrar/order` | Administrador. Consulta o pedido da clínica, sem dados do titular. |
+| V2-75 | `POST /api/v1/clinic/site/registrar/order` | Administrador. Confirma domínio, valores vigentes e titular para comprar um ano, sujeito ao adicional Site e ao teto de custo. |
+| V2-76 | `POST /api/v1/clinic/site/registrar/order/refresh` | Administrador. Concilia registro, DNS, certificado e vínculo da clínica sem repetir a compra. |
 
 O checkout aceita `convertCoupon=true` para uma contratação explícita a partir da cortesia. A cortesia deixa de valer após aprovação financeira. Em contratos existentes de teste, a mudança preserva o ID original no provedor e o ciclo já pago. O histórico preserva o valor de cada competência.
 

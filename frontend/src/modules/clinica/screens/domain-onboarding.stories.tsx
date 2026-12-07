@@ -172,6 +172,13 @@ export const RegistroComEncaminhamento = meta.story({
   beforeEach: ({ msw }) => {
     let requested = "";
     msw.use(
+      http.get(
+        "/api/v1/clinic/site/registrar/order",
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+      http.get("/api/v1/clinic/site/registrar/quote", () =>
+        HttpResponse.json([]),
+      ),
       http.get(path, () =>
         requested
           ? HttpResponse.json({
