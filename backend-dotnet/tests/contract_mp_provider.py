@@ -255,7 +255,13 @@ class MercadoPagoContract(TestCase):
                 "line_regulatory_approval_required",
             )
 
-            def upload(content, consent="1"):
+            def upload(
+                content,
+                consent="1",
+                document_type="utility_bill",
+                second="document1",
+                media_type="application/pdf",
+            ):
                 boundary = "modo-synthetic-boundary"
                 values = {
                     "legalName": "Clínica sintética",
@@ -267,17 +273,17 @@ class MercadoPagoContract(TestCase):
                     "postal": "14000000",
                     "consent": consent,
                     "type0": "business_registration",
-                    "type1": "utility_bill",
+                    "type1": document_type,
                 }
                 data = b"".join(
                     f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode()
                     for key, value in values.items()
                 )
-                for key in ("document0", "document1"):
+                for key in ("document0", second):
                     data += (
                         (
                             f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"; filename="nome-original.pdf"\r\n'
-                            "Content-Type: application/pdf\r\n\r\n"
+                            f"Content-Type: {media_type}\r\n\r\n"
                         ).encode()
                         + content
                         + b"\r\n"
@@ -301,12 +307,56 @@ class MercadoPagoContract(TestCase):
 
             self.assertEqual(upload(b"%PDF-1.4 proof", "0")[0], 400)
             self.assertEqual(upload(b"fake image data")[0], 400)
+            self.assertEqual(
+                upload(b"%PDF-1.4 proof", document_type="wrong_type")[0], 400
+            )
+            self.assertEqual(upload(b"%PDF-1.4 proof", second="wrong_file")[0], 400)
+            self.assertEqual(upload(b"%PDF-" + b"a" * (1024 * 1024))[0], 400)
+            self.assertEqual(
+                admin.request(path + "/refresh", "POST")[1]["state"],
+                "awaiting_documents",
+            )
+            self.assertEqual(fixture({"regulatory_evaluation": "noncompliant"}), 200)
+            self.assertEqual(upload(b"%PDF-1.4 proof")[1]["state"], "rejected")
+            self.assertEqual(
+                admin.request(path + "/refresh", "POST")[1]["state"], "rejected"
+            )
+            self.assertEqual(
+                fixture(
+                    {
+                        "regulatory_evaluation": "compliant",
+                        "regulatory_upload_error": True,
+                        provider_path: {"status": "twilio-rejected"},
+                    }
+                ),
+                200,
+            )
+            self.assertEqual(upload(b"%PDF-1.4 proof")[1]["state"], "review")
+            self.assertEqual(
+                admin.request(path + "/refresh", "POST")[1]["state"], "rejected"
+            )
+            self.assertEqual(fixture({"regulatory_upload_error": False}), 200)
             self.assertEqual(upload(b"%PDF-1.4 proof")[1]["state"], "checking")
             before = fixture_write_count("/v2/RegulatoryCompliance/SupportingDocuments")
             self.assertEqual(upload(b"%PDF-1.4 proof")[1]["state"], "checking")
             self.assertEqual(
                 fixture_write_count("/v2/RegulatoryCompliance/SupportingDocuments"),
                 before,
+            )
+            self.assertEqual(
+                fixture(
+                    {
+                        provider_path: {
+                            "status": "twilio-approved",
+                            "valid_until": "2020-12-02T14:00:00Z",
+                        }
+                    }
+                ),
+                200,
+            )
+            self.assertEqual(
+                operator.request(operation + "/purchase", "POST", purchase)[1]["code"],
+                "line_regulatory_approval_required",
             )
             self.assertEqual(
                 fixture(
@@ -329,6 +379,21 @@ class MercadoPagoContract(TestCase):
             self.assertEqual(
                 operator.request(operation + "/purchase", "POST", purchase),
                 (200, provisioned),
+            )
+            postgres(
+                f"UPDATE odonto.phone_line_orders SET state='purchase_review' WHERE id='{identifier}';"
+            )
+            self.assertEqual(
+                operator.request(operation + "/purchase", "POST", purchase),
+                (200, provisioned),
+            )
+            postgres(
+                f"UPDATE odonto.phone_line_orders SET state='purchase_review' WHERE id='{identifier}';"
+            )
+            self.assertEqual(fixture({"line:" + terms["number"]: []}), 200)
+            self.assertEqual(
+                operator.request(operation + "/purchase", "POST", purchase)[1]["state"],
+                "purchase_review",
             )
             self.assertEqual(
                 fixture_write_count(
@@ -368,6 +433,9 @@ class MercadoPagoContract(TestCase):
             f"SELECT plan FROM odonto.subscriptions WHERE clinic_id='{clinic.clinic}';"
         )
         amount = response["amountCents"]
+        payload = {"checkoutId": str(identifier), "offerVersion": 2}
+        self.assertEqual(clinic.client.request(route), (204, None))
+        self.assertEqual(clinic.client.request(route, "POST", payload)[0], 409)
 
         def approve(invoice, value, debit):
             payment = invoice + 1
@@ -401,10 +469,48 @@ class MercadoPagoContract(TestCase):
         now = datetime.now(UTC)
         approve(96701, amount, now - timedelta(days=35))
         self.assertEqual(postgres(plan_query), "solo")
-        payload = {"checkoutId": str(identifier), "offerVersion": 2}
         self.assertEqual(other.client.request(route, "POST", payload)[0], 404)
         self.assertEqual(
             clinic.client.request(route, "POST", dict(payload, offerVersion=1))[0], 409
+        )
+        self.assertEqual(fixture({contract_path: []}), 200)
+        self.assertEqual(
+            clinic.client.request(route, "POST", payload)[1]["state"], "review"
+        )
+        self.assertEqual(
+            clinic.client.request(
+                f"/clinic/billing/checkouts/{identifier}/cancel", "POST"
+            )[1]["code"],
+            "checkout_upgrade_in_progress",
+        )
+        self.assertEqual(
+            fixture({contract_path: {"id": identifier.hex, "status": "pending"}}), 200
+        )
+        self.assertEqual(
+            clinic.client.request(route, "POST", payload)[1]["state"], "review"
+        )
+        self.assertEqual(
+            clinic.client.request(route, "POST", dict(payload, includeSite=True))[1][
+                "code"
+            ],
+            "offer_changed",
+        )
+        self.assertEqual(
+            fixture(
+                {
+                    contract_path: {
+                        "id": identifier.hex,
+                        "external_reference": str(identifier),
+                        "collector_id": 7,
+                        "status": "authorized",
+                        "auto_recurring": {
+                            "currency_id": "BRL",
+                            "transaction_amount": amount / 100,
+                        },
+                    },
+                }
+            ),
+            200,
         )
         status, accepted = clinic.client.request(route, "POST", payload)
         self.assertEqual((status, accepted["state"]), (200, "scheduled"))
@@ -416,6 +522,27 @@ class MercadoPagoContract(TestCase):
         approve(96703, accepted["amountCents"], now)
         self.assertEqual(postgres(plan_query), "clinic")
         self.assertEqual(clinic.client.request(route)[1]["state"], "applied")
+        self.assertEqual(
+            clinic.client.request(route, "POST", payload)[1]["state"], "applied"
+        )
+        self.assertEqual(
+            clinic.client.request(route, "POST", dict(payload, plan="solo"))[1]["code"],
+            "plan_upgrade_unavailable",
+        )
+        status, site_offer = clinic.client.request(
+            route, "POST", dict(payload, includeSite=True)
+        )
+        self.assertEqual((status, site_offer["state"]), (200, "scheduled"))
+        self.assertEqual(site_offer["amountCents"], accepted["amountCents"] + 4900)
+        self.assertEqual(
+            {
+                item["amountCents"]
+                for item in clinic.client.request("/clinic/billing/history")[1][
+                    "entries"
+                ]
+            },
+            {amount, accepted["amountCents"]},
+        )
         self.assertEqual(clinic.client.request(checkout)[1]["id"], str(identifier))
 
     def test_managed_domains_provision_zone_and_wait_for_delegation_and_tls(self):

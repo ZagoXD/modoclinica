@@ -216,7 +216,7 @@ internal sealed class MercadoPagoInbox(
         }
         var seller = Checkout.ProviderSetting(configuration, "SellerId");
         var live = Checkout.LiveConfigured(configuration);
-        if (!MercadoPagoCallback.HasExpectedPaymentIdentity(payment, seller) || (live && payment.LiveMode != true))
+        if (!PaymentEnvironmentMatches(payment, seller, live))
         {
             return new("review", "payment_identity_mismatch");
         }
@@ -251,7 +251,7 @@ internal sealed class MercadoPagoInbox(
             }
         }
         // Hosted subscriptions can carry live_mode=true even for a Mercado Pago test seller.
-        if (!live && payment.LiveMode == true)
+        if (NeedsLegacyBuyerProof(payment, live))
         {
             if (!attempt.PayerEmail.EndsWith("@testuser.com", StringComparison.Ordinal) ||
                 !string.Equals(payment.Payer?.Email, attempt.PayerEmail, StringComparison.OrdinalIgnoreCase))
@@ -282,8 +282,7 @@ internal sealed class MercadoPagoInbox(
             return new("review", "demonstration_billing_disabled");
         }
         var upgrade = await PlanUpgrades.Find(db, tx, attempt.Id);
-        if (payment.Amount * 100 != attempt.AmountCents &&
-            (upgrade is null || upgrade.State == "applied" || payment.Amount * 100 != upgrade.AmountCents))
+        if (!AmountMatches(payment.Amount, attempt.AmountCents, upgrade))
         {
             return new("review", "payment_amount_or_date_mismatch");
         }
@@ -295,7 +294,7 @@ internal sealed class MercadoPagoInbox(
         {
             return new("review", "checkout_reference_mismatch");
         }
-        var paymentKey = (live ? "mp-live:" : "mp-test:") + reference;
+        var paymentKey = PaymentKey(reference, live);
         if (upgrade is not null && payment.Amount * 100 != attempt.AmountCents)
         {
             var period = new DateOnly(scheduledDebit.Year, scheduledDebit.Month, 1);
@@ -315,6 +314,18 @@ internal sealed class MercadoPagoInbox(
     }
 
     private sealed record InboxItem(string Topic, string ResourceId, int Attempts);
+
+    internal static bool PaymentEnvironmentMatches(MercadoPagoCallback.TestPayment payment, string? seller, bool live) =>
+        MercadoPagoCallback.HasExpectedPaymentIdentity(payment, seller) && (!live || payment.LiveMode == true);
+
+    internal static bool AmountMatches(decimal paid, int current, PlanUpgradeView? upgrade) =>
+        paid * 100 == current || (upgrade is not null && upgrade.State != "applied" && paid * 100 == upgrade.AmountCents);
+
+    internal static string PaymentKey(string reference, bool live) => (live ? "mp-live:" : "mp-test:") + reference;
+
+    internal static bool NeedsLegacyBuyerProof(MercadoPagoCallback.TestPayment payment, bool live) =>
+        !live && payment.LiveMode == true;
+
     private sealed record Result(string State, string Reason);
     private sealed record UncertainCheckout(Guid Id, string PayerEmail, bool CardForm);
     private sealed record CheckoutSearch(ProviderContract[]? Results);

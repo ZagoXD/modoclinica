@@ -103,7 +103,7 @@ internal static class BillingEndpoints
         return TypedResults.Ok(View(current with { Plan = plan.Code, OverdueSince = overdueAt }, clock, checkoutAvailable));
     }
 
-    private static SubscriptionView View(Subscription subscription, TimeProvider clock, bool checkoutAvailable,
+    internal static SubscriptionView View(Subscription subscription, TimeProvider clock, bool checkoutAvailable,
         string? cardPublicKey = null, bool live = false) =>
         new(EffectivePlan(subscription), State(subscription, clock), AsDate(subscription.OverdueSince))
         {

@@ -215,6 +215,9 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == regulatory + "EndUsers":
             self.reply(201, {"sid": "IT" + "5" * 32})
         elif self.path == regulatory + "SupportingDocuments":
+            if resources.get("regulatory_upload_error"):
+                self.reply(503, {})
+                return
             header = (
                 "Content-Type: " + self.headers["Content-Type"] + "\r\n\r\n"
             ).encode()

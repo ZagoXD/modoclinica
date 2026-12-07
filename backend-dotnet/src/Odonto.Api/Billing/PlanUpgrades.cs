@@ -94,7 +94,8 @@ internal static class PlanUpgrades
 
         await using var providerTx = await db.BeginTransactionAsync(CancellationToken.None);
         await BillingEndpoints.Get(db, clinic, providerTx, locked: true);
-        var latest = await Find(db, providerTx, upgrade.CheckoutId) ?? throw ApiException.NotFound();
+        var latest = await db.QuerySingleAsync<PlanUpgradeView>("SELECT " + Columns +
+            " FROM odonto.checkout_plan_upgrades WHERE checkout_id=@CheckoutId", new { upgrade.CheckoutId }, providerTx);
         if (latest.State is "applied" or "scheduled")
         {
             return latest;

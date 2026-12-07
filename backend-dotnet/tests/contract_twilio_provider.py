@@ -146,6 +146,17 @@ class TwilioContract(TestCase):
                 400,
             )
             self.assertIsNone(demo.client.request(channel)[1]["sender"])
+            postgres(
+                f"UPDATE odonto.demonstration_grants SET coupon_code='CORTESIA30' WHERE clinic_id='{DEMO}';"
+            )
+            status, block = demo.client.request(
+                channel, "PUT", {"enabled": True, "sender": SENDER}
+            )
+            self.assertEqual((status, block["code"]), (409, "billing_upgrade_required"))
+            self.assertFalse(demo.client.request(channel)[1]["linked"])
+            postgres(
+                f"UPDATE odonto.demonstration_grants SET coupon_code=NULL WHERE clinic_id='{DEMO}';"
+            )
             self.assertEqual(
                 demo.client.request(
                     channel, "PUT", {"enabled": True, "sender": SENDER}

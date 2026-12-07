@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
 using Odonto.Api.Billing;
 using Odonto.Api.Infrastructure;
 using Odonto.Api.Messaging;
@@ -9,6 +11,34 @@ namespace Odonto.Tests;
 
 public sealed class CommercialFlowTests
 {
+    [Theory]
+    [InlineData(true, true, "BRL", 7, true)]
+    [InlineData(true, false, "BRL", 7, false)]
+    [InlineData(false, true, "BRL", 7, true)]
+    [InlineData(false, false, "USD", 7, false)]
+    [InlineData(false, false, "BRL", 8, false)]
+    public void PaymentsMustMatchEnvironmentCurrencyAndSeller(bool live, bool proofIsLive, string currency,
+        long seller, bool expected)
+    {
+        var payment = new MercadoPagoCallback.TestPayment("approved", proofIsLive, seller, currency, 79, null);
+        Assert.Equal(expected, MercadoPagoInbox.PaymentEnvironmentMatches(payment, "7", live));
+        Assert.Equal(!live && proofIsLive, MercadoPagoInbox.NeedsLegacyBuyerProof(payment, live));
+        Assert.Equal(live ? "mp-live:42" : "mp-test:42", MercadoPagoInbox.PaymentKey("42", live));
+    }
+
+    [Theory]
+    [InlineData(79, null, true)]
+    [InlineData(78, null, false)]
+    [InlineData(149, "scheduled", true)]
+    [InlineData(149, "review", true)]
+    [InlineData(149, "applied", false)]
+    [InlineData(150, "scheduled", false)]
+    public void ConfirmedPriceCanMatchOnlyTheOriginalOrAcceptedUpgrade(int amount, string? state, bool expected)
+    {
+        var upgrade = state is null ? null : new PlanUpgradeView(Guid.Empty, "clinic", 2, 14900, null, state);
+        Assert.Equal(expected, MercadoPagoInbox.AmountMatches(amount, 7900, upgrade));
+    }
+
     [Theory]
     [InlineData(null, true)]
     [InlineData("Billing:CheckoutMode", false)]
@@ -37,6 +67,8 @@ public sealed class CommercialFlowTests
         }
         Assert.Equal(expected, Checkout.LiveConfigured(config));
         Assert.Equal(expected ? "123" : "124", Checkout.ProviderSetting(config, "SellerId"));
+        Assert.Equal(expected ? "live" : "disabled", Checkout.Mode(new ProductionEnvironment(), config));
+        Assert.Equal(expected, Checkout.IsProviderMode(Checkout.Mode(new ProductionEnvironment(), config)));
     }
 
     [Theory]
@@ -53,6 +85,7 @@ public sealed class CommercialFlowTests
             demo, null, null, null, CouponCode: code);
         Assert.Equal(canOffer, Checkout.CanOfferCheckout(subscription));
         Assert.Equal(reject, Checkout.RejectsAttempt(subscription, conversion));
+        Assert.Equal(canOffer ? true : null, BillingEndpoints.View(subscription, TimeProvider.System, true, "synthetic", live: true).LiveCheckout);
     }
 
     [Theory]
@@ -80,5 +113,13 @@ public sealed class CommercialFlowTests
                 LineRegulatorySubmissions.ValidateFile(file, CancellationToken.None));
             Assert.Equal("invalid_regulatory_documents", error.Code);
         }
+    }
+
+    private sealed class ProductionEnvironment : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = "Production";
+        public string ApplicationName { get; set; } = "";
+        public string ContentRootPath { get; set; } = "";
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 }
