@@ -1239,6 +1239,12 @@
     "cases": ["solicitação avulsa, Cloudflare Registrar e Registro.br"]
   },
   {
+    "story": "módulos-configurar-domínio--retoma-registro-e-atualiza-editor",
+    "cases": [
+      "Registro contratado continua disponível após expirar a solicitação e atualiza o editor"
+    ]
+  },
+  {
     "story": "módulos-configurar-domínio--recupera-consulta-com-solicitacao-expirada",
     "cases": ["falha de leitura, recuperação e expiração"]
   },

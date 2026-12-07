@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Button,
@@ -32,12 +32,22 @@ const descriptions: Record<string, string> = {
   expired: "A solicitação expirou. Inicie outra para gerar uma nova prova.",
 };
 
-export function DomainOnboarding({ editable }: { editable: boolean }) {
+export function DomainOnboarding({
+  editable,
+  onLinked,
+}: {
+  editable: boolean;
+  onLinked: () => void;
+}) {
   const current = useResource<ApiSchema<"DomainOnboardingView">>(path);
   const [mode, setMode] = useState("connect");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error>();
   const { data: request, reload } = current;
+  const linked = useCallback(() => {
+    reload();
+    onLinked();
+  }, [onLinked, reload]);
   const needsSetup =
     request?.state !== "expired" && request?.state !== "linked";
 
@@ -109,12 +119,12 @@ export function DomainOnboarding({ editable }: { editable: boolean }) {
           {request.state === "upgrade_required" ? (
             <Link href="/painel#assinatura">Ver planos e assinatura</Link>
           ) : null}
-          {request.mode === "register" && request.state === "awaiting_quote" ? (
+          {request.mode === "register" && request.state !== "linked" ? (
             <>
               <DomainRegistrar
                 hostname={request.hostname}
                 editable={editable}
-                onLinked={reload}
+                onLinked={linked}
               />
               <p>
                 Se preferir registrar no seu próprio nome e gerenciar a
