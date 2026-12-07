@@ -293,8 +293,9 @@ internal static class DentistEndpoints
             """, new { clinic, unitId }, tx)).ToDictionary(row => row.Weekday);
         foreach (var day in days)
         {
+            // Abertura e fechamento da unidade são nulos juntos, pelo CHECK de unit_hours.
             if (!unit.TryGetValue(day.Weekday, out var open) || open.Opens is not { } opens ||
-                open.Closes is not { } closes || day.Opens < opens || day.Closes > closes)
+                day.Opens < opens || day.Closes > open.Closes.GetValueOrDefault())
             {
                 throw ApiException.Invalid("outside_unit_hours",
                     "O expediente do dentista deve ficar dentro do funcionamento da unidade.");

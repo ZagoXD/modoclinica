@@ -1,5 +1,5 @@
 import { http, HttpResponse } from "msw";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview";
 import { Dentists } from "./dentists";
 
@@ -24,6 +24,22 @@ const draft = {
 };
 const unit = { id: "unidade-qa", name: "Unidade QA", active: true };
 const path = "/api/v1/dentists/" + dentist.id;
+type Canvas = ReturnType<typeof within>;
+
+/** Abre o campo de escolha com busca e devolve a lista de opções aberta. */
+async function openList(scope: Canvas, label: string) {
+  const input = scope.getByLabelText(label);
+  await userEvent.click(input);
+  return within(
+    await waitFor(() => {
+      const list = document.getElementById(
+        input.getAttribute("aria-controls") ?? "",
+      );
+      if (!list) throw new Error("Lista de " + label + " fechada.");
+      return list;
+    }),
+  );
+}
 
 export const Administracao = meta.story({
   name: "EQ-16 a EQ-19 edição, atribuição de unidade, horário e convite",
@@ -31,13 +47,15 @@ export const Administracao = meta.story({
   beforeEach: ({ msw }) => {
     let current = dentist;
     let room: string | null = null;
-    let hours = [
+    const hours = [
       {
-        unitId: "unidade-antiga",
+        unitId: unit.id,
         weekday: 1,
-        opens: 480,
-        closes: 720,
+        opens: 540,
+        closes: 780,
         step: 30,
+        breakStart: null,
+        breakEnd: null,
       },
     ];
     msw.use(
@@ -56,8 +74,8 @@ export const Administracao = meta.story({
       http.get(path, () =>
         HttpResponse.json({
           dentist: current,
-          units: [{ unitId: unit.id, room }],
-          hours,
+          units: room ? [{ unitId: unit.id, room }] : [],
+          hours: room ? hours : [],
           specialties: ["espec-qa"],
         }),
       ),
@@ -72,17 +90,6 @@ export const Administracao = meta.story({
       http.put(path + "/units/" + unit.id, async ({ request }) => {
         await expect(await request.json()).toEqual({ room: "Sala 2" });
         room = "Sala 2";
-        return new HttpResponse(null, { status: 204 });
-      }),
-      http.put(path + "/units/" + unit.id + "/hours/1", async ({ request }) => {
-        await expect(await request.json()).toEqual({
-          opens: 540,
-          closes: 780,
-          step: 30,
-        });
-        hours = [
-          { unitId: unit.id, weekday: 1, opens: 540, closes: 780, step: 30 },
-        ];
         return new HttpResponse(null, { status: 204 });
       }),
       http.put(path, async ({ request }) => {
@@ -103,32 +110,34 @@ export const Administracao = meta.story({
     await userEvent.click(
       await canvas.findByRole("button", { name: dentist.name }),
     );
-    const assignment = await canvas.findByLabelText("Unidade do dentista");
-    await within(assignment).findByRole("option", { name: unit.name });
-    await expect(assignment).not.toHaveTextContent("Unidade inativa");
-    await userEvent.selectOptions(assignment, unit.id);
+    await expect(
+      await canvas.findByText(
+        "Vincule uma unidade para definir onde e quando o dentista atende.",
+      ),
+    ).toBeVisible();
+    const assignment = await openList(canvas, "Unidade do dentista");
+    await expect(
+      await assignment.findByRole("option", { name: unit.name }),
+    ).toBeInTheDocument();
+    await expect(
+      assignment.queryByRole("option", { name: "Unidade inativa" }),
+    ).toBeNull();
+    await userEvent.click(assignment.getByRole("option", { name: unit.name }));
     await userEvent.type(canvas.getByLabelText("Sala"), "Sala 2");
     await userEvent.click(
       canvas.getByRole("button", { name: "Vincular unidade" }),
     );
-    await expect(await canvas.findByText("Unidade QA Sala 2")).toBeVisible();
-    const schedule = within(
-      await canvas.findByRole("form", { name: "Horário do dentista" }),
+    // O expediente aparece por unidade; a edição fica na página da unidade.
+    const summary = within(
+      await canvas.findByRole("region", { name: "Expediente em Unidade QA" }),
     );
-    await userEvent.selectOptions(
-      schedule.getByLabelText("Unidade do horário"),
-      unit.id,
-    );
-    await userEvent.selectOptions(
-      schedule.getByLabelText("Dia do horário"),
-      "1",
-    );
-    await userEvent.type(schedule.getByLabelText("Abre"), "09:00");
-    await userEvent.type(schedule.getByLabelText("Fecha"), "13:00");
-    await userEvent.click(
-      schedule.getByRole("button", { name: "Salvar horário do dentista" }),
-    );
-    await expect(await canvas.findByText(/09:00 – 13:00/)).toBeVisible();
+    await expect(
+      summary.getByRole("heading", { name: /Unidade QA\s*Sala 2/ }),
+    ).toBeVisible();
+    await expect(summary.getByText("09:00 – 13:00")).toBeVisible();
+    await expect(
+      summary.getByRole("link", { name: "Editar na unidade" }),
+    ).toHaveAttribute("href", "/configuracoes/unidades/" + unit.id);
     await userEvent.click(
       canvas.getByRole("button", { name: "Enviar convite de dentista" }),
     );
@@ -141,14 +150,16 @@ export const Administracao = meta.story({
     );
     await expect(
       await canvas.findByRole("heading", {
-        name: "Vínculos e horários de Dentista atualizado",
+        name: "Unidades e expediente de Dentista atualizado",
       }),
     ).toBeVisible();
     await userEvent.click(
       await canvas.findByRole("button", { name: draft.name }),
     );
     await expect(
-      await canvas.findByText("Sem unidades vinculadas."),
+      await canvas.findByText(
+        "Vincule uma unidade para definir onde e quando o dentista atende.",
+      ),
     ).toBeVisible();
     await expect(
       canvas.queryByRole("button", { name: "Enviar convite de dentista" }),
@@ -156,8 +167,12 @@ export const Administracao = meta.story({
     await userEvent.click(
       canvas.getByRole("button", { name: "Adicionar dentista" }),
     );
-    await expect(canvas.getByLabelText("Situação do dentista")).toHaveValue(
-      "draft",
+    const creation = within(
+      await canvas.findByRole("dialog", { name: "Adicionar dentista" }),
+    );
+    await expect(creation.getByLabelText("Nome do dentista")).toHaveValue("");
+    await expect(creation.getByLabelText("Situação do dentista")).toHaveValue(
+      "Rascunho",
     );
   },
 });
@@ -172,7 +187,12 @@ export const Leitura = meta.story({
       http.get("/api/v1/units", () => HttpResponse.json([unit])),
       http.get("/api/v1/specialties", () => HttpResponse.json([])),
       http.get(path, () =>
-        HttpResponse.json({ dentist, units: [], hours: [], specialties: [] }),
+        HttpResponse.json({
+          dentist,
+          units: [{ unitId: unit.id, room: null }],
+          hours: [],
+          specialties: [],
+        }),
       ),
     );
   },
@@ -180,9 +200,17 @@ export const Leitura = meta.story({
     await userEvent.click(
       await canvas.findByRole("button", { name: dentist.name }),
     );
-    await expect(await canvas.findByText("Sem expediente.")).toBeVisible();
+    await expect(
+      await canvas.findByText("Sem expediente nesta unidade."),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("link", { name: "Ver na unidade" }),
+    ).toHaveAttribute("href", "/configuracoes/unidades/" + unit.id);
     await expect(
       canvas.queryByRole("button", { name: "Vincular unidade" }),
+    ).toBeNull();
+    await expect(
+      canvas.queryByRole("button", { name: "Salvar dentista" }),
     ).toBeNull();
   },
 });

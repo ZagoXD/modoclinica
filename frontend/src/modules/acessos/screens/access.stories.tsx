@@ -1,5 +1,5 @@
 import { delay, http, HttpResponse } from "msw";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview";
 import { Access } from "./access";
 import { Subscription } from "./subscription";
@@ -63,6 +63,11 @@ export const Administracao = meta.story({
         const input = (await request.json()) as Pick<User, "role" | "email"> & {
           name: string;
         };
+        await expect(input).toEqual({
+          name: "Convidado QA",
+          email: "convite@example.test",
+          role: "reception",
+        });
         users.push({
           ...reception,
           id: "convidado-qa",
@@ -147,21 +152,53 @@ export const Administracao = meta.story({
     await expect(
       canvas.queryByRole("button", { name: /acesso a notas/ }),
     ).toBeNull();
+    // O convite abre em um modal e fecha ao concluir.
+    const opener = canvas.getByRole("button", { name: "Convidar usuário" });
+    await userEvent.click(opener);
+    const invite = within(
+      await canvas.findByRole("dialog", { name: "Convidar usuário" }),
+    );
     await userEvent.type(
-      canvas.getByLabelText("Nome do convidado"),
+      invite.getByLabelText("Nome do convidado"),
       "Convidado QA",
     );
     await userEvent.type(
-      canvas.getByLabelText("E-mail do convidado"),
+      invite.getByLabelText("E-mail do convidado"),
       "convite@example.test",
     );
-    await userEvent.selectOptions(canvas.getByLabelText("Papel"), "reception");
+    await userEvent.click(invite.getByRole("combobox", { name: "Papel" }));
     await userEvent.click(
-      canvas.getByRole("button", { name: "Convidar usuário" }),
+      await invite.findByRole("option", { name: "Recepção" }),
+    );
+    await userEvent.click(
+      invite.getByRole("button", { name: "Enviar convite" }),
+    );
+    await expect(
+      await within(document.body).findByText("Convite enviado."),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        canvas.queryByRole("dialog", { name: "Convidar usuário" }),
+      ).toBeNull(),
     );
     await expect(
       await canvas.findByRole("button", { name: "Convidado QA" }),
     ).toBeVisible();
+    // Reaberto, o convite começa limpo; fechar sem preencher não pede confirmação.
+    await userEvent.click(opener);
+    const again = within(
+      await canvas.findByRole("dialog", { name: "Convidar usuário" }),
+    );
+    await expect(again.getByLabelText("Nome do convidado")).toHaveValue("");
+    await userEvent.click(again.getByRole("button", { name: "Fechar" }));
+    await waitFor(() =>
+      expect(
+        canvas.queryByRole("dialog", { name: "Convidar usuário" }),
+      ).toBeNull(),
+    );
+    await expect(
+      canvas.queryByRole("alertdialog", { name: "Sair sem salvar?" }),
+    ).toBeNull();
   },
 });
 

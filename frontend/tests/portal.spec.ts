@@ -150,7 +150,10 @@ test("UI-03 recupera a tela após falha temporária ao ler a sessão", async ({
   );
   await page.goto("/painel");
   try {
-    await expect(page.getByRole("status")).toHaveText("Carregando…");
+    // A espera mostra o esqueleto da página, anunciado pelo nome do status.
+    await expect(
+      page.getByRole("status", { name: "Carregando…" }),
+    ).toBeVisible();
   } finally {
     release();
   }
@@ -162,7 +165,7 @@ test("UI-03 recupera a tela após falha temporária ao ler a sessão", async ({
     page.getByRole("heading", { name: "Visão geral" }),
   ).toBeVisible();
   await expect(
-    page.getByText("Consultório Demo", { exact: true }),
+    page.getByRole("banner").getByText("Consultório Demo", { exact: true }),
   ).toBeVisible();
 });
 

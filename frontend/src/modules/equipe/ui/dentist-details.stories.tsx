@@ -1,5 +1,5 @@
 import { http, HttpResponse } from "msw";
-import { expect, fn } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 import preview from "../../../../.storybook/preview";
 import { DentistDetails } from "./dentist-details";
 import type { ApiSchema } from "@/shared/api";
@@ -27,7 +27,17 @@ export const ComUnidade = meta.story({
   beforeEach: ({ msw }) => {
     let dentist = row;
     let units = [{ unitId: "unidade-qa", room: "Sala 2" }];
-    let hours: ApiSchema<"DentistDetail">["hours"] = [];
+    const hours: ApiSchema<"DentistDetail">["hours"] = [
+      {
+        unitId: "unidade-qa",
+        weekday: 2,
+        opens: 480,
+        closes: 720,
+        step: 30,
+        breakStart: null,
+        breakEnd: null,
+      },
+    ];
     msw.use(
       http.get(path, () =>
         HttpResponse.json({
@@ -53,46 +63,28 @@ export const ComUnidade = meta.story({
         units = [{ unitId: String(params.id), room }];
         return new HttpResponse(null, { status: 204 });
       }),
-      http.put(
-        `${path}/units/:id/hours/:weekday`,
-        async ({ request, params }) => {
-          const input = (await request.json()) as {
-            opens: number;
-            closes: number;
-            step: number;
-          };
-          hours = [
-            {
-              ...input,
-              unitId: String(params.id),
-              weekday: Number(params.weekday),
-              breakStart: null,
-              breakEnd: null,
-            },
-          ];
-          return new HttpResponse(null, { status: 204 });
-        },
-      ),
-      http.put(`${path}/units/:id/hours`, async ({ request, params }) => {
-        const week = (await request.json()) as ApiSchema<"DentistWeekInput">;
-        hours = (week.days ?? []).map((day) => ({
-          ...day,
-          unitId: String(params.id),
-          step: week.step,
-          breakStart: day.breakStart ?? null,
-          breakEnd: day.breakEnd ?? null,
-        }));
-        return new HttpResponse(null, { status: 204 });
-      }),
       http.post(`${path}/invite`, () =>
         HttpResponse.json({ id: "convite-qa" }, { status: 201 }),
       ),
     );
   },
   play: async ({ canvas }) => {
+    const center = within(
+      await canvas.findByRole("region", {
+        name: "Expediente em Unidade Centro",
+      }),
+    );
     await expect(
-      await canvas.findByText(/Unidade Centro.*Sala 2/),
+      center.getByRole("heading", { name: /Unidade Centro\s*Sala 2/ }),
     ).toBeVisible();
+    await expect(center.getByText("08:00 – 12:00")).toBeVisible();
+    // O expediente se edita na página da unidade, não na ficha.
+    await expect(
+      center.getByRole("link", { name: "Editar na unidade" }),
+    ).toHaveAttribute("href", "/configuracoes/unidades/unidade-qa");
+    await expect(
+      canvas.queryByRole("button", { name: /Salvar horário/ }),
+    ).toBeNull();
     await expect(
       canvas.getByRole("button", { name: "Salvar dentista" }),
     ).toBeVisible();
@@ -117,9 +109,11 @@ export const SemVinculosEmLeitura = meta.story({
   },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByText("Sem unidades vinculadas."),
+      await canvas.findByText(
+        "Vincule uma unidade para definir onde e quando o dentista atende.",
+      ),
     ).toBeVisible();
-    await expect(canvas.getByText("Sem expediente.")).toBeVisible();
+    await expect(canvas.queryByRole("link")).toBeNull();
     await expect(
       canvas.queryByRole("button", { name: "Salvar dentista" }),
     ).toBeNull();

@@ -59,16 +59,21 @@ internal static class Availability
             weekday,
             date = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
         }, tx);
-        if (schedule.DentistOpen is not { } dentistOpen || schedule.DentistClose is not { } dentistClose ||
-            schedule.Step is not { } step)
+        // Sem expediente no dia, o LEFT JOIN traz nulas juntas as colunas do dentista, que são NOT NULL.
+        if (schedule.Step is not { } step)
         {
             return ([], "dentist_off");
         }
 
-        if (schedule.UnitOpen is not { } unitOpen || schedule.UnitClose is not { } unitClose)
+        // Abertura e fechamento são nulos juntos, pelo CHECK de unit_hours e unit_exceptions.
+        if (schedule.UnitOpen is not { } unitOpen)
         {
             return ([], "unit_closed");
         }
+
+        var unitClose = schedule.UnitClose.GetValueOrDefault();
+        var dentistOpen = schedule.DentistOpen.GetValueOrDefault();
+        var dentistClose = schedule.DentistClose.GetValueOrDefault();
 
         var dentist = placement.Dentist;
         var procedure = placement.Procedure;
@@ -88,11 +93,12 @@ internal static class Availability
             WHERE clinic_id=@clinic AND dentist_id=@DentistId AND (unit_id IS NULL OR unit_id=@UnitId)
                   AND starts_at < @endOfDay AND ends_at > @startOfDay
             """, new { clinic, context.DentistId, context.UnitId, startOfDay, endOfDay, exclude }, tx)).ToList();
-        // A pausa do expediente, como o almoço, ocupa a agenda como uma consulta.
-        if (schedule.BreakStart is { } pauseStart && schedule.BreakEnd is { } pauseEnd)
+        // A pausa do expediente, como o almoço, ocupa a agenda como uma consulta. Início e fim vêm
+        // juntos, pelo CHECK dentist_hours_break.
+        if (schedule.BreakStart is { } pauseStart)
         {
             busy.Add(new Busy(LocalToUtc(midnight.AddMinutes(pauseStart), zone),
-                LocalToUtc(midnight.AddMinutes(pauseEnd), zone)));
+                LocalToUtc(midnight.AddMinutes(schedule.BreakEnd.GetValueOrDefault()), zone)));
         }
 
         var opens = Math.Max(unitOpen, dentistOpen);

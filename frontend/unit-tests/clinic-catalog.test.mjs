@@ -4,7 +4,6 @@ import {
   linePayload,
   tablePayload,
 } from "../src/modules/catalogo/model/catalog";
-import { dentistHoursPayload } from "../src/modules/equipe/model/dentist";
 
 test("PC-11 tabela envia apenas o identificador do seu escopo", () => {
   const data = new FormData();
@@ -43,19 +42,5 @@ test("PC-14 tarifa zero e duração alternativa são preservadas", () => {
     amount: 0,
     duration: 45,
     active: true,
-  });
-});
-
-test("EQ-18 horário do dentista exige os dois limites e converte para minutos", () => {
-  const data = new FormData();
-  data.set("step", "20");
-  assert.throws(() => dentistHoursPayload(data), /início e o fim/);
-  data.set("opens", "08:00");
-  assert.throws(() => dentistHoursPayload(data), /início e o fim/);
-  data.set("closes", "11:30");
-  assert.deepEqual(dentistHoursPayload(data), {
-    opens: 480,
-    closes: 690,
-    step: 20,
   });
 });

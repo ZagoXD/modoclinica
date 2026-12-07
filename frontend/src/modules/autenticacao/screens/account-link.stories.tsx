@@ -1,13 +1,47 @@
 import { http, HttpResponse } from "msw";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview";
 import { AccountLink } from "./account-link";
 
+/**
+ * Painéis, alertas e modais entram com uma animação que parte da opacidade
+ * zero: espera o elemento ficar visível em vez de conferir o primeiro quadro.
+ */
+async function shown(element: HTMLElement) {
+  await waitFor(() => expect(element).toBeVisible());
+}
+
+/**
+ * O axe toma o fundo da página como fundo do palco fixo (`position: sticky`) e
+ * acusa contraste falso no texto branco sobre a ameixa. Só o texto do palco
+ * sai da regra de contraste; o restante da tela continua verificado.
+ */
+const a11y = {
+  config: {
+    rules: [{ id: "color-contrast", selector: "*:not(.stage-copy *)" }],
+  },
+};
 const meta = preview.meta({
   title: "Módulos/Acesso/Links",
   component: AccountLink,
+  parameters: { a11y },
 });
 const password = "senha-qa-local!";
+
+/**
+ * Espera as entradas animadas da tela de acesso terminarem: os textos chegam
+ * transparentes e só depois ficam visíveis e com o contraste final. Os laços
+ * contínuos e a barra de progresso do palco ficam de fora.
+ */
+async function settle() {
+  const entering = document.getAnimations().filter((animation) => {
+    const end = animation.effect?.getComputedTiming().endTime;
+    return typeof end === "number" && end < 5000;
+  });
+  await Promise.all(
+    entering.map((animation) => animation.finished.catch(() => undefined)),
+  );
+}
 
 async function submitPassword(canvas: ReturnType<typeof within>) {
   await userEvent.type(
@@ -34,9 +68,8 @@ export const Recuperar = meta.story({
   play: async ({ canvas }) => {
     await userEvent.type(canvas.getByLabelText("E-mail"), "teste@example.test");
     await userEvent.click(canvas.getByRole("button", { name: "Enviar link" }));
-    await expect(
-      await canvas.findByText(/Se a conta estiver cadastrada/),
-    ).toBeVisible();
+    await shown(await canvas.findByText(/Se a conta estiver cadastrada/));
+    await settle();
   },
 });
 
@@ -62,14 +95,13 @@ export const Convite = meta.story({
     window.history.replaceState(null, "", url);
     try {
       await submitPassword(canvas);
-      await expect(
+      await shown(
         await canvas.findByText("Senha definida. Você já pode entrar."),
-      ).toBeVisible();
+      );
       await expect(new URL(window.location.href).hash).toBe("");
       window.location.hash = "token=outro-convite-qa";
-      await expect(
-        await canvas.findByRole("button", { name: "Salvar senha" }),
-      ).toBeVisible();
+      await shown(await canvas.findByRole("button", { name: "Salvar senha" }));
+      await settle();
     } finally {
       window.history.replaceState(null, "", previous);
     }
@@ -88,6 +120,7 @@ export const SemToken = meta.story({
     await expect(
       canvas.getByRole("link", { name: "Voltar ao login" }),
     ).toHaveAttribute("href", "/login");
+    await settle();
   },
 });
 
@@ -124,6 +157,7 @@ export const LinkExpiradoSimulado = meta.story({
     await expect(
       canvas.getByRole("link", { name: "Voltar ao login" }),
     ).toHaveAttribute("href", "/login");
+    await settle();
   },
 });
 
@@ -170,6 +204,7 @@ export const SenhasDiferentes = meta.story({
       await expect(
         canvas.queryByText("Senha definida. Você já pode entrar."),
       ).toBeNull();
+      await settle();
     } finally {
       window.history.replaceState(null, "", previous);
     }

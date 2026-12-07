@@ -36,7 +36,12 @@ export function UnitPage({ id, editable }: { id: string; editable: boolean }) {
   const settings = useClinicSettings();
   const [dialog, setDialog] = useState<"dados" | "funcionamento">();
   const [notice, setNotice] = useState<{ id: number; text: string }>();
-  const unit = units.data?.find((row) => row.id === id);
+  // Depois de salvar, a lista recarrega: a última lida segue na tela para a
+  // página não voltar ao esqueleto nem remontar a equipe e as exceções.
+  const [shown, setShown] = useState<typeof units.data>();
+  if (units.data && units.data !== shown) setShown(units.data);
+  const rows = units.data ?? shown;
+  const unit = rows?.find((row) => row.id === id);
   const limits = unitLimits(calendar.data?.weekly);
   const done = (text: string) => {
     setDialog(undefined);
@@ -49,7 +54,7 @@ export function UnitPage({ id, editable }: { id: string; editable: boolean }) {
       Unidades
     </Link>
   );
-  if (!units.data && units.pending)
+  if (!rows && units.pending)
     return (
       <>
         {back}
@@ -61,7 +66,7 @@ export function UnitPage({ id, editable }: { id: string; editable: boolean }) {
       <>
         {back}
         <Fault error={units.error} />
-        {units.data ? <p className="muted">Unidade não encontrada.</p> : null}
+        {rows ? <p className="muted">Unidade não encontrada.</p> : null}
       </>
     );
 

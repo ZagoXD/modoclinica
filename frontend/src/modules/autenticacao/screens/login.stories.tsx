@@ -4,10 +4,28 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview";
 import { Login } from "./login";
 
+/**
+ * Painéis, alertas e modais entram com uma animação que parte da opacidade
+ * zero: espera o elemento ficar visível em vez de conferir o primeiro quadro.
+ */
+async function shown(element: HTMLElement) {
+  await waitFor(() => expect(element).toBeVisible());
+}
+
+/**
+ * O axe toma o fundo da página como fundo do palco fixo (`position: sticky`) e
+ * acusa contraste falso no texto branco sobre a ameixa. Só o texto do palco
+ * sai da regra de contraste; o restante da tela continua verificado.
+ */
+const a11y = {
+  config: {
+    rules: [{ id: "color-contrast", selector: "*:not(.stage-copy *)" }],
+  },
+};
 const meta = preview.meta({
   title: "Módulos/Acesso/Login",
   component: Login,
-  parameters: { nextjs: { appDirectory: true } },
+  parameters: { nextjs: { appDirectory: true }, a11y },
 });
 const challenge = {
   challenge: "desafio-sintetico",
@@ -15,6 +33,21 @@ const challenge = {
   secret: "CHAVE-QA",
   uri: "otpauth://totp/ModoClinica?secret=CHAVEQA",
 };
+
+/**
+ * Espera as entradas animadas da tela de acesso terminarem: os textos chegam
+ * transparentes e só depois ficam visíveis e com o contraste final. Os laços
+ * contínuos e a barra de progresso do palco ficam de fora.
+ */
+async function settle() {
+  const entering = document.getAnimations().filter((animation) => {
+    const end = animation.effect?.getComputedTiming().endTime;
+    return typeof end === "number" && end < 5000;
+  });
+  await Promise.all(
+    entering.map((animation) => animation.finished.catch(() => undefined)),
+  );
+}
 
 async function submitCredentials(canvas: ReturnType<typeof within>) {
   await userEvent.type(
@@ -28,6 +61,16 @@ async function submitCredentials(canvas: ReturnType<typeof within>) {
   await userEvent.click(
     canvas.getByRole("button", { name: "Entrar", exact: true }),
   );
+}
+
+/** Espera a etapa seguinte aparecer e terminar de entrar. */
+async function stepWith(
+  canvas: ReturnType<typeof within>,
+  text: string | RegExp,
+) {
+  const element = await canvas.findByText(text);
+  await settle();
+  await shown(element);
 }
 
 export const Recepcao = meta.story({
@@ -49,6 +92,7 @@ export const Recepcao = meta.story({
     await waitFor(() =>
       expect(getRouter().replace).toHaveBeenCalledWith("/painel"),
     );
+    await settle();
   },
 });
 
@@ -71,7 +115,7 @@ export const Enrolamento = meta.story({
   },
   play: async ({ canvas }) => {
     await submitCredentials(canvas);
-    await expect(await canvas.findByText("CHAVE-QA")).toBeVisible();
+    await stepWith(canvas, "CHAVE-QA");
     await expect(
       canvas.getByRole("link", { name: "Abrir aplicativo autenticador" }),
     ).toHaveAttribute("href", challenge.uri);
@@ -80,11 +124,12 @@ export const Enrolamento = meta.story({
       "123456",
     );
     await userEvent.click(canvas.getByRole("button", { name: "Verificar" }));
-    await expect(await canvas.findByText("CODIGO-QA")).toBeVisible();
+    await stepWith(canvas, "CODIGO-QA");
     await userEvent.click(
       canvas.getByRole("button", { name: "Continuar para o painel" }),
     );
     await expect(getRouter().replace).toHaveBeenCalledWith("/painel");
+    await settle();
   },
 });
 
@@ -109,7 +154,7 @@ export const MfaCadastrado = meta.story({
   },
   play: async ({ canvas }) => {
     await submitCredentials(canvas);
-    await expect(await canvas.findByText("CHAVE-QA")).toBeVisible();
+    await stepWith(canvas, "CHAVE-QA");
     await expect(
       canvas.queryByRole("link", { name: "Abrir aplicativo autenticador" }),
     ).toBeNull();
@@ -117,9 +162,7 @@ export const MfaCadastrado = meta.story({
       canvas.getByRole("button", { name: "Voltar ao login" }),
     );
     await submitCredentials(canvas);
-    await expect(
-      await canvas.findByText(/Informe o código do aplicativo/),
-    ).toBeVisible();
+    await stepWith(canvas, /Informe o código do aplicativo/);
     await userEvent.type(
       canvas.getByLabelText("Código de verificação"),
       "123456",
@@ -128,6 +171,7 @@ export const MfaCadastrado = meta.story({
     await waitFor(() =>
       expect(getRouter().replace).toHaveBeenCalledWith("/painel"),
     );
+    await settle();
   },
 });
 
@@ -148,6 +192,7 @@ export const CredenciaisInvalidas = meta.story({
     await expect(await canvas.findByRole("alert")).toHaveTextContent(
       "Não foi possível entrar com esses dados.",
     );
+    await settle();
   },
 });
 
@@ -169,5 +214,6 @@ export const ManterConectado = meta.story({
     await waitFor(() =>
       expect(getRouter().replace).toHaveBeenCalledWith("/painel"),
     );
+    await settle();
   },
 });

@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   Fault,
+  Field,
   FormDialog,
   Icon,
   Items,
@@ -50,14 +51,16 @@ export function Blocks({
       }
     >
       {actor.role === "dentist" ? null : (
-        <label>
-          Dentista do bloqueio
-          <Combobox
-            value={selectedId}
-            onChange={setSelectedId}
-            options={options(dentists)}
-          />
-        </label>
+        <Field label="Dentista do bloqueio">
+          {(control) => (
+            <Combobox
+              {...control}
+              value={selectedId}
+              onChange={setSelectedId}
+              options={options(dentists)}
+            />
+          )}
+        </Field>
       )}
       {blocks.pending ? <SkeletonText /> : null}
       <Fault error={blocks.error} />

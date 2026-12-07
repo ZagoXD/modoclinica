@@ -5,7 +5,6 @@ import {
   nullable,
   number,
   numeric,
-  rangePayload,
   selected,
   text,
 } from "@/shared/forms";
@@ -47,12 +46,3 @@ export const dentistPayload = (data: FormData) => ({
   bufferAfter: number(data, "bufferAfter"),
   specialties: selected(data, "specialties"),
 });
-
-export function dentistHoursPayload(
-  data: FormData,
-): ApiSchema<"DentistHoursInput"> {
-  const { opens, closes } = rangePayload(data);
-  if (opens === null || closes === null)
-    throw new Error("Informe o início e o fim do horário.");
-  return { opens, closes, step: number(data, "step") };
-}

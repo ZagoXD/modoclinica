@@ -155,7 +155,9 @@ export function WeekEditor({
               const day = week[value];
               const limit = limits?.[Number(value)];
               const closed = limit === null;
-              const lower = name.toLowerCase();
+              // "na segunda", mas "no sábado" e "no domingo".
+              const lower =
+                (Number(value) >= 6 ? "no " : "na ") + name.toLowerCase();
               return (
                 <div
                   key={value}
@@ -175,7 +177,7 @@ export function WeekEditor({
                     <>
                       <Input
                         type="time"
-                        aria-label={"Início na " + lower}
+                        aria-label={"Início " + lower}
                         required
                         min={limit ? clock(limit.opens) : undefined}
                         max={limit ? clock(limit.closes) : undefined}
@@ -186,7 +188,7 @@ export function WeekEditor({
                       />
                       <Input
                         type="time"
-                        aria-label={"Fim na " + lower}
+                        aria-label={"Fim " + lower}
                         required
                         min={limit ? clock(limit.opens) : undefined}
                         max={limit ? clock(limit.closes) : undefined}
@@ -202,7 +204,7 @@ export function WeekEditor({
                           </span>
                           <Input
                             type="time"
-                            aria-label={"Início da pausa na " + lower}
+                            aria-label={"Início da pausa " + lower}
                             value={day.breakStart}
                             onChange={(event) =>
                               change(value, { breakStart: event.target.value })
@@ -211,7 +213,7 @@ export function WeekEditor({
                           <span aria-hidden="true">–</span>
                           <Input
                             type="time"
-                            aria-label={"Fim da pausa na " + lower}
+                            aria-label={"Fim da pausa " + lower}
                             value={day.breakEnd}
                             onChange={(event) =>
                               change(value, { breakEnd: event.target.value })

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, Combobox, Fault } from "@/design-system";
+import { Badge, Combobox, Fault, Field } from "@/design-system";
 import { ApiError, type Entity, type Visit } from "@/shared/api";
 import {
   ActionForm,
@@ -98,19 +98,23 @@ export function Booking({
   ];
   return (
     <>
-      <label>
-        Dentista da consulta
-        <Combobox
-          value={dentist}
-          onChange={(next) => {
-            setDentist(next);
-            setPatientSearch("");
-            setPatientOptions(undefined);
-            setAvailability(undefined);
-          }}
-          options={options(dentists?.filter(({ state }) => state === "active"))}
-        />
-      </label>
+      <Field label="Dentista da consulta">
+        {(control) => (
+          <Combobox
+            {...control}
+            value={dentist}
+            onChange={(next) => {
+              setDentist(next);
+              setPatientSearch("");
+              setPatientOptions(undefined);
+              setAvailability(undefined);
+            }}
+            options={options(
+              dentists?.filter(({ state }) => state === "active"),
+            )}
+          />
+        )}
+      </Field>
       <Fault error={selectedPatients.error} />
       <ActionForm
         key={dentist}

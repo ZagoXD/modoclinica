@@ -1,6 +1,13 @@
 import { expect, fn, userEvent } from "storybook/test";
 import preview from "../../../.storybook/preview";
-import { Button, Icon, IconButton, Spinner, type IconName } from "./index";
+import {
+  Button,
+  Icon,
+  IconButton,
+  Progress,
+  Spinner,
+  type IconName,
+} from "./index";
 
 const meta = preview.meta({ title: "Átomos/Ações e progresso" });
 const submit = fn();
@@ -89,5 +96,36 @@ export const ProgressoComAnuncio = meta.story({
     await expect(status.querySelectorAll('[aria-hidden="true"]')).toHaveLength(
       2,
     );
+  },
+});
+
+export const BarraDeProgresso = meta.story({
+  name: "Barra de progresso informa o valor e limita o preenchimento",
+  render: () => (
+    <div style={{ display: "grid", gap: 12, width: 240 }}>
+      <Progress label="Cadastro da clínica" value={3} max={8} />
+      <Progress label="Consultas do mês" value={12} max={10} />
+      <Progress label="Unidades sem limite" value={2} max={0} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const cadastro = canvas.getByRole("progressbar", {
+      name: "Cadastro da clínica",
+    });
+    await expect(cadastro).toHaveAttribute("aria-valuenow", "3");
+    await expect(cadastro).toHaveAttribute("aria-valuemin", "0");
+    await expect(cadastro).toHaveAttribute("aria-valuemax", "8");
+    const preenchido = (barra: HTMLElement) =>
+      (barra.querySelector("i") as HTMLElement).style.width;
+    await expect(preenchido(cadastro)).toBe("38%");
+    // Acima do máximo, a barra para em 100%; sem máximo, fica vazia.
+    await expect(
+      preenchido(canvas.getByRole("progressbar", { name: "Consultas do mês" })),
+    ).toBe("100%");
+    await expect(
+      preenchido(
+        canvas.getByRole("progressbar", { name: "Unidades sem limite" }),
+      ),
+    ).toBe("0%");
   },
 });

@@ -1,5 +1,5 @@
 import { delay, http, HttpResponse } from "msw";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview";
 import { Operations } from "./operations";
 
@@ -53,6 +53,17 @@ export const ClinicasEInteressesVazios = meta.story({
     await expect(await clinics.findByText("Nenhum registro.")).toBeVisible();
     await expect(await interests.findByText("Nenhum registro.")).toBeVisible();
     await expect(canvas.queryByRole("alert")).toBeNull();
+    // Fechar sem preencher descarta o modal sem pedir confirmação.
+    const open = clinics.getByRole("button", { name: "Nova clínica" });
+    await userEvent.click(open);
+    const creation = within(
+      await canvas.findByRole("dialog", { name: "Nova clínica" }),
+    );
+    await userEvent.click(creation.getByRole("button", { name: "Fechar" }));
+    await waitFor(() => expect(open).toHaveFocus());
+    await expect(
+      canvas.queryByRole("alertdialog", { name: "Sair sem salvar?" }),
+    ).toBeNull();
   },
 });
 
@@ -82,9 +93,16 @@ export const FalhaSimuladaDeLeitura = meta.story({
     const diagnostic = within(
       canvas.getByRole("region", { name: "Diagnóstico autorizado" }),
     );
+    // Sem a lista, a escolha da clínica não oferece opções.
+    await userEvent.click(diagnostic.getByLabelText("Clínica do diagnóstico"));
+    await expect(
+      await diagnostic.findByText("Nenhum resultado."),
+    ).toBeInTheDocument();
     await expect(
       diagnostic.queryByRole("option", { name: "Clínica QA" }),
     ).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    await expect(diagnostic.queryByRole("listbox")).toBeNull();
   },
 });
 
@@ -166,30 +184,41 @@ export const Piloto = meta.story({
     await expect(
       canvas.queryByRole("button", { name: /checkout|pagar|comprar/i }),
     ).toBeNull();
+    // A nova clínica abre em um modal, que fecha ao concluir.
+    await userEvent.click(canvas.getByRole("button", { name: "Nova clínica" }));
+    const creation = within(
+      await canvas.findByRole("dialog", { name: "Nova clínica" }),
+    );
     await userEvent.type(
-      canvas.getByLabelText("Nome da nova clínica"),
+      creation.getByLabelText("Nome da nova clínica"),
       "Clínica nova",
     );
     await userEvent.type(
-      canvas.getByLabelText("Identificador da clínica"),
+      creation.getByLabelText("Identificador da clínica"),
       "clinica-nova",
     );
-    await userEvent.selectOptions(
-      canvas.getByLabelText("Plano da nova clínica"),
-      "solo",
+    await userEvent.click(creation.getByLabelText("Plano da nova clínica"));
+    await userEvent.click(
+      await creation.findByRole("option", { name: "Solo" }),
     );
     await userEvent.type(
-      canvas.getByLabelText("Nome do administrador"),
+      creation.getByLabelText("Nome do administrador"),
       "Admin QA",
     );
     await userEvent.type(
-      canvas.getByLabelText("E-mail do administrador"),
+      creation.getByLabelText("E-mail do administrador"),
       "admin@example.test",
     );
     await userEvent.click(
-      canvas.getByRole("button", {
-        name: "Criar clínica e convidar administrador",
-      }),
+      creation.getByRole("button", { name: "Adicionar clínica" }),
+    );
+    await expect(
+      await within(document.body).findByText(
+        "Clínica criada e convite enviado.",
+      ),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(canvas.queryByRole("dialog", { name: "Nova clínica" })).toBeNull(),
     );
     await expect(
       await within(
@@ -199,9 +228,9 @@ export const Piloto = meta.story({
     const billing = within(
       canvas.getByRole("region", { name: "Simular cobrança" }),
     );
-    await userEvent.selectOptions(
-      billing.getByLabelText("Clínica da simulação"),
-      clinic.id,
+    await userEvent.click(billing.getByLabelText("Clínica da simulação"));
+    await userEvent.click(
+      await billing.findByRole("option", { name: clinic.name }),
     );
     await userEvent.type(
       billing.getByLabelText(/Em atraso desde/),
@@ -214,9 +243,10 @@ export const Piloto = meta.story({
     const diagnostic = within(
       canvas.getByRole("region", { name: "Diagnóstico autorizado" }),
     );
-    const option = diagnostic.getByLabelText("Clínica do diagnóstico");
-    await within(option).findByRole("option", { name: clinic.name });
-    await userEvent.selectOptions(option, clinic.id);
+    await userEvent.click(diagnostic.getByLabelText("Clínica do diagnóstico"));
+    await userEvent.click(
+      await diagnostic.findByRole("option", { name: clinic.name }),
+    );
     await userEvent.click(
       diagnostic.getByRole("button", { name: "Consultar diagnóstico" }),
     );

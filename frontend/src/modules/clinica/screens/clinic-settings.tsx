@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Card, Fault, SkeletonText } from "@/design-system";
 import {
   ActionForm,
@@ -51,6 +52,11 @@ function SettingsView({ settings }: { settings: Settings }) {
 
 export function ClinicSettings({ editable }: { editable: boolean }) {
   const settings = useClinicSettings();
+  // Depois de salvar, os dados recarregam: os últimos lidos seguem na tela para
+  // o formulário e o aviso de sucesso não sumirem durante a nova leitura.
+  const [shown, setShown] = useState<Settings>();
+  if (settings.data && settings.data !== shown) setShown(settings.data);
+  const current = settings.data ?? shown;
   return (
     <Card
       title="Dados da clínica"
@@ -60,53 +66,43 @@ export function ClinicSettings({ editable }: { editable: boolean }) {
           : "Somente a administração altera estes dados."
       }
     >
-      {settings.pending && !settings.data ? <SkeletonText lines={6} /> : null}
+      {settings.pending && !current ? <SkeletonText lines={6} /> : null}
       <Fault error={settings.error} />
-      {settings.data && !editable ? (
-        <SettingsView settings={settings.data} />
-      ) : null}
-      {settings.data && editable ? (
+      {current && !editable ? <SettingsView settings={current} /> : null}
+      {current && editable ? (
         <ActionForm
           fields={[
             field("name", "Nome da clínica", {
-              initial: settings.data.name,
+              initial: current.name,
               required: true,
             }),
-            ...contactFields(settings.data),
+            ...contactFields(current),
             field("timeZone", "Fuso horário", {
-              initial: settings.data.timeZone,
+              initial: current.timeZone,
               required: true,
             }),
             {
               ...numeric(
                 "slotMinutes",
                 "Intervalo padrão da agenda (min)",
-                settings.data.slotMinutes,
+                current.slotMinutes,
                 5,
               ),
               hint: "Valor inicial do intervalo entre horários ao montar o expediente de um dentista.",
             },
-            numeric(
-              "bufferBefore",
-              "Margem antes (min)",
-              settings.data.bufferBefore,
-            ),
-            numeric(
-              "bufferAfter",
-              "Margem após (min)",
-              settings.data.bufferAfter,
-            ),
+            numeric("bufferBefore", "Margem antes (min)", current.bufferBefore),
+            numeric("bufferAfter", "Margem após (min)", current.bufferAfter),
             field("description", "Descrição", {
               type: "textarea",
-              initial: settings.data.description,
+              initial: current.description,
             }),
             field("bookingInstructions", "Orientações de agendamento", {
               type: "textarea",
-              initial: settings.data.bookingInstructions,
+              initial: current.bookingInstructions,
             }),
             field("cancellationPolicy", "Política de cancelamento", {
               type: "textarea",
-              initial: settings.data.cancellationPolicy,
+              initial: current.cancellationPolicy,
             }),
           ]}
           label="Salvar dados da clínica"

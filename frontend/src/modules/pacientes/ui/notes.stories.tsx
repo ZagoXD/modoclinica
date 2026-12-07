@@ -1,5 +1,5 @@
 import { http, HttpResponse } from "msw";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview";
 import { Notes } from "./notes";
 import type { Actor, ApiSchema } from "@/shared/api";
@@ -10,6 +10,14 @@ const actor: Actor = {
   dentistId: "dentista-qa",
   notesAccess: true,
 };
+
+/**
+ * Painéis, alertas e modais entram com uma animação que parte da opacidade
+ * zero: espera o elemento ficar visível em vez de conferir o primeiro quadro.
+ */
+async function shown(element: HTMLElement) {
+  await waitFor(() => expect(element).toBeVisible());
+}
 
 const meta = preview.meta({
   title: "Componentes de domínio/Pacientes/Notas internas",
@@ -50,32 +58,34 @@ const meta = preview.meta({
 
 export const NotaOperacional = meta.story({
   play: async ({ canvas }) => {
-    await expect(
+    await shown(
       await within(await canvas.findByRole("list")).findByText(
         "Confirmar preferência de horário.",
       ),
-    ).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: "Salvar nota" }),
-    ).toBeVisible();
+    );
+    await shown(canvas.getByRole("button", { name: "Salvar nota" }));
   },
 });
 
 export const AdendoComAutoria = meta.story({
   play: async ({ canvas }) => {
-    const parent = canvas.getByLabelText("Adendo de uma nota");
-    await within(parent).findByRole("option", {
-      name: /Confirmar preferência/,
+    const parent = canvas.getByRole("combobox", {
+      name: "Adendo de uma nota",
     });
-    await userEvent.selectOptions(parent, "nota-qa");
+    await userEvent.click(parent);
+    const list = within(
+      document.getElementById(parent.getAttribute("aria-controls")!)!,
+    );
+    await userEvent.click(
+      await list.findByRole("option", { name: /Confirmar preferência/ }),
+    );
+    await expect(parent).toHaveValue("Confirmar preferência de horário.");
     await userEvent.type(
       canvas.getByLabelText("Nota operacional"),
       "Preferência registrada.",
     );
     await userEvent.click(canvas.getByRole("button", { name: "Salvar nota" }));
-    await expect(
-      await canvas.findByText("Preferência registrada."),
-    ).toBeVisible();
-    await expect(canvas.getByText(/^Adendo · Dentista QA/)).toBeVisible();
+    await shown(await canvas.findByText("Preferência registrada."));
+    await shown(canvas.getByText(/^Adendo · Dentista QA/));
   },
 });

@@ -122,7 +122,15 @@ export function Dialog({
       className={className ? "modal " + className : "modal"}
       aria-labelledby={heading}
       aria-describedby={description ? text : undefined}
-      onClose={closed}
+      onClose={(event) => {
+        // O React repassa ao diálogo externo o fechamento da pergunta interna,
+        // que não pode encerrar o formulário.
+        if (event.target !== event.currentTarget) return;
+        // O evento close chega numa tarefa depois do fechamento: se o diálogo já
+        // foi reaberto, o aviso é antigo e não pode fechar a nova abertura.
+        if (event.currentTarget.open) return;
+        closed();
+      }}
       onCancel={(event) => {
         event.preventDefault();
         if (!confirming) requestClose();

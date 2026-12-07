@@ -30,3 +30,9 @@ test("BIL-04 página de cartão usa a área restrita de acessos", () => {
   assert.equal(panelArea("/acessos/cartao", "dentist"), "acessos");
   assert.equal(panelArea("/acessos/cartao", "operator"), "acessos");
 });
+
+test("caminho vazio ou desconhecido cai no painel do papel", () => {
+  assert.equal(panelArea("", "admin"), "painel");
+  assert.equal(panelArea("", "operator"), "operacao");
+  assert.equal(panelArea("/inexistente/sub", "dentist"), "painel");
+});

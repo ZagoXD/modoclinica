@@ -1,4 +1,4 @@
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../.storybook/preview";
 import { ActionForm } from "./action-form";
 import type { Field } from "./fields";
@@ -49,6 +49,15 @@ const todosOsCampos: Field[] = [
   },
   { name: "dentist", label: "Dentista", options: unidades },
   { name: "accepted", label: "Aceite", type: "checkbox" },
+  { name: "secret", label: "Senha provisória", type: "password" },
+  {
+    name: "patient",
+    label: "Paciente",
+    type: "combobox",
+    onSearch: fn(),
+    empty: "Nenhum paciente encontrado.",
+    hint: "Busque pelo nome ou telefone.",
+  },
 ];
 
 const nome: Field[] = [{ name: "name", label: "Nome", required: true }];
@@ -131,15 +140,59 @@ export const TodosOsCampos = meta.story({
     );
     await expect(canvas.getByLabelText("Ativo")).toBeChecked();
     await expect(canvas.getByLabelText("Aceite")).not.toBeChecked();
-    await expect(canvas.getByLabelText("Unidade")).toHaveValue("unit-norte");
-    await expect(canvas.getByLabelText("Dentista")).toHaveValue("");
+    // Escolha única vira campo com busca: mostra o nome e envia o identificador.
+    const unidade = canvas.getByRole("combobox", { name: "Unidade" });
+    await expect(unidade).toHaveValue("Unidade Norte");
+    const dentista = canvas.getByRole("combobox", { name: "Dentista" });
+    await expect(dentista).toHaveValue("");
+    await expect(canvas.getAllByPlaceholderText("Selecione")).toEqual([
+      unidade,
+      dentista,
+    ]);
     await expect(canvas.getByLabelText("Unidades atendidas")).toHaveValue([
       "unit-centro",
     ]);
     await expect(canvas.getByLabelText("Salas")).toHaveValue([]);
+    // Seleção múltipla continua nativa e sem opção vazia.
     await expect(
-      canvas.getAllByRole("option", { name: "Selecione" }),
-    ).toHaveLength(2);
+      canvas.queryAllByRole("option", { name: "Selecione" }),
+    ).toHaveLength(0);
+    const senha = canvas.getByLabelText("Senha provisória");
+    await expect(senha).toHaveAttribute("type", "password");
+    await expect(
+      canvas.getByRole("button", { name: "Mostrar senha" }),
+    ).toHaveAttribute("aria-pressed", "false");
+    const paciente = canvas.getByRole("combobox", { name: "Paciente" });
+    await expect(paciente).toHaveAttribute("placeholder", "Digite para buscar");
+    await expect(paciente).toHaveAccessibleDescription(
+      "Busque pelo nome ou telefone.",
+    );
+    await userEvent.click(paciente);
+    await expect(paciente).toHaveAttribute("aria-expanded", "true");
+    // A lista entra com animação curta.
+    await waitFor(() =>
+      expect(canvas.getByText("Nenhum paciente encontrado.")).toBeVisible(),
+    );
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(dentista);
+    // As seleções múltiplas também têm opções com o mesmo nome; usa a lista do campo.
+    const opcoes = document.getElementById(
+      dentista.getAttribute("aria-controls") as string,
+    ) as HTMLElement;
+    await userEvent.click(
+      within(opcoes).getByRole("option", { name: "Unidade Centro" }),
+    );
+    await expect(dentista).toHaveValue("Unidade Centro");
+    await userEvent.type(senha, "Provisoria#2025");
+    const dados = new FormData(
+      canvas.getByRole("form", {
+        name: "Cadastro sintético",
+      }) as HTMLFormElement,
+    );
+    await expect(dados.get("unit")).toBe("unit-norte");
+    await expect(dados.get("dentist")).toBe("unit-centro");
+    await expect(dados.get("secret")).toBe("Provisoria#2025");
+    await expect(dados.get("patient")).toBe("");
     await expect(canvas.getByRole("button", { name: "Salvar" })).toBeEnabled();
   },
 });

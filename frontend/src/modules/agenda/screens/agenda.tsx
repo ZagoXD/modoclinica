@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   Fault,
+  Field,
   FormDialog,
   Icon,
   Combobox,
@@ -102,40 +103,49 @@ export function Agenda({
         <WeekNavigator day={day} today={today} onChange={chooseDay} />
         <div className="form-grid agenda-filters">
           {canBook ? (
-            <label>
-              Dentista
+            <Field label="Dentista">
+              {(control) => (
+                <Combobox
+                  {...control}
+                  value={dentist}
+                  onChange={setDentist}
+                  options={[
+                    { value: "", label: "Todos" },
+                    ...options(dentists.data),
+                  ]}
+                />
+              )}
+            </Field>
+          ) : null}
+          <Field label="Unidade">
+            {(control) => (
               <Combobox
-                value={dentist}
-                onChange={setDentist}
+                {...control}
+                value={unit}
+                onChange={setUnit}
                 options={[
-                  { value: "", label: "Todos" },
-                  ...options(dentists.data),
+                  { value: "", label: "Todas" },
+                  ...options(units.data),
                 ]}
               />
-            </label>
-          ) : null}
-          <label>
-            Unidade
-            <Combobox
-              value={unit}
-              onChange={setUnit}
-              options={[{ value: "", label: "Todas" }, ...options(units.data)]}
-            />
-          </label>
-          <label>
-            Situação
-            <Combobox
-              value={status}
-              onChange={setStatus}
-              options={[
-                { value: "", label: "Todas" },
-                ...Object.keys(transitions).map((code) => ({
-                  value: code,
-                  label: statuses[code],
-                })),
-              ]}
-            />
-          </label>
+            )}
+          </Field>
+          <Field label="Situação">
+            {(control) => (
+              <Combobox
+                {...control}
+                value={status}
+                onChange={setStatus}
+                options={[
+                  { value: "", label: "Todas" },
+                  ...Object.keys(transitions).map((code) => ({
+                    value: code,
+                    label: statuses[code],
+                  })),
+                ]}
+              />
+            )}
+          </Field>
         </div>
         {visits.pending ? <SkeletonText /> : null}
         <Fault

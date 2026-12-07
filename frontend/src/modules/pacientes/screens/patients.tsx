@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   Fault,
+  Field,
   FormDialog,
   Icon,
   Input,
@@ -113,20 +114,22 @@ export function Patients({
             />
           </label>
           {actor.role !== "dentist" ? (
-            <label>
-              Filtrar por dentista
-              <Combobox
-                value={dentist}
-                onChange={(next) => {
-                  setDentist(next);
-                  setOffset(0);
-                }}
-                options={[
-                  { value: "", label: "Todos" },
-                  ...options(dentists.data),
-                ]}
-              />
-            </label>
+            <Field label="Filtrar por dentista">
+              {(control) => (
+                <Combobox
+                  {...control}
+                  value={dentist}
+                  onChange={(next) => {
+                    setDentist(next);
+                    setOffset(0);
+                  }}
+                  options={[
+                    { value: "", label: "Todos" },
+                    ...options(dentists.data),
+                  ]}
+                />
+              )}
+            </Field>
           ) : null}
           <Button type="submit">Buscar</Button>
         </form>

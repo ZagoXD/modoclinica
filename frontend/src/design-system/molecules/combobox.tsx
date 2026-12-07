@@ -201,36 +201,39 @@ export function Combobox({
         <input ref={hidden} type="hidden" name={name} value={value} />
       ) : null}
       {open ? (
-        <ul
-          id={listId}
-          role="listbox"
-          className="combobox-list"
-          aria-busy={loading || undefined}
-        >
-          {shown.map((option, index) => (
-            <li
-              key={option.value}
-              id={listId + "-" + index}
-              role="option"
-              aria-selected={option.value === value}
-              className={cx(index === active && "is-active")}
-              // Mantém o foco no campo para o clique não fechar a lista antes.
-              onMouseDown={(event) => event.preventDefault()}
-              onMouseEnter={() => setActive(index)}
-              onClick={() => commit(option.value, option)}
-            >
-              {option.label}
-              {option.value === value ? <Icon name="check" /> : null}
-            </li>
-          ))}
+        // O aviso de espera ou de vazio fica fora do listbox, que só aceita opções.
+        <div className="combobox-list">
+          <ul id={listId} role="listbox" aria-busy={loading || undefined}>
+            {shown.map((option, index) => (
+              <li
+                key={option.value}
+                id={listId + "-" + index}
+                role="option"
+                aria-selected={option.value === value}
+                className={cx(index === active && "is-active")}
+                // Mantém o foco no campo para o clique não fechar a lista antes.
+                onMouseDown={(event) => event.preventDefault()}
+                onMouseEnter={() => setActive(index)}
+                onClick={(event) => {
+                  // Dentro de um <label>, o clique seria repassado ao campo e
+                  // reabriria a lista; cancelá-lo impede esse repasse.
+                  event.preventDefault();
+                  commit(option.value, option);
+                }}
+              >
+                {option.label}
+                {option.value === value ? <Icon name="check" /> : null}
+              </li>
+            ))}
+          </ul>
           {loading ? (
-            <li className="combobox-note" aria-live="polite">
+            <p className="combobox-note" aria-live="polite">
               Buscando…
-            </li>
+            </p>
           ) : shown.length ? null : (
-            <li className="combobox-note">{empty}</li>
+            <p className="combobox-note">{empty}</p>
           )}
-        </ul>
+        </div>
       ) : null}
     </span>
   );
