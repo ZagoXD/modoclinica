@@ -285,6 +285,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             with changed:
                 writes[self.path] = writes.get(self.path, 0) + 1
+            if resources.get("registrar:reject:" + hostname):
+                self.reply(400, {})
+                return
             if resources.get("registrar:timeout:" + hostname):
                 self.reply(503, {})
                 return

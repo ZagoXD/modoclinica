@@ -184,11 +184,11 @@ internal static class PhoneLineOrders
         var booking = await WithOrder(clinicId, id, http, purchaser, source, async (db, tx, actor, order) =>
         {
             await BillingEndpoints.RequirePaidAction(db, tx, clinicId);
-            await BillingEndpoints.RequireOperational(db, tx, clinicId, clock);
             if (selfService && (await BillingEndpoints.Get(db, clinicId, tx)).IsDemonstration)
             {
                 throw ApiException.Conflict("billing_upgrade_required", "Assine um plano no painel para concluir esta operação.");
             }
+            await BillingEndpoints.RequireOperational(db, tx, clinicId, clock);
             if (order.State == "provisioned")
             {
                 return order;

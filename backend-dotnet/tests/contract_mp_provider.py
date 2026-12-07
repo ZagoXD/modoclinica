@@ -470,6 +470,22 @@ class MercadoPagoContract(TestCase):
                 }
             )
             self.assertEqual(admin.request(regulatory)[1]["state"], "approved")
+            postgres(
+                f"UPDATE odonto.subscriptions SET is_demonstration=true WHERE clinic_id='{demo}';"
+            )
+            try:
+                self.assertEqual(
+                    admin.request(purchase, "POST", terms)[1]["code"],
+                    "billing_upgrade_required",
+                )
+            finally:
+                postgres(
+                    f"UPDATE odonto.subscriptions SET is_demonstration=false WHERE clinic_id='{demo}';"
+                )
+            self.assertEqual(
+                admin.request(f"{route}/{identifier}/accept", "POST", terms)[1]["code"],
+                "line_state_conflict",
+            )
             before = fixture_write_count(provider)
             status, purchased = admin.request(purchase, "POST", terms)
             self.assertEqual(
@@ -567,10 +583,25 @@ class MercadoPagoContract(TestCase):
             clinic.client.request(route + "/order", "POST", terms)[1]["state"],
             "pending",
         )
+        self.assertEqual(
+            clinic.client.request(
+                route + "/order", "POST", dict(terms, hostname=unavailable)
+            )[1]["code"],
+            "registrar_order_exists",
+        )
+        self.assertEqual(
+            clinic.client.request("/clinic/site/domain-request", "DELETE")[1]["code"],
+            "registration_in_progress",
+        )
         self.assertEqual(fixture_write_count(registrar), before + 1)
         self.assertEqual(
             clinic.client.request(route + "/order/refresh", "POST")[1]["state"],
             "pending",
+        )
+        fixture({status_path: {"state": "action_required"}})
+        self.assertEqual(
+            clinic.client.request(route + "/order/refresh", "POST")[1]["state"],
+            "action_required",
         )
         fixture(
             {
@@ -628,6 +659,88 @@ class MercadoPagoContract(TestCase):
             ),
             hostname,
         )
+        self.assertEqual(
+            clinic.client.request(route + "/order/refresh", "POST")[1]["state"],
+            "linked",
+        )
+        other = ClinicFixture()
+        self.assertEqual(other.client.request(route + "/order"), (204, None))
+        self.assertEqual(other.client.request(route + "/order/refresh", "POST")[0], 404)
+        postgres(
+            f"UPDATE odonto.subscriptions SET test_site_paid_until=current_date+30 WHERE clinic_id='{other.clinic}';"
+        )
+        self.assertEqual(
+            other.client.request(route + "/order", "POST", terms)[1]["code"],
+            "registrar_binding_conflict",
+        )
+
+    def test_self_service_registrar_allows_new_attempt_after_definitive_rejection(self):
+        clinic = ClinicFixture()
+        route = "/clinic/site/registrar/order"
+        registrar = "/client/v4/accounts/" + "a" * 32 + "/registrar/registrations"
+        hostname = "registro-rejeitado.example"
+        status_path = registrar + f"/{hostname}/registration-status"
+        pricing = {
+            "currency": "USD",
+            "registration_cost": "10.00",
+            "renewal_cost": "11.00",
+        }
+        available = {"name": hostname, "registrable": True, "pricing": pricing}
+        fixture({"registrar:" + hostname: available})
+        postgres(
+            f"UPDATE odonto.subscriptions SET test_site_paid_until=current_date+30 WHERE clinic_id='{clinic.clinic}';"
+        )
+        body = {
+            "hostname": hostname,
+            "registrationUsd": 10,
+            "renewalUsd": 11,
+            "contact": {
+                "name": "Pessoa Teste",
+                "email": "qa@example.test",
+                "phone": "+55.16900000000",
+                "street": "Rua de teste, 2",
+                "city": "Ribeirão Preto",
+                "state": "SP",
+                "postalCode": "14000000",
+            },
+        }
+        before = fixture_write_count(registrar)
+        self.assertEqual(
+            clinic.client.request(route, "POST", dict(body, renewalUsd=12))[1]["code"],
+            "registrar_price_changed",
+        )
+        fixture(
+            {
+                "registrar:" + hostname: {
+                    **available,
+                    "pricing": {**pricing, "registration_cost": "26.00"},
+                }
+            }
+        )
+        self.assertEqual(
+            clinic.client.request(route, "POST", dict(body, registrationUsd=26))[1][
+                "code"
+            ],
+            "registrar_price_changed",
+        )
+        fixture(
+            {"registrar:" + hostname: available, "registrar:reject:" + hostname: True}
+        )
+        self.assertEqual(
+            clinic.client.request(route, "POST", body)[1]["code"],
+            "registrar_contact_rejected",
+        )
+        self.assertEqual(clinic.client.request(route)[1]["state"], "failed")
+        fixture(
+            {"registrar:reject:" + hostname: False, status_path: {"state": "failed"}}
+        )
+        self.assertEqual(
+            clinic.client.request(route, "POST", body)[1]["state"], "pending"
+        )
+        self.assertEqual(
+            clinic.client.request(route + "/refresh", "POST")[1]["state"], "failed"
+        )
+        self.assertEqual(fixture_write_count(registrar), before + 2)
 
     def test_panel_upgrade_reprices_the_same_contract_and_applies_confirmed_cycle(self):
         clinic = ClinicFixture()

@@ -72,16 +72,7 @@ internal static class DomainRegistration
             }
             var contact = Contact(input.Contact);
             var option = (await cloudflare.Check([hostname], http.RequestAborted)).SingleOrDefault();
-            if (option is not { Registrable: true, Pricing: { Currency: "USD", RegistrationCost: > 0, RenewalCost: > 0 } price })
-            {
-                throw ApiException.Conflict("registrar_domain_unavailable", "O domínio deixou de estar disponível para compra.");
-            }
-            if (price.RegistrationCost != input.RegistrationUsd || price.RenewalCost != input.RenewalUsd ||
-                price.RegistrationCost > cloudflare.RegistrarBudget || price.RegistrationCost > 99999999 || price.RenewalCost > 99999999 ||
-                decimal.Round(price.RegistrationCost, 2) != price.RegistrationCost || decimal.Round(price.RenewalCost, 2) != price.RenewalCost)
-            {
-                throw ApiException.Conflict("registrar_price_changed", "Consulte novamente o preço e confirme a cotação atual.");
-            }
+            var price = ConfirmPrice(option, input.RegistrationUsd, input.RenewalUsd, cloudflare.RegistrarBudget);
             var order = new RegistrarOrder(hostname, price.RegistrationCost, price.RenewalCost, "pending");
             await db.ExecuteAsync("""
                 INSERT INTO odonto.registrar_orders (clinic_id,hostname,registration_usd,renewal_usd,state,created_at)
@@ -187,7 +178,7 @@ internal static class DomainRegistration
         });
     }
 
-    private static string Hostname(string? value)
+    internal static string Hostname(string? value)
     {
         var hostname = ClinicSites.Hostname(value);
         if (hostname.Equals("modoclinica.com", StringComparison.Ordinal) || hostname.EndsWith(".modoclinica.com", StringComparison.Ordinal))
@@ -197,18 +188,38 @@ internal static class DomainRegistration
         return hostname;
     }
 
-    private static RegistrarContact Contact(RegistrarContactInput? input)
+    internal static RegistrarContact Contact(RegistrarContactInput? input)
     {
-        var phone = Input.Required(input?.Phone, "telefone do titular", 22);
+        if (input is null)
+        {
+            throw ApiException.Invalid("missing_registrar_contact", "Informe os dados do titular do domínio.");
+        }
+        var phone = Input.Required(input.Phone, "telefone do titular", 22);
         if (!Regex.IsMatch(phone, @"^\+55\.[1-9][0-9]{9,10}$"))
         {
             throw ApiException.Invalid("invalid_registrar_phone", "Use o formato +55.DDDNUMERO para o telefone do titular.");
         }
-        return new(Input.Required(input?.Name, "nome do titular", 150), Input.Optional(input?.Organization, "organização", 150),
-            Input.Email(input?.Email), phone, Input.Required(input?.Street, "endereço do titular", 180),
-            Input.Required(input?.City, "cidade do titular", 90), Input.Required(input?.State, "UF do titular", 2).ToUpperInvariant(),
-            Input.Required(input?.PostalCode, "CEP do titular", 9));
+        return new(Input.Required(input.Name, "nome do titular", 150), Input.Optional(input.Organization, "organização", 150),
+            Input.Email(input.Email), phone, Input.Required(input.Street, "endereço do titular", 180),
+            Input.Required(input.City, "cidade do titular", 90), Input.Required(input.State, "UF do titular", 2).ToUpperInvariant(),
+            Input.Required(input.PostalCode, "CEP do titular", 9));
     }
+
+    internal static RegistrarPrice ConfirmPrice(RegistrarOption? option, decimal registration, decimal renewal, decimal limit)
+    {
+        if (option is not { Registrable: true, Pricing: { Currency: "USD" } price })
+        {
+            throw ApiException.Conflict("registrar_domain_unavailable", "O domínio deixou de estar disponível para compra.");
+        }
+        if (price.RegistrationCost != registration || price.RenewalCost != renewal || price.RegistrationCost > limit ||
+            !SupportedMoney(price.RegistrationCost) || !SupportedMoney(price.RenewalCost))
+        {
+            throw ApiException.Conflict("registrar_price_changed", "Consulte novamente o preço e confirme a cotação atual.");
+        }
+        return price;
+    }
+
+    private static bool SupportedMoney(decimal value) => value is > 0 and < 100000000 && decimal.Round(value, 2) == value;
 
     private sealed record Reservation(RegistrarOrder Order, RegistrarContact? Contact);
 }
