@@ -117,33 +117,20 @@ class SessionContract(unittest.TestCase):
         self.assertEqual(previous.request("/auth/logout", "POST"), (204, None))
 
     def test_ID_08_remembered_session_survives_a_weekend_but_not_absolute_expiry(self):
-        client = Client()
-        self.assertEqual(
-            client.request(
-                "/auth/login",
-                "POST",
-                {
-                    "email": "recepcao@clinica.example.test",
-                    "password": "Demo-local-only-2026!",
-                    "remember": True,
-                },
-            )[0],
-            204,
-        )
+        client = contract_clinic.ClinicFixture().client
         for path, method in (("/auth/me", "GET"), ("/auth/refresh", "POST")):
             token_hash = (
-                hashlib.sha256(next(iter(client.cookies)).value.encode())
-                .hexdigest()
-                .upper()
+                hashlib.sha256(client.session_token.encode()).hexdigest().upper()
             )
             postgres(f"""
                 UPDATE odonto.sessions
-                SET last_seen_at = now() - interval '3 days'
+                SET remember = true, last_seen_at = now() - interval '3 days'
                 WHERE token_hash = '{token_hash}';
                 """)
             self.assertEqual(
                 client.request(path, method)[0], 200 if method == "GET" else 204
             )
+        client.session_token = None
         token_hash = (
             hashlib.sha256(next(iter(client.cookies)).value.encode())
             .hexdigest()
