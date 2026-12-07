@@ -14,13 +14,14 @@ internal static class Checkout
     private const string Columns = """
         id, clinic_id AS "ClinicId", offer_version AS "OfferVersion", plan, amount_cents AS "AmountCents",
         payer_email AS "PayerEmail", state, provider_id AS "ProviderId", checkout_url AS "CheckoutUrl",
-        site_monthly_cents AS "SiteMonthlyCents", card_form AS "CardForm"
+        site_monthly_cents AS "SiteMonthlyCents", card_form AS "CardForm", coupon_conversion AS "CouponConversion"
         """;
 
     internal static void Map(RouteGroupBuilder api, string mode)
     {
         BillingProfiles.Map(api);
         BillingHistory.Map(api);
+        PlanUpgrades.Map(api);
         api.MapGet(ClinicPath + "/offers", () => TypedResults.Ok(CheckoutOffer.Catalog()));
         api.MapPost(ClinicPath + "/quote", (CommercialQuoteInput input, HttpContext http, ClinicData data) =>
         {
@@ -29,7 +30,7 @@ internal static class Checkout
                 actor.RequireRole("admin");
                 var quote = CommercialQuote.Price(input);
                 var subscription = await BillingEndpoints.Get(db, clinic);
-                return quote with { CanStartTestCheckout = quote.CanStartTestCheckout && !subscription.IsDemonstration };
+                return quote with { CanStartTestCheckout = quote.CanStartTestCheckout && CanOfferCheckout(subscription) };
             });
         });
         api.MapGet(ClinicPath + "/checkout", async (
@@ -37,7 +38,7 @@ internal static class Checkout
         {
             var actor = await RequireAdmin(http, access);
             await using var db = await database.OpenConnectionAsync(http.RequestAborted);
-            var item = await Latest(db, actor.RequireClinic(), mode == "test");
+            var item = await Latest(db, actor.RequireClinic(), IsProviderMode(mode));
             return item is null ? Results.NoContent() : Results.Ok(item);
         }).Produces<CheckoutView>();
         api.MapPost(ClinicPath + "/checkout", Start).Produces<CheckoutView>();
@@ -58,19 +59,42 @@ internal static class Checkout
             return "simulator";
         }
 
-        return requested == "test" && configuration["App:PublicOrigin"] == "https://dev.modoclinica.com"
-            ? "test" : "disabled";
+        if (requested == "test" && configuration["App:PublicOrigin"] == "https://dev.modoclinica.com")
+        {
+            return "test";
+        }
+        return !environment.IsDevelopment() && LiveConfigured(configuration) ? "live" : "disabled";
     }
 
+    internal static bool LiveConfigured(IConfiguration configuration) =>
+        configuration["Billing:CheckoutMode"] == "live" &&
+        configuration["App:PublicOrigin"] == "https://modoclinica.com" &&
+        configuration.GetValue<bool>("Billing:LiveEnabled") &&
+        !string.IsNullOrWhiteSpace(configuration["Billing:LiveAccessToken"]) &&
+        !string.IsNullOrWhiteSpace(configuration["Billing:LivePublicKey"]) &&
+        !string.IsNullOrWhiteSpace(configuration["Billing:LiveWebhookSecret"]) &&
+        long.TryParse(configuration["Billing:LiveSellerId"], out var id) && id > 0;
+
+    internal static string? ProviderSetting(IConfiguration configuration, string name) =>
+        configuration["Billing:" + (LiveConfigured(configuration) ? "Live" : "Test") + name];
+
+    internal static bool IsProviderMode(string mode) => mode is "test" or "live";
+
+    internal static bool CanOfferCheckout(BillingEndpoints.Subscription subscription) =>
+        !subscription.IsDemonstration || BillingEndpoints.RequiresPaidUpgrade(subscription);
+
+    internal static bool RejectsAttempt(BillingEndpoints.Subscription subscription, bool couponConversion) =>
+        subscription.IsDemonstration && (!couponConversion || !BillingEndpoints.RequiresPaidUpgrade(subscription));
+
     internal static string? CardPublicKey(string mode, IConfiguration configuration) =>
-        mode == "test" && configuration["Billing:TestPublicKey"] is { Length: > 0 } key ? key : null;
+        IsProviderMode(mode) && ProviderSetting(configuration, "PublicKey") is { Length: > 0 } key ? key : null;
 
     private static async Task<IResult> RequestCancellation(
         Guid id, HttpContext http, SessionAccess access, IConfiguration configuration,
         IWebHostEnvironment environment, NpgsqlDataSource database, TimeProvider clock)
     {
         var actor = await RequireAdmin(http, access);
-        if (Mode(environment, configuration) != "test")
+        if (!IsProviderMode(Mode(environment, configuration)))
         {
             throw ApiException.NotFound();
         }
@@ -80,12 +104,12 @@ internal static class Checkout
         await using var db = await database.OpenConnectionAsync(token);
         await using var tx = await db.BeginTransactionAsync(token);
         var subscription = await BillingEndpoints.Get(db, clinicId, tx, locked: true);
-        if (subscription.IsDemonstration)
+        var attempt = await ForClinic(db, tx, clinicId, id) ?? throw ApiException.NotFound();
+        if (RejectsAttempt(subscription, attempt.CouponConversion))
         {
             throw ApiException.Conflict("demonstration_billing_disabled", "A clínica de demonstração não gera cobrança.");
         }
 
-        var attempt = await Read(db, tx, clinicId, id) ?? throw ApiException.NotFound();
         if (attempt.State == "cancelled")
         {
             return TypedResults.Ok(new CheckoutCancellationView(id, "cancelled"));
@@ -93,6 +117,10 @@ internal static class Checkout
         if (attempt.State is not ("pending" or "approved") || string.IsNullOrWhiteSpace(attempt.ProviderId))
         {
             throw ApiException.Conflict("checkout_cancellation_unavailable", "Aguarde a confirmação do checkout antes de cancelar.");
+        }
+        if (await PlanUpgrades.Find(db, tx, id) is { State: "pending" or "review" })
+        {
+            throw ApiException.Conflict("checkout_upgrade_in_progress", "Confirme o resultado da alteração do plano antes de cancelar.");
         }
 
         var changed = await db.ExecuteAsync(new CommandDefinition("""
@@ -146,12 +174,13 @@ internal static class Checkout
         await using var db = await database.OpenConnectionAsync(http.RequestAborted);
         await using var tx = await db.BeginTransactionAsync(http.RequestAborted);
         var subscription = await BillingEndpoints.Get(db, clinicId, tx, locked: true);
-        if (subscription.IsDemonstration)
+        var couponConversion = input.ConvertCoupon == true;
+        if (RejectsAttempt(subscription, couponConversion))
         {
             throw ApiException.Conflict("demonstration_billing_disabled", "A clínica de demonstração não gera cobrança.");
         }
 
-        var existing = await Read(db, tx, clinicId, input.Id) ?? await db.QuerySingleOrDefaultAsync<CheckoutRecord>(
+        var existing = await ForClinic(db, tx, clinicId, input.Id) ?? await db.QuerySingleOrDefaultAsync<CheckoutRecord>(
             "SELECT " + Columns + """
              FROM odonto.checkout_attempts WHERE clinic_id=@clinicId
              AND (state IN ('creating','pending','review') OR (state='approved' AND provider_id IS NOT NULL))
@@ -160,7 +189,7 @@ internal static class Checkout
         {
             if (existing.Plan != plan || existing.OfferVersion != input.OfferVersion ||
                 existing.PayerEmail != email || existing.SiteMonthlyCents.HasValue != hasSite ||
-                existing.CardForm != cardForm)
+                existing.CardForm != cardForm || existing.CouponConversion != couponConversion)
             {
                 throw ApiException.Conflict("checkout_in_progress", "Já existe uma tentativa com outra oferta ou pagador.");
             }
@@ -174,12 +203,12 @@ internal static class Checkout
         var created = await db.QuerySingleOrDefaultAsync<CheckoutRecord>("""
             INSERT INTO odonto.checkout_attempts
               (id,clinic_id,offer_version,plan,amount_cents,payer_email,state,created_at,site_monthly_cents,
-                protected_billing_profile,reconcile_after,card_form)
+                protected_billing_profile,reconcile_after,card_form,coupon_conversion)
             VALUES (@Id,@clinicId,@OfferVersion,@plan,@amount,@email,@state,@now,@site,
                 (SELECT protected_profile FROM odonto.billing_profiles WHERE clinic_id=@clinicId),
-                CASE WHEN @state='creating' THEN @now+interval '30 seconds' ELSE @now END,@cardForm)
+                CASE WHEN @state='creating' THEN @now+interval '30 seconds' ELSE @now END,@cardForm,@couponConversion)
             ON CONFLICT DO NOTHING RETURNING
-            """ + " " + Columns, new { input.Id, clinicId, input.OfferVersion, plan, amount, email, state, site, cardForm, now = clock.GetUtcNow() }, tx)
+            """ + " " + Columns, new { input.Id, clinicId, input.OfferVersion, plan, amount, email, state, site, cardForm, couponConversion, now = clock.GetUtcNow() }, tx)
             ?? throw ApiException.Conflict("invalid_checkout_id", "Use um novo identificador de contratação.");
         await Audit.AddAsync(db, tx, actor, "billing.checkout.started", created.Id);
         await tx.CommitAsync(http.RequestAborted);
@@ -191,7 +220,7 @@ internal static class Checkout
         ProviderCheckout? hosted;
         try
         {
-            hosted = await provider.Create(created, new Uri("https://dev.modoclinica.com"), http.RequestAborted, input.CardToken);
+            hosted = await provider.Create(created, new Uri(configuration["App:PublicOrigin"]!), http.RequestAborted, input.CardToken);
         }
         catch (Exception error) when (error is HttpRequestException or OperationCanceledException or
             System.Text.Json.JsonException or ApiException)
@@ -232,12 +261,12 @@ internal static class Checkout
             "SELECT clinic_id FROM odonto.checkout_attempts WHERE id=@id", new { id }, tx)
             ?? throw ApiException.NotFound();
         var subscription = await BillingEndpoints.Get(db, clinicId, tx, locked: true);
-        if (subscription.IsDemonstration)
+        var attempt = await ForClinic(db, tx, clinicId, id) ?? throw ApiException.NotFound();
+        if (RejectsAttempt(subscription, attempt.CouponConversion))
         {
             throw ApiException.Conflict("demonstration_billing_disabled", "A clínica de demonstração não gera cobrança.");
         }
 
-        var attempt = await Read(db, tx, clinicId, id) ?? throw ApiException.NotFound();
         if (attempt.State != "pending")
         {
             return TypedResults.Ok(ToView(attempt));
@@ -269,9 +298,18 @@ internal static class Checkout
         var sitePaidUntil = attempt.SiteMonthlyCents.HasValue
             ? local.AddMonths(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
         var updated = await db.ExecuteAsync("""
-            INSERT INTO odonto.checkout_test_payments (reference,checkout_id,competence,approved_at)
-            VALUES (@reference,@Id,CAST(@competenceText AS date),@approvedAt) ON CONFLICT DO NOTHING
-            """, new { reference, attempt.Id, competenceText, approvedAt = approvedAt.ToUniversalTime() }, tx);
+            INSERT INTO odonto.checkout_test_payments (reference,checkout_id,competence,approved_at,plan,amount_cents,site_monthly_cents)
+            VALUES (@reference,@Id,CAST(@competenceText AS date),@approvedAt,@Plan,@AmountCents,@SiteMonthlyCents) ON CONFLICT DO NOTHING
+            """, new
+        {
+            reference,
+            attempt.Id,
+            attempt.Plan,
+            attempt.AmountCents,
+            attempt.SiteMonthlyCents,
+            competenceText,
+            approvedAt = approvedAt.ToUniversalTime()
+        }, tx);
         if (updated == 0)
         {
             return;
@@ -279,13 +317,15 @@ internal static class Checkout
 
         await db.ExecuteAsync("""
             UPDATE odonto.checkout_attempts SET state='approved' WHERE id=@Id;
-            UPDATE odonto.subscriptions SET plan=@Plan, overdue_since=NULL,
+            UPDATE odonto.demonstration_grants SET revoked_at=@processedAt
+                WHERE clinic_id=@ClinicId AND coupon_code IS NOT NULL AND revoked_at IS NULL AND @CouponConversion;
+            UPDATE odonto.subscriptions SET plan=@Plan, overdue_since=NULL, is_demonstration=false,
                 test_paid_until=GREATEST(test_paid_until, CAST(@paidUntil AS date)),
                 test_site_paid_until=GREATEST(test_site_paid_until, CAST(@sitePaidUntil AS date))
-                WHERE clinic_id=@ClinicId AND NOT is_demonstration;
-            """, new { attempt.Id, attempt.Plan, attempt.ClinicId, paidUntil, sitePaidUntil }, tx);
+                WHERE clinic_id=@ClinicId AND (NOT is_demonstration OR @CouponConversion);
+            """, new { attempt.Id, attempt.Plan, attempt.ClinicId, attempt.CouponConversion, processedAt, paidUntil, sitePaidUntil }, tx);
         var recipient = configuration["Billing:SimulationRecipient"];
-        if (!string.IsNullOrWhiteSpace(recipient))
+        if (!LiveConfigured(configuration) && !string.IsNullOrWhiteSpace(recipient))
         {
             var amount = (attempt.AmountCents / 100m).ToString("C", CultureInfo.GetCultureInfo("pt-BR"));
             var body = FormattableString.Invariant(
@@ -308,7 +348,7 @@ internal static class Checkout
             SELECT a.id,a.plan,a.amount_cents AS "AmountCents",a.state,a.checkout_url AS "CheckoutUrl",
                    CASE WHEN a.state='cancelled' AND r.state IS NOT NULL THEN 'cancelled' ELSE r.state END AS "CancellationState",
                    NULLIF(@canCancel AND a.provider_id IS NOT NULL AND a.state IN ('pending','approved')
-                       AND NOT s.is_demonstration AND r.state IS DISTINCT FROM 'pending',FALSE) AS "CanCancel",
+                       AND (NOT s.is_demonstration OR a.coupon_conversion) AND r.state IS DISTINCT FROM 'pending',FALSE) AS "CanCancel",
                    NULLIF(@canCancel AND a.provider_id IS NOT NULL AND a.state='approved'
                        AND NOT s.is_demonstration AND r.state IS NULL,FALSE) AS "CanManagePayment",
                    a.site_monthly_cents AS "SiteMonthlyCents"
@@ -318,7 +358,7 @@ internal static class Checkout
             WHERE a.clinic_id=@clinicId ORDER BY a.created_at DESC,a.id DESC LIMIT 1
             """, new { clinicId, canCancel });
 
-    private static Task<CheckoutRecord?> Read(NpgsqlConnection db, NpgsqlTransaction tx, Guid clinicId, Guid id) =>
+    internal static Task<CheckoutRecord?> ForClinic(NpgsqlConnection db, NpgsqlTransaction tx, Guid clinicId, Guid id) =>
         db.QuerySingleOrDefaultAsync<CheckoutRecord>("SELECT " + Columns +
             " FROM odonto.checkout_attempts WHERE clinic_id=@clinicId AND id=@id", new { clinicId, id }, tx);
 
@@ -335,9 +375,9 @@ internal static class Checkout
 
 internal sealed record CheckoutRecord(Guid Id, Guid ClinicId, int OfferVersion, string Plan,
     int AmountCents, string PayerEmail, string State, string? ProviderId, string? CheckoutUrl,
-    int? SiteMonthlyCents = null, bool CardForm = false);
+    int? SiteMonthlyCents = null, bool CardForm = false, bool CouponConversion = false);
 internal sealed record CheckoutInput(Guid Id, string? Plan, int OfferVersion, string? PayerEmail,
-    string[]? Addons = null, string? CardToken = null);
+    string[]? Addons = null, string? CardToken = null, bool? ConvertCoupon = null);
 internal sealed record CheckoutSimulation(string? State);
 internal sealed record CheckoutView(Guid Id, string Plan, int AmountCents, string State, string? CheckoutUrl,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CancellationState = null,

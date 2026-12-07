@@ -64,6 +64,10 @@ internal static class DomainOnboarding
         {
             view = view with { State = "awaiting_tls" };
         }
+        if (view.State == "awaiting_edge" && BillingEndpoints.RequiresPaidUpgrade(await BillingEndpoints.Get(db, clinic)))
+        {
+            view = view with { State = "upgrade_required" };
+        }
         return TypedResults.Ok(view);
     }
 
@@ -101,6 +105,12 @@ internal static class DomainOnboarding
                     nameservers=NULL, ownership_at=NULL, delegated_at=NULL
                 RETURNING
                 """ + " " + Columns, new { clinic, host, input.Mode, zone, token, expires }, tx);
+            if (BillingEndpoints.RequiresPaidUpgrade(await BillingEndpoints.Get(db, clinic, tx)))
+            {
+                await db.ExecuteAsync("""
+                    INSERT INTO odonto.clinic_sites (clinic_id) VALUES (@clinic) ON CONFLICT DO NOTHING
+                    """, new { clinic }, tx);
+            }
             await Audit.AddAsync(db, tx, actor, "site.domain_onboarding.requested", clinic);
             return View(row, config, now);
         });

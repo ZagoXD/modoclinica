@@ -100,6 +100,324 @@ def invoice_for(provider_id, payment_id, debit=None):
 
 
 class MercadoPagoContract(TestCase):
+    def test_coupon_requires_explicit_checkout_and_converts_only_after_payment(self):
+        clinic = ClinicFixture()
+        demo = "10000000-0000-4000-8000-000000000002"
+        operator, _, _ = clinic.actor_client("operator")
+        admin, _, _ = clinic.actor_client("admin", clinic_id=demo)
+        checkout = "/clinic/billing/checkout"
+        identifier = uuid4()
+        purchase = {
+            "id": str(identifier),
+            "plan": "clinic",
+            "offerVersion": 2,
+            "addons": ["site"],
+            "payerEmail": "test_payer@testuser.com",
+            "cardToken": "fixture_token_approved",
+        }
+        try:
+            self.assertEqual(
+                operator.request(
+                    f"/operations/clinics/{demo}/demonstration",
+                    "PUT",
+                    {
+                        "plan": "clinic",
+                        "reason": "Checkout sintético",
+                        "couponCode": "CORTESIA30",
+                    },
+                )[0],
+                200,
+            )
+            self.assertTrue(
+                admin.request("/clinic/subscription")[1]["checkoutAvailable"]
+            )
+            self.assertEqual(
+                admin.request(checkout, "POST", purchase)[1]["code"],
+                "demonstration_billing_disabled",
+            )
+            status, current = admin.request(
+                checkout, "POST", dict(purchase, convertCoupon=True)
+            )
+            self.assertEqual((status, current["state"]), (200, "pending"))
+            self.assertEqual(
+                admin.request("/clinic/subscription")[1]["state"]["accessCoupon"],
+                "CORTESIA30",
+            )
+            self.assertEqual(
+                fixture(
+                    {
+                        "/authorized_payments/96721": invoice_for(
+                            identifier.hex, 96722
+                        ),
+                        "/v1/payments/96722": {
+                            "status": "approved",
+                            "live_mode": False,
+                            "collector_id": 7,
+                            "currency_id": "BRL",
+                            "transaction_amount": current["amountCents"] / 100,
+                            "date_approved": datetime.now(UTC).isoformat(),
+                        },
+                    }
+                ),
+                200,
+            )
+            self.assertEqual(notify("96721"), 204)
+            self.assertEqual(
+                await_query(
+                    f"SELECT is_demonstration FROM odonto.subscriptions WHERE clinic_id='{demo}';",
+                    "f",
+                ),
+                "f",
+            )
+            self.assertEqual(
+                admin.request("/clinic/subscription")[1]["state"]["code"], "active"
+            )
+            self.assertEqual(
+                postgres(
+                    f"SELECT revoked_at IS NOT NULL FROM odonto.demonstration_grants WHERE clinic_id='{demo}';"
+                ),
+                "t",
+            )
+        finally:
+            postgres(f"""
+                DELETE FROM odonto.checkout_test_payments WHERE checkout_id='{identifier}';
+                DELETE FROM odonto.checkout_attempts WHERE id='{identifier}';
+                DELETE FROM odonto.demonstration_grants WHERE clinic_id='{demo}';
+                UPDATE odonto.subscriptions SET is_demonstration=false,test_paid_until=NULL,test_site_paid_until=NULL WHERE clinic_id='{demo}';
+                """)
+
+    def test_regulatory_proof_is_order_scoped_and_sent_to_twilio(self):
+        demo = "10000000-0000-4000-8000-000000000002"
+        clinic = ClinicFixture()
+        operator, _, _ = clinic.actor_client("operator")
+        admin, _, _ = clinic.actor_client("admin", clinic_id=demo)
+        reception, _, _ = clinic.actor_client("reception", clinic_id=demo)
+        status, order = admin.request(
+            "/clinic/whatsapp/line-orders", "POST", {"areaCode": "16"}
+        )
+        self.assertEqual(status, 200, order)
+        identifier = order["id"]
+        path = f"/clinic/whatsapp/line-orders/{identifier}/regulatory"
+        sid = "BU" + "2" * 32
+        provider_path = "/v2/RegulatoryCompliance/Bundles/" + sid
+        try:
+            self.assertEqual(clinic.client.request(path)[0], 404)
+            self.assertEqual(reception.request(path)[0], 403)
+            self.assertEqual(
+                admin.request(path),
+                (
+                    200,
+                    {
+                        "enabled": True,
+                        "state": "awaiting_documents",
+                        "validUntil": None,
+                    },
+                ),
+            )
+            self.assertEqual(len(admin.request(path + "/requirements")[1]), 2)
+            self.assertEqual(admin.request(path, "POST", {})[0], 415)
+            operation = f"/operations/clinics/{demo}/whatsapp/line-orders/{identifier}"
+            terms = {"number": "+551633334444", "monthlyCents": 4900, "setupCents": 500}
+            self.assertEqual(
+                operator.request(
+                    operation + "/commercial-quote",
+                    "POST",
+                    dict(terms, number="+551133334444"),
+                )[0],
+                400,
+            )
+            status, offer = operator.request(
+                operation + "/commercial-quote", "POST", terms
+            )
+            self.assertEqual(status, 200, offer)
+            self.assertEqual(offer["quotedNumber"], terms["number"])
+            purchase = {
+                "offerVersion": offer["offerVersion"],
+                "maximumMonthlyCents": 4900,
+                "maximumSetupCents": 500,
+            }
+            self.assertEqual(
+                admin.request(
+                    f"/clinic/whatsapp/line-orders/{identifier}/accept",
+                    "POST",
+                    {"offerVersion": offer["offerVersion"]},
+                )[0],
+                200,
+            )
+            self.assertEqual(
+                operator.request(
+                    operation + "/purchase", "POST", dict(purchase, maximumSetupCents=0)
+                )[1]["code"],
+                "line_purchase_not_authorized",
+            )
+            self.assertEqual(
+                operator.request(operation + "/purchase", "POST", purchase)[1]["code"],
+                "line_regulatory_approval_required",
+            )
+
+            def upload(content, consent="1"):
+                boundary = "modo-synthetic-boundary"
+                values = {
+                    "legalName": "Clínica sintética",
+                    "email": "clinica@example.test",
+                    "taxId": "11222333000181",
+                    "street": "Rua sintética, 10",
+                    "city": "Ribeirão Preto",
+                    "state": "SP",
+                    "postal": "14000000",
+                    "consent": consent,
+                    "type0": "business_registration",
+                    "type1": "utility_bill",
+                }
+                data = b"".join(
+                    f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode()
+                    for key, value in values.items()
+                )
+                for key in ("document0", "document1"):
+                    data += (
+                        (
+                            f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"; filename="nome-original.pdf"\r\n'
+                            "Content-Type: application/pdf\r\n\r\n"
+                        ).encode()
+                        + content
+                        + b"\r\n"
+                    )
+                data += f"--{boundary}--\r\n".encode()
+                request = Request(
+                    BASE + path,
+                    data,
+                    {
+                        "Content-Type": "multipart/form-data; boundary=" + boundary,
+                        "X-Odonto-Request": "1",
+                        "Cookie": f"odonto_session={admin.session_token}",
+                    },
+                )
+                try:
+                    with urlopen(request, timeout=8) as response:
+                        return response.status, json.load(response)
+                except HTTPError as error:
+                    with error:
+                        return error.code, json.load(error)
+
+            self.assertEqual(upload(b"%PDF-1.4 proof", "0")[0], 400)
+            self.assertEqual(upload(b"fake image data")[0], 400)
+            self.assertEqual(upload(b"%PDF-1.4 proof")[1]["state"], "checking")
+            before = fixture_write_count("/v2/RegulatoryCompliance/SupportingDocuments")
+            self.assertEqual(upload(b"%PDF-1.4 proof")[1]["state"], "checking")
+            self.assertEqual(
+                fixture_write_count("/v2/RegulatoryCompliance/SupportingDocuments"),
+                before,
+            )
+            self.assertEqual(
+                fixture(
+                    {
+                        provider_path: {
+                            "status": "twilio-approved",
+                            "valid_until": "2027-12-02T14:00:00Z",
+                        }
+                    }
+                ),
+                200,
+            )
+            self.assertEqual(
+                admin.request(path + "/refresh", "POST")[1]["state"], "approved"
+            )
+            status, provisioned = operator.request(
+                operation + "/purchase", "POST", purchase
+            )
+            self.assertEqual((status, provisioned["state"]), (200, "provisioned"))
+            self.assertEqual(
+                operator.request(operation + "/purchase", "POST", purchase),
+                (200, provisioned),
+            )
+            self.assertEqual(
+                fixture_write_count(
+                    "/2010-04-01/Accounts/AC" + "1" * 32 + "/IncomingPhoneNumbers.json"
+                ),
+                1,
+            )
+            self.assertEqual(
+                postgres(
+                    f"SELECT bundle_sid FROM odonto.line_regulatory_submissions WHERE order_id='{identifier}';"
+                ),
+                sid,
+            )
+        finally:
+            postgres(f"""
+                DELETE FROM odonto.line_regulatory_submissions WHERE order_id='{identifier}';
+                DELETE FROM odonto.phone_line_orders WHERE id='{identifier}';
+                """)
+
+    def test_panel_upgrade_reprices_the_same_contract_and_applies_confirmed_cycle(self):
+        clinic = ClinicFixture()
+        other = ClinicFixture()
+        identifier = uuid4()
+        route = "/clinic/billing/plan-upgrade"
+        checkout = "/clinic/billing/checkout"
+        input_data = {
+            "id": str(identifier),
+            "plan": "solo",
+            "offerVersion": 2,
+            "payerEmail": "test_payer@testuser.com",
+            "cardToken": "fixture_token_approved",
+        }
+        status, response = clinic.client.request(checkout, "POST", input_data)
+        self.assertEqual((status, response["state"]), (200, "pending"))
+        contract_path = f"/preapproval/{identifier.hex}"
+        plan_query = (
+            f"SELECT plan FROM odonto.subscriptions WHERE clinic_id='{clinic.clinic}';"
+        )
+        amount = response["amountCents"]
+
+        def approve(invoice, value, debit):
+            payment = invoice + 1
+            self.assertEqual(
+                fixture(
+                    {
+                        f"/authorized_payments/{invoice}": invoice_for(
+                            identifier.hex, payment, debit
+                        ),
+                        f"/v1/payments/{payment}": {
+                            "status": "approved",
+                            "live_mode": False,
+                            "collector_id": 7,
+                            "currency_id": "BRL",
+                            "transaction_amount": value / 100,
+                            "date_approved": datetime.now(UTC).isoformat(),
+                        },
+                    }
+                ),
+                200,
+            )
+            self.assertEqual(notify(str(invoice)), 204)
+            self.assertEqual(
+                await_query(
+                    f"SELECT state FROM odonto.checkout_provider_inbox WHERE resource_id='{invoice}';",
+                    "applied",
+                ),
+                "applied",
+            )
+
+        now = datetime.now(UTC)
+        approve(96701, amount, now - timedelta(days=35))
+        self.assertEqual(postgres(plan_query), "solo")
+        payload = {"checkoutId": str(identifier), "offerVersion": 2}
+        self.assertEqual(other.client.request(route, "POST", payload)[0], 404)
+        self.assertEqual(
+            clinic.client.request(route, "POST", dict(payload, offerVersion=1))[0], 409
+        )
+        status, accepted = clinic.client.request(route, "POST", payload)
+        self.assertEqual((status, accepted["state"]), (200, "scheduled"))
+        self.assertEqual(postgres(plan_query), "solo")
+        self.assertEqual(
+            clinic.client.request(route, "POST", payload)[1]["state"], "scheduled"
+        )
+        self.assertEqual(fixture_write_count(contract_path), 1)
+        approve(96703, accepted["amountCents"], now)
+        self.assertEqual(postgres(plan_query), "clinic")
+        self.assertEqual(clinic.client.request(route)[1]["state"], "applied")
+        self.assertEqual(clinic.client.request(checkout)[1]["id"], str(identifier))
+
     def test_managed_domains_provision_zone_and_wait_for_delegation_and_tls(self):
         demo = "10000000-0000-4000-8000-000000000002"
         fixture_clinic = ClinicFixture()
@@ -174,6 +492,12 @@ class MercadoPagoContract(TestCase):
                 ),
                 200,
             )
+            self.assertEqual(
+                admin.request(path + "/verify", "POST")[1]["state"], "upgrade_required"
+            )
+            self.assertEqual(admin.request(path)[1]["state"], "upgrade_required")
+            postgres(f"""UPDATE odonto.subscriptions SET is_demonstration=false,
+                test_site_paid_until=current_date+30 WHERE clinic_id='{demo}';""")
             self.assertEqual(fixture({custom + "/quota": {"used": 95}}), 200)
             status, quota = admin.request(path + "/verify", "POST")
             self.assertEqual((status, quota["code"]), (409, "domain_limit_reached"))
@@ -227,7 +551,7 @@ class MercadoPagoContract(TestCase):
                 DELETE FROM odonto.domain_onboarding WHERE clinic_id='{demo}' AND hostname='{host}';
                 DELETE FROM odonto.managed_site_hosts WHERE clinic_id='{demo}' AND hostname='{host}';
                 DELETE FROM odonto.demonstration_grants WHERE clinic_id='{demo}';
-                UPDATE odonto.subscriptions SET is_demonstration=false WHERE clinic_id='{demo}';""")
+                UPDATE odonto.subscriptions SET is_demonstration=false,test_site_paid_until=NULL WHERE clinic_id='{demo}';""")
             fixture({custom + "/quota": {"used": 1}})
 
     def test_managed_cloudflare_dns_is_only_written_for_a_free_hostname(self):
@@ -290,6 +614,12 @@ class MercadoPagoContract(TestCase):
                 ),
                 200,
             )
+            self.assertEqual(
+                admin.request(path + "/verify", "POST")[1]["state"], "upgrade_required"
+            )
+            self.assertEqual(admin.request(path)[1]["state"], "upgrade_required")
+            postgres(f"""UPDATE odonto.subscriptions SET is_demonstration=false,
+                test_site_paid_until=current_date+30 WHERE clinic_id='{demo}';""")
             status, failure = admin.request(path + "/verify", "POST")
             self.assertEqual((status, failure["code"]), (409, "domain_dns_in_use"))
             self.assertEqual(
@@ -332,7 +662,7 @@ class MercadoPagoContract(TestCase):
                 DELETE FROM odonto.domain_onboarding WHERE clinic_id='{demo}' AND hostname='{host}';
                 DELETE FROM odonto.managed_site_hosts WHERE clinic_id='{demo}' AND hostname='{host}';
                 DELETE FROM odonto.demonstration_grants WHERE clinic_id='{demo}';
-                UPDATE odonto.subscriptions SET is_demonstration=false WHERE clinic_id='{demo}';""")
+                UPDATE odonto.subscriptions SET is_demonstration=false,test_site_paid_until=NULL WHERE clinic_id='{demo}';""")
 
     def test_managed_external_domain_requires_the_actual_cname_even_with_tls_active(
         self,
@@ -376,6 +706,12 @@ class MercadoPagoContract(TestCase):
                 ),
                 200,
             )
+            self.assertEqual(
+                admin.request(path + "/verify", "POST")[1]["state"], "upgrade_required"
+            )
+            self.assertEqual(admin.request(path)[1]["state"], "upgrade_required")
+            postgres(f"""UPDATE odonto.subscriptions SET is_demonstration=false,
+                test_site_paid_until=current_date+30 WHERE clinic_id='{demo}';""")
             self.assertEqual(
                 admin.request(path + "/verify", "POST")[1]["state"], "awaiting_tls"
             )
@@ -426,7 +762,7 @@ class MercadoPagoContract(TestCase):
                 DELETE FROM odonto.domain_onboarding WHERE clinic_id='{demo}' AND hostname='{host}';
                 DELETE FROM odonto.managed_site_hosts WHERE clinic_id='{demo}' AND hostname='{host}';
                 DELETE FROM odonto.demonstration_grants WHERE clinic_id='{demo}';
-                UPDATE odonto.subscriptions SET is_demonstration=false WHERE clinic_id='{demo}';""")
+                UPDATE odonto.subscriptions SET is_demonstration=false,test_site_paid_until=NULL WHERE clinic_id='{demo}';""")
 
     def test_V2_57_domain_claim_validates_dns_and_delegation(self):
         clinic = ClinicFixture()

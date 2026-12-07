@@ -48,6 +48,8 @@ builder.Services.AddHttpClient("twilio", client =>
     client.BaseAddress = Program.TwilioOrigin(builder.Environment, builder.Configuration);
     client.Timeout = TimeSpan.FromSeconds(8);
 }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddHttpClient<TwilioRegulatory>(client => client.Timeout = TimeSpan.FromSeconds(8))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHttpClient<DomainDns>(client =>
 {
     client.BaseAddress = Program.DomainDnsOrigin(builder.Environment, builder.Configuration);
@@ -65,7 +67,7 @@ if (checkoutMode is "simulator" or "test")
 {
     builder.Services.AddHostedService<BillingNoticeWorker>();
 }
-if (checkoutMode == "test")
+if (Checkout.IsProviderMode(checkoutMode))
 {
     builder.Services.AddHostedService<MercadoPagoInbox>();
 }
@@ -113,7 +115,7 @@ var twilioDemo = WhatsAppDispatch.LiveEnabled(app.Configuration);
 app.Use(async (context, next) =>
 {
     var providerCallback = HttpMethods.IsPost(context.Request.Method) &&
-        ((checkoutMode == "test" && context.Request.Path == MercadoPagoCallback.Path) ||
+        ((Checkout.IsProviderMode(checkoutMode) && context.Request.Path == MercadoPagoCallback.Path) ||
          (twilioDemo && (context.Request.Path == WhatsAppEndpoints.InboundPath ||
                         context.Request.Path == WhatsAppEndpoints.StatusPath)));
     if (context.Request.Path.StartsWithSegments("/api/v1") &&
@@ -155,7 +157,7 @@ if (checkoutMode != "disabled")
 {
     Checkout.Map(api, checkoutMode);
 }
-if (checkoutMode == "test")
+if (Checkout.IsProviderMode(checkoutMode))
 {
     app.MapPost(MercadoPagoCallback.Path, MercadoPagoCallback.Receive);
 }
@@ -186,10 +188,12 @@ DomainOnboarding.Map(api);
 DomainExits.Map(api);
 WhatsAppEndpoints.Map(api);
 TwilioLineQuotes.Map(api);
-if (WhatsAppDispatch.SimulationEnabled(app.Environment, app.Configuration))
+var simulateWhatsApp = WhatsAppDispatch.SimulationEnabled(app.Environment, app.Configuration);
+PhoneLineOrders.Map(api, simulateWhatsApp);
+LineRegulatorySubmissions.Map(api);
+WhatsAppSenderLinks.Map(api);
+if (simulateWhatsApp)
 {
-    PhoneLineOrders.Map(api);
-    WhatsAppSenderLinks.Map(api);
     WhatsAppQuotaEndpoints.Map(api);
 }
 

@@ -66,7 +66,7 @@ internal sealed class MercadoPagoInbox(
         }
         var candidates = contracts.Where(contract =>
             Guid.TryParse(contract.ExternalReference, out var reference) && reference == checkout.Id &&
-            contract.CollectorId.ToString(CultureInfo.InvariantCulture) == configuration["Billing:TestSellerId"])
+            contract.CollectorId.ToString(CultureInfo.InvariantCulture) == Checkout.ProviderSetting(configuration, "SellerId"))
             .Take(2).ToArray();
         if (candidates.Length != 1 || string.IsNullOrWhiteSpace(candidates[0].Id) ||
             candidates[0].Status is not ("pending" or "authorized") ||
@@ -175,7 +175,7 @@ internal sealed class MercadoPagoInbox(
         {
             return new("pending", "checkout_unavailable");
         }
-        if (contract.Id != id || contract.CollectorId.ToString(CultureInfo.InvariantCulture) != configuration["Billing:TestSellerId"])
+        if (contract.Id != id || contract.CollectorId.ToString(CultureInfo.InvariantCulture) != Checkout.ProviderSetting(configuration, "SellerId"))
         {
             return new("review", "checkout_reference_mismatch");
         }
@@ -214,8 +214,9 @@ internal sealed class MercadoPagoInbox(
         {
             return new("pending", "payment_unavailable");
         }
-        var seller = configuration["Billing:TestSellerId"];
-        if (!MercadoPagoCallback.HasExpectedPaymentIdentity(payment, seller))
+        var seller = Checkout.ProviderSetting(configuration, "SellerId");
+        var live = Checkout.LiveConfigured(configuration);
+        if (!MercadoPagoCallback.HasExpectedPaymentIdentity(payment, seller) || (live && payment.LiveMode != true))
         {
             return new("review", "payment_identity_mismatch");
         }
@@ -250,7 +251,7 @@ internal sealed class MercadoPagoInbox(
             }
         }
         // Hosted subscriptions can carry live_mode=true even for a Mercado Pago test seller.
-        if (payment.LiveMode == true)
+        if (!live && payment.LiveMode == true)
         {
             if (!attempt.PayerEmail.EndsWith("@testuser.com", StringComparison.Ordinal) ||
                 !string.Equals(payment.Payer?.Email, attempt.PayerEmail, StringComparison.OrdinalIgnoreCase))
@@ -264,7 +265,7 @@ internal sealed class MercadoPagoInbox(
             return new("pending", "payment_not_approved");
         }
         var processedAt = clock.GetUtcNow();
-        if (payment.ApprovedAt is not { } approvedAt || payment.Amount * 100 != attempt.AmountCents ||
+        if (payment.ApprovedAt is not { } approvedAt ||
             invoice.DebitDate is not { } debitAt || approvedAt > processedAt.AddMinutes(5))
         {
             return new("review", "payment_amount_or_date_mismatch");
@@ -276,9 +277,15 @@ internal sealed class MercadoPagoInbox(
         }
 
         var subscription = await BillingEndpoints.Get(db, attempt.ClinicId, tx, locked: true);
-        if (subscription.IsDemonstration)
+        if (Checkout.RejectsAttempt(subscription, attempt.CouponConversion))
         {
             return new("review", "demonstration_billing_disabled");
+        }
+        var upgrade = await PlanUpgrades.Find(db, tx, attempt.Id);
+        if (payment.Amount * 100 != attempt.AmountCents &&
+            (upgrade is null || upgrade.State == "applied" || payment.Amount * 100 != upgrade.AmountCents))
+        {
+            return new("review", "payment_amount_or_date_mismatch");
         }
         var linked = await db.ExecuteAsync(new CommandDefinition("""
             UPDATE odonto.checkout_attempts SET provider_id=@PreapprovalId
@@ -288,7 +295,21 @@ internal sealed class MercadoPagoInbox(
         {
             return new("review", "checkout_reference_mismatch");
         }
-        await Checkout.Approve(db, tx, attempt, "mp-test:" + reference, approvedAt,
+        var paymentKey = (live ? "mp-live:" : "mp-test:") + reference;
+        if (upgrade is not null && payment.Amount * 100 != attempt.AmountCents)
+        {
+            var period = new DateOnly(scheduledDebit.Year, scheduledDebit.Month, 1);
+            var paid = await db.QuerySingleAsync<bool>("""
+                SELECT EXISTS(SELECT 1 FROM odonto.checkout_test_payments
+                    WHERE reference=@reference OR (checkout_id=@Id AND competence=CAST(@period AS date)))
+                """, new { reference = paymentKey, attempt.Id, period = period.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) }, tx);
+            if (paid)
+            {
+                return new("review", "upgrade_duplicate_billing_cycle");
+            }
+            attempt = await PlanUpgrades.ApplyPayment(db, tx, attempt, upgrade, processedAt);
+        }
+        await Checkout.Approve(db, tx, attempt, paymentKey, approvedAt,
             processedAt, scheduledDebit, configuration, mail);
         return new("applied", "payment_reconciled");
     }

@@ -45,6 +45,10 @@ export function DemoWhatsApp({
     <Card title={complimentary ? "WhatsApp" : "WhatsApp da demonstração"}>
       {channel.pending ? <Wait>Carregando remetente…</Wait> : null}
       <Fault error={channel.error ?? error} />
+      {error instanceof ApiError &&
+      error.details.code === "billing_upgrade_required" ? (
+        <Link href="/painel#assinatura">Ver planos e assinatura</Link>
+      ) : null}
       {channel.error ? (
         <Button variant="secondary" onClick={channel.reload}>
           Recarregar remetente

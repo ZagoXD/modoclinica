@@ -44,6 +44,8 @@ type Order = {
   addons: string[];
   version: number;
   amountCents: number;
+  convertCoupon?: boolean;
+  live?: boolean;
 };
 
 export function CardCheckout({
@@ -55,7 +57,11 @@ export function CardCheckout({
 }) {
   const [round, setRound] = useState(0);
   return (
-    <Card title="Pagamento de teste com cartão">
+    <Card
+      title={
+        order.live ? "Pagamento com cartão" : "Pagamento de teste com cartão"
+      }
+    >
       <p>
         {order.name} · {money(order.amountCents / 100)} por mês.
       </p>
@@ -150,6 +156,7 @@ function CardFields({
               offerVersion: order.version,
               payerEmail: cardholderEmail,
               cardToken: token,
+              ...(order.convertCoupon ? { convertCoupon: true } : {}),
             },
           )
             .then((checkout) => {

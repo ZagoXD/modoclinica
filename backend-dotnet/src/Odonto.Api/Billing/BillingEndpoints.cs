@@ -46,7 +46,7 @@ internal static class BillingEndpoints
         var subscription = await Get(db, clinicId);
         var mode = Checkout.Mode(environment, configuration);
         return actor.Role == "admin"
-            ? TypedResults.Ok(View(subscription, clock, mode != "disabled", Checkout.CardPublicKey(mode, configuration)))
+            ? TypedResults.Ok(View(subscription, clock, mode != "disabled", Checkout.CardPublicKey(mode, configuration), mode == "live"))
             : TypedResults.Ok(State(subscription, clock));
     }
 
@@ -104,11 +104,12 @@ internal static class BillingEndpoints
     }
 
     private static SubscriptionView View(Subscription subscription, TimeProvider clock, bool checkoutAvailable,
-        string? cardPublicKey = null) =>
+        string? cardPublicKey = null, bool live = false) =>
         new(EffectivePlan(subscription), State(subscription, clock), AsDate(subscription.OverdueSince))
         {
-            CheckoutAvailable = checkoutAvailable && !subscription.IsDemonstration ? true : null,
-            CardPublicKey = subscription.IsDemonstration ? null : cardPublicKey
+            CheckoutAvailable = checkoutAvailable && Checkout.CanOfferCheckout(subscription) ? true : null,
+            CardPublicKey = Checkout.CanOfferCheckout(subscription) ? cardPublicKey : null,
+            LiveCheckout = live && Checkout.CanOfferCheckout(subscription) ? true : null
         };
 
     private static Plan EffectivePlan(Subscription subscription) =>
@@ -136,6 +137,17 @@ internal static class BillingEndpoints
 
     internal static bool HasActiveDemonstration(Subscription subscription, DateTimeOffset now) =>
         subscription.IsDemonstration && subscription.DemonstrationExpiresAt > now.UtcDateTime;
+
+    internal static bool RequiresPaidUpgrade(Subscription subscription) =>
+        subscription.IsDemonstration && subscription.CouponCode is not null;
+
+    internal static async Task RequirePaidAction(NpgsqlConnection db, NpgsqlTransaction tx, Guid clinicId)
+    {
+        if (RequiresPaidUpgrade(await Get(db, clinicId, tx, locked: true)))
+        {
+            throw ApiException.Conflict("billing_upgrade_required", "Assine um plano no painel para concluir esta operação.");
+        }
+    }
 
     internal static bool HasPaidSite(Subscription subscription, DateTimeOffset now) =>
         !subscription.IsDemonstration && subscription.TestSitePaidUntil is { } paid &&
@@ -179,4 +191,6 @@ internal sealed record SubscriptionView(Plan Plan, BillingState State, DateOnly?
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? CardPublicKey { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? LiveCheckout { get; init; }
 }

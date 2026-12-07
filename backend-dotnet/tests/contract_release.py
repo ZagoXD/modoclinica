@@ -108,7 +108,7 @@ class ReleaseContract(TestCase):
         self.assertEqual(Client().request(public)[1]["content"]["name"], draft["name"])
 
         postgres(
-            f"UPDATE odonto.subscriptions SET test_site_paid_until=CURRENT_DATE-8 WHERE clinic_id='{clinic.clinic}';"
+            f"UPDATE odonto.subscriptions SET test_site_paid_until=(NOW() AT TIME ZONE 'America/Sao_Paulo')::date-8 WHERE clinic_id='{clinic.clinic}';"
         )
         self.assertEqual(Client().request(public)[0], 404)
         after_expiry = clinic.client.request(site)[1]
@@ -1013,12 +1013,36 @@ class ReleaseContract(TestCase):
             postgres(
                 f"UPDATE odonto.domain_onboarding SET ownership_at=now() WHERE clinic_id='{target}';"
             )
-            self.assertEqual(
-                operator.request(binding, "PUT", {"hostname": host, "verified": True})[
-                    0
-                ],
-                200,
+            status, rejected = operator.request(
+                binding, "PUT", {"hostname": host, "verified": True}
             )
+            self.assertEqual(
+                (status, rejected["code"]), (409, "billing_upgrade_required")
+            )
+            quote_path = "/clinic/site/quotes"
+            offer_status, offer = operator.request(
+                f"/operations/clinics/{target}/site/quotes",
+                "POST",
+                {
+                    "id": str(uuid4()),
+                    "hostname": host,
+                    "operation": "registration",
+                    "registrar": "Registrador sintético",
+                    "periodMonths": 12,
+                    "amountCents": 4200,
+                },
+            )
+            self.assertEqual(offer_status, 200, offer)
+            self.assertEqual(admin.request(quote_path)[1][0]["amountCents"], 4200)
+            status, rejected = admin.request(
+                quote_path + "/" + offer["id"] + "/accept",
+                "POST",
+                {"version": offer["version"]},
+            )
+            self.assertEqual(
+                (status, rejected["code"]), (409, "billing_upgrade_required")
+            )
+            self.assertEqual(admin.request(quote_path)[1][0]["state"], "offered")
             self.assertEqual(
                 admin.request(
                     "/clinic/site/draft",
@@ -1031,8 +1055,8 @@ class ReleaseContract(TestCase):
                 )[0],
                 200,
             )
-            self.assertEqual(admin.request("/clinic/site/publication", "POST")[0], 200)
-            self.assertEqual(Client().request(f"/public/clinic-sites/{host}")[0], 200)
+            self.assertEqual(admin.request("/clinic/site/publication", "POST")[0], 409)
+            self.assertEqual(Client().request(f"/public/clinic-sites/{host}")[0], 404)
             postgres(f"""UPDATE odonto.demonstration_grants SET starts_at=now()-interval '30 days', expires_at=now()
                 WHERE clinic_id='{target}';""")
             state = admin.request("/clinic/subscription")[1]["state"]
@@ -1046,7 +1070,8 @@ class ReleaseContract(TestCase):
                 409,
             )
         finally:
-            postgres(f"""DELETE FROM odonto.clinic_sites WHERE clinic_id='{target}' AND hostname='domain-coupon.example.test';
+            postgres(f"""DELETE FROM odonto.clinic_sites WHERE clinic_id='{target}' AND (hostname='domain-coupon.example.test' OR hostname IS NULL);
                 DELETE FROM odonto.domain_onboarding WHERE clinic_id='{target}' AND hostname='domain-coupon.example.test';
+                DELETE FROM odonto.domain_quotes WHERE clinic_id='{target}' AND hostname='domain-coupon.example.test';
                 DELETE FROM odonto.demonstration_grants WHERE clinic_id='{target}';
                 UPDATE odonto.subscriptions SET is_demonstration=false WHERE clinic_id='{target}';""")

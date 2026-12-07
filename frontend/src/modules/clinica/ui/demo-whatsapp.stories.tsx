@@ -223,3 +223,37 @@ export const VinculoComCortesia = meta.story({
     await expect(await canvas.findByText("Remetente vinculado")).toBeVisible();
   },
 });
+
+export const CupomBloqueiaAtivacao = meta.story({
+  render: () => <DemoWhatsApp editable complimentary />,
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(endpoint, () =>
+        HttpResponse.json({ sender: null, enabled: false, linked: false }),
+      ),
+      http.put(endpoint, () =>
+        HttpResponse.json(
+          {
+            code: "billing_upgrade_required",
+            title: "Assine para vincular o remetente.",
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.type(
+      await canvas.findByRole("textbox", {
+        name: "Número Twilio com código do país",
+      }),
+      sender,
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Vincular remetente" }),
+    );
+    await expect(
+      await canvas.findByRole("link", { name: "Ver planos e assinatura" }),
+    ).toHaveAttribute("href", "/painel#assinatura");
+  },
+});

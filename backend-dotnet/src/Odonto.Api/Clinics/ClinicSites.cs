@@ -308,6 +308,7 @@ internal static class ClinicSites
             {
                 throw ApiException.Conflict("site_not_verified", "A operação precisa apresentar prova vigente de DNS e TLS para este hostname.");
             }
+            await BillingEndpoints.RequirePaidAction(db, tx, clinicId);
         }
         if (!verified && await FindSite(db, clinicId, tx) is { PublishedAt: not null } current &&
             current.Hostname != host && CurrentProof(current.Hostname, clinicId, current.VerifiedAt, current.ReleasedAt, now, configuration, environment, current.Managed))

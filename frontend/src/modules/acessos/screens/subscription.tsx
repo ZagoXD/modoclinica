@@ -25,7 +25,7 @@ export function Subscription({ allowed }: { allowed: boolean }) {
   return (
     <Card
       title={
-        subscription.data?.state.accessCoupon
+        subscription.data?.state.accessCoupon || subscription.data?.liveCheckout
           ? "Plano e assinatura"
           : subscription.data?.state.code === "demonstration"
             ? "Plano de demonstração"
@@ -84,15 +84,24 @@ export function Subscription({ allowed }: { allowed: boolean }) {
               {showBillingProfile ? <BillingProfileForm /> : null}
               <TestCheckout
                 cardForm={Boolean(subscription.data.cardPublicKey)}
+                convertCoupon={Boolean(subscription.data.state.accessCoupon)}
+                live={Boolean(subscription.data.liveCheckout)}
+                onRefresh={subscription.reload}
               />
               <Button
                 variant="secondary"
                 aria-expanded={showBillingHistory}
                 onClick={() => setShowBillingHistory((show) => !show)}
               >
-                Histórico de pagamentos de teste
+                {subscription.data.liveCheckout
+                  ? "Histórico de pagamentos"
+                  : "Histórico de pagamentos de teste"}
               </Button>
-              {showBillingHistory ? <BillingHistory /> : null}
+              {showBillingHistory ? (
+                <BillingHistory
+                  live={Boolean(subscription.data.liveCheckout)}
+                />
+              ) : null}
             </>
           ) : null}
         </>
@@ -137,11 +146,15 @@ const historyColumns: Column<ApiSchema<"BillingHistoryEntry">>[] = [
     key: "source",
     header: "Origem",
     cell: ({ source }) =>
-      source === "simulator" ? "Simulador local" : "Mercado Pago Teste",
+      source === "simulator"
+        ? "Simulador local"
+        : source === "mercado_pago"
+          ? "Mercado Pago"
+          : "Mercado Pago Teste",
   },
 ];
 
-function BillingHistory() {
+function BillingHistory({ live }: { live: boolean }) {
   const [page, setPage] = useState(1);
   const history = useResource<ApiSchema<"BillingHistoryPage">>(
     `/clinic/billing/history?page=${page}`,
@@ -150,13 +163,19 @@ function BillingHistory() {
   return (
     <section aria-label="Histórico de faturamento">
       <DataTable
-        caption="Pagamentos confirmados em teste"
+        caption={
+          live ? "Pagamentos confirmados" : "Pagamentos confirmados em teste"
+        }
         columns={historyColumns}
         rows={history.data?.entries}
         rowKey={({ checkoutId, competence }) => `${checkoutId}:${competence}`}
         loading={history.pending}
         error={history.error}
-        empty="Nenhum pagamento de teste confirmado."
+        empty={
+          live
+            ? "Nenhum pagamento confirmado."
+            : "Nenhum pagamento de teste confirmado."
+        }
       />
       {history.error ? (
         <Button variant="secondary" onClick={history.reload}>
@@ -276,7 +295,17 @@ function BillingProfileForm() {
   );
 }
 
-function TestCheckout({ cardForm }: { cardForm: boolean }) {
+function TestCheckout({
+  cardForm,
+  convertCoupon,
+  live,
+  onRefresh,
+}: {
+  cardForm: boolean;
+  convertCoupon: boolean;
+  live: boolean;
+  onRefresh(): void;
+}) {
   const offers = useResource<ApiSchema<"CheckoutOffers">>(
     "/clinic/billing/offers",
   );
@@ -284,6 +313,10 @@ function TestCheckout({ cardForm }: { cardForm: boolean }) {
   const [error, setError] = useState<Error>();
   const [busy, setBusy] = useState(false);
   const [confirmCancellation, setConfirmCancellation] = useState(false);
+  const [confirmUpgrade, setConfirmUpgrade] = useState(false);
+  const [upgradeBusy, setUpgradeBusy] = useState(false);
+  const [upgradeSite, setUpgradeSite] = useState(false);
+  const [upgrade, setUpgrade] = useState<ApiSchema<"PlanUpgradeView">>();
   const [cancelling, setCancelling] = useState(false);
   const [planCode, setPlanCode] = useState("solo");
   const [includeSite, setIncludeSite] = useState(false);
@@ -294,6 +327,9 @@ function TestCheckout({ cardForm }: { cardForm: boolean }) {
   );
   const siteAddon = offers.data?.addons?.find((item) => item.canCheckout);
   const siteMonthly = (siteAddon?.monthlyCents ?? 0) / 100;
+  const higherPlan = offers.data?.plans.find((plan) => plan.code === "clinic");
+  const canUpgradePlan = current?.plan === "solo" && Boolean(higherPlan);
+  const canAddSite = Boolean(siteAddon && !current?.siteMonthlyCents);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -308,6 +344,7 @@ function TestCheckout({ cardForm }: { cardForm: boolean }) {
         payerEmail: data.get("payerEmail"),
         offerVersion: offers.data.version,
         addons: data.getAll("addons"),
+        ...(convertCoupon ? { convertCoupon: true } : {}),
       });
       checkout.reload();
     } catch (cause) {
@@ -316,6 +353,30 @@ function TestCheckout({ cardForm }: { cardForm: boolean }) {
       );
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function upgradePlan(checkoutId: string) {
+    if (!offers.data) return;
+    setError(undefined);
+    setUpgradeBusy(true);
+    try {
+      setUpgrade(
+        await api<ApiSchema<"PlanUpgradeView">>(
+          "/clinic/billing/plan-upgrade",
+          "POST",
+          {
+            checkoutId,
+            offerVersion: offers.data.version,
+            ...(upgradeSite || !canUpgradePlan ? { includeSite: true } : {}),
+          },
+        ),
+      );
+      checkout.reload();
+    } catch (cause) {
+      setError(cause as Error);
+    } finally {
+      setUpgradeBusy(false);
     }
   }
 
@@ -338,25 +399,80 @@ function TestCheckout({ cardForm }: { cardForm: boolean }) {
   }
 
   return (
-    <section aria-label="Checkout de teste">
-      <h3>Checkout de teste</h3>
+    <section aria-label={live ? "Checkout da assinatura" : "Checkout de teste"}>
+      <h3>{live ? "Checkout da assinatura" : "Checkout de teste"}</h3>
       <Fault error={error ?? checkout.error ?? offers.error} />
       {offers.data?.addons?.length ? <AddonQuote offers={offers.data} /> : null}
       {checkout.pending || offers.pending ? <SkeletonText /> : null}
       {current?.siteMonthlyCents ? (
         <p>
-          Total de teste {money(current.amountCents / 100)}/mês, incluindo Site
-          por {money(current.siteMonthlyCents / 100)}/mês.
+          {live ? "Total" : "Total de teste"} {money(current.amountCents / 100)}
+          /mês, incluindo Site por {money(current.siteMonthlyCents / 100)}/mês.
         </p>
       ) : null}
       {current?.state === "approved" ? (
-        <p>Pagamento de teste aprovado.</p>
+        <p>{live ? "Pagamento aprovado." : "Pagamento de teste aprovado."}</p>
+      ) : null}
+      {current?.canManagePayment &&
+      higherPlan &&
+      (canUpgradePlan || canAddSite) ? (
+        <section aria-label="Upgrade de assinatura">
+          {confirmUpgrade ? (
+            <>
+              <p>
+                Plano Clínica{upgradeSite || !canUpgradePlan ? " + Site" : ""}{" "}
+                por{" "}
+                {money(
+                  higherPlan.monthlyBrl +
+                    (current.siteMonthlyCents ?? 0) / 100 +
+                    (upgradeSite || !canUpgradePlan ? siteMonthly : 0),
+                )}{" "}
+                por mês. A mudança vale após a confirmação do pagamento no novo
+                valor.
+              </p>
+              {canAddSite && canUpgradePlan && !upgrade ? (
+                <Checkbox
+                  label="Incluir o adicional Site"
+                  checked={upgradeSite}
+                  onChange={(event) => setUpgradeSite(event.target.checked)}
+                />
+              ) : null}
+              {upgrade?.state === "scheduled" ? (
+                <p role="status">
+                  Upgrade agendado para o próximo pagamento confirmado.
+                </p>
+              ) : (
+                <Button
+                  loading={upgradeBusy}
+                  onClick={() => void upgradePlan(current.id)}
+                >
+                  {upgrade?.state === "review"
+                    ? "Verificar upgrade"
+                    : "Confirmar upgrade"}
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                onClick={() => setConfirmUpgrade(false)}
+              >
+                Voltar
+              </Button>
+            </>
+          ) : (
+            <Button variant="secondary" onClick={() => setConfirmUpgrade(true)}>
+              {canUpgradePlan
+                ? "Fazer upgrade para Clínica"
+                : "Incluir adicional Site"}
+            </Button>
+          )}
+        </section>
       ) : null}
       {current?.canManagePayment ? (
         <section aria-label="Meio de pagamento da assinatura">
           <p>
-            No Mercado Pago, entre com a conta de comprador de teste. Em
-            Assinaturas, abra o Modo Clínica e escolha Meio de pagamento →
+            No Mercado Pago, entre com{" "}
+            {live ? "a conta do comprador." : "a conta de comprador de teste."}{" "}
+            Em Assinaturas, abra o Modo Clínica e escolha Meio de pagamento →
             Alterar. Confira o resultado no Mercado Pago.
           </p>
           <a
@@ -370,10 +486,14 @@ function TestCheckout({ cardForm }: { cardForm: boolean }) {
         </section>
       ) : null}
       {current?.state === "rejected" ? (
-        <p>Pagamento de teste recusado.</p>
+        <p>{live ? "Pagamento recusado." : "Pagamento de teste recusado."}</p>
       ) : null}
       {current?.state === "cancelled" ? (
-        <p>Assinatura de teste cancelada no Mercado Pago.</p>
+        <p>
+          {live
+            ? "Assinatura cancelada no Mercado Pago."
+            : "Assinatura de teste cancelada no Mercado Pago."}
+        </p>
       ) : null}
       {current?.state === "pending" ? (
         <>
@@ -383,7 +503,13 @@ function TestCheckout({ cardForm }: { cardForm: boolean }) {
               Abrir Mercado Pago
             </a>
           ) : null}
-          <Button variant="secondary" onClick={checkout.reload}>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              checkout.reload();
+              if (convertCoupon) onRefresh();
+            }}
+          >
             Atualizar status
           </Button>
         </>
@@ -454,7 +580,12 @@ function TestCheckout({ cardForm }: { cardForm: boolean }) {
       (!current ||
         current.state === "rejected" ||
         current.state === "cancelled") ? (
-        <form aria-label="Iniciar teste de assinatura" onSubmit={submit}>
+        <form
+          aria-label={
+            live ? "Contratar assinatura" : "Iniciar teste de assinatura"
+          }
+          onSubmit={submit}
+        >
           <Field label="Plano" required>
             {(control) => (
               <Select
@@ -488,7 +619,7 @@ function TestCheckout({ cardForm }: { cardForm: boolean }) {
             />
           ) : null}
           <output aria-live="polite">
-            Total mensal de teste{" "}
+            {live ? "Total mensal" : "Total mensal de teste"}{" "}
             {money(selectedPlan.monthlyBrl + (includeSite ? siteMonthly : 0))}.
           </output>
           {cardForm ? (

@@ -20,7 +20,11 @@ export async function proxy(request: NextRequest) {
   const host = configuredHost ?? (site ? candidate : null);
 
   const cardForm =
-    authority === "dev.modoclinica.com" && !host && path === "/acessos/cartao";
+    (authority === "dev.modoclinica.com" ||
+      (authority === "modoclinica.com" &&
+        process.env.MODO_ENABLE_LIVE_CHECKOUT === "1")) &&
+    !host &&
+    path === "/acessos/cartao";
   const policy = [
     "default-src 'none'",
     "script-src 'self' 'nonce-" +

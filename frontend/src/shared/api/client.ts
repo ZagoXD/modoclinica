@@ -52,12 +52,19 @@ export async function api<T>(
   body?: unknown,
   signal?: AbortSignal,
 ): Promise<T> {
+  const multipart = body instanceof FormData;
   const response = await fetch("/api/v1" + route, {
     method,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: multipart
+      ? body
+      : body === undefined
+        ? undefined
+        : JSON.stringify(body),
     headers: {
       Accept: "application/json",
-      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...(body === undefined || multipart
+        ? {}
+        : { "Content-Type": "application/json" }),
       ...(method === "GET" ? {} : { "X-Odonto-Request": "1" }),
     },
     credentials: "same-origin",

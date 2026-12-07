@@ -21,6 +21,31 @@ const meta = preview.meta({
   args: { editable: true },
 });
 
+export const CupomVeCotacaoMasCompraExigeAssinatura = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(route, () => HttpResponse.json([offer])),
+      http.post(route + "/" + offer.id + "/accept", () =>
+        HttpResponse.json(
+          {
+            code: "billing_upgrade_required",
+            title: "Assine para contratar a linha.",
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Aceitar cotação da linha" }),
+    );
+    await expect(
+      await canvas.findByRole("link", { name: "Ver planos e assinatura" }),
+    ).toHaveAttribute("href", "/painel#assinatura");
+  },
+});
+
 export const SolicitarEAceitar = meta.story({
   beforeEach: ({ msw }) => {
     let readFailed = true;

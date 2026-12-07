@@ -52,8 +52,18 @@ export function CardPayment({
       addons: addon ? ["site"] : [],
       version: offers.data?.version ?? 0,
       amountCents,
+      convertCoupon: Boolean(subscription.data?.state?.accessCoupon),
+      live: Boolean(subscription.data?.liveCheckout),
     }),
-    [addon, amountCents, offers.data?.version, plan, selectedPlan],
+    [
+      addon,
+      amountCents,
+      offers.data?.version,
+      plan,
+      selectedPlan,
+      subscription.data?.state?.accessCoupon,
+      subscription.data?.liveCheckout,
+    ],
   );
   const createCardForm = useMemo(() => {
     if (!sdkReady || !key || !window.MercadoPago) return undefined;

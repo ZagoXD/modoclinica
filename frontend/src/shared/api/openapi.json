@@ -218,6 +218,55 @@
         }
       }
     },
+    "/api/v1/clinic/billing/plan-upgrade": {
+      "get": {
+        "tags": [
+          "PlanUpgrades"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanUpgradeView"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "PlanUpgrades"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanUpgradeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanUpgradeView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/clinic/billing/offers": {
       "get": {
         "tags": [
@@ -3917,6 +3966,104 @@
         }
       }
     },
+    "/api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/commercial-quote": {
+      "post": {
+        "tags": [
+          "PhoneLineOrders"
+        ],
+        "parameters": [
+          {
+            "name": "clinicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LineCommercialQuote"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineOrder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/purchase": {
+      "post": {
+        "tags": [
+          "PhoneLineOrders"
+        ],
+        "parameters": [
+          {
+            "name": "clinicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinePurchase"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineOrder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/quote": {
       "post": {
         "tags": [
@@ -4290,6 +4437,137 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/clinic/whatsapp/line-orders/{id}/regulatory": {
+      "get": {
+        "tags": [
+          "LineRegulatorySubmissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegulatoryView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "LineRegulatorySubmissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/LineRegulatoryUpload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegulatoryView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/clinic/whatsapp/line-orders/{id}/regulatory/requirements": {
+      "get": {
+        "tags": [
+          "LineRegulatorySubmissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DocumentRequirement"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/clinic/whatsapp/line-orders/{id}/regulatory/refresh": {
+      "post": {
+        "tags": [
+          "LineRegulatorySubmissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegulatoryView"
+                }
+              }
+            }
           }
         }
       }
@@ -5455,6 +5733,12 @@
               "null",
               "string"
             ]
+          },
+          "convertCoupon": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -6508,6 +6792,50 @@
           }
         }
       },
+      "DocumentOption": {
+        "required": [
+          "type",
+          "label",
+          "fields"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "DocumentRequirement": {
+        "required": [
+          "key",
+          "label",
+          "options"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentOption"
+            }
+          }
+        }
+      },
       "DomainExitCompletion": {
         "required": [
           "registrarReference"
@@ -6864,6 +7192,10 @@
           }
         }
       },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
+      },
       "InsurancePlan": {
         "required": [
           "id",
@@ -7071,6 +7403,38 @@
           }
         }
       },
+      "LineCommercialQuote": {
+        "required": [
+          "number",
+          "monthlyCents",
+          "setupCents"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "monthlyCents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "setupCents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "LineInput": {
         "required": [
           "amount",
@@ -7179,6 +7543,12 @@
               "null",
               "string"
             ]
+          },
+          "quotedNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -7213,6 +7583,105 @@
             "type": [
               "null",
               "string"
+            ]
+          }
+        }
+      },
+      "LinePurchase": {
+        "required": [
+          "offerVersion",
+          "maximumMonthlyCents",
+          "maximumSetupCents"
+        ],
+        "type": "object",
+        "properties": {
+          "offerVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "maximumMonthlyCents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "maximumSetupCents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "LineRegulatoryUpload": {
+        "required": [
+          "legalName",
+          "email",
+          "taxId",
+          "street",
+          "city",
+          "state",
+          "postal",
+          "consent",
+          "type0",
+          "document0",
+          "type1",
+          "document1"
+        ],
+        "type": "object",
+        "properties": {
+          "legalName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "taxId": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "postal": {
+            "type": "string"
+          },
+          "consent": {
+            "type": "string"
+          },
+          "type0": {
+            "type": "string"
+          },
+          "document0": {
+            "$ref": "#/components/schemas/IFormFile"
+          },
+          "type1": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "document1": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/IFormFile"
+              }
             ]
           }
         }
@@ -7769,6 +8238,87 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "PlanUpgradeInput": {
+        "required": [
+          "checkoutId",
+          "offerVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "checkoutId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offerVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "plan": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "includeSite": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "PlanUpgradeView": {
+        "required": [
+          "checkoutId",
+          "plan",
+          "offerVersion",
+          "amountCents",
+          "siteMonthlyCents",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "checkoutId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "offerVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "amountCents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "siteMonthlyCents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "state": {
+            "type": "string"
           }
         }
       },
@@ -8503,6 +9053,29 @@
           }
         }
       },
+      "RegulatoryView": {
+        "required": [
+          "enabled",
+          "state",
+          "validUntil"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string"
+          },
+          "validUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "Responsible": {
         "required": [
           "id",
@@ -8880,6 +9453,12 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "liveCheckout": {
+            "type": [
+              "null",
+              "boolean"
             ]
           }
         }
@@ -9383,6 +9962,9 @@
       "name": "BillingHistory"
     },
     {
+      "name": "PlanUpgrades"
+    },
+    {
       "name": "Checkout"
     },
     {
@@ -9450,6 +10032,9 @@
     },
     {
       "name": "AccountLinkEndpoints"
+    },
+    {
+      "name": "LineRegulatorySubmissions"
     },
     {
       "name": "WhatsAppSenderLinks"

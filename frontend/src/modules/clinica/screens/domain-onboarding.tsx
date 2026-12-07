@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Button,
   Card,
@@ -22,6 +23,8 @@ const descriptions: Record<string, string> = {
     "Aguardando o apontamento DNS e o certificado HTTPS da Cloudflare.",
   awaiting_edge:
     "Posse confirmada. Aguardando a validação do endereço e do HTTPS pela operação.",
+  upgrade_required:
+    "A preparação do domínio foi concluída. Assine um plano para vincular.",
   awaiting_quote:
     "Solicitação de registro recebida. A operação vai verificar disponibilidade, preço e titularidade.",
   linked:
@@ -34,7 +37,7 @@ export function DomainOnboarding({ editable }: { editable: boolean }) {
   const [mode, setMode] = useState("connect");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error>();
-  const request = current.data;
+  const { data: request, reload } = current;
   const needsSetup =
     request?.state !== "expired" && request?.state !== "linked";
 
@@ -51,7 +54,7 @@ export function DomainOnboarding({ editable }: { editable: boolean }) {
       void api(path + "/verify", "POST", undefined, controller.signal)
         .then(() => {
           setError(undefined);
-          current.reload();
+          reload();
         })
         .catch((cause: Error) => {
           if (!controller.signal.aborted) setError(cause);
@@ -61,7 +64,7 @@ export function DomainOnboarding({ editable }: { editable: boolean }) {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [editable, request, current.reload]);
+  }, [editable, request, reload]);
 
   async function change(action: () => Promise<unknown>) {
     setBusy(true);
@@ -103,6 +106,9 @@ export function DomainOnboarding({ editable }: { editable: boolean }) {
         <section aria-label="Solicitação de domínio">
           <h3>{request.hostname}</h3>
           <p role="status">{descriptions[request.state]}</p>
+          {request.state === "upgrade_required" ? (
+            <Link href="/painel#assinatura">Ver planos e assinatura</Link>
+          ) : null}
           {request.mode === "register" && request.state === "awaiting_quote" ? (
             <p>
               Se preferir registrar no seu próprio nome e gerenciar a renovação,

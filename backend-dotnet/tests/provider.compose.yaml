@@ -7,6 +7,11 @@ services:
       Cloudflare__SaasZoneId: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
       Cloudflare__ApiToken: fixture-cloudflare-token
       Cloudflare__CnameTarget: sites-dev.modoclinica.com
+      TwilioRegulatory__UseLocalFixture: "true"
+      TwilioRegulatory__Clinics__10000000000040008000000000000002__AccountSid: AC11111111111111111111111111111111
+      TwilioRegulatory__Clinics__10000000000040008000000000000002__AuthToken: fixture-regulatory
+      TwilioRegulatory__Clinics__10000000000040008000000000000002__PurchasesEnabled: "true"
+      TwilioRegulatory__Clinics__10000000000040008000000000000002__MaximumProviderMonthlyUsd: "5"
       Billing__CheckoutMode: test
       Billing__UseLocalProviderFixture: "true"
       Billing__TestSellerId: "7"

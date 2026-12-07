@@ -18,7 +18,13 @@ const states: Record<string, string> = {
   detached: "Remetente desvinculado",
 };
 
-export function WhatsAppSenderLink({ editable }: { editable: boolean }) {
+export function WhatsAppSenderLink({
+  editable,
+  requiresUpgrade = false,
+}: {
+  editable: boolean;
+  requiresUpgrade?: boolean;
+}) {
   const links = useResource<ApiSchema<"SenderLink">[]>(endpoint);
   const current = links.data?.[0];
   const canRequest =
@@ -46,7 +52,7 @@ export function WhatsAppSenderLink({ editable }: { editable: boolean }) {
 
   return (
     <Card title="Vincular número existente ao WhatsApp">
-      <p>Simulação de solicitação, verificação e aprovação pela operação.</p>
+      <p>A operação verifica a titularidade antes de concluir o vínculo.</p>
       {links.pending ? <Wait>Carregando vínculo do WhatsApp…</Wait> : null}
       <Fault error={links.error ?? detachError} />
       {links.error ? (
@@ -58,6 +64,12 @@ export function WhatsAppSenderLink({ editable }: { editable: boolean }) {
         <>
           <p>{current.sender}</p>
           <p role="status">{states[current.state]}</p>
+          {requiresUpgrade && !canRequest ? (
+            <p>
+              Para concluir o vínculo,{" "}
+              <a href="/painel#assinatura">assine um plano</a>.
+            </p>
+          ) : null}
           {editable && !canRequest ? (
             <Button
               variant="secondary"

@@ -20,6 +20,25 @@ const domain = {
   expiresAt: "2027-01-01T15:00:00Z",
 };
 
+export const CupomPermitePrepararDominio = meta.story({
+  args: { editable: true },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(path, () =>
+        HttpResponse.json({ ...domain, state: "upgrade_required" }),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(/A preparação do domínio foi concluída/),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("link", { name: "Ver planos e assinatura" }),
+    ).toHaveAttribute("href", "/painel#assinatura");
+  },
+});
+
 export const DNSExistenteComFalhaERecuperacao = meta.story({
   args: { editable: true },
   beforeEach: ({ msw }) => {
