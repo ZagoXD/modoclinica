@@ -128,18 +128,31 @@ export const Edicao = meta.story({
   play: async ({ canvas }) => {
     for (const { title, singular, row } of items) {
       const region = within(canvas.getByRole("region", { name: title }));
+      // O cadastro abre em um modal limpo; fechar sem alterações não pergunta.
       await userEvent.click(
         await region.findByRole("button", { name: "Adicionar " + singular }),
       );
-      await expect(region.getByLabelText(/^Nome$/)).toHaveValue("");
+      const creation = within(
+        await region.findByRole("dialog", { name: "Adicionar " + singular }),
+      );
+      await expect(creation.getByLabelText(/^Nome$/)).toHaveValue("");
+      await userEvent.click(creation.getByRole("button", { name: "Fechar" }));
+      await waitFor(() =>
+        expect(
+          region.queryByRole("dialog", { name: "Adicionar " + singular }),
+        ).toBeNull(),
+      );
       await userEvent.click(
         await region.findByRole("button", { name: row.name }),
       );
       await expect(region.getByLabelText(/^Nome$/)).toHaveValue(row.name);
       if (title === "Convênios") {
-        await within(region.getByLabelText("Operadora")).findByRole("option", {
-          name: "Operadora QA revisado",
-        });
+        // A operadora renomeada acima já aparece na escolha do convênio.
+        await waitFor(() =>
+          expect(region.getByLabelText("Operadora")).toHaveValue(
+            "Operadora QA revisado",
+          ),
+        );
       }
       await userEvent.clear(region.getByLabelText(/^Nome$/));
       await userEvent.type(
@@ -163,9 +176,9 @@ export const Edicao = meta.story({
       await lines.findByText(/Procedimento · .*70,00/),
     ).toBeVisible();
     await expect(lines.getByText(/50 min/)).toBeVisible();
-    await userEvent.selectOptions(
-      lines.getByLabelText("Procedimento da tarifa"),
-      "procedimento-qa",
+    await userEvent.click(lines.getByLabelText("Procedimento da tarifa"));
+    await userEvent.click(
+      await lines.findByRole("option", { name: "Avaliação QA revisado" }),
     );
     await userEvent.type(lines.getByLabelText("Valor em reais"), "0");
     await userEvent.click(lines.getByRole("button", { name: "Salvar tarifa" }));

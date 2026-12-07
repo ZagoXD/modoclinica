@@ -39,6 +39,10 @@ Este inventário fixa o escopo da API do piloto a partir do OpenAPI do commit `3
 | EQ-17 | `PUT /api/v1/dentists/{id}/units/{unitId}` | QT-06 | OD1-13, OD1-14 | F03, F04 / W06, W07 / CL-01 |
 | EQ-18 | `PUT /api/v1/dentists/{id}/units/{unitId}/hours/{weekday}` | QT-06 | OD1-13, OD1-14 | F03, F04 / W06, W07 / CL-01 |
 | EQ-19 | `POST /api/v1/dentists/{id}/invite` | QT-06 | OD1-13, OD1-14 | F03, F04 / W06, W07 / CL-01 |
+| EQ-20 | `PUT /api/v1/dentists/{id}/units/{unitId}/hours` | QT-06 | OD1-13, OD1-14 | F03, F04 / W06, W07 / CL-01 |
+| EQ-21 | `DELETE /api/v1/dentists/{id}/units/{unitId}/hours/{weekday}` | QT-06 | OD1-13, OD1-14 | F03, F04 / W06, W07 / CL-01 |
+| EQ-22 | `PUT /api/v1/units/{id}/hours` | QT-06 | OD1-13, OD1-14 | F03, F04 / W06, W07 / CL-01 |
+| EQ-23 | `GET /api/v1/units/{id}/dentists` | QT-06 | OD1-13, OD1-14 | F03, F04 / W06, W07 / CL-01 |
 | PC-01 | `GET /api/v1/insurers` | QT-08 | OD1-15, OD1-17 | F03, F06 / W06 / CL-04–07 |
 | PC-02 | `POST /api/v1/insurers` | QT-08 | OD1-15, OD1-17 | F03, F06 / W06 / CL-04–07 |
 | PC-03 | `GET /api/v1/insurance-plans` | QT-08 | OD1-15, OD1-17 | F03, F06 / W06 / CL-04–07 |
@@ -141,6 +145,7 @@ Os testes HTTP de autorização usam os IDs da tabela com os sufixos `requires_s
 | CL-02, CL-03, PA-02, PA-09 | Ativação, entrada inválida, corrida de CPF por dentista e concessão de notas na sessão existente | `python backend-dotnet/tests/run_stack.py http -v contract_clinic` |
 | CL-07, PC-06, AG-01 | Limites de preço e duração, recotação, permanência do valor na reserva e fechamento excepcional | `python backend-dotnet/tests/run_stack.py http -v contract_clinic` |
 | GV-07, GV-11 | Expiração de exportação, mínimo de dados no suporte e revogação | `python backend-dotnet/tests/run_stack.py http -v contract_clinic` |
+| EQ-20–EQ-23, AG-01 | Semana da unidade e do dentista, pausas, limite ao funcionamento da unidade, remoção de um dia e motivo do dia sem horário | `python backend-dotnet/tests/run_stack.py http -v contract_week` |
 | OP-01 | Inventário de migrações, atualização de um banco anterior, rollback e reexecução | `python backend-dotnet/tests/run_stack.py http -v contract_operation` |
 | CM-03, CM-04, CM-07, CL-04 | Fronteiras da carência, rollback do provisionamento, interesse protegido e histórico do convênio preservado | `python backend-dotnet/tests/run_stack.py http -v contract_pilot` |
 | CP-01–CP-17, OP-05 | Componentes no Chromium com axe, regras do cliente e gate de 95% do frontend, total e nas linhas alteradas | `npm --prefix frontend run test:coverage` |

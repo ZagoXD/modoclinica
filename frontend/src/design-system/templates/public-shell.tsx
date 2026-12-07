@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BrandMark } from "../atoms";
+import { ThemeToggle } from "../molecules";
 
 export function PublicShell({ children }: { children: ReactNode }) {
   return (
@@ -9,13 +11,14 @@ export function PublicShell({ children }: { children: ReactNode }) {
       <header className="top">
         <div className="frame top-row">
           <Link className="brand" href="/">
-            Modo Clínica
+            <BrandMark />
           </Link>
           <nav aria-label="Site">
             <Link href="/#produto">Produto</Link>
             <Link href="/#planos">Planos</Link>
             <Link href="/#faq">Perguntas</Link>
-            <Link className="btn btn-secondary" href="/login">
+            <ThemeToggle />
+            <Link className="btn btn-primary btn-sm" href="/login">
               Acessar
             </Link>
           </nav>
@@ -26,7 +29,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
       </main>
       <footer className="frame footer">
         <Link className="brand" href="/">
-          Modo Clínica
+          <BrandMark />
         </Link>
         <nav aria-label="Rodapé">
           <Link href="/privacidade">Privacidade</Link>

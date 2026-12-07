@@ -5,6 +5,7 @@ import {
   expect,
   test,
   type APIRequestContext,
+  type Locator,
   type Page,
   type TestInfo,
 } from "@playwright/test";
@@ -112,6 +113,21 @@ async function mailLink(
     )
     .toBe(true);
   return link;
+}
+
+/** Escolha única: abre o campo com busca e escolhe a opção pelo nome. */
+async function choose(
+  scope: Page | Locator,
+  label: string,
+  option: string | { index: number },
+) {
+  await scope.getByLabel(label, { exact: true }).click();
+  const options = scope.getByRole("option");
+  await (
+    typeof option === "string"
+      ? options.filter({ hasText: new RegExp("^" + option + "$") })
+      : options.nth(option.index)
+  ).click();
 }
 
 function futureWeekday(weekday: number, weeks = 1) {
@@ -262,16 +278,19 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   const suffix = Date.now().toString(36);
   const email = "admin-" + suffix + "@aceite.example.test";
   const clinic = "Clínica Navegador " + suffix;
-  await page.getByLabel("Nome da nova clínica").fill(clinic);
-  await page.getByLabel("Identificador da clínica").fill("aceite-" + suffix);
-  await page.getByLabel("Plano da nova clínica").selectOption("solo");
-  await page
+  await page.getByRole("button", { name: "Nova clínica" }).click();
+  const newClinic = page.getByRole("dialog", { name: "Nova clínica" });
+  await newClinic.getByLabel("Nome da nova clínica").fill(clinic);
+  await newClinic
+    .getByLabel("Identificador da clínica")
+    .fill("aceite-" + suffix);
+  await choose(newClinic, "Plano da nova clínica", "Solo");
+  await newClinic
     .getByLabel("Nome do administrador")
     .fill("Administração de Aceite");
-  await page.getByLabel("E-mail do administrador").fill(email);
-  await page
-    .getByRole("button", { name: "Criar clínica e convidar administrador" })
-    .click();
+  await newClinic.getByLabel("E-mail do administrador").fill(email);
+  await newClinic.getByRole("button", { name: "Adicionar clínica" }).click();
+  await expect(newClinic).toHaveCount(0);
   await expect(
     page
       .getByRole("region", { name: "Clínicas do piloto" })
@@ -289,10 +308,11 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   await expect(admin.getByText(/Senha definida/)).toBeVisible();
   await signIn(admin, email, testPassword, true);
 
-  const clinicId = await page
-    .getByLabel("Clínica da simulação")
-    .getByRole("option", { name: clinic, exact: true })
-    .getAttribute("value");
+  const pilotClinics = (await (
+    await page.request.get("/api/v1/operations/clinics")
+  ).json()) as { id: string; name: string }[];
+  const clinicId = pilotClinics.find(({ name }) => name === clinic)?.id;
+  expect(clinicId).toBeTruthy();
   const hostname = "site-" + suffix + ".example.test";
   const sitePath = "/api/v1/operations/clinics/" + clinicId + "/site";
   const quoteId = randomUUID();
@@ -309,7 +329,7 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
     },
   });
   expect(offer.status()).toBe(200);
-  await admin.goto("/configuracoes");
+  await admin.goto("/configuracoes/whatsapp");
   const dedicated = admin.getByRole("region", {
     name: "Linha dedicada",
   });
@@ -450,54 +470,53 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   await expect(site.getByLabel("Nome público")).toHaveValue("Site de Aceite");
 
   await admin.getByRole("link", { name: "Configurações" }).click();
+  await admin.getByRole("link", { name: /^Unidades/ }).click();
   await admin.getByRole("button", { name: "Adicionar unidade" }).click();
-  const unit = admin.getByRole("region", { name: "Unidades", exact: true });
-  await unit.getByLabel("Código da unidade").fill("CENTRO");
-  await unit.getByLabel("Nome da unidade").fill("Unidade Centro");
-  await unit.getByLabel("Endereço", { exact: true }).fill("Rua de Aceite 10");
-  await unit.getByLabel("Cidade", { exact: true }).fill("São Paulo");
-  await unit.getByLabel("UF", { exact: true }).fill("SP");
-  await unit.getByRole("button", { name: "Salvar", exact: true }).click();
+  const newUnit = admin.getByRole("dialog", { name: "Adicionar unidade" });
+  await newUnit.getByLabel("Código da unidade").fill("CENTRO");
+  await newUnit.getByLabel("Nome da unidade").fill("Unidade Centro");
+  await newUnit
+    .getByLabel("Endereço", { exact: true })
+    .fill("Rua de Aceite 10");
+  await newUnit.getByLabel("Cidade", { exact: true }).fill("São Paulo");
+  await newUnit.getByLabel("UF", { exact: true }).fill("SP");
+  await newUnit.getByRole("button", { name: "Adicionar unidade" }).click();
+  await expect(admin).toHaveURL(/\/configuracoes\/unidades\/[0-9a-f-]{36}$/);
+  const unitPage = admin.url();
+  await admin.getByRole("button", { name: "Editar funcionamento" }).click();
+  const opening = admin.getByRole("dialog", {
+    name: "Funcionamento de Unidade Centro",
+  });
+  await opening.getByRole("checkbox", { name: "Segunda" }).check();
+  await opening.getByLabel("Início na segunda").fill("08:00");
+  await opening.getByLabel("Fim na segunda").fill("17:00");
+  await opening.getByRole("button", { name: "Salvar funcionamento" }).click();
+  await expect(opening).toHaveCount(0);
   await expect(
-    unit.getByRole("heading", { name: "Expediente de Unidade Centro" }),
+    admin
+      .getByRole("list", { name: "Funcionamento semanal" })
+      .getByRole("listitem", { name: "Segunda, 08:00 às 17:00" }),
   ).toBeVisible();
-  const weekly = unit.getByRole("form", { name: "Expediente semanal" });
-  await weekly.getByLabel("Dia da semana").selectOption("1");
-  await weekly.getByLabel("Abre").fill("08:00");
-  await weekly.getByLabel("Fecha").fill("17:00");
-  await weekly.getByRole("button", { name: "Salvar expediente" }).click();
-  await expect(unit.getByText(/Segunda · 08:00/)).toBeVisible();
   await captureThemes(admin, testInfo, "clinica");
 
   await admin.getByRole("link", { name: "Equipe", exact: true }).click();
   await admin.getByRole("button", { name: "Adicionar dentista" }).click();
-  await admin.getByLabel("Nome do dentista").fill("Dentista sem Login");
-  await admin.getByLabel("Número do CRO").fill("912345");
-  await admin.getByLabel("UF do CRO").fill("SP");
-  await admin.getByRole("button", { name: "Salvar", exact: true }).click();
+  const newDentist = admin.getByRole("dialog", { name: "Adicionar dentista" });
+  await newDentist.getByLabel("Nome do dentista").fill("Dentista sem Login");
+  await newDentist.getByLabel("Número do CRO").fill("912345");
+  await newDentist.getByLabel("UF do CRO").fill("SP");
+  await newDentist.getByRole("button", { name: "Adicionar dentista" }).click();
   await expect(
     admin.getByRole("heading", {
-      name: "Vínculos e horários de Dentista sem Login",
+      name: "Unidades e expediente de Dentista sem Login",
     }),
   ).toBeVisible();
-  await admin
-    .getByLabel("Unidade do dentista")
-    .selectOption({ label: "Unidade Centro" });
+  await choose(admin, "Unidade do dentista", "Unidade Centro");
   await admin.getByRole("button", { name: "Vincular unidade" }).click();
-  const dentistHours = admin.getByRole("form", {
-    name: "Horário do dentista",
-  });
-  await dentistHours
-    .getByLabel("Unidade do horário")
-    .selectOption({ label: "Unidade Centro" });
-  await dentistHours.getByLabel("Dia do horário").selectOption("1");
-  await dentistHours.getByLabel("Abre").fill("08:00");
-  await dentistHours.getByLabel("Fecha").fill("17:00");
-  await dentistHours
-    .getByRole("button", { name: "Salvar horário do dentista" })
-    .click();
-  await expect(admin.getByText(/Segunda · 08:00/)).toBeVisible();
-  await admin.getByLabel("Situação do dentista").selectOption("active");
+  await expect(
+    admin.getByRole("link", { name: "Editar na unidade" }),
+  ).toBeVisible();
+  await choose(admin, "Situação do dentista", "Ativo");
   await admin
     .getByRole("button", { name: "Salvar dentista", exact: true })
     .click();
@@ -507,18 +526,45 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   await expect(dentistRow.getByText("Ativo", { exact: true })).toBeVisible();
   await captureThemes(admin, testInfo, "equipe");
 
+  // O expediente do dentista é definido na unidade, dentro do funcionamento.
+  await admin.getByRole("link", { name: "Editar na unidade" }).click();
+  await expect(admin).toHaveURL(unitPage);
+  await admin
+    .getByRole("button", { name: "Editar expediente de Dentista sem Login" })
+    .click();
+  const dentistWeek = admin.getByRole("dialog", {
+    name: "Expediente de Dentista sem Login",
+  });
+  await dentistWeek.getByRole("checkbox", { name: "Segunda" }).check();
+  await dentistWeek.getByLabel("Início na segunda").fill("08:00");
+  await dentistWeek.getByLabel("Fim na segunda").fill("17:00");
+  await dentistWeek.getByRole("button", { name: "Salvar expediente" }).click();
+  await expect(dentistWeek).toHaveCount(0);
+  await expect(
+    admin
+      .getByRole("row", { name: /Dentista sem Login/ })
+      .getByText("08:00–17:00"),
+  ).toBeVisible();
+
   await admin.getByRole("link", { name: "Catálogo" }).click();
-  await admin.getByRole("button", { name: "Adicionar procedimento" }).click();
   const procedures = admin.getByRole("region", {
     name: "Procedimentos",
     exact: true,
   });
   await procedures
+    .getByRole("button", { name: "Adicionar procedimento" })
+    .click();
+  const newProcedure = admin.getByRole("dialog", {
+    name: "Adicionar procedimento",
+  });
+  await newProcedure
     .getByLabel("Nome", { exact: true })
     .fill("Consulta de Aceite");
-  await procedures.getByLabel("Código", { exact: true }).fill("AC-1");
-  await procedures.getByLabel("Preço-base (R$)").fill("150");
-  await procedures.getByRole("button", { name: "Salvar", exact: true }).click();
+  await newProcedure.getByLabel("Código", { exact: true }).fill("AC-1");
+  await newProcedure.getByLabel("Preço-base (R$)").fill("150");
+  await newProcedure
+    .getByRole("button", { name: "Adicionar procedimento" })
+    .click();
   await expect(
     procedures.getByRole("button", { name: "Consulta de Aceite" }),
   ).toBeVisible();
@@ -526,37 +572,29 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
 
   await admin.getByRole("link", { name: "Pacientes" }).click();
   await admin.getByRole("button", { name: "Adicionar paciente" }).click();
-  await admin
-    .getByLabel("Dentista do paciente")
-    .selectOption({ label: "Dentista sem Login" });
-  await admin.getByLabel("Nome do paciente").fill("Paciente Navegador");
-  await admin.getByLabel("Telefone do paciente").fill("11999998888");
-  await admin.getByLabel("Situação do paciente").selectOption("active");
-  await admin.getByRole("button", { name: "Cadastrar paciente" }).click();
+  const newPatient = admin.getByRole("dialog", { name: "Novo paciente" });
+  await choose(newPatient, "Dentista do paciente", "Dentista sem Login");
+  await newPatient.getByLabel("Nome do paciente").fill("Paciente Navegador");
+  await newPatient.getByLabel("Telefone do paciente").fill("11999998888");
+  await choose(newPatient, "Situação do paciente", "Ativo");
+  await newPatient.getByRole("button", { name: "Adicionar paciente" }).click();
   await expect(admin.getByText("Paciente salvo.")).toBeVisible();
 
   await admin.getByRole("link", { name: "Agenda", exact: true }).click();
   const day = futureWeekday(1);
   await admin.getByLabel("Dia da agenda").fill(day);
-  const booking = admin.getByRole("region", { name: "Nova consulta" });
-  await booking
-    .getByLabel("Dentista da consulta")
-    .selectOption({ label: "Dentista sem Login" });
-  await booking
-    .getByLabel("Paciente da consulta")
-    .selectOption({ label: "Paciente Navegador" });
-  await booking
-    .getByLabel("Unidade da consulta")
-    .selectOption({ label: "Unidade Centro" });
-  await booking
-    .getByLabel("Procedimento da consulta")
-    .selectOption({ label: "Consulta de Aceite" });
-  await booking.getByLabel("Modalidade").selectOption("private");
+  await admin.getByRole("button", { name: "Nova consulta" }).click();
+  const booking = admin.getByRole("dialog", { name: "Nova consulta" });
+  await choose(booking, "Dentista da consulta", "Dentista sem Login");
+  await choose(booking, "Paciente da consulta", "Paciente Navegador");
+  await choose(booking, "Unidade da consulta", "Unidade Centro");
+  await choose(booking, "Procedimento da consulta", "Consulta de Aceite");
+  await choose(booking, "Modalidade", "Particular");
   await booking
     .getByRole("button", { name: "Consultar horários e preço" })
     .click();
   await expect(booking.getByText(/150,00/)).toBeVisible();
-  await booking.getByLabel("Horário disponível").selectOption({ index: 1 });
+  await choose(booking, "Horário disponível", { index: 1 });
   await booking.getByRole("button", { name: "Reservar consulta" }).click();
   await expect(
     admin.getByRole("heading", { name: "Consulta de Paciente Navegador" }),
@@ -568,18 +606,23 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   await detail
     .getByRole("button", { name: "Consultar horários e preço" })
     .click();
-  await detail.getByLabel("Horário disponível").selectOption({ index: 1 });
+  await choose(detail, "Horário disponível", { index: 1 });
   await detail.getByRole("button", { name: "Confirmar alteração" }).click();
   await expect(detail.getByText("Dados anteriores e novos")).toHaveCount(2);
-  await detail.getByLabel("Ação da consulta").selectOption("confirm");
+  await choose(detail, "Ação da consulta", "Confirmar");
   await detail.getByRole("button", { name: "Aplicar ação" }).click();
   await expect(detail.getByText("Confirmada", { exact: true })).toBeVisible();
   await captureThemes(admin, testInfo, "agenda");
 
   await admin.getByRole("link", { name: "Visão geral", exact: true }).click();
   const notifications = admin.getByRole("region", { name: "Notificações" });
-  await expect(notifications.getByText(/^Consulta confirmada ·/)).toBeVisible();
-  await expect(notifications.getByText(/^Consulta agendada ·/)).toBeVisible();
+  // Cada aviso mostra o tipo em destaque e a data logo abaixo.
+  for (const kind of ["Consulta confirmada", "Consulta agendada"])
+    await expect(
+      notifications.getByRole("listitem").filter({
+        has: admin.getByText(kind, { exact: true }),
+      }),
+    ).toContainText(/\d{2}\/\d{2}/);
 
   await admin.getByRole("link", { name: "Acessos", exact: true }).click();
   await expect(
@@ -591,7 +634,7 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   await admin
     .getByRole("button", { name: "Buscar cadastros do titular" })
     .click();
-  await admin.getByLabel("Tipo de pedido").selectOption("access");
+  await choose(admin, "Tipo de pedido", "Acesso aos dados");
   await admin.getByLabel("Cadastros do titular").selectOption({ index: 0 });
   await admin.getByRole("button", { name: "Abrir protocolo" }).click();
   await admin.getByLabel("Identidade ou representação conferida").check();
@@ -612,7 +655,7 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   ).toBeVisible();
   await captureThemes(admin, testInfo, "privacidade");
 
-  await page.getByLabel("Clínica da simulação").selectOption({ label: clinic });
+  await choose(page, "Clínica da simulação", clinic);
   await page
     .getByLabel("Em atraso desde (vazio para regularizar)")
     .fill("2020-01-01");

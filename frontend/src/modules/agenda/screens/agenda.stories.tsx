@@ -1,7 +1,8 @@
 import { delay, http, HttpResponse } from "msw";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview";
 import type { Actor, ApiSchema, Quote, Visit } from "@/shared/api";
+import { dateTime } from "@/shared/lib";
 import { Agenda } from "./agenda";
 
 const root = "/api/v1";
@@ -83,18 +84,74 @@ const references = [
   http.get(root + "/patients", () => HttpResponse.json([patient])),
 ];
 const clinic = { actor: admin, writable: true, zone: "America/Sao_Paulo" };
+/**
+ * Painéis, alertas e modais entram com uma animação que parte da opacidade
+ * zero: espera o elemento ficar visível em vez de conferir o primeiro quadro.
+ */
+async function shown(element: HTMLElement) {
+  await waitFor(() => expect(element).toBeVisible());
+}
+
 const meta = preview.meta({ title: "Módulos/Agenda", component: Agenda });
 
+type Canvas = ReturnType<typeof within>;
+
+/** Abre o campo de escolha com busca e clica na opção pelo nome. */
 async function selectOption(
-  canvas: ReturnType<typeof within>,
+  canvas: Canvas,
   label: string,
-  option: string,
+  option: string | RegExp,
 ) {
-  const value = await waitFor(() =>
-    within(canvas.getByLabelText(label)).getByRole("option", { name: option }),
+  const input = canvas.getByLabelText(label);
+  await userEvent.click(input);
+  const list = await waitFor(() => {
+    const element = document.getElementById(
+      input.getAttribute("aria-controls") ?? "",
+    );
+    if (!element) throw new Error("Lista de " + label + " fechada.");
+    return element;
+  });
+  await userEvent.click(
+    await within(list).findByRole("option", { name: option }),
   );
-  await userEvent.selectOptions(canvas.getByLabelText(label), value);
 }
+
+/**
+ * Encontra o modal aberto. O navegador avisa o fechamento numa tarefa
+ * seguinte, e só então o foco volta a quem o abriu; `closed` espera esse aviso.
+ */
+async function opened(canvas: Canvas, name: string) {
+  const element = await canvas.findByRole("dialog", { name });
+  const closed = new Promise<void>((resolve) =>
+    element.addEventListener("close", () => resolve(), { once: true }),
+  );
+  return { dialog: within(element), closed };
+}
+
+/** O modal fechou e devolveu o foco ao botão que o abriu. */
+async function closedBackTo(
+  canvas: Canvas,
+  closed: Promise<void>,
+  opener: string,
+) {
+  await closed;
+  await expect(canvas.getByRole("button", { name: opener })).toHaveFocus();
+}
+
+/** Conclui a saída do aviso passageiro, como faria o fim da animação. */
+async function dismissToast(text: string) {
+  const notice = await within(document.body).findByText(text, {
+    selector: ".toast",
+  });
+  fireEvent.animationEnd(notice, { animationName: "toast-out" });
+  await waitFor(() =>
+    expect(
+      within(document.body).queryByText(text, { selector: ".toast" }),
+    ).toBeNull(),
+  );
+}
+
+const slotLabel = dateTime(start, clinic.zone);
 
 export const ReservarERemarcar = meta.story({
   name: "UI-04 consulta horários, reconfirma preço e remarca",
@@ -192,16 +249,22 @@ export const ReservarERemarcar = meta.story({
     );
   },
   play: async ({ canvas }) => {
-    const booking = within(
-      canvas.getByRole("region", { name: "Nova consulta" }),
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Nova consulta" }),
     );
+    const { dialog: booking, closed } = await opened(canvas, "Nova consulta");
     await selectOption(booking, "Dentista da consulta", "Dentista QA");
+    // A busca de pacientes vai para a API com o dentista escolhido.
     await userEvent.type(
-      booking.getByLabelText("Filtrar pacientes da consulta"),
+      booking.getByLabelText("Paciente da consulta"),
       "Paciente",
     );
-    await userEvent.click(booking.getByRole("button", { name: "Filtrar" }));
-    await selectOption(booking, "Paciente da consulta", "Paciente QA");
+    await userEvent.click(
+      await booking.findByRole("option", { name: "Paciente QA" }),
+    );
+    await expect(booking.getByLabelText("Paciente da consulta")).toHaveValue(
+      "Paciente QA",
+    );
     await selectOption(booking, "Unidade da consulta", "Unidade QA");
     await selectOption(booking, "Procedimento da consulta", "Avaliação QA");
     await selectOption(booking, "Modalidade", "Particular");
@@ -209,33 +272,30 @@ export const ReservarERemarcar = meta.story({
     await userEvent.click(
       booking.getByRole("button", { name: "Consultar horários e preço" }),
     );
-    await expect(
-      await booking.findByText(/Nenhum horário disponível/),
-    ).toBeVisible();
+    await shown(await booking.findByText(/Nenhum horário disponível/));
     await userEvent.click(
       booking.getByRole("button", { name: "Consultar horários e preço" }),
     );
-    await userEvent.selectOptions(
-      await booking.findByLabelText("Horário disponível"),
-      start,
-    );
+    await booking.findByLabelText("Horário disponível");
+    await selectOption(booking, "Horário disponível", slotLabel);
     await userEvent.click(
       booking.getByRole("button", { name: "Reservar consulta" }),
     );
     await expect(await booking.findByRole("alert")).toHaveTextContent(
       "A cotação mudou",
     );
-    await expect(booking.getByText(/Tabela QA/)).toBeVisible();
+    await shown(booking.getByText(/Tabela QA/));
     await userEvent.click(
       booking.getByRole("button", { name: "Reservar consulta" }),
     );
+    // A reserva fecha o modal, avisa e abre a consulta criada.
+    await closedBackTo(canvas, closed, "Nova consulta");
+    await dismissToast("Consulta salva.");
     const view = within(
       await canvas.findByRole("region", { name: "Consulta de Paciente QA" }),
     );
-    await expect(view.getByText("Origem: Telefone")).toBeVisible();
-    await expect(
-      await view.findByText("Dados anteriores e novos"),
-    ).toBeVisible();
+    await shown(view.getByText("Origem: Telefone"));
+    await shown(await view.findByText("Dados anteriores e novos"));
     await userEvent.click(
       view.getByRole("button", { name: "Editar ou remarcar" }),
     );
@@ -248,13 +308,11 @@ export const ReservarERemarcar = meta.story({
     await userEvent.click(
       view.getByRole("button", { name: "Consultar horários e preço" }),
     );
-    await expect(
+    await shown(
       await view.findByText(/consulta mantém as condições originais/),
-    ).toBeVisible();
-    await userEvent.selectOptions(
-      await view.findByLabelText("Horário disponível"),
-      start,
     );
+    await view.findByLabelText("Horário disponível");
+    await selectOption(view, "Horário disponível", slotLabel);
     await userEvent.click(
       view.getByRole("button", { name: "Confirmar alteração" }),
     );
@@ -263,10 +321,11 @@ export const ReservarERemarcar = meta.story({
         view.queryByRole("button", { name: "Confirmar alteração" }),
       ).toBeNull(),
     );
-    await expect(await view.findByText("Modalidade: Convênio")).toBeVisible();
+    await shown(await view.findByText("Modalidade: Convênio"));
+    await shown(canvas.getByText("Consulta salva."));
     await selectOption(view, "Ação da consulta", "Confirmar");
     await userEvent.click(view.getByRole("button", { name: "Aplicar ação" }));
-    await expect(await view.findByText("Confirmada")).toBeVisible();
+    await shown(await view.findByText("Confirmada"));
   },
 });
 
@@ -319,42 +378,41 @@ export const BloqueiosDoDentista = meta.story({
   },
   play: async ({ canvas }) => {
     await expect(
-      canvas.queryByRole("region", { name: "Nova consulta" }),
+      canvas.queryByRole("button", { name: "Nova consulta" }),
     ).toBeNull();
     await userEvent.click(
       await canvas.findByRole("button", { name: visit.patientName }),
     );
-    await expect(
-      await canvas.findByText("Sem eventos registrados."),
-    ).toBeVisible();
+    await shown(await canvas.findByText("Sem eventos registrados."));
     await expect(
       canvas.queryByRole("button", { name: "Editar ou remarcar" }),
     ).toBeNull();
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Novo bloqueio" }),
+    );
+    const { dialog, closed } = await opened(canvas, "Novo bloqueio");
     await userEvent.type(
-      canvas.getByLabelText("Início do bloqueio"),
+      dialog.getByLabelText("Início do bloqueio"),
       date + "T10:00",
     );
     await userEvent.type(
-      canvas.getByLabelText("Fim do bloqueio"),
+      dialog.getByLabelText("Fim do bloqueio"),
       date + "T10:30",
     );
     await userEvent.type(
-      canvas.getByLabelText("Motivo do bloqueio"),
+      dialog.getByLabelText("Motivo do bloqueio"),
       "Indisponível",
     );
     await userEvent.click(
-      canvas.getByRole("button", { name: "Bloquear horário" }),
+      dialog.getByRole("button", { name: "Adicionar bloqueio" }),
     );
-    await userEvent.selectOptions(
-      await canvas.findByLabelText("Bloqueio"),
-      "bloqueio-qa",
-    );
+    await canvas.findByText(/10:00.*Indisponível/);
+    await closedBackTo(canvas, closed, "Novo bloqueio");
+    await selectOption(canvas, "Bloqueio", /^Indisponível · /);
     await userEvent.click(
       canvas.getByRole("button", { name: "Remover bloqueio" }),
     );
-    await expect(
-      await canvas.findByText("Sem bloqueios neste dia."),
-    ).toBeVisible();
+    await shown(await canvas.findByText("Sem bloqueios neste dia."));
   },
 });
 
@@ -392,29 +450,63 @@ export const Leitura = meta.story({
     await selectOption(list, "Dentista", "Dentista QA");
     await selectOption(list, "Unidade", "Unidade QA");
     await selectOption(list, "Situação", "Falta");
-    await expect(
+    await shown(
       await canvas.findByText("Sem consultas para os filtros escolhidos."),
-    ).toBeVisible();
-    await userEvent.selectOptions(list.getByLabelText("Situação"), "");
+    );
+    await selectOption(list, "Situação", "Todas");
     await userEvent.clear(list.getByLabelText("Dia da agenda"));
     await userEvent.type(list.getByLabelText("Dia da agenda"), date);
     await userEvent.click(
       await list.findByRole("button", { name: visit.patientName }),
     );
-    await expect(
+    await shown(
       await canvas.findByText(/estado externo · Recepção QA Revisão/),
-    ).toBeVisible();
+    );
     await expect(
       canvas.queryByRole("button", { name: "Aplicar ação" }),
     ).toBeNull();
     await selectOption(canvas, "Dentista do bloqueio", "Dentista QA");
     await expect(
-      canvas.queryByRole("button", { name: "Bloquear horário" }),
+      canvas.queryByRole("button", { name: "Novo bloqueio" }),
+    ).toBeNull();
+    await expect(
+      canvas.queryByRole("button", { name: "Nova consulta" }),
     ).toBeNull();
     await userEvent.click(list.getByRole("button", { name: "Próxima semana" }));
     await expect(
       canvas.queryByRole("region", { name: "Consulta de Paciente QA" }),
     ).toBeNull();
-    await expect(list.getByLabelText("Dentista")).toHaveValue("dentista-qa");
+    await expect(list.getByLabelText("Dentista")).toHaveValue("Dentista QA");
+  },
+});
+
+export const AtalhoNovaConsulta = meta.story({
+  name: "UI-04 atalho do painel abre o cadastro e limpa o endereço ao fechar",
+  args: clinic,
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...references,
+      http.get(root + "/appointments", () => HttpResponse.json([])),
+    );
+    // O painel chega à agenda com #nova-consulta no endereço.
+    const previous = window.location.href;
+    const url = new URL(previous);
+    url.hash = "nova-consulta";
+    window.history.replaceState(null, "", url);
+    return () => window.history.replaceState(null, "", previous);
+  },
+  play: async ({ canvas }) => {
+    const { dialog, closed } = await opened(canvas, "Nova consulta");
+    await shown(dialog.getByLabelText("Dentista da consulta"));
+    await expect(
+      await canvas.findByText("Sem consultas para os filtros escolhidos."),
+    ).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: "Fechar" }));
+    await closed;
+    // Recarregar a página depois de fechar não reabre o cadastro.
+    await expect(window.location.hash).toBe("");
+    await expect(
+      canvas.queryByRole("dialog", { name: "Nova consulta" }),
+    ).toBeNull();
   },
 });

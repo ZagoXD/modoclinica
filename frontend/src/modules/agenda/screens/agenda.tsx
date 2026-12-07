@@ -2,22 +2,37 @@
 
 import { useState } from "react";
 import {
+  Alert,
   Button,
   Card,
   Fault,
-  Items,
-  Select,
+  Field,
+  FormDialog,
+  Icon,
+  Combobox,
   SkeletonText,
-  StatusBadge,
+  Toast,
 } from "@/design-system";
+import { options } from "@/shared/forms";
 import type { Actor, Visit } from "@/shared/api";
 import { dayAt, statuses } from "@/shared/lib";
 import { useAgenda, useAgendaReferences } from "../api/schedule";
 import { transitions } from "../model/schedule";
 import { Blocks } from "../ui/blocks";
+import { DayGrid } from "../ui/day-grid";
 import { Booking } from "../ui/booking";
 import { VisitPanel } from "../ui/visit-panel";
 import { WeekNavigator } from "../ui/week-navigator";
+
+/** Tira o #nova-consulta do endereço, para que recarregar não reabra o cadastro. */
+function clearShortcut() {
+  if (window.location.hash)
+    history.replaceState(
+      history.state,
+      "",
+      window.location.pathname + window.location.search,
+    );
+}
 
 export function Agenda({
   actor,
@@ -38,13 +53,17 @@ export function Agenda({
   const [success, setSuccess] = useState("");
   const [historyVersion, setHistoryVersion] = useState(0);
   const canBook = actor.role !== "dentist";
+  // O atalho "Nova consulta" do painel chega com #nova-consulta e já abre o cadastro.
+  const [booking, setBooking] = useState(
+    () =>
+      canBook &&
+      writable &&
+      typeof window !== "undefined" &&
+      window.location.hash === "#nova-consulta",
+  );
+  const [booked, setBooked] = useState(0);
   const visits = useAgenda(day, zone, dentist, unit, status);
   const { dentists, units, procedures } = useAgendaReferences(canBook);
-  const time = new Intl.DateTimeFormat("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: zone,
-  });
   function chooseDay(value: string) {
     setDay(value);
     setSelected(undefined);
@@ -58,55 +77,75 @@ export function Agenda({
     setEdit(false);
     setSuccess("Consulta salva.");
   }
+  function added(visit: Visit) {
+    setBooking(false);
+    setSelected(visit);
+    setHistoryVersion((version) => version + 1);
+    visits.reload();
+    setEdit(false);
+    setSuccess("");
+    setBooked((count) => count + 1);
+    clearShortcut();
+  }
   return (
     <>
-      <Card title="Calendário diário">
+      <Card
+        title="Calendário diário"
+        actions={
+          canBook && writable ? (
+            <Button size="sm" onClick={() => setBooking(true)}>
+              <Icon name="mais" />
+              Nova consulta
+            </Button>
+          ) : undefined
+        }
+      >
         <WeekNavigator day={day} today={today} onChange={chooseDay} />
         <div className="form-grid agenda-filters">
           {canBook ? (
-            <label>
-              Dentista
-              <Select
-                value={dentist}
-                onChange={(event) => setDentist(event.target.value)}
-              >
-                <option value="">Todos</option>
-                {dentists.data?.map((row) => (
-                  <option key={row.id} value={row.id}>
-                    {row.name}
-                  </option>
-                ))}
-              </Select>
-            </label>
+            <Field label="Dentista">
+              {(control) => (
+                <Combobox
+                  {...control}
+                  value={dentist}
+                  onChange={setDentist}
+                  options={[
+                    { value: "", label: "Todos" },
+                    ...options(dentists.data),
+                  ]}
+                />
+              )}
+            </Field>
           ) : null}
-          <label>
-            Unidade
-            <Select
-              value={unit}
-              onChange={(event) => setUnit(event.target.value)}
-            >
-              <option value="">Todas</option>
-              {units.data?.map((row) => (
-                <option key={row.id} value={row.id}>
-                  {row.name}
-                </option>
-              ))}
-            </Select>
-          </label>
-          <label>
-            Situação
-            <Select
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
-            >
-              <option value="">Todas</option>
-              {Object.keys(transitions).map((code) => (
-                <option key={code} value={code}>
-                  {statuses[code]}
-                </option>
-              ))}
-            </Select>
-          </label>
+          <Field label="Unidade">
+            {(control) => (
+              <Combobox
+                {...control}
+                value={unit}
+                onChange={setUnit}
+                options={[
+                  { value: "", label: "Todas" },
+                  ...options(units.data),
+                ]}
+              />
+            )}
+          </Field>
+          <Field label="Situação">
+            {(control) => (
+              <Combobox
+                {...control}
+                value={status}
+                onChange={setStatus}
+                options={[
+                  { value: "", label: "Todas" },
+                  ...Object.keys(transitions).map((code) => ({
+                    value: code,
+                    label: statuses[code],
+                  })),
+                ]}
+              />
+            )}
+          </Field>
         </div>
         {visits.pending ? <SkeletonText /> : null}
         <Fault
@@ -114,35 +153,27 @@ export function Agenda({
             visits.error ?? dentists.error ?? units.error ?? procedures.error
           }
         />
-        <Items
-          items={visits.data}
-          empty="Sem consultas para os filtros escolhidos."
-        >
-          {(rows) => (
-            <ul className="agenda-timeline">
-              {rows.map((visit) => (
-                <li key={visit.id}>
-                  <time dateTime={visit.start}>
-                    {time.format(new Date(visit.start))}
-                  </time>
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      setSelected(visit);
-                      setEdit(false);
-                      setSuccess("");
-                    }}
-                  >
-                    {visit.patientName}
-                  </Button>
-                  <StatusBadge status={visit.status} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </Items>
+        {visits.data ? (
+          <>
+            {visits.data.length ? null : (
+              <p className="muted agenda-empty">
+                Sem consultas para os filtros escolhidos.
+              </p>
+            )}
+            <DayGrid
+              visits={visits.data}
+              zone={zone}
+              isToday={day === today}
+              onSelect={(visit) => {
+                setSelected(visit);
+                setEdit(false);
+                setSuccess("");
+              }}
+            />
+          </>
+        ) : null}
       </Card>
-      {success ? <p role="status">{success}</p> : null}
+      {success ? <Alert tone="success">{success}</Alert> : null}
       {selected ? (
         <Card title={"Consulta de " + selected.patientName}>
           <VisitPanel
@@ -175,18 +206,29 @@ export function Agenda({
           ) : null}
         </Card>
       ) : null}
-      {canBook && writable ? (
-        <Card title="Nova consulta">
-          <Booking
-            key={day}
-            day={day}
-            zone={zone}
-            dentists={dentists.data}
-            units={units.data}
-            procedures={procedures.data}
-            onSaved={saved}
-          />
-        </Card>
+      <FormDialog
+        open={booking}
+        onClose={() => {
+          setBooking(false);
+          clearShortcut();
+        }}
+        title="Nova consulta"
+        description="Escolha o dentista e as condições para ver os horários livres e o preço."
+        steps
+      >
+        <Booking
+          day={day}
+          zone={zone}
+          dentists={dentists.data}
+          units={units.data}
+          procedures={procedures.data}
+          onSaved={added}
+        />
+      </FormDialog>
+      {booked ? (
+        <Toast key={booked} onDone={() => setBooked(0)}>
+          Consulta salva.
+        </Toast>
       ) : null}
       <Blocks
         actor={actor}

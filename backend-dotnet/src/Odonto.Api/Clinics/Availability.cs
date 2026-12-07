@@ -15,9 +15,9 @@ internal static class Availability
             {
                 var context = input.Context ?? throw ApiException.Invalid("invalid_quote_context", "Informe o contexto da consulta.");
                 var quote = await PriceEndpoints.Resolve(db, null, actor, clinic, context);
-                var slots = await Slots(db, null, actor, clinic, context, input.Day, quote.Duration,
+                var (slots, reason) = await Compute(db, null, actor, clinic, context, input.Day, quote.Duration,
                     clock.GetUtcNow());
-                return new AvailabilityView(quote, slots);
+                return new AvailabilityView(quote, slots, reason);
             }));
         api.MapGet("/schedule-blocks", BlockList);
         api.MapPost("/schedule-blocks", CreateBlock);
@@ -26,17 +26,27 @@ internal static class Availability
 
     internal static async Task<Slot[]> Slots(
         NpgsqlConnection db, NpgsqlTransaction? tx, Actor actor, Guid clinic, QuoteInput context,
+        DateOnly day, int duration, DateTimeOffset now, Guid? exclude = null) =>
+        (await Compute(db, tx, actor, clinic, context, day, duration, now, exclude)).Slots;
+
+    /// <summary>
+    /// Horários livres do dia e, quando não há nenhum, o motivo: dentista sem expediente, unidade
+    /// fechada, expedientes sem interseção ou agenda cheia.
+    /// </summary>
+    private static async Task<(Slot[] Slots, string? Reason)> Compute(
+        NpgsqlConnection db, NpgsqlTransaction? tx, Actor actor, Guid clinic, QuoteInput context,
         DateOnly day, int duration, DateTimeOffset now, Guid? exclude = null)
     {
         var placement = await PriceEndpoints.CheckContext(db, tx, actor, clinic, context);
         var weekday = ((int)day.DayOfWeek + 6) % 7 + 1;
-        var schedule = await db.QuerySingleOrDefaultAsync<Hours>("""
+        var schedule = await db.QuerySingleAsync<Hours>("""
             SELECT c.time_zone AS "TimeZone",c.buffer_before AS "ClinicBefore",c.buffer_after AS "ClinicAfter",
                    CASE WHEN e.day IS NULL THEN w.opens ELSE e.opens END AS "UnitOpen",
                    CASE WHEN e.day IS NULL THEN w.closes ELSE e.closes END AS "UnitClose",
-                   h.opens AS "DentistOpen",h.closes AS "DentistClose",h.step
+                   h.opens AS "DentistOpen",h.closes AS "DentistClose",h.step,
+                   h.break_start AS "BreakStart",h.break_end AS "BreakEnd"
             FROM odonto.clinics c
-            JOIN odonto.dentist_hours h ON h.clinic_id=c.id AND h.dentist_id=@DentistId
+            LEFT JOIN odonto.dentist_hours h ON h.clinic_id=c.id AND h.dentist_id=@DentistId
                 AND h.unit_id=@UnitId AND h.weekday=@weekday
             LEFT JOIN odonto.unit_hours w ON w.clinic_id=c.id AND w.unit_id=@UnitId AND w.weekday=@weekday
             LEFT JOIN odonto.unit_exceptions e ON e.clinic_id=c.id AND e.unit_id=@UnitId AND e.day=CAST(@date AS date)
@@ -49,10 +59,21 @@ internal static class Availability
             weekday,
             date = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
         }, tx);
-        if (schedule?.UnitOpen is not { } unitOpen || schedule.UnitClose is not { } unitClose)
+        // Sem expediente no dia, o LEFT JOIN traz nulas juntas as colunas do dentista, que são NOT NULL.
+        if (schedule.Step is not { } step)
         {
-            return [];
+            return ([], "dentist_off");
         }
+
+        // Abertura e fechamento são nulos juntos, pelo CHECK de unit_hours e unit_exceptions.
+        if (schedule.UnitOpen is not { } unitOpen)
+        {
+            return ([], "unit_closed");
+        }
+
+        var unitClose = schedule.UnitClose.GetValueOrDefault();
+        var dentistOpen = schedule.DentistOpen.GetValueOrDefault();
+        var dentistClose = schedule.DentistClose.GetValueOrDefault();
 
         var dentist = placement.Dentist;
         var procedure = placement.Procedure;
@@ -71,12 +92,24 @@ internal static class Availability
             SELECT starts_at AS "Start",ends_at AS "End" FROM odonto.schedule_blocks
             WHERE clinic_id=@clinic AND dentist_id=@DentistId AND (unit_id IS NULL OR unit_id=@UnitId)
                   AND starts_at < @endOfDay AND ends_at > @startOfDay
-            """, new { clinic, context.DentistId, context.UnitId, startOfDay, endOfDay, exclude }, tx)).ToArray();
+            """, new { clinic, context.DentistId, context.UnitId, startOfDay, endOfDay, exclude }, tx)).ToList();
+        // A pausa do expediente, como o almoço, ocupa a agenda como uma consulta. Início e fim vêm
+        // juntos, pelo CHECK dentist_hours_break.
+        if (schedule.BreakStart is { } pauseStart)
+        {
+            busy.Add(new Busy(LocalToUtc(midnight.AddMinutes(pauseStart), zone),
+                LocalToUtc(midnight.AddMinutes(schedule.BreakEnd.GetValueOrDefault()), zone)));
+        }
 
-        var opens = Math.Max(unitOpen, schedule.DentistOpen);
-        var closes = Math.Min(unitClose, schedule.DentistClose);
+        var opens = Math.Max(unitOpen, dentistOpen);
+        var closes = Math.Min(unitClose, dentistClose);
+        if (opens >= closes)
+        {
+            return ([], "no_overlap");
+        }
+
         var slots = new List<Slot>();
-        for (var minute = schedule.DentistOpen; minute + duration + after <= closes; minute += schedule.Step)
+        for (var minute = dentistOpen; minute + duration + after <= closes; minute += step)
         {
             if (minute - before < opens)
             {
@@ -100,7 +133,7 @@ internal static class Availability
             }
         }
 
-        return slots.ToArray();
+        return (slots.ToArray(), slots.Count == 0 ? "full" : null);
     }
 
     internal static async Task<Slot> RequireSlot(
@@ -217,12 +250,12 @@ internal static class Availability
         });
 
     private sealed record Hours(string TimeZone, int ClinicBefore, int ClinicAfter, int? UnitOpen,
-        int? UnitClose, int DentistOpen, int DentistClose, int Step);
+        int? UnitClose, int? DentistOpen, int? DentistClose, int? Step, int? BreakStart, int? BreakEnd);
     private sealed record Busy(DateTime Start, DateTime End);
 }
 
 internal sealed record AvailabilityInput(QuoteInput Context, DateOnly Day);
-internal sealed record AvailabilityView(Quote Quote, Slot[] Slots);
+internal sealed record AvailabilityView(Quote Quote, Slot[] Slots, string? Reason);
 internal sealed record Slot(DateTime Start, DateTime End, DateTime BusyStart, DateTime BusyEnd);
 internal sealed record BlockInput(Guid DentistId, Guid? UnitId, DateTimeOffset Start, DateTimeOffset End, string? Reason);
 internal sealed record ScheduleBlock(Guid Id, Guid DentistId, Guid? UnitId, DateTime Start, DateTime End, string Reason);

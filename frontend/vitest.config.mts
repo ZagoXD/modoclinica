@@ -67,7 +67,7 @@ export default defineConfig({
           include: ["unit-tests/**/*.test.mjs"],
           alias: [
             {
-              find: /^\.\/(action-form|editor)$/,
+              find: /^\.\/(action-form|editor|week-editor)$/,
               replacement: path.join(
                 dirname,
                 "unit-tests/stubs/form-components.mjs",

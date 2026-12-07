@@ -5,10 +5,12 @@ import {
   Alert,
   Button,
   Checkbox,
+  Combobox,
   Fault,
   Field,
   FormLayout,
   Input,
+  PasswordInput,
   Select,
   Textarea,
 } from "@/design-system";
@@ -26,6 +28,9 @@ function InputField({ config }: { config: FieldConfig }) {
     step,
     options,
     multiple,
+    onSearch,
+    loading,
+    empty,
   } = config;
   const value =
     typeof initial === "boolean" || Array.isArray(initial)
@@ -41,9 +46,20 @@ function InputField({ config }: { config: FieldConfig }) {
       />
     );
   return (
-    <Field label={label} required={required}>
+    <Field label={label} required={required} hint={config.hint}>
       {(control) =>
-        options ? (
+        type === "combobox" || (options && !multiple) ? (
+          <Combobox
+            {...control}
+            name={name}
+            options={options}
+            defaultValue={String(value ?? "")}
+            loading={loading}
+            onSearch={onSearch}
+            empty={empty}
+            placeholder={onSearch ? "Digite para buscar" : undefined}
+          />
+        ) : options ? (
           <Select
             {...control}
             name={name}
@@ -63,6 +79,8 @@ function InputField({ config }: { config: FieldConfig }) {
               </option>
             ))}
           </Select>
+        ) : type === "password" ? (
+          <PasswordInput {...control} name={name} defaultValue={value} />
         ) : type === "textarea" ? (
           <Textarea {...control} name={name} defaultValue={value} />
         ) : (
@@ -130,17 +148,18 @@ export function ActionForm({
       busy={pending}
       disabled={pending || disabled}
       className="action-form"
-      extra={children}
+      extra={
+        <>
+          {children}
+          {/* O retorno fica antes da ação, visível também no rodapé fixo do modal. */}
+          <Fault error={error} />
+          {done ? <Alert tone="success">{successMessage}</Alert> : null}
+        </>
+      }
       actions={
         <Button type="submit" loading={pending} loadingLabel="Enviando…">
           {label}
         </Button>
-      }
-      feedback={
-        <>
-          <Fault error={error} />
-          {done ? <Alert tone="success">{successMessage}</Alert> : null}
-        </>
       }
     >
       {fields.map((item) => (

@@ -14,6 +14,30 @@ const plan: Plan = {
   units: 1,
 };
 
+/** Espera as entradas animadas terminarem, sem os laços contínuos. */
+async function settle() {
+  const entering = document.getAnimations().filter((animation) => {
+    const end = animation.effect?.getComputedTiming().endTime;
+    return typeof end === "number" && end < 5000;
+  });
+  await Promise.all(
+    entering.map((animation) => animation.finished.catch(() => undefined)),
+  );
+}
+
+/**
+ * As seções abaixo da dobra só aparecem quando a pessoa rola até elas: rola até
+ * o elemento, espera a revelação e confirma que ficou visível.
+ */
+async function reveal(element: HTMLElement) {
+  element.scrollIntoView({ block: "center" });
+  await waitFor(() =>
+    expect(element.closest('[data-reveal="wait"]')).toBeNull(),
+  );
+  await settle();
+  await expect(element).toBeVisible();
+}
+
 export const CaptacaoPausada = meta.story({
   name: "UI-01 homologação com cadastro de interesse fechado",
   args: { interestEnabled: false },
@@ -21,15 +45,13 @@ export const CaptacaoPausada = meta.story({
     msw.use(http.get("/api/v1/plans", () => HttpResponse.json([plan])));
   },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByRole("heading", { name: "Solo" }),
-    ).toBeVisible();
+    await reveal(await canvas.findByRole("heading", { name: "Solo" }));
     await expect(
       canvas.getByRole("link", { name: "Conheça o piloto" }),
     ).toHaveAttribute("href", "#interesse");
-    await expect(
+    await reveal(
       canvas.getByRole("heading", { name: "Homologação em andamento" }),
-    ).toBeVisible();
+    );
     await expect(
       canvas.queryByRole("textbox", { name: "E-mail" }),
     ).not.toBeInTheDocument();
@@ -70,14 +92,16 @@ export const Piloto = meta.story({
     await expect(
       canvas.getByRole("link", { name: /^Tenho interesse$/ }),
     ).toHaveClass("btn-primary");
+    // A prévia da agenda entra animada no topo da página.
+    await settle();
     await expect(canvas.getByText("Exemplo ilustrativo")).toBeVisible();
+    await reveal(canvas.getByText("Quem agenda a consulta?"));
     await userEvent.click(canvas.getByText("Quem agenda a consulta?"));
-    await expect(
-      canvas.getByText(/A recepção registra a consulta/),
-    ).toBeVisible();
-    await expect(
-      await canvas.findByRole("heading", { name: "Solo" }),
-    ).toBeVisible();
+    // A resposta desliza e aparece aos poucos ao abrir a pergunta.
+    await waitFor(() =>
+      expect(canvas.getByText(/A recepção registra a consulta/)).toBeVisible(),
+    );
+    await reveal(await canvas.findByRole("heading", { name: "Solo" }));
     await expect(
       canvas.queryByRole("button", { name: /checkout|pagar/i }),
     ).toBeNull();
@@ -116,7 +140,8 @@ export const SemPlanos = meta.story({
     );
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+    await reveal(await canvas.findByRole("alert"));
+    await expect(canvas.getByRole("alert")).toHaveTextContent(
       "Planos indisponíveis",
     );
     await userEvent.click(
@@ -173,5 +198,44 @@ export const InteresseComNovaTentativa = meta.story({
       "interesse-qa",
     );
     await expect(canvas.queryByRole("alert")).toBeNull();
+  },
+});
+
+export const MovimentoReduzido = meta.story({
+  name: "UI-01 movimento reduzido mostra as seções sem esperar a rolagem",
+  beforeEach: ({ msw }) => {
+    msw.use(http.get("/api/v1/plans", () => HttpResponse.json([plan])));
+    const original = window.matchMedia;
+    // Simula a preferência do sistema por menos movimento.
+    window.matchMedia = (query: string) =>
+      query.includes("prefers-reduced-motion")
+        ? ({
+            matches: true,
+            media: query,
+            onchange: null,
+            addListener: () => {},
+            removeListener: () => {},
+            addEventListener: () => {},
+            removeEventListener: () => {},
+            dispatchEvent: () => false,
+          } as MediaQueryList)
+        : original.call(window, query);
+    return () => {
+      window.matchMedia = original;
+    };
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(
+      await canvas.findByRole("heading", { name: "Solo" }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("heading", { name: "Registrar interesse" }),
+    ).toBeVisible();
+    await expect(
+      canvasElement.querySelectorAll('[data-reveal="wait"]'),
+    ).toHaveLength(0);
+    await expect(canvasElement.querySelectorAll("[data-reveal]")).toHaveLength(
+      5,
+    );
   },
 });

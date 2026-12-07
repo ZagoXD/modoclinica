@@ -2,16 +2,23 @@
 
 import { useState } from "react";
 import {
+  Alert,
+  Avatar,
   Button,
   Card,
   Fault,
+  Field,
+  FormDialog,
+  Icon,
   Input,
   Items,
-  Select,
+  Combobox,
   SkeletonText,
   StatusBadge,
   Tabs,
+  Toast,
 } from "@/design-system";
+import { options } from "@/shared/forms";
 import { ApiError, type Actor } from "@/shared/api";
 import {
   usePatientRecord,
@@ -32,18 +39,22 @@ export function Patients({
   actor,
   writable,
   zone,
+  initialSearch = "",
 }: {
   actor: Actor;
   writable: boolean;
   zone: string;
+  /** Termo vindo da busca da barra superior. */
+  initialSearch?: string;
 }) {
-  const [term, setTerm] = useState("");
-  const [search, setSearch] = useState("");
+  const [term, setTerm] = useState(initialSearch);
+  const [search, setSearch] = useState(initialSearch);
   const [dentist, setDentist] = useState("");
   const [offset, setOffset] = useState(0);
   const [id, setId] = useState<string>();
   const [creating, setCreating] = useState(false);
   const [message, setMessage] = useState<string>();
+  const [toast, setToast] = useState(0);
   const editable = canEditPatient(actor, writable);
   const rows = usePatientList(search, offset, dentist);
   const record = usePatientRecord(id);
@@ -60,9 +71,33 @@ export function Patients({
     rows.reload();
     record.reload();
   }
+  function added(patientId: string, repeated: boolean) {
+    saved(patientId, repeated);
+    // O telefone repetido é um aviso a ler com calma; o cadastro simples vira aviso passageiro.
+    if (!repeated) {
+      setMessage(undefined);
+      setToast((count) => count + 1);
+    }
+  }
   return (
     <>
-      <Card title="Buscar pacientes">
+      <Card
+        title="Buscar pacientes"
+        actions={
+          editable ? (
+            <Button
+              size="sm"
+              onClick={() => {
+                setCreating(true);
+                setMessage(undefined);
+              }}
+            >
+              <Icon name="mais" />
+              Adicionar paciente
+            </Button>
+          ) : undefined
+        }
+      >
         <form
           className="form-grid"
           onSubmit={(event) => {
@@ -79,37 +114,25 @@ export function Patients({
             />
           </label>
           {actor.role !== "dentist" ? (
-            <label>
-              Filtrar por dentista
-              <Select
-                value={dentist}
-                onChange={(event) => {
-                  setDentist(event.target.value);
-                  setOffset(0);
-                }}
-              >
-                <option value="">Todos</option>
-                {dentists.data?.map((row) => (
-                  <option key={row.id} value={row.id}>
-                    {row.name}
-                  </option>
-                ))}
-              </Select>
-            </label>
+            <Field label="Filtrar por dentista">
+              {(control) => (
+                <Combobox
+                  {...control}
+                  value={dentist}
+                  onChange={(next) => {
+                    setDentist(next);
+                    setOffset(0);
+                  }}
+                  options={[
+                    { value: "", label: "Todos" },
+                    ...options(dentists.data),
+                  ]}
+                />
+              )}
+            </Field>
           ) : null}
           <Button type="submit">Buscar</Button>
         </form>
-        {editable ? (
-          <Button
-            onClick={() => {
-              setId(undefined);
-              setCreating(true);
-              setMessage(undefined);
-            }}
-          >
-            Adicionar paciente
-          </Button>
-        ) : null}
         {rows.pending ? <SkeletonText /> : null}
         <Fault error={rows.error ?? dentists.error ?? plans.error} />
         <Items items={rows.data}>
@@ -117,19 +140,25 @@ export function Patients({
             <ul className="records">
               {patients.map((patient) => (
                 <li key={patient.id}>
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      setId(patient.id);
-                      setCreating(false);
-                      setMessage(undefined);
-                    }}
-                  >
-                    {patient.name}
-                  </Button>
-                  <small>
-                    <StatusBadge status={patient.state} /> {patient.cpfMasked}
-                  </small>
+                  <span className="who">
+                    <Avatar name={patient.name} size="sm" />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-current={patient.id === id ? "true" : undefined}
+                      onClick={() => {
+                        setId(patient.id);
+                        setCreating(false);
+                        setMessage(undefined);
+                      }}
+                    >
+                      {patient.name}
+                    </Button>
+                  </span>
+                  <span className="who">
+                    <small>{patient.cpfMasked}</small>
+                    <StatusBadge status={patient.state} />
+                  </span>
                 </li>
               ))}
             </ul>
@@ -151,17 +180,24 @@ export function Patients({
           ) : null}
         </div>
       </Card>
-      {message ? <p role="status">{message}</p> : null}
-      {creating ? (
-        <Card title="Novo paciente">
-          <PatientForm
-            admin={actor.role === "admin"}
-            dentists={dentists.data}
-            plans={plans.data}
-            onSave={saved}
-            onOpen={openPatient}
-          />
-        </Card>
+      {message ? <Alert tone="success">{message}</Alert> : null}
+      <FormDialog
+        open={creating}
+        onClose={() => setCreating(false)}
+        title="Novo paciente"
+      >
+        <PatientForm
+          admin={actor.role === "admin"}
+          dentists={dentists.data}
+          plans={plans.data}
+          onSave={added}
+          onOpen={openPatient}
+        />
+      </FormDialog>
+      {toast ? (
+        <Toast key={toast} onDone={() => setToast(0)}>
+          {patientSavedMessage(false)}
+        </Toast>
       ) : null}
       {record.pending ? <SkeletonText /> : null}
       <Fault error={record.error} />

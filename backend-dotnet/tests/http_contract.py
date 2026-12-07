@@ -28,6 +28,7 @@ import contract_site_domains
 import contract_domain_quotes
 import contract_domain_exits
 import contract_schedule
+import contract_week
 from http_support import BASE, MAILPIT, Client, documented_operations, totp
 from stack_sql import compose_command, postgres
 
@@ -1098,6 +1099,7 @@ def load_tests(loader, tests, pattern):
     tests.addTests(loader.loadTestsFromModule(contract_boundaries))
     tests.addTests(loader.loadTestsFromModule(contract_decisions))
     tests.addTests(loader.loadTestsFromModule(contract_clinic))
+    tests.addTests(loader.loadTestsFromModule(contract_week))
     tests.addTests(loader.loadTestsFromModule(contract_identity))
     tests.addTests(loader.loadTestsFromModule(contract_operation))
     tests.addTests(loader.loadTestsFromModule(contract_phone_lines))

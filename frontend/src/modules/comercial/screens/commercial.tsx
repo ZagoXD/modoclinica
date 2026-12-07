@@ -2,32 +2,37 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
-import { PublicShell, StatusBadge } from "@/design-system";
+import { type CSSProperties, useState } from "react";
+import { Icon, type IconName, PublicShell, StatusBadge } from "@/design-system";
 import { ActionForm, field, text } from "@/shared/forms";
 import { registerInterest } from "../api/commercial";
 import { PlanList } from "../ui/plan-list";
+import { useScrollReveal } from "../ui/use-scroll-reveal";
 
 const email = field("email", "E-mail", { type: "email", required: true });
 
-const features = [
+const features: Array<{
+  title: string;
+  description: string;
+  mark: IconName;
+}> = [
   {
     title: "Agenda e consultas",
     description:
       "Veja a semana, filtre por dentista ou unidade e acompanhe confirmações, remarcações e faltas.",
-    mark: "calendar",
+    mark: "agenda",
   },
   {
     title: "Pacientes e equipe",
     description:
       "Encontre pacientes e responsáveis, organize os cadastros por dentista e gerencie os acessos da equipe.",
-    mark: "people",
+    mark: "pacientes",
   },
   {
     title: "Procedimentos e preços",
     description:
       "Mantenha o catálogo, os preços por unidade e as condições de convênios no mesmo lugar.",
-    mark: "catalog",
+    mark: "catalogo",
   },
 ];
 
@@ -37,6 +42,7 @@ export function Commercial({
   interestEnabled?: boolean;
 }) {
   const [protocol, setProtocol] = useState("");
+  useScrollReveal();
   return (
     <PublicShell>
       <div className="marketing">
@@ -53,7 +59,9 @@ export function Commercial({
             <div className="actions">
               <a className="btn btn-primary" href="#interesse">
                 {interestEnabled ? "Tenho interesse" : "Conheça o piloto"}{" "}
-                <span aria-hidden="true">↗</span>
+                <span className="site-arrow" aria-hidden="true">
+                  ↗
+                </span>
               </a>
               <a className="btn btn-secondary" href="#planos">
                 Ver planos
@@ -93,7 +101,7 @@ export function Commercial({
           className="site-section"
           aria-labelledby="product-title"
         >
-          <header className="site-section-title">
+          <header className="site-section-title" data-reveal="">
             <p className="site-kicker">O painel</p>
             <h2 id="product-title">Da agenda ao cadastro</h2>
             <p>
@@ -101,13 +109,12 @@ export function Commercial({
               atendimento.
             </p>
           </header>
-          <div className="site-features">
-            {features.map(({ title, description, mark }) => (
-              <article key={title}>
-                <span
-                  aria-hidden="true"
-                  className={`site-feature-mark ${mark}`}
-                />
+          <div className="site-features" data-reveal="">
+            {features.map(({ title, description, mark }, i) => (
+              <article key={title} style={{ "--i": i } as CSSProperties}>
+                <span aria-hidden="true" className="site-feature-mark">
+                  <Icon name={mark} />
+                </span>
                 <h3>{title}</h3>
                 <p>{description}</p>
               </article>
@@ -119,6 +126,7 @@ export function Commercial({
           id="planos"
           className="site-section site-plans"
           aria-labelledby="plans-title"
+          data-reveal=""
         >
           <header className="site-section-title">
             <p className="site-kicker">Valores mensais de referência</p>
@@ -135,6 +143,7 @@ export function Commercial({
           id="faq"
           className="site-section site-faq"
           aria-labelledby="faq-title"
+          data-reveal=""
         >
           <header className="site-section-title">
             <p className="site-kicker">Antes de começar</p>
@@ -142,28 +151,40 @@ export function Commercial({
           </header>
           <div>
             <details>
-              <summary>Quem agenda a consulta?</summary>
+              <summary>
+                Quem agenda a consulta?
+                <Icon name="mais" />
+              </summary>
               <p>
                 A recepção registra a consulta após o contato do paciente com a
                 clínica.
               </p>
             </details>
             <details>
-              <summary>O que está incluído?</summary>
+              <summary>
+                O que está incluído?
+                <Icon name="mais" />
+              </summary>
               <p>
                 Agenda, cadastros, catálogo, convênios, preços e histórico
                 operacional.
               </p>
             </details>
             <details>
-              <summary>Como funciona o piloto?</summary>
+              <summary>
+                Como funciona o piloto?
+                <Icon name="mais" />
+              </summary>
               <p>
                 As contas do piloto usam dados sintéticos e a assinatura é
                 simulada.
               </p>
             </details>
             <details>
-              <summary>Já tenho acesso. Onde entro?</summary>
+              <summary>
+                Já tenho acesso. Onde entro?
+                <Icon name="mais" />
+              </summary>
               <p>
                 <Link href="/login">Entre no painel</Link> com o e-mail
                 cadastrado pela sua clínica.
@@ -176,6 +197,7 @@ export function Commercial({
           id="interesse"
           className="site-section site-contact"
           aria-labelledby="interest-title"
+          data-reveal=""
         >
           <header className="site-section-title">
             <p className="site-kicker">Conheça o piloto</p>

@@ -1,7 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { Card, Fault, Items, Select, SkeletonText } from "@/design-system";
+import {
+  Button,
+  Card,
+  Fault,
+  Field,
+  FormDialog,
+  Icon,
+  Items,
+  Combobox,
+  SkeletonText,
+  Toast,
+} from "@/design-system";
 import type { Actor, Entity } from "@/shared/api";
 import { ActionForm, field, nullable, options, text } from "@/shared/forms";
 import { dateTime, instantAt } from "@/shared/lib";
@@ -25,23 +36,31 @@ export function Blocks({
   const [selectedId, setSelectedId] = useState(actor.dentistId ?? "");
   const blocks = useScheduleBlocks(selectedId, day, zone);
   const canManage = writable && actor.role !== "reception";
+  const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState(0);
   return (
-    <Card title="Bloqueios de agenda">
+    <Card
+      title="Bloqueios de agenda"
+      actions={
+        canManage && selectedId ? (
+          <Button size="sm" onClick={() => setAdding(true)}>
+            <Icon name="mais" />
+            Novo bloqueio
+          </Button>
+        ) : undefined
+      }
+    >
       {actor.role === "dentist" ? null : (
-        <label>
-          Dentista do bloqueio
-          <Select
-            value={selectedId}
-            onChange={(event) => setSelectedId(event.target.value)}
-          >
-            <option value="">Selecione</option>
-            {dentists?.map((row) => (
-              <option key={row.id} value={row.id}>
-                {row.name}
-              </option>
-            ))}
-          </Select>
-        </label>
+        <Field label="Dentista do bloqueio">
+          {(control) => (
+            <Combobox
+              {...control}
+              value={selectedId}
+              onChange={setSelectedId}
+              options={options(dentists)}
+            />
+          )}
+        </Field>
       )}
       {blocks.pending ? <SkeletonText /> : null}
       <Fault error={blocks.error} />
@@ -59,33 +78,47 @@ export function Blocks({
       </Items>
       {canManage && selectedId ? (
         <>
-          <ActionForm
-            label="Bloquear horário"
-            fields={[
-              field("unitId", "Unidade (vazio para todas)", {
-                options: options(units),
-              }),
-              field("start", "Início do bloqueio", {
-                type: "datetime-local",
-                required: true,
-              }),
-              field("end", "Fim do bloqueio", {
-                type: "datetime-local",
-                required: true,
-              }),
-              field("reason", "Motivo do bloqueio", { required: true }),
-            ]}
-            onSubmit={async (data) => {
-              await addBlock({
-                dentistId: selectedId,
-                unitId: nullable(data, "unitId"),
-                start: instantAt(text(data, "start"), zone),
-                end: instantAt(text(data, "end"), zone),
-                reason: text(data, "reason"),
-              });
-              blocks.reload();
-            }}
-          />
+          <FormDialog
+            open={adding}
+            onClose={() => setAdding(false)}
+            title="Novo bloqueio"
+            description="O horário bloqueado deixa de aparecer como livre na agenda do dentista."
+          >
+            <ActionForm
+              label="Adicionar bloqueio"
+              fields={[
+                field("unitId", "Unidade (vazio para todas)", {
+                  options: options(units),
+                }),
+                field("start", "Início do bloqueio", {
+                  type: "datetime-local",
+                  required: true,
+                }),
+                field("end", "Fim do bloqueio", {
+                  type: "datetime-local",
+                  required: true,
+                }),
+                field("reason", "Motivo do bloqueio", { required: true }),
+              ]}
+              onSubmit={async (data) => {
+                await addBlock({
+                  dentistId: selectedId,
+                  unitId: nullable(data, "unitId"),
+                  start: instantAt(text(data, "start"), zone),
+                  end: instantAt(text(data, "end"), zone),
+                  reason: text(data, "reason"),
+                });
+                blocks.reload();
+                setAdding(false);
+                setAdded((count) => count + 1);
+              }}
+            />
+          </FormDialog>
+          {added ? (
+            <Toast key={added} onDone={() => setAdded(0)}>
+              Bloqueio adicionado.
+            </Toast>
+          ) : null}
           {blocks.data?.length ? (
             <ActionForm
               label="Remover bloqueio"

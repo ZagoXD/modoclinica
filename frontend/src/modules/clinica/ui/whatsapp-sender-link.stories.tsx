@@ -73,9 +73,15 @@ export const SolicitaEDesvincula = meta.story({
       await canvas.findByRole("textbox", { name: /Número com código/ }),
       link.sender,
     );
-    await userEvent.selectOptions(
-      canvas.getByRole("combobox", { name: /Origem/ }),
-      "existing_twilio",
+    // Origem é um campo de escolha com busca: abre a lista e clica na opção.
+    await userEvent.click(canvas.getByRole("combobox", { name: /Origem/ }));
+    await userEvent.click(
+      await canvas.findByRole("option", {
+        name: "Remetente já cadastrado na Twilio",
+      }),
+    );
+    await expect(canvas.getByRole("combobox", { name: /Origem/ })).toHaveValue(
+      "Remetente já cadastrado na Twilio",
     );
     const submit = canvas.getByRole("button", { name: "Solicitar vínculo" });
     await userEvent.click(submit);

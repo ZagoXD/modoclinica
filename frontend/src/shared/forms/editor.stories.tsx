@@ -29,6 +29,24 @@ const meta = preview.meta({
   },
 });
 
+// O cadastro abre num modal com entrada animada; espera o título aparecer.
+async function abrirCadastro(canvas: ReturnType<typeof within>) {
+  await userEvent.click(
+    await canvas.findByRole("button", { name: "Adicionar unidade" }),
+  );
+  const dialogo = (await canvas.findByRole("dialog", {
+    name: "Adicionar unidade",
+  })) as HTMLDialogElement;
+  await waitFor(() =>
+    expect(
+      within(dialogo).getByRole("heading", { name: "Adicionar unidade" }),
+    ).toBeVisible(),
+  );
+  // Modal: o restante da página fica inerte enquanto o cadastro está aberto.
+  await expect(dialogo.matches(":modal")).toBe(true);
+  return dialogo;
+}
+
 const lista = (rows: () => Unidade[], calls?: { count: number }) =>
   http.get("/api/v1/units", async () => {
     if (calls) calls.count++;
@@ -100,23 +118,24 @@ export const EscritaRejeitadaSimulada = meta.story({
     );
   },
   play: async ({ canvas }) => {
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "Adicionar unidade" }),
-    );
-    const name = canvas.getByLabelText("Nome");
-    const submit = canvas.getByRole("button", { name: "Salvar" });
+    const dialogo = await abrirCadastro(canvas);
+    const modal = within(dialogo);
+    const name = modal.getByLabelText("Nome");
+    const submit = modal.getByRole("button", { name: "Adicionar unidade" });
     await userEvent.type(name, "Unidade duplicada");
     await userEvent.click(submit);
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+    await expect(await modal.findByRole("alert")).toHaveTextContent(
       "Unidade já cadastrada.",
     );
     await expect(name).toHaveValue("Unidade duplicada");
+    await expect(dialogo.open).toBe(true);
     await userEvent.clear(name);
     await userEvent.type(name, "Unidade revisada");
     await userEvent.click(submit);
     await expect(
       await canvas.findByRole("button", { name: "Unidade revisada" }),
     ).toBeVisible();
+    await waitFor(() => expect(dialogo.open).toBe(false));
   },
 });
 
@@ -148,6 +167,9 @@ export const Criacao = meta.story({
   name: "CP-04 cria registro, recarrega e seleciona o novo",
   args: { onChanged: fn() },
   beforeEach: ({ msw }) => {
+    // Encurta a permanência do aviso para conferir a saída dele.
+    const root = document.documentElement.style;
+    root.setProperty("--toast-life", "300ms");
     let rows: Unidade[] = [];
     msw.use(
       lista(() => rows),
@@ -158,20 +180,21 @@ export const Criacao = meta.story({
         return HttpResponse.json({ id: "unit-nova" }, { status: 201 });
       }),
     );
+    return () => root.removeProperty("--toast-life");
   },
   play: async ({ args, canvas }) => {
+    const dialogo = await abrirCadastro(canvas);
+    const modal = within(dialogo);
+    await userEvent.type(modal.getByLabelText("Nome"), "Unidade Nova");
     await userEvent.click(
-      await canvas.findByRole("button", { name: "Adicionar unidade" }),
+      modal.getByRole("button", { name: "Adicionar unidade" }),
     );
-    await expect(
-      canvas.getByRole("heading", { name: "Adicionar unidade" }),
-    ).toBeVisible();
-    await expect(
-      canvas.queryByRole("button", { name: "Adicionar unidade" }),
-    ).toBeNull();
-    await userEvent.type(canvas.getByLabelText("Nome"), "Unidade Nova");
-    await userEvent.click(canvas.getByRole("button", { name: "Salvar" }));
     const nova = await canvas.findByRole("button", { name: "Unidade Nova" });
+    await waitFor(() => expect(dialogo.open).toBe(false));
+    const aviso = await within(document.body).findByText(
+      "Cadastro adicionado.",
+    );
+    await expect(aviso).toHaveAttribute("role", "status");
     await expect(criado).toEqual({
       body: { name: "Unidade Nova" },
       header: "1",
@@ -182,6 +205,10 @@ export const Criacao = meta.story({
     ).toBeVisible();
     await expect(canvas.getByLabelText("Nome")).toHaveValue("Unidade Nova");
     await expect(args.onChanged).toHaveBeenCalledOnce();
+    // O aviso sai sozinho depois de alguns instantes.
+    await waitFor(() => expect(aviso).not.toBeInTheDocument(), {
+      timeout: 3000,
+    });
   },
 });
 
@@ -248,14 +275,15 @@ export const DetalhePersonalizado = meta.story({
       within(detalhe).getByRole("button", { name: "Atualizar lista" }),
     );
     await waitFor(() => expect(leituras.count).toBe(2));
+    // O cadastro abre por cima do detalhe, que volta intacto ao fechar.
+    const dialogo = await abrirCadastro(canvas);
+    await expect(within(dialogo).queryByRole("region")).toBeNull();
     await userEvent.click(
-      canvas.getByRole("button", { name: "Adicionar unidade" }),
+      within(dialogo).getByRole("button", { name: "Fechar" }),
     );
+    await waitFor(() => expect(dialogo.open).toBe(false));
     await expect(
-      canvas.queryByRole("region", { name: "Detalhe da unidade" }),
-    ).toBeNull();
-    await expect(
-      canvas.getByRole("heading", { name: "Adicionar unidade" }),
-    ).toBeVisible();
+      canvas.getByRole("region", { name: "Detalhe da unidade" }),
+    ).toHaveTextContent("Expediente de Unidade Norte");
   },
 });

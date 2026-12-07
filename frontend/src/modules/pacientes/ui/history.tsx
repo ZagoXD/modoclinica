@@ -6,8 +6,8 @@ import {
   Input,
   Items,
   Section,
+  SkeletonText,
   StatusBadge,
-  Wait,
 } from "@/design-system";
 import { dateTime, dayAt } from "@/shared/lib";
 import { usePatientHistory } from "../api/patients";
@@ -26,7 +26,7 @@ export function History({ patient, zone }: { patient: Patient; zone: string }) {
           onChange={(event) => setDay(event.target.value)}
         />
       </label>
-      {visits.pending ? <Wait /> : null}
+      {visits.pending ? <SkeletonText /> : null}
       <Fault error={visits.error} />
       <Items items={visits.data} empty="Sem consultas nesta data.">
         {(rows) => (

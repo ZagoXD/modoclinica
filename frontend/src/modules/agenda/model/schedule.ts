@@ -34,6 +34,24 @@ export type VisitDraft = {
 };
 export type Availability = ApiSchema<"AvailabilityView">;
 
+const reasons: Record<string, string> = {
+  dentist_off:
+    "O dentista não atende nesta unidade neste dia da semana. Ajuste o expediente em Configurações → Unidades.",
+  unit_closed:
+    "A unidade está fechada neste dia, pelo funcionamento semanal ou por uma exceção.",
+  no_overlap:
+    "O expediente do dentista não coincide com o funcionamento da unidade neste dia.",
+  full: "Não há horário livre neste dia: a agenda está cheia, bloqueada ou o horário já passou.",
+};
+
+/** Explica por que o dia não tem horários livres. */
+export function emptyReason(reason?: string | null) {
+  return (
+    (reason && reasons[reason]) ??
+    "Nenhum horário disponível. Revise o dia ou as condições da consulta."
+  );
+}
+
 export const transitions: Record<string, Option[]> = {
   scheduled: [
     { value: "confirm", label: "Confirmar" },

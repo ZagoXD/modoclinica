@@ -7,9 +7,11 @@ export function Card({
   title,
   description,
   actions,
+  id,
   children,
 }: {
   title: string;
+  id?: string;
   description?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
@@ -17,6 +19,7 @@ export function Card({
   return (
     <Section
       className="card"
+      id={id}
       title={title}
       description={description}
       actions={actions}

@@ -1,5 +1,5 @@
 import { http, HttpResponse } from "msw";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview";
 import { PatientForm } from "./patient-form";
 
@@ -35,16 +35,39 @@ const meta = preview.meta({
   },
 });
 
+type Canvas = ReturnType<typeof within>;
+
+/** Abre o campo de escolha com busca e clica na opção pelo nome. */
+async function choose(scope: Canvas, label: string, option: string) {
+  const input = scope.getByLabelText(label);
+  await userEvent.click(input);
+  await userEvent.click(
+    await listOf(input).findByRole("option", { name: option }),
+  );
+}
+
+/** Lista aberta pelo campo de escolha. */
+function listOf(input: HTMLElement) {
+  const list = document.getElementById(
+    input.getAttribute("aria-controls") ?? "",
+  );
+  if (!list) throw new Error("Lista fechada.");
+  return within(list);
+}
+
 export const NovoPaciente = meta.story({
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("textbox", { name: "Nome do paciente" }),
     ).toBeRequired();
+    const plan = canvas.getByRole("combobox", { name: "Convênio do paciente" });
+    await userEvent.click(plan);
     await expect(
-      canvas.getByRole("option", { name: "Convênio QA" }),
+      listOf(plan).getByRole("option", { name: "Convênio QA" }),
     ).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
     await expect(
-      canvas.getByRole("button", { name: "Cadastrar paciente" }),
+      canvas.getByRole("button", { name: "Adicionar paciente" }),
     ).toBeVisible();
   },
 });
@@ -52,16 +75,13 @@ export const NovoPaciente = meta.story({
 export const Cadastrar = meta.story({
   args: { onSave: fn() },
   play: async ({ args, canvas }) => {
-    await userEvent.selectOptions(
-      canvas.getByLabelText("Dentista do paciente"),
-      "dentista-qa",
-    );
+    await choose(canvas, "Dentista do paciente", "Dentista QA");
     await userEvent.type(
       canvas.getByLabelText("Nome do paciente"),
       "Paciente recém-cadastrado",
     );
     await userEvent.click(
-      canvas.getByRole("button", { name: "Cadastrar paciente" }),
+      canvas.getByRole("button", { name: "Adicionar paciente" }),
     );
     await waitFor(() =>
       expect(args.onSave).toHaveBeenCalledWith("paciente-novo-qa", false),
@@ -72,17 +92,14 @@ export const Cadastrar = meta.story({
 export const CpfDuplicadoSimulado = meta.story({
   args: { onOpen: fn() },
   play: async ({ args, canvas }) => {
-    await userEvent.selectOptions(
-      canvas.getByLabelText("Dentista do paciente"),
-      "dentista-qa",
-    );
+    await choose(canvas, "Dentista do paciente", "Dentista QA");
     await userEvent.type(
       canvas.getByLabelText("Nome do paciente"),
       "Paciente existente",
     );
     await userEvent.type(canvas.getByLabelText("CPF"), "52998224725");
     await userEvent.click(
-      canvas.getByRole("button", { name: "Cadastrar paciente" }),
+      canvas.getByRole("button", { name: "Adicionar paciente" }),
     );
     await expect(await canvas.findByRole("alert")).toHaveTextContent(
       "CPF já cadastrado",

@@ -1,5 +1,5 @@
-import { Wait } from "@/design-system";
+import { SkeletonPage } from "@/design-system";
 
 export default function Loading() {
-  return <Wait />;
+  return <SkeletonPage />;
 }

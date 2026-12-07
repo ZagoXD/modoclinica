@@ -580,7 +580,10 @@
   },
   {
     "story": "componentes-de-domínio-agenda-formulário-de-consulta--dia-sem-vagas",
-    "cases": ["Dia Sem Vagas"]
+    "cases": [
+      "Dia Sem Vagas",
+      "motivo da ausência de horários (dentista não atende na unidade neste dia)"
+    ]
   },
   {
     "story": "componentes-de-domínio-agenda-formulário-de-consulta--conflito-de-horario-simulado",
@@ -690,24 +693,15 @@
   },
   {
     "story": "módulos-clínica--gestao",
-    "cases": ["EQ-02 a EQ-09 clínica, unidade, horário e exceção"]
+    "cases": [
+      "EQ-02 a EQ-09 clínica, unidade, horário e exceção",
+      "EQ-02 salvar os dados da unidade mantém equipe e exceções na tela, sem voltar ao carregamento"
+    ]
   },
   {
     "story": "módulos-clínica--leitura",
     "cases": ["UI-06 unidade e dados da clínica em leitura"],
     "width": 360
-  },
-  {
-    "story": "componentes-de-domínio-clínica-expediente-da-unidade--horario-com-feriado",
-    "cases": ["Horario Com Feriado"]
-  },
-  {
-    "story": "componentes-de-domínio-clínica-expediente-da-unidade--editar-expediente",
-    "cases": ["Editar Expediente"]
-  },
-  {
-    "story": "componentes-de-domínio-clínica-expediente-da-unidade--unidade-sem-expediente",
-    "cases": ["Unidade Sem Expediente"]
   },
   {
     "story": "componentes-de-domínio-agenda-navegação-semanal--virada-de-ano",
@@ -1309,5 +1303,312 @@
     "cases": [
       "COM-04 adicional Site em contrato existente, sem reprecificar histórico"
     ]
+  },
+  {
+    "story": "átomos-identidade--iniciais",
+    "cases": ["Avatar mostra até duas iniciais e fica fora da árvore acessível"]
+  },
+  {
+    "story": "átomos-identidade--assinatura",
+    "cases": ["Assinatura com símbolo decorativo e nome legível"]
+  },
+  {
+    "story": "átomos-passwordinput--mostrar-e-ocultar",
+    "cases": [
+      "Senha mascarada alterna entre mostrar e ocultar sem perder o texto"
+    ]
+  },
+  {
+    "story": "átomos-passwordinput--invalida",
+    "cases": ["Senha inválida e desabilitada repassam os atributos ao campo"]
+  },
+  {
+    "story": "átomos-ações-e-progresso--barra-de-progresso",
+    "cases": ["Barra de progresso informa o valor e limita o preenchimento"]
+  },
+  {
+    "story": "moléculas-combobox--filtro-local",
+    "cases": [
+      "Escolha única filtra pelo nome sem acento e funciona pelo teclado"
+    ]
+  },
+  {
+    "story": "moléculas-combobox--no-formulario",
+    "cases": [
+      "Campo obrigatório valida, envia o identificador e volta no reset"
+    ]
+  },
+  {
+    "story": "moléculas-combobox--busca-externa",
+    "cases": ["Busca externa espera a pausa, mostra a espera e o resultado"]
+  },
+  {
+    "story": "moléculas-combobox--controlado-e-desabilitado",
+    "cases": [
+      "Valor controlado acompanha o estado e campo desabilitado bloqueia"
+    ]
+  },
+  {
+    "story": "moléculas-combobox--sem-opcoes",
+    "cases": ["Lista sem opções carregadas mostra o aviso de vazio"]
+  },
+  {
+    "story": "moléculas-combobox--dentro-do-rotulo",
+    "cases": [
+      "Dentro de um rótulo, escolher com clique fecha a lista e guarda o valor"
+    ]
+  },
+  {
+    "story": "moléculas-metrics--indicadores",
+    "cases": ["Indicadores mantêm rótulo e valor em pares legíveis"]
+  },
+  {
+    "story": "moléculas-metrics--sem-indicadores",
+    "cases": ["Sem indicadores a lista fica vazia"]
+  },
+  {
+    "story": "moléculas-navtabs--subpagina",
+    "cases": ["Aba de uma subpágina fica marcada como página atual"]
+  },
+  {
+    "story": "moléculas-navtabs--pagina-exata",
+    "cases": ["Caminho idêntico marca a aba sem confundir prefixos parecidos"]
+  },
+  {
+    "story": "moléculas-navtabs--prefixo-sem-barra",
+    "cases": ["Caminho que só começa com o mesmo texto não marca a aba"]
+  },
+  {
+    "story": "moléculas-skeleton--cartoes",
+    "cases": ["CP-11 cartão de espera decorativo dentro de um único status"]
+  },
+  {
+    "story": "moléculas-skeleton--pagina-sem-titulo",
+    "cases": ["CP-11 página em espera sem título mostra só os cartões"]
+  },
+  {
+    "story": "moléculas-themetoggle--alterna",
+    "cases": ["Seletor de tema alterna claro e escuro e guarda a escolha"]
+  },
+  {
+    "story": "moléculas-themetoggle--sem-transicao",
+    "cases": ["Sem transição de página o tema troca na hora"]
+  },
+  {
+    "story": "moléculas-themetoggle--sincronizados",
+    "cases": ["Seletores na mesma tela ficam sincronizados"]
+  },
+  {
+    "story": "moléculas-themetoggle--segue-o-sistema",
+    "cases": ["Sem escolha salva, segue o sistema e acompanha a mudança dele"]
+  },
+  {
+    "story": "moléculas-toast--sai-sozinho",
+    "cases": ["Aviso de conclusão aparece no canto e avisa quando sai"]
+  },
+  {
+    "story": "moléculas-toast--sem-retorno",
+    "cases": ["Aviso sem retorno de saída não falha ao terminar"]
+  },
+  {
+    "story": "organismos-dialog--alteracoes-nao-salvas",
+    "cases": ["CP-15 alterações não salvas pedem confirmação antes de fechar"]
+  },
+  {
+    "story": "organismos-dialog--sem-alteracoes",
+    "cases": ["CP-15 sem alterações o diálogo protegido fecha direto"]
+  },
+  {
+    "story": "organismos-dialog--reabertura-imediata",
+    "cases": ["CP-15 reabrir logo após fechar mantém o diálogo aberto"]
+  },
+  {
+    "story": "organismos-formdialog--abre-limpo",
+    "cases": ["CP-15 cadastro em modal abre limpo e confirma o descarte"]
+  },
+  {
+    "story": "organismos-formdialog--etapas",
+    "cases": ["CP-15 cadastro em etapas solta o rodapé e fecha sem alterações"]
+  },
+  {
+    "story": "templates-acesso--moldura",
+    "cases": [
+      "CP-02 moldura de acesso com marca, tema, conteúdo e links legais"
+    ],
+    "width": 768
+  },
+  {
+    "story": "templates-acesso--carrossel",
+    "cases": [
+      "Palco de marca troca de cena pelos controles e pela barra de progresso"
+    ],
+    "width": 768
+  },
+  {
+    "story": "templates-acesso--pausa",
+    "cases": ["Palco pausa com o foco do teclado e com a aba escondida"],
+    "width": 768
+  },
+  {
+    "story": "templates-acesso--toque",
+    "cases": ["Palco aceita deslizar no toque e ignora o mouse"],
+    "width": 768
+  },
+  {
+    "story": "templates-painel--barra-completa",
+    "cases": ["CP-17 barra superior com clínica, busca, ferramentas e ícones"],
+    "width": 1440
+  },
+  {
+    "story": "formulários-weekeditor--semana-simples",
+    "cases": ["Semana marca dias, repete o horário e envia só os dias marcados"]
+  },
+  {
+    "story": "formulários-weekeditor--pausas-e-limites",
+    "cases": [
+      "Pausa opcional e limites da unidade mostram o problema de cada dia"
+    ]
+  },
+  {
+    "story": "formulários-weekeditor--falha-ao-salvar",
+    "cases": ["Falha ao salvar vira alerta e permite nova tentativa"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-grade-do-dia--consultas-sobrepostas",
+    "cases": ["AG-01 grade distribui consultas sobrepostas e abre a escolhida"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-grade-do-dia--dia-inteiro-hoje",
+    "cases": ["AG-01 grade estende o horário e marca a hora atual hoje"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-grade-do-dia--dia-vazio",
+    "cases": ["AG-01 grade sem consultas mostra o expediente padrão"]
+  },
+  {
+    "story": "módulos-agenda--atalho-nova-consulta",
+    "cases": [
+      "UI-04 atalho do painel abre o cadastro e limpa o endereço ao fechar"
+    ]
+  },
+  {
+    "story": "módulos-pacientes--telefone-repetido",
+    "cases": [
+      "PA-02 telefone repetido mantém o aviso na tela em vez do aviso passageiro"
+    ]
+  },
+  {
+    "story": "componentes-de-domínio-pacientes-responsáveis--adicionar-responsavel",
+    "cases": ["Adicionar responsável pelo modal e avisar a conclusão"]
+  },
+  {
+    "story": "módulos-site--movimento-reduzido",
+    "cases": ["UI-01 movimento reduzido mostra as seções sem esperar a rolagem"]
+  },
+  {
+    "story": "módulos-clínica--dados-incompletos-em-leitura",
+    "cases": ["UI-06 dados da clínica sem contato aparecem como não informados"]
+  },
+  {
+    "story": "módulos-clínica--lista-de-unidades",
+    "cases": ["EQ-03 lista de unidades com funcionamento e equipe"]
+  },
+  {
+    "story": "módulos-clínica--unidades-carregando",
+    "cases": ["EQ-03 lista de unidades em espera"]
+  },
+  {
+    "story": "módulos-clínica--unidades-vazias",
+    "cases": ["EQ-03 lista de unidades vazia"]
+  },
+  {
+    "story": "módulos-clínica-página-da-unidade--carregando",
+    "cases": ["EQ-03 página da unidade em espera"]
+  },
+  {
+    "story": "módulos-clínica-página-da-unidade--nao-encontrada",
+    "cases": ["EQ-03 unidade inexistente volta para a lista"]
+  },
+  {
+    "story": "módulos-clínica-página-da-unidade--falha-ao-carregar",
+    "cases": ["EQ-03 falha ao carregar a unidade"]
+  },
+  {
+    "story": "módulos-clínica-página-da-unidade--inativa-com-contato",
+    "cases": [
+      "EQ-03 unidade inativa com contato, funcionamento e intervalo padrão"
+    ]
+  },
+  {
+    "story": "componentes-de-domínio-clínica-quem-atende--avisos-fora-do-funcionamento",
+    "cases": [
+      "EQ-18 semana dos dentistas com pausa e avisos fora do funcionamento"
+    ]
+  },
+  {
+    "story": "componentes-de-domínio-clínica-quem-atende--carregando",
+    "cases": ["EQ-18 quem atende em espera"]
+  },
+  {
+    "story": "componentes-de-domínio-clínica-quem-atende--sem-dentistas",
+    "cases": ["EQ-18 unidade sem dentistas orienta o vínculo"]
+  },
+  {
+    "story": "componentes-de-domínio-clínica-quem-atende--sem-dentistas-em-leitura",
+    "cases": ["UI-06 unidade sem dentistas em leitura"]
+  },
+  {
+    "story": "componentes-de-domínio-clínica-quem-atende--sem-funcionamento",
+    "cases": ["EQ-18 expediente exige funcionamento da unidade"]
+  },
+  {
+    "story": "componentes-de-domínio-clínica-quem-atende--edita-expediente",
+    "cases": ["EQ-18 edita expediente, recusa fora do funcionamento e recupera"]
+  },
+  {
+    "story": "componentes-de-domínio-clínica-quem-atende--vincula-dentista",
+    "cases": ["EQ-17 vincula dentista à unidade com falha e nova tentativa"]
+  },
+  {
+    "story": "componentes-de-domínio-clínica-exceções-da-unidade--proximas-e-passadas",
+    "cases": ["EQ-08 exceções futuras em leitura e aviso das passadas"]
+  },
+  {
+    "story": "componentes-de-domínio-clínica-exceções-da-unidade--somente-passada",
+    "cases": ["EQ-08 sem exceções futuras e uma anterior a hoje"]
+  },
+  {
+    "story": "componentes-de-domínio-clínica-exceções-da-unidade--adiciona-com-horario",
+    "cases": [
+      "EQ-08 adiciona horário reduzido com validação, falha e nova tentativa"
+    ]
+  },
+  {
+    "story": "componentes-de-domínio-clínica-exceções-da-unidade--remove-com-falha",
+    "cases": ["EQ-09 remove exceção com falha e nova tentativa"]
+  },
+  {
+    "story": "componentes-de-domínio-clínica-semana-da-unidade--completa",
+    "cases": ["EQ-04 funcionamento semanal com dias fechados"]
+  },
+  {
+    "story": "componentes-de-domínio-clínica-semana-da-unidade--compacta",
+    "cases": ["EQ-04 funcionamento semanal compacto no cartão"]
+  },
+  {
+    "story": "componentes-de-domínio-clínica-semana-da-unidade--em-espera",
+    "cases": ["EQ-04 semana em espera nos dois tamanhos"]
+  },
+  {
+    "story": "componentes-de-domínio-equipe-semana-do-dentista--por-unidade",
+    "cases": ["EQ-19 resumo da semana por unidade com caminho para editar"]
+  },
+  {
+    "story": "componentes-de-domínio-equipe-semana-do-dentista--em-leitura",
+    "cases": ["UI-06 resumo da semana do dentista em leitura"]
+  },
+  {
+    "story": "componentes-de-domínio-equipe-semana-do-dentista--sem-unidade",
+    "cases": ["EQ-17 dentista sem unidade orienta o vínculo"]
   }
 ]

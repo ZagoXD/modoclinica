@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export type Option = { value: string; label: string };
 export type Field = {
   name: string;
@@ -12,7 +14,8 @@ export type Field = {
     | "time"
     | "datetime-local"
     | "textarea"
-    | "checkbox";
+    | "checkbox"
+    | "combobox";
   options?: Option[];
   multiple?: boolean;
   required?: boolean;
@@ -20,6 +23,14 @@ export type Field = {
   max?: number;
   step?: number | "any";
   initial?: string | number | boolean | string[] | null;
+  /** Campo com busca: chamado depois de uma pausa na digitação. */
+  onSearch?: (term: string) => void;
+  /** Campo com busca: as opções ainda estão chegando. */
+  loading?: boolean;
+  /** Campo com busca: texto quando nada corresponde. */
+  empty?: string;
+  /** Explicação curta abaixo do campo. */
+  hint?: ReactNode;
 };
 export const options = <T extends { id: string; name: string }>(
   rows: T[] = [],

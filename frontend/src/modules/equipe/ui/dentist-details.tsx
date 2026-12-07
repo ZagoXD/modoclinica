@@ -1,30 +1,15 @@
 "use client";
 
-import { Fault, Items, Section, Wait } from "@/design-system";
-import {
-  ActionForm,
-  field,
-  formatTime,
-  nullable,
-  numeric,
-  options,
-  range,
-  text,
-  weekdays,
-} from "@/shared/forms";
+import { Fault, Section, SkeletonText } from "@/design-system";
+import { ActionForm, field, nullable, options, text } from "@/shared/forms";
 import {
   assignUnit,
   inviteDentist,
   saveDentist,
-  saveDentistHours,
   useDentistDetail,
 } from "../api/dentists";
-import {
-  type Dentist,
-  dentistFields,
-  dentistHoursPayload,
-  dentistPayload,
-} from "../model/dentist";
+import { type Dentist, dentistFields, dentistPayload } from "../model/dentist";
+import { WeekSummary } from "./dentist-week";
 
 export function DentistDetails({
   row,
@@ -40,45 +25,23 @@ export function DentistDetails({
   const unitName = (id: string) =>
     units.data?.find((unit) => unit.id === id)?.name ?? "Unidade";
   const assigned =
-    detail.data?.units.map(({ unitId }) => ({
+    detail.data?.units.map(({ unitId, room }) => ({
       value: unitId,
       label: unitName(unitId),
+      room,
     })) ?? [];
   return (
     <>
-      {detail.pending ? <Wait /> : null}
+      {detail.pending ? <SkeletonText /> : null}
       <Fault error={detail.error ?? units.error ?? specialties.error} />
       {detail.data ? (
         <>
-          <Section title={"Vínculos e horários de " + row.name} level={3}>
-            <Items items={detail.data.units} empty="Sem unidades vinculadas.">
-              {(rows) => (
-                <ul>
-                  {rows.map((unit) => (
-                    <li key={unit.unitId}>
-                      {unitName(unit.unitId)} {unit.room ?? ""}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Items>
-            <Items items={detail.data.hours} empty="Sem expediente.">
-              {(rows) => (
-                <ul>
-                  {rows.map((hour) => (
-                    <li key={hour.unitId + hour.weekday}>
-                      {unitName(hour.unitId)} ·{" "}
-                      {
-                        weekdays.find(
-                          ({ value }) => value === String(hour.weekday),
-                        )?.label
-                      }{" "}
-                      · {formatTime(hour.opens)} – {formatTime(hour.closes)}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Items>
+          <Section title={"Unidades e expediente de " + row.name} level={3}>
+            <WeekSummary
+              hours={detail.data.hours}
+              units={assigned}
+              editable={editable}
+            />
             {editable ? (
               <>
                 <ActionForm
@@ -115,33 +78,6 @@ export function DentistDetails({
                       detail.reload();
                     }}
                   />
-                  {assigned.length ? (
-                    <ActionForm
-                      fields={[
-                        field("unit", "Unidade do horário", {
-                          options: assigned,
-                          required: true,
-                        }),
-                        field("weekday", "Dia do horário", {
-                          options: weekdays,
-                          required: true,
-                        }),
-                        ...range.map((item) => ({ ...item, required: true })),
-                        numeric("step", "Intervalo em minutos", 30, 5),
-                      ]}
-                      title="Horário do dentista"
-                      label="Salvar horário do dentista"
-                      onSubmit={async (data) => {
-                        await saveDentistHours(
-                          path,
-                          text(data, "unit"),
-                          text(data, "weekday"),
-                          dentistHoursPayload(data),
-                        );
-                        detail.reload();
-                      }}
-                    />
-                  ) : null}
                 </div>
                 {row.email && row.state === "active" ? (
                   <ActionForm

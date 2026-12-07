@@ -2,6 +2,7 @@ import { http, HttpResponse } from "msw";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview";
 import type { ApiSchema, Visit } from "@/shared/api";
+import { dateTime } from "@/shared/lib";
 import { Booking } from "./booking";
 
 const start = "2099-03-10T13:00:00Z";
@@ -29,12 +30,39 @@ const insuranceQuote = {
   tableName: "Tabela do convênio",
 };
 const slot = { start, end, busyStart: start, busyEnd: end };
+const slotLabel = dateTime(start, "America/Sao_Paulo");
 const patient = {
   id: "paciente-qa",
   name: "Paciente QA",
   dentistId: "dentista-qa",
   state: "active",
 };
+
+type Canvas = ReturnType<typeof within>;
+
+/** Abre o campo de escolha com busca e clica na opção pelo nome. */
+async function choose(scope: Canvas, label: string, option: string) {
+  const input = scope.getByLabelText(label);
+  await userEvent.click(input);
+  const list = await waitFor(() => {
+    const element = document.getElementById(
+      input.getAttribute("aria-controls") ?? "",
+    );
+    if (!element) throw new Error("Lista de " + label + " fechada.");
+    return element;
+  });
+  await userEvent.click(
+    await within(list).findByRole("option", { name: option }),
+  );
+}
+
+/**
+ * Painéis, alertas e modais entram com uma animação que parte da opacidade
+ * zero: espera o elemento ficar visível em vez de conferir o primeiro quadro.
+ */
+async function shown(element: HTMLElement) {
+  await waitFor(() => expect(element).toBeVisible());
+}
 
 const meta = preview.meta({
   title: "Componentes de domínio/Agenda/Formulário de consulta",
@@ -102,10 +130,8 @@ export const NovaConsulta = meta.story({
     await expect(
       canvas.getByRole("button", { name: "Consultar horários e preço" }),
     ).toBeDisabled();
-    await userEvent.selectOptions(
-      canvas.getByRole("combobox", { name: "Dentista da consulta" }),
-      "dentista-qa",
-    );
+    await choose(canvas, "Dentista da consulta", "Dentista QA");
+    await userEvent.click(canvas.getByLabelText("Paciente da consulta"));
     await expect(
       await canvas.findByRole("option", { name: "Paciente QA" }),
     ).toBeInTheDocument();
@@ -119,24 +145,15 @@ async function quoteRequest(
   canvas: ReturnType<typeof within>,
   mode = "private",
 ) {
-  await userEvent.selectOptions(
-    canvas.getByRole("combobox", { name: "Dentista da consulta" }),
-    "dentista-qa",
+  await choose(canvas, "Dentista da consulta", "Dentista QA");
+  await choose(canvas, "Paciente da consulta", patient.name);
+  await choose(canvas, "Unidade da consulta", "Unidade Centro");
+  await choose(canvas, "Procedimento da consulta", "Avaliação");
+  await choose(
+    canvas,
+    "Modalidade",
+    mode === "insurance" ? "Convênio" : "Particular",
   );
-  await canvas.findByRole("option", { name: "Paciente QA" });
-  await userEvent.selectOptions(
-    canvas.getByLabelText("Paciente da consulta"),
-    patient.id,
-  );
-  await userEvent.selectOptions(
-    canvas.getByLabelText("Unidade da consulta"),
-    "unidade-qa",
-  );
-  await userEvent.selectOptions(
-    canvas.getByLabelText("Procedimento da consulta"),
-    "procedimento-qa",
-  );
-  await userEvent.selectOptions(canvas.getByLabelText("Modalidade"), mode);
   await userEvent.click(
     canvas.getByRole("button", { name: "Consultar horários e preço" }),
   );
@@ -156,13 +173,10 @@ export const ConvenioComTarifaZero = meta.story({
   },
   play: async ({ args, canvas }) => {
     await quoteRequest(canvas, "insurance");
-    await expect(
+    await shown(
       await canvas.findByText(/0,00.*Tabela do convênio.*Convênio QA/),
-    ).toBeVisible();
-    await userEvent.selectOptions(
-      canvas.getByLabelText("Horário disponível"),
-      start,
     );
+    await choose(canvas, "Horário disponível", slotLabel);
     await userEvent.click(
       canvas.getByRole("button", { name: "Reservar consulta" }),
     );
@@ -193,7 +207,7 @@ export const ConvenioSemTarifaSimulado = meta.story({
     await expect(
       canvas.queryByRole("button", { name: "Reservar consulta" }),
     ).toBeNull();
-    await expect(canvas.getByLabelText("Modalidade")).toHaveValue("insurance");
+    await expect(canvas.getByLabelText("Modalidade")).toHaveValue("Convênio");
   },
 });
 
@@ -201,11 +215,8 @@ export const ReservaParticular = meta.story({
   args: { onSaved: fn() },
   play: async ({ args, canvas }) => {
     await quoteRequest(canvas);
-    await expect(await canvas.findByText(/85,00.*Preço-base/)).toBeVisible();
-    await userEvent.selectOptions(
-      canvas.getByLabelText("Horário disponível"),
-      start,
-    );
+    await shown(await canvas.findByText(/85,00.*Preço-base/));
+    await choose(canvas, "Horário disponível", slotLabel);
     await userEvent.click(
       canvas.getByRole("button", { name: "Reservar consulta" }),
     );
@@ -221,15 +232,18 @@ export const DiaSemVagas = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(
       http.post("/api/v1/availability", () =>
-        HttpResponse.json({ quote, slots: [] }),
+        HttpResponse.json({ quote, slots: [], reason: "dentist_off" }),
       ),
     );
   },
   play: async ({ canvas }) => {
     await quoteRequest(canvas);
-    await expect(
-      await canvas.findByText(/Nenhum horário disponível/),
-    ).toBeVisible();
+    // O motivo vindo da API explica o dia vazio e aponta onde ajustar.
+    await shown(
+      await canvas.findByText(
+        /O dentista não atende nesta unidade neste dia da semana/,
+      ),
+    );
     await expect(
       canvas.queryByRole("button", { name: "Reservar consulta" }),
     ).toBeNull();
@@ -254,18 +268,13 @@ export const ConflitoDeHorarioSimulado = meta.story({
   },
   play: async ({ args, canvas }) => {
     await quoteRequest(canvas);
-    await expect(await canvas.findByText(/85,00.*Preço-base/)).toBeVisible();
-    await userEvent.selectOptions(
-      canvas.getByLabelText("Horário disponível"),
-      start,
-    );
+    await shown(await canvas.findByText(/85,00.*Preço-base/));
+    await choose(canvas, "Horário disponível", slotLabel);
     await userEvent.click(
       canvas.getByRole("button", { name: "Reservar consulta" }),
     );
     // O formulário de reserva some quando a API não retorna alternativas.
-    await expect(
-      await canvas.findByText(/Nenhum horário disponível/),
-    ).toBeVisible();
+    await shown(await canvas.findByText(/Nenhum horário disponível/));
     await expect(canvas.getByRole("alert")).toHaveTextContent(
       "Horário já ocupado.",
     );

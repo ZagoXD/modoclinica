@@ -4,6 +4,14 @@ import preview from "../../../../.storybook/preview";
 import type { ApiSchema } from "@/shared/api";
 import { Governance } from "./governance";
 
+/**
+ * Painéis, alertas e modais entram com uma animação que parte da opacidade
+ * zero: espera o elemento ficar visível em vez de conferir o primeiro quadro.
+ */
+async function shown(element: HTMLElement) {
+  await waitFor(() => expect(element).toBeVisible());
+}
+
 const meta = preview.meta({
   title: "Módulos/Privacidade",
   component: Governance,
@@ -102,10 +110,14 @@ export const Protocolo = meta.story({
       await canvas.findByLabelText("Cadastros do titular"),
       "titular-qa",
     );
-    await userEvent.selectOptions(
-      canvas.getByLabelText("Tipo de pedido"),
-      "access",
+    const kind = canvas.getByRole("combobox", { name: "Tipo de pedido" });
+    await userEvent.click(kind);
+    await userEvent.click(
+      await within(
+        document.getElementById(kind.getAttribute("aria-controls")!)!,
+      ).findByRole("option", { name: "Acesso aos dados" }),
     );
+    await expect(kind).toHaveValue("Acesso aos dados");
     await userEvent.click(
       canvas.getByRole("button", { name: "Abrir protocolo" }),
     );
@@ -134,9 +146,7 @@ export const Protocolo = meta.story({
     await userEvent.click(
       canvas.getByRole("button", { name: "Encerrar protocolo" }),
     );
-    await expect(
-      await canvas.findByText("Exportação entregue ao titular"),
-    ).toBeVisible();
+    await shown(await canvas.findByText("Exportação entregue ao titular"));
     await expect(
       canvas.queryByRole("button", { name: "Baixar exportação" }),
     ).toBeNull();
@@ -193,11 +203,11 @@ export const Suporte = meta.story({
     await userEvent.click(
       support.getByRole("button", { name: "Conceder suporte" }),
     );
-    await expect(await support.findByText(/Expira em/)).toBeVisible();
+    await shown(await support.findByText(/Expira em/));
     await userEvent.click(
       support.getByRole("button", { name: "Revogar " + grant.ticket }),
     );
-    await expect(await support.findByText("Revogada")).toBeVisible();
+    await shown(await support.findByText("Revogada"));
   },
 });
 
@@ -220,9 +230,7 @@ export const CorrecaoEmLeitura = meta.story({
     await userEvent.click(
       await canvas.findByRole("button", { name: "Correção" }),
     );
-    await expect(
-      canvas.getByRole("button", { name: "Encerrar protocolo" }),
-    ).toBeVisible();
+    await shown(canvas.getByRole("button", { name: "Encerrar protocolo" }));
     await expect(
       canvas.queryByRole("button", { name: "Preparar exportação" }),
     ).toBeNull();

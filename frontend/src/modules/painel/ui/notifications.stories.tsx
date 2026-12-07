@@ -1,7 +1,15 @@
 import { http, HttpResponse } from "msw";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview";
 import { Notifications } from "./notifications";
+
+/**
+ * Painéis, alertas e modais entram com uma animação que parte da opacidade
+ * zero: espera o elemento ficar visível em vez de conferir o primeiro quadro.
+ */
+async function shown(element: HTMLElement) {
+  await waitFor(() => expect(element).toBeVisible());
+}
 
 const meta = preview.meta({
   title: "Componentes de domínio/Painel/Notificações",
@@ -31,12 +39,11 @@ export const ConfirmacaoPendente = meta.story({
     );
   },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByText(/^Consulta confirmada ·/),
-    ).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: "Marcar como lida" }),
-    ).toBeVisible();
+    const label = await canvas.findByText("Consulta confirmada");
+    await shown(label);
+    // A data da notificação acompanha o tipo, logo abaixo dele.
+    await expect(label.nextElementSibling).toHaveTextContent(/\d{2}:\d{2}/);
+    await shown(canvas.getByRole("button", { name: "Marcar como lida" }));
   },
 });
 
@@ -45,7 +52,7 @@ export const MarcarLeitura = ConfirmacaoPendente.extend({
     await userEvent.click(
       await canvas.findByRole("button", { name: "Marcar como lida" }),
     );
-    await expect(await canvas.findByText("Lida")).toBeVisible();
+    await shown(await canvas.findByText("Lida"));
     await expect(
       canvas.queryByRole("button", { name: "Marcar como lida" }),
     ).toBeNull();
@@ -74,7 +81,7 @@ export const ErroSimuladoERecuperacao = meta.story({
     await userEvent.click(
       canvas.getByRole("button", { name: "Tentar novamente" }),
     );
-    await expect(await canvas.findByText("Nenhuma notificação.")).toBeVisible();
+    await shown(await canvas.findByText("Nenhuma notificação."));
     await expect(canvas.queryByRole("alert")).toBeNull();
   },
 });
@@ -84,7 +91,7 @@ export const CaixaVazia = meta.story({
     msw.use(http.get("/api/v1/notifications", () => HttpResponse.json([])));
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Nenhuma notificação.")).toBeVisible();
+    await shown(await canvas.findByText("Nenhuma notificação."));
   },
 });
 
@@ -106,14 +113,14 @@ export const AvisosDeCarencia = meta.story({
     );
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText(/vence hoje/)).toBeVisible();
-    await expect(canvas.getByText(/em atraso há três dias/)).toBeVisible();
+    await shown(await canvas.findByText(/vence hoje/));
+    await shown(canvas.getByText(/em atraso há três dias/));
     const label = /Último dia de carência/;
     const lastDay = () => within(canvas.getByText(label).closest("li")!);
     await userEvent.click(
       lastDay().getByRole("button", { name: "Marcar como lida" }),
     );
-    await expect(await canvas.findByText("Lida")).toBeVisible();
-    await expect(lastDay().getByText("Lida")).toBeVisible();
+    await shown(await canvas.findByText("Lida"));
+    await shown(lastDay().getByText("Lida"));
   },
 });

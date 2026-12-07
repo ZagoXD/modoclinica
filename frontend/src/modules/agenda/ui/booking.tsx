@@ -1,16 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Badge,
-  Button,
-  Fault,
-  Input,
-  Select,
-  SkeletonText,
-} from "@/design-system";
+import { Badge, Combobox, Fault, Field } from "@/design-system";
 import { ApiError, type Entity, type Visit } from "@/shared/api";
-import { ActionForm, field, nullable, options, text } from "@/shared/forms";
+import {
+  ActionForm,
+  type Option,
+  field,
+  nullable,
+  options,
+  text,
+} from "@/shared/forms";
 import { dateTime, dayAt, money } from "@/shared/lib";
 import {
   checkAvailability,
@@ -20,6 +20,7 @@ import {
 import {
   type Availability,
   type VisitDraft,
+  emptyReason,
   modes,
   origins,
 } from "../model/schedule";
@@ -47,13 +48,23 @@ export function Booking({
     Availability & { reservationError?: ApiError }
   >();
   const [patientSearch, setPatientSearch] = useState("");
-  const [patientTerm, setPatientTerm] = useState("");
   const selectedPatients = useBookingPatients(dentist, patientSearch);
+  // Enquanto uma nova busca chega, a lista continua mostrando a anterior.
+  const [patientRows, setPatientRows] = useState(selectedPatients.data);
+  const [patientOptions, setPatientOptions] = useState<Option[]>();
+  if (selectedPatients.data && selectedPatients.data !== patientRows) {
+    setPatientRows(selectedPatients.data);
+    setPatientOptions(options(selectedPatients.data));
+  }
   const fields = [
     field("patientId", "Paciente da consulta", {
-      options: options(selectedPatients.data),
+      type: "combobox",
+      options: patientOptions,
       required: true,
       initial: appointment?.patientId,
+      loading: selectedPatients.pending,
+      onSearch: setPatientSearch,
+      empty: "Nenhum paciente encontrado.",
     }),
     field("unitId", "Unidade da consulta", {
       options: options(units?.filter(({ active }) => active)),
@@ -87,54 +98,28 @@ export function Booking({
   ];
   return (
     <>
-      <label>
-        Dentista da consulta
-        <Select
-          value={dentist}
-          onChange={(event) => {
-            setDentist(event.target.value);
-            setAvailability(undefined);
-          }}
-        >
-          <option value="">Selecione</option>
-          {dentists
-            ?.filter(({ state }) => state === "active")
-            .map((row) => (
-              <option key={row.id} value={row.id}>
-                {row.name}
-              </option>
-            ))}
-        </Select>
-      </label>
-      {dentist ? (
-        <form
-          className="form-grid"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setPatientSearch(patientTerm);
-            setAvailability(undefined);
-          }}
-        >
-          <label>
-            Filtrar pacientes da consulta
-            <Input
-              value={patientTerm}
-              onChange={(event) => setPatientTerm(event.target.value)}
-            />
-          </label>
-          <Button type="submit" variant="secondary">
-            Filtrar
-          </Button>
-        </form>
-      ) : null}
-      {selectedPatients.pending ? <SkeletonText /> : null}
+      <Field label="Dentista da consulta">
+        {(control) => (
+          <Combobox
+            {...control}
+            value={dentist}
+            onChange={(next) => {
+              setDentist(next);
+              setPatientSearch("");
+              setPatientOptions(undefined);
+              setAvailability(undefined);
+            }}
+            options={options(
+              dentists?.filter(({ state }) => state === "active"),
+            )}
+          />
+        )}
+      </Field>
       <Fault error={selectedPatients.error} />
       <ActionForm
-        key={
-          dentist + ":" + patientSearch + ":" + Boolean(selectedPatients.data)
-        }
+        key={dentist}
         label="Consultar horários e preço"
-        disabled={!dentist || !selectedPatients.data?.length}
+        disabled={!dentist}
         fields={fields}
         onSubmit={async (data) => {
           setAvailability(undefined);
@@ -204,6 +189,7 @@ export function Booking({
                     setAvailability({
                       quote: error.details.quote ?? availability.quote,
                       slots: error.details.alternatives ?? availability.slots,
+                      reason: null,
                       reservationError: error,
                     });
                   }
@@ -214,10 +200,7 @@ export function Booking({
           ) : (
             <>
               <Fault error={availability.reservationError} />
-              <p>
-                Nenhum horário disponível. Revise o dia ou as condições da
-                consulta.
-              </p>
+              <p>{emptyReason(availability.reason)}</p>
             </>
           )}
         </div>

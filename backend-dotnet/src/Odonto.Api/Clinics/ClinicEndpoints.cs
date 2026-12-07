@@ -30,7 +30,9 @@ internal static class ClinicEndpoints
         api.MapPut("/units/{id:guid}", (Guid id, UnitInput input, HttpContext http, ClinicData data) =>
             SaveUnit(id, input, http, data));
         api.MapGet("/units/{id:guid}/hours", UnitCalendar);
+        api.MapPut("/units/{id:guid}/hours", SaveWeek);
         api.MapPut("/units/{id:guid}/hours/{weekday:int}", SaveWeekday);
+        api.MapGet("/units/{id:guid}/dentists", UnitDentists);
         api.MapPut("/units/{id:guid}/exceptions/{day}", SaveException);
         api.MapDelete("/units/{id:guid}/exceptions/{day}", DeleteException);
     }
@@ -151,6 +153,61 @@ internal static class ClinicEndpoints
         });
     }
 
+    /// <summary>Substitui a semana inteira da unidade: dias fora da lista ficam fechados.</summary>
+    private static Task<IResult> SaveWeek(Guid id, UnitWeekInput input, HttpContext http, ClinicData data)
+    {
+        var days = input.Days ?? [];
+        if (days.Length > 7 || days.Select(day => day.Weekday).Distinct().Count() != days.Length ||
+            days.Any(day => day.Weekday is < 1 or > 7))
+        {
+            throw ApiException.Invalid("invalid_weekday", "Informe cada dia da semana uma única vez.");
+        }
+
+        foreach (var day in days)
+        {
+            ValidateHours(new(day.Opens, day.Closes));
+        }
+
+        return data.Write<IResult>(http, ["admin"], async (db, tx, actor, clinic, _) =>
+        {
+            await ClinicData.RequireUnit(db, tx, clinic, id);
+            await db.ExecuteAsync("DELETE FROM odonto.unit_hours WHERE clinic_id = @clinic AND unit_id = @id",
+                new { clinic, id }, tx);
+            foreach (var day in days)
+            {
+                await db.ExecuteAsync("""
+                    INSERT INTO odonto.unit_hours (clinic_id, unit_id, weekday, opens, closes)
+                    VALUES (@clinic, @id, @Weekday, @Opens, @Closes)
+                    """, new { clinic, id, day.Weekday, day.Opens, day.Closes }, tx);
+            }
+
+            await Audit.AddAsync(db, tx, actor, "unit.hours.updated", id);
+            return TypedResults.NoContent();
+        });
+    }
+
+    /// <summary>Dentistas vinculados à unidade e o expediente de cada um nela.</summary>
+    private static Task<IEnumerable<UnitDentist>> UnitDentists(Guid id, HttpContext http, ClinicData data) =>
+        data.Read(http, async (db, actor, clinic) =>
+        {
+            await ClinicData.RequireUnit(db, null, clinic, id);
+            var settings = new { clinic, id, restricted = actor.Role == "dentist", actor.DentistId };
+            var dentists = (await db.QueryAsync<UnitDentistRow>("""
+                SELECT d.id, d.name, d.state, l.room FROM odonto.dentist_units l
+                JOIN odonto.dentists d ON d.clinic_id = l.clinic_id AND d.id = l.dentist_id
+                WHERE l.clinic_id = @clinic AND l.unit_id = @id AND (NOT @restricted OR d.id = @DentistId)
+                ORDER BY d.name, d.id
+                """, settings)).ToArray();
+            var hours = (await db.QueryAsync<(Guid DentistId, int Weekday, int Opens, int Closes, int Step,
+                int? BreakStart, int? BreakEnd)>("""
+                SELECT dentist_id, weekday, opens, closes, step, break_start, break_end
+                FROM odonto.dentist_hours WHERE clinic_id = @clinic AND unit_id = @id ORDER BY weekday
+                """, settings)).ToLookup(row => row.DentistId);
+            return dentists.Select(dentist => new UnitDentist(dentist.Id, dentist.Name, dentist.State, dentist.Room,
+                hours[dentist.Id].Select(row => new DentistHours(id, row.Weekday, row.Opens, row.Closes, row.Step,
+                    row.BreakStart, row.BreakEnd))));
+        });
+
     private static Task<IResult> SaveException(
         Guid id, DateOnly day, HoursInput input, HttpContext http, ClinicData data)
     {
@@ -222,6 +279,11 @@ internal sealed record UnitInput(string? Code, string? Name, string? Address, st
 internal sealed record UnitView(Guid Id, string Code, string Name, string Address, string City, string Uf,
     string? PostalCode, string? Phone, bool Active);
 internal sealed record HoursInput(int? Opens, int? Closes);
+internal sealed record UnitDayInput(int Weekday, int Opens, int Closes);
+internal sealed record UnitWeekInput(UnitDayInput[]? Days);
+internal sealed record UnitDentistRow(Guid Id, string Name, string State, string? Room);
+internal sealed record UnitDentist(Guid DentistId, string Name, string State, string? Room,
+    IEnumerable<DentistHours> Hours);
 internal sealed record WeeklyHours(int Weekday, int? Opens, int? Closes);
 internal sealed record DayHours(string Day, int? Opens, int? Closes);
 internal sealed record UnitCalendarView(IEnumerable<WeeklyHours> Weekly, IEnumerable<DayHours> Exceptions);

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   createContext,
@@ -8,7 +9,19 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Alert, AppShell, Button, Fault, Wait } from "@/design-system";
+import {
+  Alert,
+  AppShell,
+  Avatar,
+  Button,
+  Fault,
+  Icon,
+  Input,
+  PageHeader,
+  SkeletonPage,
+  ThemeToggle,
+  type IconName,
+} from "@/design-system";
 import { Operations } from "@/modules/operacao";
 import {
   type Actor,
@@ -18,6 +31,7 @@ import {
   useResource,
 } from "@/shared/api";
 import {
+  type Area,
   areas,
   panelArea,
   panelNavigation,
@@ -35,15 +49,79 @@ export function useClinicPanel() {
   return context;
 }
 
+const icons: Record<Area, IconName> = {
+  painel: "painel",
+  agenda: "agenda",
+  cadastros: "pacientes",
+  equipe: "equipe",
+  catalogo: "catalogo",
+  configuracoes: "ajustes",
+  acessos: "chave",
+  governanca: "escudo",
+  operacao: "pulso",
+  conta: "conta",
+};
+
+const descriptions: Partial<Record<Area, string>> = {
+  agenda: "Consultas do dia, horários livres e bloqueios da equipe.",
+  cadastros: "Cadastro, contatos, notas e histórico de cada paciente.",
+  equipe: "Dentistas, especialidades, unidades e horários de atendimento.",
+  catalogo: "Procedimentos, convênios, planos e tabelas de preço.",
+  configuracoes: "Dados da clínica, unidades e expediente.",
+  acessos: "Pessoas com acesso ao painel e seus perfis.",
+  governanca: "Pedidos dos titulares, exportações e registros de acesso.",
+  operacao: "Clínicas do piloto, cobranças simuladas e situação da conta.",
+};
+
+function today(zone: string) {
+  const text = new Intl.DateTimeFormat("pt-BR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: zone,
+  }).format(new Date());
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function PatientSearch() {
+  const router = useRouter();
+  const [term, setTerm] = useState("");
+  return (
+    <form
+      role="search"
+      aria-label="Buscar paciente"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const query = term.trim();
+        router.push(
+          query
+            ? "/cadastros?busca=" + encodeURIComponent(query)
+            : "/cadastros",
+        );
+      }}
+    >
+      <Icon name="buscar" />
+      <Input
+        type="search"
+        aria-label="Buscar paciente, CPF ou telefone"
+        placeholder="Buscar paciente, CPF ou telefone"
+        value={term}
+        onChange={(event) => setTerm(event.target.value)}
+      />
+    </form>
+  );
+}
+
 function ClinicContent({
   actor,
+  summary,
   children,
 }: {
   actor: Actor;
+  summary: ReturnType<typeof useResource<Dashboard>>;
   children: ReactNode;
 }) {
-  const summary = useResource<Dashboard>("/dashboard/summary");
-  if (summary.pending) return <Wait />;
+  if (summary.pending) return <SkeletonPage />;
   if (summary.error)
     return (
       <>
@@ -54,18 +132,17 @@ function ClinicContent({
       </>
     );
   if (!summary.data) return null;
-  const { billing, clinic } = summary.data;
+  const { billing } = summary.data;
   return (
     <PanelContext.Provider value={{ actor, summary: summary.data }}>
-      <p className="muted">{clinic}</p>
       {billing.code === "suspended" ? (
-        <Alert tone="warning">
-          Clínica suspensa. O painel está em modo de leitura e os direitos do
-          titular seguem disponíveis.
+        <Alert tone="warning" title="Clínica suspensa.">
+          O painel está em modo de leitura e os direitos do titular seguem
+          disponíveis.
         </Alert>
       ) : billing.code === "grace" || billing.showNotice ? (
-        <Alert tone="warning">
-          Aviso de assinatura simulada. Dias em atraso: {billing.daysOverdue}.
+        <Alert tone="warning" title="Aviso de assinatura simulada.">
+          Dias em atraso: {billing.daysOverdue}.
         </Alert>
       ) : null}
       {children}
@@ -80,6 +157,11 @@ export function PanelLayout({ children }: { children: ReactNode }) {
   const [error, setError] = useState<Error>();
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState<"refresh" | "logout">();
+  const actor = session.data;
+  const clinicRole = Boolean(actor && actor.role !== "operator");
+  const summary = useResource<Dashboard>(
+    clinicRole ? "/dashboard/summary" : null,
+  );
 
   useEffect(() => {
     if (session.unauthorized) router.replace("/login");
@@ -103,12 +185,11 @@ export function PanelLayout({ children }: { children: ReactNode }) {
     }
   }
 
-  const actor = session.data;
   if (!actor)
     return (
       <main id="conteudo" className="frame page">
         {session.pending || session.unauthorized ? (
-          <Wait />
+          <SkeletonPage heading />
         ) : (
           <>
             <Fault error={session.error} />
@@ -122,40 +203,90 @@ export function PanelLayout({ children }: { children: ReactNode }) {
 
   const area = panelArea(pathname, actor.role);
   const current = `/${area}`;
-  const navigation = panelNavigation(actor.role);
+  const navigation = panelNavigation(actor.role).map((link) => ({
+    ...link,
+    icon: icons[link.href.slice(1) as Area],
+  }));
+  const allowed = navigation.some(({ href }) => href === current);
+  const role = roleLabels[actor.role];
+  const clinic = summary.data?.clinic;
+  const zone = summary.data?.timeZone;
+  const description =
+    area === "painel" && zone ? today(zone) : descriptions[area];
   return (
     <AppShell
       links={navigation}
       current={current}
+      clinic={clinicRole ? clinic : "Operação da plataforma"}
+      search={clinicRole ? <PatientSearch /> : undefined}
+      tools={
+        <>
+          <ThemeToggle />
+          {clinicRole ? (
+            <Link
+              className="btn btn-ghost btn-icon"
+              href="/painel#notificacoes"
+              aria-label="Notificações"
+              title="Notificações"
+            >
+              <Icon name="notificacoes" />
+            </Link>
+          ) : null}
+          <span title={role}>
+            <Avatar name={role.split(" ")[0]} />
+          </span>
+        </>
+      }
       account={
         <div className="app-shell-account">
-          <span>{roleLabels[actor.role]}</span>
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={!!busy}
-            loading={busy === "refresh"}
-            onClick={() => void manageSession("refresh")}
-          >
-            Renovar sessão
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={!!busy}
-            loading={busy === "logout"}
-            onClick={() => void manageSession("logout")}
-          >
-            Sair
-          </Button>
+          <div className="app-shell-user">
+            <Avatar name={role.split(" ")[0]} />
+            <span>
+              <strong>{role}</strong>
+              <small>{clinic ?? "Modo Clínica"}</small>
+            </span>
+          </div>
+          <div className="app-shell-session">
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={!!busy}
+              loading={busy === "refresh"}
+              onClick={() => void manageSession("refresh")}
+            >
+              <Icon name="renovar" />
+              Renovar sessão
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={!!busy}
+              loading={busy === "logout"}
+              onClick={() => void manageSession("logout")}
+            >
+              <Icon name="sair" />
+              Sair
+            </Button>
+          </div>
         </div>
       }
     >
-      <h1>{areas[area]}</h1>
+      <PageHeader
+        title={areas[area]}
+        description={allowed ? description : undefined}
+        actions={
+          area === "painel" && allowed && actor.role !== "dentist" ? (
+            <Link className="btn btn-primary" href="/agenda#nova-consulta">
+              <Icon name="mais" />
+              Nova consulta
+            </Link>
+          ) : undefined
+        }
+      />
       <Fault error={error} />
-      {notice ? <p role="status">{notice}</p> : null}
-      {!navigation.some(({ href }) => href === current) ? (
-        <p role="alert">Esta área exige outro perfil de acesso.</p>
+      {notice ? <Alert tone="success">{notice}</Alert> : null}
+      {!allowed ? (
+        <Alert tone="danger">Esta área exige outro perfil de acesso.</Alert>
       ) : area === "conta" ? (
         children
       ) : actor.role === "operator" ? (
@@ -165,7 +296,9 @@ export function PanelLayout({ children }: { children: ReactNode }) {
           children
         )
       ) : (
-        <ClinicContent actor={actor}>{children}</ClinicContent>
+        <ClinicContent actor={actor} summary={summary}>
+          {children}
+        </ClinicContent>
       )}
     </AppShell>
   );

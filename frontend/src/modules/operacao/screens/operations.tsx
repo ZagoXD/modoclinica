@@ -3,7 +3,16 @@
 import type { ApiSchema } from "@/shared/api";
 
 import { useState } from "react";
-import { Card, Fault, Items, SkeletonText } from "@/design-system";
+import {
+  Button,
+  Card,
+  Fault,
+  FormDialog,
+  Icon,
+  Items,
+  SkeletonText,
+  Toast,
+} from "@/design-system";
 import {
   createClinic,
   readDiagnostics,
@@ -25,9 +34,19 @@ export function Operations() {
   const { clinics, interests } = useOperations();
   const [diagnostic, setDiagnostic] =
     useState<ApiSchema<"ClinicDiagnostics">>();
+  const [creating, setCreating] = useState(false);
+  const [created, setCreated] = useState(0);
   return (
     <>
-      <Card title="Clínicas do piloto">
+      <Card
+        title="Clínicas do piloto"
+        actions={
+          <Button size="sm" onClick={() => setCreating(true)}>
+            <Icon name="mais" />
+            Nova clínica
+          </Button>
+        }
+      >
         {clinics.pending ? <SkeletonText /> : null}
         <Fault error={clinics.error} />
         <Items items={clinics.data}>
@@ -44,30 +63,43 @@ export function Operations() {
             </ul>
           )}
         </Items>
-        <ActionForm
-          label="Criar clínica e convidar administrador"
-          reset
-          fields={[
-            required("name", "Nome da nova clínica"),
-            required("slug", "Identificador da clínica"),
-            field("plan", "Plano da nova clínica", {
-              options: planChoices,
-              required: true,
-            }),
-            required("adminName", "Nome do administrador"),
-            email("adminEmail", "E-mail do administrador"),
-          ]}
-          onSubmit={async (data) => {
-            await createClinic({
-              name: text(data, "name"),
-              slug: text(data, "slug"),
-              plan: text(data, "plan"),
-              adminName: text(data, "adminName"),
-              adminEmail: text(data, "adminEmail"),
-            });
-            clinics.reload();
-          }}
-        />
+        <FormDialog
+          open={creating}
+          onClose={() => setCreating(false)}
+          title="Nova clínica"
+          description="A clínica entra no piloto e o administrador recebe o convite por e-mail."
+        >
+          <ActionForm
+            label="Adicionar clínica"
+            fields={[
+              required("name", "Nome da nova clínica"),
+              required("slug", "Identificador da clínica"),
+              field("plan", "Plano da nova clínica", {
+                options: planChoices,
+                required: true,
+              }),
+              required("adminName", "Nome do administrador"),
+              email("adminEmail", "E-mail do administrador"),
+            ]}
+            onSubmit={async (data) => {
+              await createClinic({
+                name: text(data, "name"),
+                slug: text(data, "slug"),
+                plan: text(data, "plan"),
+                adminName: text(data, "adminName"),
+                adminEmail: text(data, "adminEmail"),
+              });
+              clinics.reload();
+              setCreating(false);
+              setCreated((count) => count + 1);
+            }}
+          />
+        </FormDialog>
+        {created ? (
+          <Toast key={created} onDone={() => setCreated(0)}>
+            Clínica criada e convite enviado.
+          </Toast>
+        ) : null}
       </Card>
       <Card title="Simular cobrança">
         <ActionForm
