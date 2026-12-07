@@ -21,6 +21,72 @@ const meta = preview.meta({
   args: { editable: true },
 });
 
+export const ConsultaAprovacaoECompra = meta.story({
+  args: { regulatory: true },
+  beforeEach: ({ msw }) => {
+    let state = "requested";
+    let proof = "checking";
+    const order = () => ({
+      ...offer,
+      state,
+      quotedNumber: "+551623980421",
+      providerMonthlyUsd: 4.25,
+    });
+    const proofPath = `${route}/${offer.id}/regulatory`;
+    msw.use(
+      http.get(route, () => HttpResponse.json([order()])),
+      http.post(route + "/quote", async ({ request }) => {
+        await expect(await request.json()).toEqual({ areaCode: "16" });
+        state = "offered";
+        return HttpResponse.json(order());
+      }),
+      http.get(proofPath, () =>
+        HttpResponse.json({ enabled: true, state: proof, validUntil: null }),
+      ),
+      http.post(proofPath + "/refresh", () => {
+        proof = "approved";
+        return HttpResponse.json({
+          enabled: true,
+          state: proof,
+          validUntil: null,
+        });
+      }),
+      http.post(`${route}/${offer.id}/purchase`, async ({ request }) => {
+        await expect(await request.json()).toEqual({
+          offerVersion: offer.offerVersion,
+        });
+        state = state === "purchase_review" ? "provisioned" : "purchase_review";
+        return HttpResponse.json(order());
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", {
+        name: "Consultar cotação na Twilio",
+      }),
+    );
+    await expect(
+      await canvas.findByText("Em análise pela Twilio"),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Comprar linha" }),
+    ).toBeNull();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Consultar análise da Twilio" }),
+    );
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Comprar linha" }),
+    );
+    await userEvent.click(
+      await canvas.findByRole("button", {
+        name: "Consultar resultado da compra",
+      }),
+    );
+    await expect(await canvas.findByText(/Linha contratada/)).toBeVisible();
+  },
+});
+
 export const CupomVeCotacaoMasCompraExigeAssinatura = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(

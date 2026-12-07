@@ -104,6 +104,81 @@ public sealed class DomainCloudflareTests
         }
     }
 
+    [Fact]
+    public async Task RegistrarRequiresItsOwnToken()
+    {
+        var configuration = Configuration();
+        using var client = Client(_ => throw new InvalidOperationException());
+        var cloudflare = new DomainCloudflare(client, configuration);
+        Assert.Equal("registrar_unavailable", (await Assert.ThrowsAsync<ApiException>(() =>
+            cloudflare.Quote(Domain, CancellationToken.None))).Code);
+        configuration["Cloudflare:RegistrarToken"] = "synthetic-registrar";
+        configuration["Cloudflare:AccountId"] = "missing";
+        Assert.False(cloudflare.RegistrarEnabled);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest, "registrar_contact_rejected")]
+    [InlineData(HttpStatusCode.UnprocessableEntity, "registrar_contact_rejected")]
+    [InlineData(HttpStatusCode.ServiceUnavailable, "domain_provider_unavailable")]
+    public async Task RegistrarDistinguishesContactRejectionFromUncertainRequests(HttpStatusCode status, string code)
+    {
+        var configuration = Configuration();
+        configuration["Cloudflare:RegistrarToken"] = "synthetic-registrar";
+        using var client = Client(request =>
+        {
+            Assert.Equal(HttpMethod.Post, request.Method);
+            Assert.Equal("synthetic-registrar", request.Headers.Authorization!.Parameter);
+            Assert.Contains("respond-async", request.Headers.GetValues("Prefer"));
+            return new HttpResponseMessage(status);
+        });
+        var cloudflare = new DomainCloudflare(client, configuration);
+        var contact = DomainRegistration.Contact(new("Titular", null, "qa@example.test", "+55.1630004321", "Rua Exemplo, 1", "Cidade", "sp", "14000000"));
+        Assert.Equal("SP", contact.State);
+        Assert.Equal(code, (await Assert.ThrowsAsync<ApiException>(() => cloudflare.Register(Domain, contact, CancellationToken.None))).Code);
+    }
+
+    [Theory]
+    [InlineData("modoclinica.com")]
+    [InlineData("teste.modoclinica.com")]
+    public void RegistrarRejectsNamesReservedForThePlatform(string hostname) =>
+        Assert.Equal("invalid_hostname", Assert.Throws<ApiException>(() => DomainRegistration.Hostname(hostname)).Code);
+
+    [Fact]
+    public void RegistrarRequiresContactAndInternationalTelephone()
+    {
+        Assert.Equal("missing_registrar_contact", Assert.Throws<ApiException>(() => DomainRegistration.Contact(null)).Code);
+        Assert.Equal("invalid_registrar_phone", Assert.Throws<ApiException>(() =>
+            DomainRegistration.Contact(new("Autor", null, "qa@example.test", "1630004321", "Rua", "Cidade", "SP", "14000000"))).Code);
+    }
+
+    [Theory]
+    [InlineData(false, "USD")]
+    [InlineData(true, "BRL")]
+    [InlineData(true, null)]
+    public void RegistrarRequiresAnAvailableDomainWithUsdPrice(bool available, string? currency)
+    {
+        var option = new RegistrarOption(Domain, available, null, currency is null ? null : new(currency, 10m, 12m));
+        Assert.Equal("registrar_domain_unavailable", Assert.Throws<ApiException>(() =>
+            DomainRegistration.ConfirmPrice(option, 10m, 12m, 20m)).Code);
+        Assert.Equal("registrar_domain_unavailable", Assert.Throws<ApiException>(() =>
+            DomainRegistration.ConfirmPrice(null, 10m, 12m, 20m)).Code);
+    }
+
+    [Theory]
+    [InlineData(0, 12, 20)]
+    [InlineData(10, 0, 20)]
+    [InlineData(10, 100000000, 20)]
+    [InlineData(10.001, 12, 20)]
+    [InlineData(10, 12.001, 20)]
+    [InlineData(10, 12, 9)]
+    public void RegistrarRejectsAnUnsupportedAmountOrExcessiveCost(decimal registration, decimal renewal, decimal limit)
+    {
+        var option = new RegistrarOption(Domain, true, null, new("USD", registration, renewal));
+        Assert.Equal("registrar_price_changed", Assert.Throws<ApiException>(() =>
+            DomainRegistration.ConfirmPrice(option, registration, renewal, limit)).Code);
+    }
+
     private static IConfigurationRoot Configuration() => new ConfigurationBuilder().AddInMemoryCollection(
         new Dictionary<string, string?>
         {

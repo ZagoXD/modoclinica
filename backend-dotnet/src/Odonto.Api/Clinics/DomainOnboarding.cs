@@ -88,6 +88,7 @@ internal static class DomainOnboarding
             }
             var now = clock.GetUtcNow();
             await DomainExits.RequireNoPending(db, tx, clinic);
+            await RequireNoRegistration(db, tx, clinic);
             var existing = await Find(db, clinic, tx);
             if (existing is not null && existing.ExpiresAt > now.UtcDateTime &&
                 (existing.Hostname, existing.Mode, existing.Zone) == (host, input.Mode, zone))
@@ -185,6 +186,7 @@ internal static class DomainOnboarding
     private static Task<IResult> Cancel(HttpContext http, ClinicData data) =>
         data.Write<IResult>(http, ["admin"], async (db, tx, actor, clinic, _) =>
         {
+            await RequireNoRegistration(db, tx, clinic);
             var deleted = await db.ExecuteAsync("DELETE FROM odonto.domain_onboarding WHERE clinic_id=@clinic", new { clinic }, tx);
             if (deleted > 0)
             {
@@ -195,6 +197,16 @@ internal static class DomainOnboarding
 
     private static Task<Request?> Find(NpgsqlConnection db, Guid clinic, NpgsqlTransaction? tx = null) =>
         db.QuerySingleOrDefaultAsync<Request>("SELECT " + Columns + " FROM odonto.domain_onboarding WHERE clinic_id=@clinic", new { clinic }, tx);
+
+    private static async Task RequireNoRegistration(NpgsqlConnection db, NpgsqlTransaction tx, Guid clinic)
+    {
+        if (await db.QuerySingleAsync<bool>("""
+            SELECT EXISTS (SELECT 1 FROM odonto.registrar_orders WHERE clinic_id=@clinic AND state IN ('pending','action_required','registered'))
+            """, new { clinic }, tx))
+        {
+            throw ApiException.Conflict("registration_in_progress", "Acompanhe o registro em andamento antes de iniciar outro pedido.");
+        }
+    }
 
     internal static async Task RequireVerifiedRequest(NpgsqlConnection db, NpgsqlTransaction tx,
         Guid clinic, string host, DateTimeOffset now)

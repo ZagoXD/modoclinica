@@ -6,7 +6,12 @@ services:
       Cloudflare__AccountId: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
       Cloudflare__SaasZoneId: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
       Cloudflare__ApiToken: fixture-cloudflare-token
+      Cloudflare__RegistrarToken: fixture-registrar-token
+      Cloudflare__MaximumRegistrationUsd: "25"
       Cloudflare__CnameTarget: sites-dev.modoclinica.com
+      WhatsApp__UseLocalProviderFixture: "true"
+      WhatsApp__AccountSid: AC11111111111111111111111111111111
+      WhatsApp__AuthToken: fixture-regulatory
       TwilioRegulatory__UseLocalFixture: "true"
       TwilioRegulatory__Clinics__10000000000040008000000000000002__AccountSid: AC11111111111111111111111111111111
       TwilioRegulatory__Clinics__10000000000040008000000000000002__AuthToken: fixture-regulatory

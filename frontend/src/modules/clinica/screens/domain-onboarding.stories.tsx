@@ -1,11 +1,12 @@
 import { http, HttpResponse } from "msw";
-import { expect, userEvent } from "storybook/test";
+import { expect, fn, userEvent, waitFor } from "storybook/test";
 import preview from "../../../../.storybook/preview";
 import { DomainOnboarding } from "./domain-onboarding";
 
 const meta = preview.meta({
   title: "Módulos/Configurar domínio",
   component: DomainOnboarding,
+  args: { onLinked: fn() },
 });
 const path = "/api/v1/clinic/site/domain-request";
 const domain = {
@@ -161,9 +162,11 @@ export const MigracaoAguardaNameservers = meta.story({
     await userEvent.click(
       canvas.getByRole("button", { name: "Verificar DNS" }),
     );
-    await expect(
-      await canvas.findByText(/Aguardando a troca dos nameservers/),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        canvas.getByText(/Aguardando a troca dos nameservers/),
+      ).toBeVisible(),
+    );
   },
 });
 
@@ -172,6 +175,13 @@ export const RegistroComEncaminhamento = meta.story({
   beforeEach: ({ msw }) => {
     let requested = "";
     msw.use(
+      http.get(
+        "/api/v1/clinic/site/registrar/order",
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+      http.get("/api/v1/clinic/site/registrar/quote", () =>
+        HttpResponse.json([]),
+      ),
       http.get(path, () =>
         requested
           ? HttpResponse.json({
@@ -226,6 +236,55 @@ export const RegistroComEncaminhamento = meta.story({
         canvas.getByRole("button", { name: "Retirar solicitação" }),
       );
     }
+  },
+});
+
+export const RetomaRegistroEAtualizaEditor = meta.story({
+  args: { editable: true },
+  beforeEach: ({ msw }) => {
+    const registrar = "/api/v1/clinic/site/registrar";
+    let linked = false;
+    msw.use(
+      http.get(path, () =>
+        HttpResponse.json({
+          ...domain,
+          mode: "register",
+          state: linked ? "linked" : "expired",
+          txtName: null,
+          txtValue: null,
+        }),
+      ),
+      http.get(registrar + "/order", () =>
+        HttpResponse.json({
+          hostname: domain.hostname,
+          registrationUsd: 10,
+          renewalUsd: 12,
+          state: linked ? "linked" : "registered",
+        }),
+      ),
+      http.post(registrar + "/order/refresh", () => {
+        linked = true;
+        return HttpResponse.json({
+          hostname: domain.hostname,
+          registrationUsd: 10,
+          renewalUsd: 12,
+          state: "linked",
+        });
+      }),
+    );
+  },
+  play: async ({ canvas, args }) => {
+    await expect(
+      await canvas.findByText(/Aguardando DNS e HTTPS/),
+    ).toBeVisible();
+    await expect(
+      await canvas.findByText(
+        /Domínio verificado e vinculado/,
+        {},
+        { timeout: 3000 },
+      ),
+    ).toBeVisible();
+    await expect(args.onLinked).toHaveBeenCalledOnce();
   },
 });
 

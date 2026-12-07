@@ -197,6 +197,12 @@ class RoleBoundaryContract(unittest.TestCase):
 
 
 ADMIN_ROUTES = {
+    "V2-71",
+    "V2-72",
+    "V2-73",
+    "V2-74",
+    "V2-75",
+    "V2-76",
     "V2-22",
     "V2-23",
     "V2-24",

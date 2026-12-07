@@ -44,6 +44,12 @@ class Handler(BaseHTTPRequestHandler):
                     ],
                 },
             )
+        elif "/AvailablePhoneNumbers/BR/Local.json?" in self.path:
+            prefix = parse_qs(urlsplit(self.path).query)["Contains"][0].rstrip("*")
+            self.reply(
+                200,
+                {"available_phone_numbers": [{"phone_number": prefix + "23980421"}]},
+            )
         elif "/IncomingPhoneNumbers.json?" in self.path:
             number = parse_qs(urlsplit(self.path).query)["PhoneNumber"][0]
             self.reply(
@@ -122,8 +128,9 @@ class Handler(BaseHTTPRequestHandler):
                     == "timeout_after_commit"
                 ):
                     changed.wait_for(
-                        lambda: f"/fixtures/release-cancel-read/{identifier}"
-                        in resources,
+                        lambda: (
+                            f"/fixtures/release-cancel-read/{identifier}" in resources
+                        ),
                         timeout=6,
                     )
                 status, value = (
@@ -246,6 +253,46 @@ class Handler(BaseHTTPRequestHandler):
 
     def cloudflare_post(self, data):
         name = data.get("name", data.get("hostname"))
+        if self.path.endswith("/registrar/domain-check"):
+            self.reply(
+                200,
+                {
+                    "success": True,
+                    "result": {
+                        "domains": [
+                            resources.get(
+                                "registrar:" + domain,
+                                {
+                                    "name": domain,
+                                    "registrable": False,
+                                    "reason": "domain_unavailable",
+                                },
+                            )
+                            for domain in data["domains"]
+                        ]
+                    },
+                },
+            )
+            return
+        if self.path.endswith("/registrar/registrations"):
+            hostname = data["domain_name"]
+            if (
+                self.headers.get("Authorization") != "Bearer fixture-registrar-token"
+                or data["auto_renew"]
+                or data["years"] != 1
+            ):
+                self.reply(400, {})
+                return
+            with changed:
+                writes[self.path] = writes.get(self.path, 0) + 1
+            if resources.get("registrar:reject:" + hostname):
+                self.reply(400, {})
+                return
+            if resources.get("registrar:timeout:" + hostname):
+                self.reply(503, {})
+                return
+            self.reply(202, {"success": True, "result": {"state": "pending"}})
+            return
         if self.path == "/client/v4/zones":
             host = {
                 "id": "c" * 32,
