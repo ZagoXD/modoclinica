@@ -12,6 +12,40 @@ public sealed class MercadoPagoUpgradeTests
     private static readonly Guid Id = Guid.Parse("1ab0b34f-cc3e-4567-82c3-ea3550578309");
     private const string ProviderId = "sandbox-contract";
 
+    [Fact]
+    public async Task LiveCheckoutRequiresLiveSellerAndUsesProductionOrigin()
+    {
+        var calls = 0;
+        using var client = new HttpClient(new Handler(async (request, token) =>
+        {
+            Assert.Equal("live-synthetic", request.Headers.Authorization?.Parameter);
+            if (++calls == 1)
+            {
+                return Reply(new { id = 7, tags = Array.Empty<string>() });
+            }
+            using var doc = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token));
+            Assert.Equal("https://modoclinica.com/painel", doc.RootElement.GetProperty("back_url").GetString());
+            Assert.Equal("Modo Clínica · assinatura", doc.RootElement.GetProperty("reason").GetString());
+            return Reply(new { id = ProviderId });
+        }))
+        { BaseAddress = new Uri("https://api.mercadopago.com/") };
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["App:PublicOrigin"] = "https://modoclinica.com",
+            ["Billing:CheckoutMode"] = "live",
+            ["Billing:LiveEnabled"] = "true",
+            ["Billing:LivePublicKey"] = "synthetic",
+            ["Billing:LiveAccessToken"] = "live-synthetic",
+            ["Billing:LiveWebhookSecret"] = "synthetic",
+            ["Billing:LiveSellerId"] = "7"
+        }).Build();
+        var provider = new MercadoPagoTest(client, config);
+        var current = new CheckoutRecord(Id, Guid.Empty, 2, "solo", 7900, "buyer@example.test", "creating", null, null);
+        var result = await provider.Create(current, new Uri("https://modoclinica.com"), CancellationToken.None, "synthetic_token");
+        Assert.Equal(ProviderId, result?.Id);
+        Assert.Equal(2, calls);
+    }
+
     [Theory]
     [InlineData("source_missing", false, false)]
     [InlineData("source_wrong_provider", false, false)]

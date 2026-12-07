@@ -135,6 +135,14 @@ class MercadoPagoContract(TestCase):
                 admin.request(checkout, "POST", purchase)[1]["code"],
                 "demonstration_billing_disabled",
             )
+            self.assertEqual(
+                admin.request(
+                    "/clinic/billing/plan-upgrade",
+                    "POST",
+                    {"checkoutId": str(identifier), "offerVersion": 2},
+                )[1]["code"],
+                "plan_upgrade_requires_checkout",
+            )
             status, current = admin.request(
                 checkout, "POST", dict(purchase, convertCoupon=True)
             )
@@ -437,7 +445,7 @@ class MercadoPagoContract(TestCase):
         self.assertEqual(clinic.client.request(route), (204, None))
         self.assertEqual(clinic.client.request(route, "POST", payload)[0], 409)
 
-        def approve(invoice, value, debit):
+        def approve(invoice, value, debit, expected="applied"):
             payment = invoice + 1
             self.assertEqual(
                 fixture(
@@ -461,9 +469,9 @@ class MercadoPagoContract(TestCase):
             self.assertEqual(
                 await_query(
                     f"SELECT state FROM odonto.checkout_provider_inbox WHERE resource_id='{invoice}';",
-                    "applied",
+                    expected,
                 ),
-                "applied",
+                expected,
             )
 
         now = datetime.now(UTC)
@@ -476,6 +484,15 @@ class MercadoPagoContract(TestCase):
         self.assertEqual(fixture({contract_path: []}), 200)
         self.assertEqual(
             clinic.client.request(route, "POST", payload)[1]["state"], "review"
+        )
+        self.assertEqual(
+            clinic.client.request(
+                f"/clinic/billing/checkouts/{identifier}/cancel", "POST"
+            )[1]["code"],
+            "checkout_upgrade_in_progress",
+        )
+        postgres(
+            f"UPDATE odonto.checkout_plan_upgrades SET state='pending' WHERE checkout_id='{identifier}';"
         )
         self.assertEqual(
             clinic.client.request(
@@ -519,6 +536,10 @@ class MercadoPagoContract(TestCase):
             clinic.client.request(route, "POST", payload)[1]["state"], "scheduled"
         )
         self.assertEqual(fixture_write_count(contract_path), 1)
+        approve(96707, accepted["amountCents"] + 100, now, expected="review")
+        approve(
+            96705, accepted["amountCents"], now - timedelta(days=35), expected="review"
+        )
         approve(96703, accepted["amountCents"], now)
         self.assertEqual(postgres(plan_query), "clinic")
         self.assertEqual(clinic.client.request(route)[1]["state"], "applied")

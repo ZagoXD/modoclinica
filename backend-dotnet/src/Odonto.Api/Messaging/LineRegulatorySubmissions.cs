@@ -46,7 +46,6 @@ internal static class LineRegulatorySubmissions
         var submission = await data.Write(http, ["admin"], async (db, tx, actor, clinic, _) =>
         {
             await RequireOrder(db, tx, clinic, id);
-            await BillingEndpoints.RequirePaidAction(db, tx, clinic);
             var current = await Find(db, tx, clinic, id);
             if (current is not null && current.State != "rejected")
             {
@@ -158,11 +157,6 @@ internal static class LineRegulatorySubmissions
 
     private static async Task<IFormCollection> ReadForm(HttpContext http)
     {
-        if (!http.Request.HasFormContentType)
-        {
-            throw InvalidDocuments();
-        }
-
         var limit = http.Features.Get<IHttpMaxRequestBodySizeFeature>();
         if (limit is { IsReadOnly: false })
         {
@@ -179,7 +173,7 @@ internal static class LineRegulatorySubmissions
         {
             return await http.Request.ReadFormAsync(http.RequestAborted);
         }
-        catch (InvalidDataException)
+        catch (Exception error) when (error is InvalidDataException or InvalidOperationException)
         {
             throw InvalidDocuments();
         }

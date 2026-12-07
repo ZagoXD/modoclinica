@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
@@ -137,6 +138,53 @@ public sealed class TwilioRegulatoryTests
         using var offline = Client(_ => throw new HttpRequestException());
         Assert.Equal(503, (await Assert.ThrowsAsync<ApiException>(() =>
             new TwilioRegulatory(offline, Configuration(), new Environment()).Review(Clinic, Bundle, CancellationToken.None))).Status);
+    }
+
+    [Theory]
+    [InlineData("image/png", "documento.png", true)]
+    [InlineData("image/jpeg", "documento.jpg", false)]
+    public async Task DocumentUploadUsesNeutralNamesAndValidatesTheReturnedSid(string type, string safeName, bool valid)
+    {
+        var uploads = 0;
+        using var client = Client(request =>
+        {
+            if (request.RequestUri!.Host == "numbers-upload.twilio.com")
+            {
+                uploads++;
+                var parts = Assert.IsType<MultipartFormDataContent>(request.Content);
+                Assert.Contains(parts, item => item.Headers.ContentDisposition?.FileName == safeName);
+                Assert.DoesNotContain(parts, item => item.Headers.ContentDisposition?.FileName == "documento-original");
+                return valid ? Response(new { sid = "RD" + new string('6', 32) }) : Response(new { sid = "invalid" });
+            }
+            return Response(new { });
+        });
+        var provider = new TwilioRegulatory(client, Configuration(), new Environment());
+        using var stream = new MemoryStream(new byte[8]);
+        var file = new FormFile(stream, 0, stream.Length, "file", "documento-original")
+        {
+            Headers = new HeaderDictionary(),
+            ContentType = type,
+        };
+        var option = new TwilioRegulatory.DocumentOption("utility_bill", "Conta", []);
+        if (valid)
+        {
+            await provider.UploadDocument(Clinic, Guid.Empty, Bundle, option, [], file, CancellationToken.None);
+        }
+        else
+        {
+            Assert.Equal(503, (await Assert.ThrowsAsync<ApiException>(() =>
+                provider.UploadDocument(Clinic, Guid.Empty, Bundle, option, [], file, CancellationToken.None))).Status);
+        }
+        Assert.Equal(1, uploads);
+    }
+
+    [Fact]
+    public async Task UnexpectedPhoneNumberCannotBeAttachedToTheOrder()
+    {
+        using var client = Client(_ => Response(new { phone_number = "+551633334443" }));
+        var provider = new TwilioRegulatory(client, Configuration(), new Environment());
+        Assert.Equal(503, (await Assert.ThrowsAsync<ApiException>(() =>
+            provider.Buy(Clinic, Guid.Empty, "+551633334444", new(Bundle, "AD" + new string('4', 32)), CancellationToken.None))).Status);
     }
 
     private static IConfigurationRoot Configuration() => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>

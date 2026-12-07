@@ -45,6 +45,14 @@ class ReleaseContract(TestCase):
         self.assertEqual(Client().request(public)[0], 404)
 
         identifier = uuid4()
+        self.assertEqual(
+            clinic.client.request(
+                "/clinic/billing/plan-upgrade",
+                "POST",
+                {"checkoutId": str(identifier), "offerVersion": 2},
+            )[1]["code"],
+            "plan_upgrade_unavailable",
+        )
         payload = {
             "id": str(identifier),
             "plan": "solo",

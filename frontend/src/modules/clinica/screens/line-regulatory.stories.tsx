@@ -41,8 +41,8 @@ export const EnvioVoltaDaFalhaEConfirma = meta.story({
         );
         if (++attempts === 1) {
           return HttpResponse.json(
-            { code: "billing_upgrade_required", title: "Assine para enviar." },
-            { status: 409 },
+            { title: "Envio temporariamente indisponível." },
+            { status: 503 },
           );
         }
         live = "checking";
@@ -85,9 +85,9 @@ export const EnvioVoltaDaFalhaEConfirma = meta.story({
     await userEvent.click(canvas.getByRole("checkbox"));
     await expect(new FormData(form).get("consent")).toBe("1");
     fireEvent.submit(form);
-    await expect(
-      await canvas.findByRole("link", { name: "Ver planos e assinatura" }),
-    ).toHaveAttribute("href", "/painel#assinatura");
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Envio temporariamente indisponível.",
+    );
     fireEvent.submit(form);
     await expect(
       await canvas.findByText("Em análise pela Twilio"),

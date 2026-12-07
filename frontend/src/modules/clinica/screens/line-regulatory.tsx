@@ -10,7 +10,7 @@ import {
   Select,
   SkeletonText,
 } from "@/design-system";
-import { api, ApiError, type ApiSchema, useResource } from "@/shared/api";
+import { api, type ApiSchema, useResource } from "@/shared/api";
 
 const status: Record<string, string> = {
   awaiting_documents: "Aguardando documentos",
@@ -72,10 +72,6 @@ export function LineRegulatory({ orderId }: { orderId: string }) {
     <section aria-label="Documentação da linha">
       <h3>Documentação da linha</h3>
       <Fault error={error ?? current.error ?? requirements.error} />
-      {error instanceof ApiError &&
-      error.details.code === "billing_upgrade_required" ? (
-        <a href="/painel#assinatura">Ver planos e assinatura</a>
-      ) : null}
       {current.pending || requirements.pending ? <SkeletonText /> : null}
       {current.error ? (
         <Button onClick={current.reload}>Recarregar documentação</Button>

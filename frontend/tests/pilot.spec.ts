@@ -311,7 +311,7 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   expect(offer.status()).toBe(200);
   await admin.goto("/configuracoes");
   const dedicated = admin.getByRole("region", {
-    name: "Linha dedicada (simulação)",
+    name: "Linha dedicada",
   });
   await dedicated.getByLabel("DDD da linha").fill("16");
   await dedicated

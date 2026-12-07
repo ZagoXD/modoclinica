@@ -12,6 +12,29 @@ namespace Odonto.Tests;
 public sealed class CommercialFlowTests
 {
     [Theory]
+    [InlineData("requested", 0, true)]
+    [InlineData("offered", 1, true)]
+    [InlineData("accepted", 1, false)]
+    [InlineData("accepted", 0, true)]
+    [InlineData("provisioned", -1, false)]
+    public void ACommercialQuoteCanOnlyBeReplacedWhileOpenOrExpired(string state, int expiryHours, bool expected)
+    {
+        var now = DateTimeOffset.Parse("2026-12-04T00:00:00Z", System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(expected, PhoneLineOrders.CanReplaceCommercialQuote(state, now.AddHours(expiryHours).UtcDateTime, now));
+    }
+
+    [Theory]
+    [InlineData(null, null, null)]
+    [InlineData(null, false, null)]
+    [InlineData(null, true, 4900)]
+    [InlineData(4700, false, 4700)]
+    [InlineData(4700, true, 4700)]
+    public void UpgradesPreserveTheSitePriceWhenAlreadyContracted(int? existing, bool? requested, int? expected)
+    {
+        Assert.Equal(expected, PlanUpgrades.SiteAmount(existing, requested));
+    }
+
+    [Theory]
     [InlineData(true, true, "BRL", 7, true)]
     [InlineData(true, false, "BRL", 7, false)]
     [InlineData(false, true, "BRL", 7, true)]

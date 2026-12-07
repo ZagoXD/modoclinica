@@ -101,8 +101,7 @@ internal static class PhoneLineOrders
                 throw ApiException.Invalid("invalid_commercial_line_quote", "Confira o número, o DDD e os valores da cotação.");
             }
             var now = clock.GetUtcNow();
-            if (order.State is not ("requested" or "offered") &&
-                (order.State != "accepted" || order.ExpiresAt > now.UtcDateTime))
+            if (!CanReplaceCommercialQuote(order.State, order.ExpiresAt, now))
             {
                 throw InvalidState();
             }
@@ -114,6 +113,13 @@ internal static class PhoneLineOrders
             await Audit.AddAsync(db, tx, actor, "whatsapp.line.commercial_offer", id, clinicId);
             return result;
         });
+
+    internal static bool CanReplaceCommercialQuote(string state, DateTime? expiresAt, DateTimeOffset now) => state switch
+    {
+        "requested" or "offered" => true,
+        "accepted" => expiresAt.GetValueOrDefault() <= now.UtcDateTime,
+        _ => false
+    };
 
     private static async Task<LineOrder> Purchase(Guid clinicId, Guid id, LinePurchase input, HttpContext http,
         SessionAccess sessions, NpgsqlDataSource source, TimeProvider clock, TwilioRegulatory provider)

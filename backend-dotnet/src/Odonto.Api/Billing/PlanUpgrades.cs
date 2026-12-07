@@ -58,7 +58,7 @@ internal static class PlanUpgrades
         }
 
         var newPlan = BillingRules.For(input.Plan ?? "clinic").Code;
-        var site = checkout.SiteMonthlyCents ?? (input.IncludeSite == true ? CommercialQuote.SiteMonthlyCents : (int?)null);
+        var site = SiteAmount(checkout.SiteMonthlyCents, input.IncludeSite);
         if (existing is { State: "applied" })
         {
             if (existing.Plan == newPlan && existing.SiteMonthlyCents == site)
@@ -122,6 +122,9 @@ internal static class PlanUpgrades
     internal static Task<PlanUpgradeView?> Find(NpgsqlConnection db, NpgsqlTransaction? tx, Guid id) =>
         db.QuerySingleOrDefaultAsync<PlanUpgradeView>("SELECT " + Columns +
             " FROM odonto.checkout_plan_upgrades WHERE checkout_id=@id", new { id }, tx);
+
+    internal static int? SiteAmount(int? existing, bool? requested) =>
+        existing ?? (requested == true ? CommercialQuote.SiteMonthlyCents : null);
 
     internal static async Task<CheckoutRecord> ApplyPayment(NpgsqlConnection db, NpgsqlTransaction tx,
         CheckoutRecord attempt, PlanUpgradeView pending, DateTimeOffset now)
