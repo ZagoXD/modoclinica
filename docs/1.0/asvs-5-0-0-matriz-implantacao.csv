@@ -1,0 +1,346 @@
+requisito,nivel,aplicabilidade,dev,prod,evidencia
+v5.0.0-1.1.1,2,aplicável,parcial,parcial,Proxy e Kestrel recebem no máximo 256 KiB de corpo e o reteste público passou em dev e produção. Completar a revisão de decodificação e validação para as demais entradas.
+v5.0.0-1.1.2,2,aplicável,parcial,parcial,React renderiza texto e ASP.NET serializa DTOs em JSON. Verificar o conjunto de contextos de saída HTTP e URLs geradas.
+v5.0.0-1.2.1,1,aplicável,parcial,parcial,React renderiza texto e ASP.NET serializa DTOs em JSON. Verificar o conjunto de contextos de saída HTTP e URLs geradas.
+v5.0.0-1.2.2,1,aplicável,parcial,parcial,O proxy usa encodeURIComponent no caminho e a origem interna configurada. Revisar os links externos e links de recuperação.
+v5.0.0-1.2.3,1,aplicável,parcial,parcial,React renderiza texto e ASP.NET serializa DTOs em JSON. Verificar o conjunto de contextos de saída HTTP e URLs geradas.
+v5.0.0-1.2.4,1,aplicável,parcial,parcial,Consultas Dapper usam parâmetros nas operações amostradas. Inventariar todas as consultas interpoladas e seus identificadores estruturais.
+v5.0.0-1.2.5,1,não aplicável,não aplicável,não aplicável,O fluxo requisitado da API não executa subprocessos. Os scripts AWS são ferramentas de operação sem entrada da aplicação.
+v5.0.0-1.2.6,2,não aplicável,não aplicável,não aplicável,A 1.0 não usa LDAP nem XPath nem processamento LaTeX.
+v5.0.0-1.2.7,2,não aplicável,não aplicável,não aplicável,A 1.0 não usa LDAP nem XPath nem processamento LaTeX.
+v5.0.0-1.2.8,2,não aplicável,não aplicável,não aplicável,A 1.0 não usa LDAP nem XPath nem processamento LaTeX.
+v5.0.0-1.2.9,2,não aplicável,não aplicável,não aplicável,A 1.0 não interpola conteúdo de usuário na definição de expressões regulares.
+v5.0.0-1.2.10,3,não aplicável,não aplicável,não aplicável,A 1.0 exporta JSON e não recebe arquivos ou imagens de usuários. Revisar quando entrar o editor de mídia.
+v5.0.0-1.3.1,1,não aplicável,não aplicável,não aplicável,A 1.0 não aceita HTML de editor rico nem SVG ou linguagens de tema fornecidas pelo cliente.
+v5.0.0-1.3.2,1,aplicável,parcial,parcial,Renderização de componentes e textos de e-mail usa templates definidos em código. Revisar todos os pontos de execução dinâmica e os contextos de entrada perigosa.
+v5.0.0-1.3.3,2,aplicável,parcial,parcial,Renderização de componentes e textos de e-mail usa templates definidos em código. Revisar todos os pontos de execução dinâmica e os contextos de entrada perigosa.
+v5.0.0-1.3.4,2,não aplicável,não aplicável,não aplicável,A 1.0 não aceita HTML de editor rico nem SVG ou linguagens de tema fornecidas pelo cliente.
+v5.0.0-1.3.5,2,não aplicável,não aplicável,não aplicável,A 1.0 não aceita HTML de editor rico nem SVG ou linguagens de tema fornecidas pelo cliente.
+v5.0.0-1.3.6,2,aplicável,parcial,parcial,Proxy usa origem interna configurada e redirecionamento manual. Resend usa destino fixo. Testar invariantes de destino e revisar as demais saídas.
+v5.0.0-1.3.7,2,aplicável,parcial,parcial,Renderização de componentes e textos de e-mail usa templates definidos em código. Revisar todos os pontos de execução dinâmica e os contextos de entrada perigosa.
+v5.0.0-1.3.8,2,não aplicável,não aplicável,não aplicável,A 1.0 não utiliza JNDI nem memcached.
+v5.0.0-1.3.9,2,não aplicável,não aplicável,não aplicável,A 1.0 não utiliza JNDI nem memcached.
+v5.0.0-1.3.10,2,não aplicável,não aplicável,não aplicável,As mensagens e os formatos de log são definidos em código e valores recebidos ocupam campos de parâmetros.
+v5.0.0-1.3.11,2,aplicável,parcial,parcial,O aplicativo envia JSON ao Resend e a validação de formatos existe no domínio. Verificar separadamente o transporte SMTP do ambiente local.
+v5.0.0-1.3.12,3,selecionado_por_risco,pendente,pendente,Selecionado pela convergência de dados de fontes diferentes no painel. Revisar parsing consistente e expressões de validação e acesso ao DOM.
+v5.0.0-1.4.1,2,aplicável,parcial,parcial,Código da aplicação usa C# gerenciado e TypeScript. Revisar dependências nativas e descarte de conexões e streams em erro.
+v5.0.0-1.4.2,2,aplicável,parcial,parcial,DTOs tipados e limites de agenda e preço têm testes. Revisar conversões numéricas e operações nos demais módulos.
+v5.0.0-1.4.3,2,aplicável,parcial,parcial,Código da aplicação usa C# gerenciado e TypeScript. Revisar dependências nativas e descarte de conexões e streams em erro.
+v5.0.0-1.5.1,1,não aplicável,não aplicável,não aplicável,A API da 1.0 aceita JSON e não processa XML de clientes.
+v5.0.0-1.5.2,2,aplicável,parcial,parcial,A API usa DTOs tipados e System.Text.Json. Conferir opções de polimorfismo e todos os pontos de desserialização explícita.
+v5.0.0-1.5.3,3,selecionado_por_risco,pendente,pendente,Selecionado pela convergência de dados de fontes diferentes no painel. Revisar parsing consistente e expressões de validação e acesso ao DOM.
+v5.0.0-2.1.1,1,aplicável,parcial,parcial,Especificação 1.0 e inventário de testes registram regras de formatos e vínculos e limites. Consolidar catálogo por operação e fronteira.
+v5.0.0-2.1.2,2,aplicável,parcial,parcial,Especificação 1.0 e inventário de testes registram regras de formatos e vínculos e limites. Consolidar catálogo por operação e fronteira.
+v5.0.0-2.1.3,2,aplicável,parcial,parcial,Especificação 1.0 e inventário de testes registram regras de formatos e vínculos e limites. Consolidar catálogo por operação e fronteira.
+v5.0.0-2.2.1,1,aplicável,parcial,parcial,Validation em Input e nos módulos e contratos de preços e agenda demonstram regras no servidor. Completar a revisão de todas as entradas e combinações.
+v5.0.0-2.2.2,1,aplicável,parcial,parcial,Validation em Input e nos módulos e contratos de preços e agenda demonstram regras no servidor. Completar a revisão de todas as entradas e combinações.
+v5.0.0-2.2.3,2,aplicável,parcial,parcial,Validation em Input e nos módulos e contratos de preços e agenda demonstram regras no servidor. Completar a revisão de todas as entradas e combinações.
+v5.0.0-2.3.1,1,aplicável,parcial,parcial,Os contratos de agenda e governança demonstram ordem de transições. Completar a revisão das jornadas de faturamento e identidade.
+v5.0.0-2.3.2,2,aplicável,parcial,parcial,Contratos da API exercitam limites de plano e agenda. Vincular também os limites operacionais e os fluxos públicos.
+v5.0.0-2.3.3,2,aplicável,parcial,parcial,ClinicData.Write e transações de identidade e agenda aplicam commit após validações. Verificar as operações fora desses caminhos.
+v5.0.0-2.3.4,2,aplicável,parcial,parcial,ContractSchedule usa PostgreSQL para concorrência e reserva. Vincular o controle ao DDL e à revisão de recursos limitados fora da agenda.
+v5.0.0-2.3.5,3,não selecionado,não selecionado,não selecionado,A 1.0 tem agenda e cobrança simulada sem execução de pagamentos. Priorizar isolamento e integridade de reservas. Reavaliar com assinatura e pagamentos.
+v5.0.0-2.4.1,2,aplicável,parcial,parcial,Program.cs configura limites de identidade por rota. Falta avaliar cota e custo de operações autenticadas e dependências externas.
+v5.0.0-2.4.2,3,não selecionado,não selecionado,não selecionado,A 1.0 tem agenda e cobrança simulada sem execução de pagamentos. Priorizar isolamento e integridade de reservas. Reavaliar com assinatura e pagamentos.
+v5.0.0-3.1.1,3,selecionado_por_risco,pendente,pendente,Selecionado para reduzir exposição de sessões e dados no navegador. Revisar catálogo de recursos e cabeçalhos e política de sessão e diagnósticos.
+v5.0.0-3.2.1,1,aplicável,parcial,parcial,Respostas usam nosniff e a exportação usa attachment. Revisar navegação direta e todos os tipos de recursos autenticados.
+v5.0.0-3.2.2,1,aplicável,parcial,parcial,React renderiza texto e ASP.NET serializa DTOs em JSON. Verificar o conjunto de contextos de saída HTTP e URLs geradas.
+v5.0.0-3.2.3,3,selecionado_por_risco,pendente,pendente,Selecionado pela convergência de dados de fontes diferentes no painel. Revisar parsing consistente e expressões de validação e acesso ao DOM.
+v5.0.0-3.3.1,1,aplicável,conforme,conforme,Login e renovação emitiram __Host-odonto_session com Secure nos ambientes publicados. Reteste de CI e AWS a partir do PR 154.
+v5.0.0-3.3.2,2,aplicável,conforme,conforme,IdentityEndpoints.SessionCookie define SameSite Strict e HttpOnly. Contrato ID_08 verifica atributos e a API entrega a sessão em Set-Cookie.
+v5.0.0-3.3.3,2,aplicável,conforme,conforme,Login e renovação emitiram __Host-odonto_session com Path=/ sem Domain. O cookie legado foi recusado em dev e produção.
+v5.0.0-3.3.4,2,aplicável,conforme,conforme,IdentityEndpoints.SessionCookie define SameSite Strict e HttpOnly. Contrato ID_08 verifica atributos e a API entrega a sessão em Set-Cookie.
+v5.0.0-3.3.5,3,selecionado_por_risco,conforme,conforme,A aplicação emite somente o cookie de sessão com nome de 21 bytes e token hexadecimal fixo de 64 bytes. Revisão das escritas em IdentityEndpoints e token em SessionAccess. A renovação nos ambientes emite o mesmo formato.
+v5.0.0-3.4.1,1,aplicável,conforme,conforme,Configuração Cloudflare com HSTS de 31536000 segundos e includeSubDomains. Respostas HTTPS de páginas e API em dev e produção e do alias www verificadas.
+v5.0.0-3.4.2,1,aplicável,conforme,conforme,A API usa a mesma origem e o proxy não encaminha cabeçalhos de autorização CORS. Em dev e produção o preflight de origem externa respondeu sem Access-Control-Allow-Origin.
+v5.0.0-3.4.3,2,aplicável,parcial,parcial,Login e aviso de privacidade e páginas 404 usam CSP com nonce. A zona aplica uma política restritiva a respostas JSON da API sem CSP. Validar os demais tipos de resposta.
+v5.0.0-3.4.4,2,aplicável,conforme,conforme,Cloudflare e Next.js definem X-Content-Type-Options nosniff como política global. Páginas e API em dev e produção e alias www conferidos.
+v5.0.0-3.4.5,2,aplicável,conforme,conforme,Next.js define Referrer-Policy no-referrer para todas as rotas do app. Páginas e API em dev e produção conferidas.
+v5.0.0-3.4.6,2,aplicável,parcial,parcial,Login e aviso de privacidade e páginas 404 e respostas JSON da API usam frame-ancestors none. Validar os demais tipos de resposta.
+v5.0.0-3.4.7,3,selecionado_por_risco,pendente,pendente,Selecionado para reduzir exposição de sessões e dados no navegador. Revisar catálogo de recursos e cabeçalhos e política de sessão e diagnósticos.
+v5.0.0-3.4.8,3,selecionado_por_risco,pendente,pendente,Selecionado para reduzir exposição de sessões e dados no navegador. Revisar catálogo de recursos e cabeçalhos e política de sessão e diagnósticos.
+v5.0.0-3.5.1,1,aplicável,conforme,conforme,Escritas da API exigem X-Odonto-Request. O contrato ID_09 e o POST sem esse cabeçalho em dev e produção confirmam o bloqueio.
+v5.0.0-3.5.2,1,não aplicável,não aplicável,não aplicável,O backend confere o cabeçalho X-Odonto-Request em escritas e o frontend confere a origem declarada. A API não depende do preflight CORS.
+v5.0.0-3.5.3,1,aplicável,parcial,parcial,O contrato publicado reserva mutações à API com método de escrita. Revisar a exceção operacional de atualização de último acesso em leitura.
+v5.0.0-3.5.4,2,aplicável,conforme,conforme,Sites e API têm origens próprias para dev e produção. Cookie com Path=/ sem Domain é vinculado ao host emissor.
+v5.0.0-3.5.5,2,não aplicável,não aplicável,não aplicável,O frontend não implementa receptores postMessage.
+v5.0.0-3.5.6,3,selecionado_por_risco,pendente,pendente,Selecionado para reduzir exposição de sessões e dados no navegador. Revisar catálogo de recursos e cabeçalhos e política de sessão e diagnósticos.
+v5.0.0-3.5.7,3,selecionado_por_risco,pendente,pendente,Selecionado para reduzir exposição de sessões e dados no navegador. Revisar catálogo de recursos e cabeçalhos e política de sessão e diagnósticos.
+v5.0.0-3.5.8,3,selecionado_por_risco,pendente,pendente,Selecionado para reduzir exposição de sessões e dados no navegador. Revisar catálogo de recursos e cabeçalhos e política de sessão e diagnósticos.
+v5.0.0-3.6.1,3,não selecionado,não selecionado,não selecionado,A 1.0 hospeda assets próprios e restringe origens. Priorizar CSP e HSTS com subdomínios. Reavaliar com domínios e mídia de clientes.
+v5.0.0-3.7.1,2,aplicável,parcial,parcial,A aplicação usa Next.js sem plugins de navegador. Verificar versões suportadas de runtimes e navegadores na versão publicada.
+v5.0.0-3.7.2,2,aplicável,parcial,parcial,URLs de convite e recuperação são compostas a partir da origem de configuração. Revisar todos os redirecionamentos e configurações da borda.
+v5.0.0-3.7.3,3,não selecionado,não selecionado,não selecionado,A 1.0 hospeda assets próprios e restringe origens. Priorizar CSP e HSTS com subdomínios. Reavaliar com domínios e mídia de clientes.
+v5.0.0-3.7.4,3,não selecionado,não selecionado,não selecionado,A 1.0 hospeda assets próprios e restringe origens. Priorizar CSP e HSTS com subdomínios. Reavaliar com domínios e mídia de clientes.
+v5.0.0-3.7.5,3,não selecionado,não selecionado,não selecionado,A 1.0 hospeda assets próprios e restringe origens. Priorizar CSP e HSTS com subdomínios. Reavaliar com domínios e mídia de clientes.
+v5.0.0-4.1.1,1,aplicável,parcial,parcial,JSON e HTML e erros HTTP foram amostrados no deploy. Verificar a cobertura dos demais tipos de corpo e respostas binárias.
+v5.0.0-4.1.2,2,aplicável,conforme,conforme,Cloudflare responde 403 para /api e /api/v1/version em HTTP e redireciona /login para HTTPS. API por HTTPS validada em dev e produção.
+v5.0.0-4.1.3,2,aplicável,parcial,parcial,O proxy repassa somente lista explícita de cabeçalhos à API e não usa X-Forwarded para a identidade. Revisar a fonte de IP e os cabeçalhos da borda.
+v5.0.0-4.1.4,3,selecionado_por_risco,pendente,pendente,Selecionado pela passagem de dados por Cloudflare e Next e Kestrel. Revisar limites de métodos e versões e interpretação de mensagens.
+v5.0.0-4.1.5,3,não aplicável,não aplicável,não aplicável,A 1.0 não recebe webhooks nem mensagens externas autenticadas por assinatura. Revisar integrações da 2.0.
+v5.0.0-4.2.1,2,aplicável,pendente,pendente,Revisar política e versões de framing HTTP de Cloudflare e Node e Kestrel. Exigir evidência de atualização e documentação de parsing de cada salto.
+v5.0.0-4.2.2,3,selecionado_por_risco,pendente,pendente,Selecionado pela passagem de dados por Cloudflare e Next e Kestrel. Revisar limites de métodos e versões e interpretação de mensagens.
+v5.0.0-4.2.3,3,selecionado_por_risco,pendente,pendente,Selecionado pela passagem de dados por Cloudflare e Next e Kestrel. Revisar limites de métodos e versões e interpretação de mensagens.
+v5.0.0-4.2.4,3,selecionado_por_risco,pendente,pendente,Selecionado pela passagem de dados por Cloudflare e Next e Kestrel. Revisar limites de métodos e versões e interpretação de mensagens.
+v5.0.0-4.2.5,3,selecionado_por_risco,pendente,pendente,Selecionado pela passagem de dados por Cloudflare e Next e Kestrel. Revisar limites de métodos e versões e interpretação de mensagens.
+v5.0.0-4.3.1,2,não aplicável,não aplicável,não aplicável,API REST com operações definidas. A 1.0 não oferece consultas GraphQL ou expressões arbitrárias à camada de dados.
+v5.0.0-4.3.2,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece GraphQL.
+v5.0.0-4.4.1,1,não aplicável,não aplicável,não aplicável,A aplicação implantada não oferece WebSockets aos usuários.
+v5.0.0-4.4.2,2,não aplicável,não aplicável,não aplicável,A aplicação implantada não oferece WebSockets aos usuários.
+v5.0.0-4.4.3,2,não aplicável,não aplicável,não aplicável,A aplicação implantada não oferece sessões WebSocket.
+v5.0.0-4.4.4,2,não aplicável,não aplicável,não aplicável,A aplicação implantada não oferece sessões WebSocket.
+v5.0.0-5.1.1,2,não aplicável,não aplicável,não aplicável,A 1.0 não aceita uploads de usuários.
+v5.0.0-5.2.1,1,não aplicável,não aplicável,não aplicável,A 1.0 não aceita uploads de usuários.
+v5.0.0-5.2.2,1,não aplicável,não aplicável,não aplicável,A 1.0 não aceita uploads de usuários.
+v5.0.0-5.2.3,2,não aplicável,não aplicável,não aplicável,A 1.0 não aceita nem descompacta arquivos enviados por usuários.
+v5.0.0-5.2.4,3,não aplicável,não aplicável,não aplicável,A 1.0 exporta JSON e não recebe arquivos ou imagens de usuários. Revisar quando entrar o editor de mídia.
+v5.0.0-5.2.5,3,não aplicável,não aplicável,não aplicável,A 1.0 exporta JSON e não recebe arquivos ou imagens de usuários. Revisar quando entrar o editor de mídia.
+v5.0.0-5.2.6,3,não aplicável,não aplicável,não aplicável,A 1.0 exporta JSON e não recebe arquivos ou imagens de usuários. Revisar quando entrar o editor de mídia.
+v5.0.0-5.3.1,1,não aplicável,não aplicável,não aplicável,A exportação JSON é protegida e entregue em resposta HTTP. A aplicação não grava arquivos de usuário em pasta pública.
+v5.0.0-5.3.2,1,aplicável,parcial,parcial,O download de titular gera o nome a partir do GUID. Revisar demais operações de arquivo da implantação.
+v5.0.0-5.3.3,3,não aplicável,não aplicável,não aplicável,A 1.0 exporta JSON e não recebe arquivos ou imagens de usuários. Revisar quando entrar o editor de mídia.
+v5.0.0-5.4.1,2,aplicável,conforme,conforme,Download do titular usa GUID do protocolo sem aceitar nome de arquivo. Content-Disposition attachment verificado pela origem pública de dev e produção na release 5263ddb.
+v5.0.0-5.4.2,2,aplicável,conforme,conforme,Exportação usa nome exportacao-GUID.json no Content-Disposition. O formato e a ausência de cache foram confirmados em dev e produção na release 5263ddb.
+v5.0.0-5.4.3,2,não aplicável,não aplicável,não aplicável,A 1.0 não recebe arquivos de fontes não confiáveis para redistribuição.
+v5.0.0-6.1.1,1,aplicável,conforme,conforme,A política descreve partição de identidade por rota e origem autenticada e cota publicada. O contador não bloqueia permanentemente uma conta. Ver plano ASVS e PR 158.
+v5.0.0-6.1.2,2,aplicável,conforme,conforme,A política de autenticação documenta palavras de produto e organização e perfil. A lista é utilizada na validação de senha da API.
+v5.0.0-6.1.3,2,aplicável,conforme,conforme,O plano documenta login por perfil e exceção de dev sintético e convite e redefinição e troca autenticada e renovação e logout com emissão e revogação detalhadas.
+v5.0.0-6.2.1,1,aplicável,conforme,conforme,AccountLinks admite 12 a 128 caracteres sem regra de composição. IdentityEndpoints entrega a senha como recebida ao PasswordHasher.
+v5.0.0-6.2.2,1,aplicável,conforme,conforme,A interface Minha conta e /auth/change-password oferecem troca autenticada de senha. O contrato ID_14 e o ensaio com conta sintética verificaram a mudança e novo login.
+v5.0.0-6.2.3,1,aplicável,conforme,conforme,O servidor exige sessão válida e compara a senha atual antes de gravar a nova. O contrato ID_14 e o ensaio AWS recusaram a senha atual incorreta.
+v5.0.0-6.2.4,1,aplicável,conforme,conforme,Lista local de 6000 senhas ordenadas por frequência que atendem à política de comprimento. Contratos cobrem convite e redefinição e troca autenticada. Reteste AWS demonstrou recusa e preservação de sessão e link.
+v5.0.0-6.2.5,1,aplicável,conforme,conforme,AccountLinks admite 12 a 128 caracteres sem regra de composição. IdentityEndpoints entrega a senha como recebida ao PasswordHasher.
+v5.0.0-6.2.6,1,aplicável,parcial,parcial,Formulários de autenticação usam campos de senha. Confirmar preenchimento pelo gerenciador e colagem em login e redefinição no navegador.
+v5.0.0-6.2.7,1,aplicável,parcial,parcial,Formulários de autenticação usam campos de senha. Confirmar preenchimento pelo gerenciador e colagem em login e redefinição no navegador.
+v5.0.0-6.2.8,1,aplicável,conforme,conforme,AccountLinks admite 12 a 128 caracteres sem regra de composição. IdentityEndpoints entrega a senha como recebida ao PasswordHasher.
+v5.0.0-6.2.9,2,aplicável,conforme,conforme,AccountLinks admite 12 a 128 caracteres sem regra de composição. IdentityEndpoints entrega a senha como recebida ao PasswordHasher.
+v5.0.0-6.2.10,2,aplicável,conforme,conforme,A autenticação em IdentityEndpoints não exige troca periódica. Alteração em AccountLinks redefine a credencial por ação explícita.
+v5.0.0-6.2.11,2,aplicável,conforme,conforme,Convite e redefinição e troca autenticada usam a lista contextual documentada. A regressão do PR 158 e o ensaio de troca em AWS recusaram a palavra de produto.
+v5.0.0-6.2.12,2,aplicável,conforme,conforme,A API consulta localmente um conjunto de senhas do corpus de vazamentos XATO nos três fluxos. Contratos HTTP e retestes sintéticos de redefinição passaram em dev e produção.
+v5.0.0-6.3.1,1,aplicável,parcial,parcial,O limitador usa origem autenticada e caminho nas rotas de identidade documentadas. Os testes cobrem a prova do proxy. A revisão de abuso distribuído e bloqueio de terceiros continua aberta.
+v5.0.0-6.3.2,1,aplicável,conforme,conforme,DemoSeed só roda em Development. A consulta AWS após o ensaio 5263ddb confirmou zero contas ativas em produção.
+v5.0.0-6.3.3,2,aplicável,parcial,conforme,Produção exige MFA em todos os perfis e prova na sessão. Recepção e dentista passaram pelo ensaio de produção. Dev preserva a exceção das contas sintéticas.
+v5.0.0-6.3.4,2,aplicável,conforme,conforme,IdentityEndpoints e Mfa são os pontos de emissão. AccountLinks altera a credencial sem autenticar. Os contratos de identidade cobrem login e segundo fator e rotas de link e renovação de sessão.
+v5.0.0-6.3.5,3,selecionado_por_risco,pendente,pendente,Contas privilegiadas e atividade anômala.
+v5.0.0-6.3.6,3,selecionado_por_risco,pendente,pendente,Selecionado para proteger instalação do primeiro fator e recuperação privilegiada. Revisar fluxo de convite e links e gestão de recuperação.
+v5.0.0-6.3.7,3,selecionado_por_risco,parcial,parcial,Redefinição e troca autenticada geram aviso na outbox. O contrato conferiu mensagem única e sem senha. O simulador aceitou o aviso em dev e produção. Reavaliar outros fluxos de atualização de dados de autenticação.
+v5.0.0-6.3.8,3,selecionado_por_risco,pendente,pendente,Enumeração de contas privilegiadas.
+v5.0.0-6.4.1,1,aplicável,parcial,parcial,Convite entregue com link HTTPS; expiração e uso único da recuperação comprovados.
+v5.0.0-6.4.2,1,aplicável,conforme,conforme,Rotas e formulários de credenciais usam senha e TOTP e recuperação sem perguntas ou dicas de senha.
+v5.0.0-6.4.3,2,aplicável,parcial,parcial,O teste MfaContract verifica MFA após redefinição e invalidação de sessões. Revisar a configuração de provedores e outros caminhos de recuperação.
+v5.0.0-6.4.4,2,aplicável,não conforme,não conforme,Códigos de recuperação são emitidos na configuração inicial. Falta procedimento demonstrado de recuperação assistida com prova de identidade equivalente.
+v5.0.0-6.4.5,3,selecionado_por_risco,pendente,pendente,Selecionado para proteger instalação do primeiro fator e recuperação privilegiada. Revisar fluxo de convite e links e gestão de recuperação.
+v5.0.0-6.4.6,3,selecionado_por_risco,pendente,pendente,Selecionado para proteger instalação do primeiro fator e recuperação privilegiada. Revisar fluxo de convite e links e gestão de recuperação.
+v5.0.0-6.5.1,2,aplicável,parcial,parcial,MfaContract cobre consumo de TOTP e código de recuperação e AccountLinks impede reuso. Vincular a evidência AWS a todas as formas de código.
+v5.0.0-6.5.2,2,aplicável,conforme,conforme,Os códigos de recuperação são gerados com 128 bits do CSPRNG e armazenados como SHA-256. O contrato de MFA verifica uso e revogação. A semente TOTP é protegida com ASP.NET Data Protection.
+v5.0.0-6.5.3,2,aplicável,conforme,conforme,O gerador criptográfico do runtime fornece 160 bits para a semente TOTP e 128 bits por código de recuperação. Tokens opacos de sessão e desafio usam 256 bits.
+v5.0.0-6.5.4,2,aplicável,conforme,conforme,Cada código de recuperação tem 128 bits de entropia e é apresentado em 32 caracteres hexadecimais. A aplicação não emite códigos MFA fora de banda.
+v5.0.0-6.5.5,2,aplicável,parcial,conforme,A janela TOTP aceita só os 30 segundos do intervalo atual. Ensaio de produção recusou o código anterior e confirmou o atual. Dev usa exceção de MFA no piloto sintético.
+v5.0.0-6.5.6,3,selecionado_por_risco,pendente,pendente,Revogação dos fatores de administradores e operadores.
+v5.0.0-6.5.7,3,não aplicável,não aplicável,não aplicável,A 1.0 não implementa biometria ou push MFA ou autenticação de usuário por asserções criptográficas externas.
+v5.0.0-6.5.8,3,selecionado_por_risco,conforme,conforme,A API verifica os códigos com TimeProvider.System e não recebe horário do cliente. Em dev e produção o chronyd estava ativo com Amazon Time Sync Service 169.254.169.123 e Leap status Normal.
+v5.0.0-6.6.1,2,não aplicável,não aplicável,não aplicável,A aplicação não usa PSTN ou federação de autenticação de usuários. OIDC do deploy é controle de infraestrutura separado.
+v5.0.0-6.6.2,2,aplicável,parcial,parcial,Links são vinculados a usuário e finalidade e as rotas de identidade têm rate limit. Revisar vínculos e bloqueios para cada desafio.
+v5.0.0-6.6.3,2,aplicável,parcial,parcial,Links são vinculados a usuário e finalidade e as rotas de identidade têm rate limit. Revisar vínculos e bloqueios para cada desafio.
+v5.0.0-6.6.4,3,não aplicável,não aplicável,não aplicável,A 1.0 não implementa biometria ou push MFA ou autenticação de usuário por asserções criptográficas externas.
+v5.0.0-6.7.1,3,não aplicável,não aplicável,não aplicável,A 1.0 não implementa biometria ou push MFA ou autenticação de usuário por asserções criptográficas externas.
+v5.0.0-6.7.2,3,não aplicável,não aplicável,não aplicável,A 1.0 não implementa biometria ou push MFA ou autenticação de usuário por asserções criptográficas externas.
+v5.0.0-6.8.1,2,não aplicável,não aplicável,não aplicável,A aplicação não usa PSTN ou federação de autenticação de usuários. OIDC do deploy é controle de infraestrutura separado.
+v5.0.0-6.8.2,2,não aplicável,não aplicável,não aplicável,A aplicação não usa PSTN ou federação de autenticação de usuários. OIDC do deploy é controle de infraestrutura separado.
+v5.0.0-6.8.3,2,não aplicável,não aplicável,não aplicável,A aplicação não usa PSTN ou federação de autenticação de usuários. OIDC do deploy é controle de infraestrutura separado.
+v5.0.0-6.8.4,2,não aplicável,não aplicável,não aplicável,A aplicação não usa PSTN ou federação de autenticação de usuários. OIDC do deploy é controle de infraestrutura separado.
+v5.0.0-7.1.1,2,aplicável,parcial,parcial,Política de sessão documentada. Falta confrontar os limites com o risco por perfil e justificar desvios do NIST aplicáveis.
+v5.0.0-7.1.2,2,aplicável,pendente,pendente,Rever e documentar a política de sessões simultâneas e a resposta ao atingir o limite.
+v5.0.0-7.1.3,2,não aplicável,não aplicável,não aplicável,A aplicação gerencia as próprias sessões e não usa federação de identidade para usuários.
+v5.0.0-7.2.1,1,aplicável,conforme,conforme,SessionAccess verifica o hash e o vínculo no servidor. A homologação AWS 9c3af3a confirmou recusa de sessão anônima e aceitação de sessões válidas em dev e produção.
+v5.0.0-7.2.2,1,aplicável,conforme,conforme,IdentityEndpoints emite tokens opacos por autenticação. A homologação AWS 9c3af3a confirmou emissão e renovação de sessões nos dois ambientes.
+v5.0.0-7.2.3,1,aplicável,conforme,conforme,SessionAccess.NewToken utiliza 32 bytes de RandomNumberGenerator. A verificação foi vinculada à versão implantada.
+v5.0.0-7.2.4,1,aplicável,conforme,conforme,Login e MFA emitem sessão em código compartilhado que revoga a sessão anterior. O caso ID_09 e o reteste da release 5263ddb em dev e produção comprovaram a revogação.
+v5.0.0-7.3.1,2,aplicável,conforme,conforme,Timeout de 30 minutos em SessionAccess. A release 5263ddb recusou uso e renovação de sessão sintética com 31 minutos de inatividade nos dois ambientes.
+v5.0.0-7.3.2,2,aplicável,conforme,conforme,Limite absoluto de oito horas preservado na renovação no contrato ID_08. A release 5263ddb recusou uso e renovação após expiração em dev e produção.
+v5.0.0-7.4.1,1,aplicável,conforme,conforme,Uso após logout ou expiração recusado na release 5263ddb em dev e produção. A sessão anterior também foi recusada após novo login e renovação.
+v5.0.0-7.4.2,1,aplicável,conforme,conforme,A desativação em AccessManagement revoga as sessões do usuário. Reteste com duas sessões paralelas recusou as duas em dev e produção na release 5263ddb.
+v5.0.0-7.4.3,2,aplicável,parcial,parcial,Troca e redefinição de senha revogam todas as sessões e os desafios MFA pendentes. Falta completar a verificação de mudança dos demais fatores e acessos.
+v5.0.0-7.4.4,2,aplicável,parcial,parcial,Layout do painel tem ação Sair. Validar disponibilidade nos fluxos autenticados dos quatro perfis.
+v5.0.0-7.4.5,2,aplicável,pendente,pendente,Verificar o encerramento administrativo de sessões sem desativar o usuário e o fluxo de encerramento geral.
+v5.0.0-7.5.1,2,aplicável,pendente,pendente,Inventariar mudanças de atributos de autenticação e verificar a reautenticação antes da alteração.
+v5.0.0-7.5.2,2,aplicável,pendente,pendente,Verificar consulta e encerramento de sessões paralelas pelo usuário com reautenticação.
+v5.0.0-7.5.3,3,selecionado_por_risco,pendente,pendente,Reautenticação em operações sensíveis de administração e exportação.
+v5.0.0-7.6.1,2,não aplicável,não aplicável,não aplicável,A sessão da aplicação não usa provedores de identidade federados.
+v5.0.0-7.6.2,2,aplicável,conforme,conforme,Login explícito e verificação MFA são as rotas de criação. Renovação exige sessão vigente e mantém o vencimento original. Fluxos verificados no CI e na homologação da release 5263ddb.
+v5.0.0-8.1.1,1,aplicável,parcial,parcial,A especificação 1.0 contém matriz de perfis e regras de notas e campos. Cruzar todos os DTOs e operações com os contratos de permissão.
+v5.0.0-8.1.2,2,aplicável,parcial,parcial,A especificação 1.0 contém matriz de perfis e regras de notas e campos. Cruzar todos os DTOs e operações com os contratos de permissão.
+v5.0.0-8.1.3,3,não aplicável,não aplicável,não aplicável,Política adaptativa por horário e dispositivo e localização não faz parte da autenticação da 1.0. Rate limit e MFA fixos continuam no escopo.
+v5.0.0-8.1.4,3,não aplicável,não aplicável,não aplicável,Política adaptativa por horário e dispositivo e localização não faz parte da autenticação da 1.0. Rate limit e MFA fixos continuam no escopo.
+v5.0.0-8.2.1,1,aplicável,parcial,parcial,Operação aceitou o operador e recusou três perfis clínicos em dev. O aceite por função ainda exige a matriz completa.
+v5.0.0-8.2.2,1,aplicável,parcial,parcial,Ensaio sintético AWS separou clínicas e perfis. A matriz completa de objetos está pendente.
+v5.0.0-8.2.3,2,aplicável,parcial,parcial,Contratos protegem notas e carteirinha e dados de pacientes por vínculo e papel. Falta revisar cada campo de leitura e escrita.
+v5.0.0-8.2.4,3,não aplicável,não aplicável,não aplicável,Política adaptativa por horário e dispositivo e localização não faz parte da autenticação da 1.0. Rate limit e MFA fixos continuam no escopo.
+v5.0.0-8.3.1,1,aplicável,parcial,parcial,ClinicData aplica sessão e clínica no servidor. Contratos AccessBoundary e ensaio AWS demonstram isolamento. Completar a verificação de funções administrativas e objetos.
+v5.0.0-8.3.2,3,selecionado_por_risco,pendente,pendente,Revogação de permissões durante uma sessão.
+v5.0.0-8.3.3,3,selecionado_por_risco,pendente,pendente,Propagação do contexto de autorização.
+v5.0.0-8.4.1,2,aplicável,parcial,parcial,ClinicData aplica sessão e clínica no servidor. Contratos AccessBoundary e ensaio AWS demonstram isolamento. Completar a verificação de funções administrativas e objetos.
+v5.0.0-8.4.2,3,selecionado_por_risco,pendente,pendente,Camadas de acesso à administração.
+v5.0.0-9.1.1,1,não aplicável,não aplicável,não aplicável,Aplicação usa sessões opacas em PostgreSQL. Não emite nem consome tokens de sessão autocontidos.
+v5.0.0-9.1.2,1,não aplicável,não aplicável,não aplicável,Aplicação usa sessões opacas em PostgreSQL. Não emite nem consome tokens de sessão autocontidos.
+v5.0.0-9.1.3,1,não aplicável,não aplicável,não aplicável,Aplicação usa sessões opacas em PostgreSQL. Não emite nem consome tokens de sessão autocontidos.
+v5.0.0-9.2.1,1,não aplicável,não aplicável,não aplicável,Aplicação usa sessões opacas em PostgreSQL. Não emite nem consome tokens de sessão autocontidos.
+v5.0.0-9.2.2,2,não aplicável,não aplicável,não aplicável,Aplicação usa sessões opacas em PostgreSQL. Não emite nem consome tokens de sessão autocontidos.
+v5.0.0-9.2.3,2,não aplicável,não aplicável,não aplicável,Aplicação usa sessões opacas em PostgreSQL. Não emite nem consome tokens de sessão autocontidos.
+v5.0.0-9.2.4,2,não aplicável,não aplicável,não aplicável,Aplicação usa sessões opacas em PostgreSQL. Não emite nem consome tokens de sessão autocontidos.
+v5.0.0-10.1.1,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.1.2,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.2.1,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.2.2,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.2.3,3,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.3.1,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.3.2,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.3.3,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.3.4,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.3.5,3,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.4.1,1,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.4.2,1,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.4.3,1,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.4.4,1,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.4.5,1,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.4.6,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.4.7,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.4.8,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.4.9,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.4.10,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.4.11,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.4.12,3,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.4.13,3,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.4.14,3,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.4.15,3,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.4.16,3,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.5.1,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.5.2,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.5.3,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.5.4,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.5.5,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.6.1,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.6.2,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.7.1,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.7.2,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-10.7.3,2,não aplicável,não aplicável,não aplicável,A aplicação não oferece login federado ou delegação OAuth. OIDC do GitHub para AWS é avaliado no perímetro do deploy.
+v5.0.0-11.1.1,2,aplicável,pendente,pendente,Consolidar inventário de algoritmos e certificados e chaves e responsáveis. A documentação AWS cobre TLS e recuperação mas não o ciclo de vida completo.
+v5.0.0-11.1.2,2,aplicável,pendente,pendente,Consolidar inventário de algoritmos e certificados e chaves e responsáveis. A documentação AWS cobre TLS e recuperação mas não o ciclo de vida completo.
+v5.0.0-11.1.3,3,selecionado_por_risco,pendente,pendente,Selecionado por custódia de credenciais e confidencialidade dos dados clínicos. Detalhar inventário e configuração e minimização por componente.
+v5.0.0-11.1.4,3,selecionado_por_risco,pendente,pendente,Inventário e rotação das chaves e dos segredos.
+v5.0.0-11.2.1,2,aplicável,parcial,parcial,Data Protection e PasswordHasher e TLS usam implementações de plataforma. Conferir configurações e plano de recriptografia e força de cada primitiva.
+v5.0.0-11.2.2,2,aplicável,parcial,parcial,Data Protection e PasswordHasher e TLS usam implementações de plataforma. Conferir configurações e plano de recriptografia e força de cada primitiva.
+v5.0.0-11.2.3,2,aplicável,parcial,parcial,Data Protection e PasswordHasher e TLS usam implementações de plataforma. Conferir configurações e plano de recriptografia e força de cada primitiva.
+v5.0.0-11.2.4,3,selecionado_por_risco,pendente,pendente,Selecionado por custódia de credenciais e confidencialidade dos dados clínicos. Detalhar inventário e configuração e minimização por componente.
+v5.0.0-11.2.5,3,selecionado_por_risco,pendente,pendente,Selecionado por custódia de credenciais e confidencialidade dos dados clínicos. Detalhar inventário e configuração e minimização por componente.
+v5.0.0-11.3.1,1,aplicável,pendente,pendente,Mapear proteção autenticada do Data Protection e EBS e S3 e TLS e confrontar com a lista de primitivas permitidas.
+v5.0.0-11.3.2,1,aplicável,pendente,pendente,Mapear proteção autenticada do Data Protection e EBS e S3 e TLS e confrontar com a lista de primitivas permitidas.
+v5.0.0-11.3.3,2,aplicável,pendente,pendente,Mapear proteção autenticada do Data Protection e EBS e S3 e TLS e confrontar com a lista de primitivas permitidas.
+v5.0.0-11.3.4,3,selecionado_por_risco,pendente,pendente,Selecionado por custódia de credenciais e confidencialidade dos dados clínicos. Detalhar inventário e configuração e minimização por componente.
+v5.0.0-11.3.5,3,selecionado_por_risco,pendente,pendente,Selecionado por custódia de credenciais e confidencialidade dos dados clínicos. Detalhar inventário e configuração e minimização por componente.
+v5.0.0-11.4.1,1,aplicável,pendente,pendente,Registrar algoritmos e parâmetros do PasswordHasher e derivação e integridade por componente e validar força e custo.
+v5.0.0-11.4.2,2,aplicável,pendente,pendente,Registrar algoritmos e parâmetros do PasswordHasher e derivação e integridade por componente e validar força e custo.
+v5.0.0-11.4.3,2,aplicável,pendente,pendente,Registrar algoritmos e parâmetros do PasswordHasher e derivação e integridade por componente e validar força e custo.
+v5.0.0-11.4.4,2,aplicável,pendente,pendente,Registrar algoritmos e parâmetros do PasswordHasher e derivação e integridade por componente e validar força e custo.
+v5.0.0-11.5.1,2,aplicável,parcial,parcial,Tokens de sessão usam 256 bits de CSPRNG. Inventariar valores destinados a segredo e separar identificadores públicos e nonces de contexto.
+v5.0.0-11.5.2,3,selecionado_por_risco,pendente,pendente,Selecionado por custódia de credenciais e confidencialidade dos dados clínicos. Detalhar inventário e configuração e minimização por componente.
+v5.0.0-11.6.1,2,aplicável,pendente,pendente,Identificar geração e assinatura das CAs e dos certificados e das chaves da borda. Conferir algoritmos e tamanhos no deploy.
+v5.0.0-11.6.2,3,selecionado_por_risco,pendente,pendente,Selecionado por custódia de credenciais e confidencialidade dos dados clínicos. Detalhar inventário e configuração e minimização por componente.
+v5.0.0-11.7.1,3,não selecionado,não selecionado,não selecionado,A prioridade adicional do piloto é segregação de chaves e restauração com cópias cifradas. Proteção de memória e módulos criptográficos isolados requerem avaliação de plataforma antes de expandir a hospedagem.
+v5.0.0-11.7.2,3,selecionado_por_risco,pendente,pendente,Selecionado por custódia de credenciais e confidencialidade dos dados clínicos. Detalhar inventário e configuração e minimização por componente.
+v5.0.0-12.1.1,1,aplicável,parcial,parcial,Cloudflare exige TLS 1.2 e prefere TLS 1.3. Handshakes públicos nos três domínios confirmaram TLS 1.2 e 1.3 e rejeitaram TLS 1.0 e 1.1. Falta cobrir a matriz de protocolos das integrações.
+v5.0.0-12.1.2,2,aplicável,parcial,parcial,Os handshakes amostrados em TLS 1.2 e TLS 1.3 negociaram AES-GCM. Revisar todas as suites habilitadas e sua preferência nos saltos internos e externos.
+v5.0.0-12.1.3,2,não aplicável,não aplicável,não aplicável,O certificado do cliente TLS não é usado para decisões de autenticação ou autorização nesta topologia. A validação de certificados dos servidores está em V12.3.
+v5.0.0-12.1.4,3,selecionado_por_risco,pendente,pendente,Selecionado para o ciclo de confiança de TLS e autenticação forte dos pares internos. Revisar revogação e opções de identidade dos clientes da rede.
+v5.0.0-12.1.5,3,não selecionado,não selecionado,não selecionado,A política do piloto prioriza a autenticação da origem e cifragem do conteúdo. Reavaliar privacidade do SNI com domínios de clientes.
+v5.0.0-12.2.1,1,aplicável,conforme,conforme,A borda redireciona páginas HTTP para HTTPS e bloqueia HTTP na API em dev e produção e www. A cadeia pública e o HSTS da zona foram verificados.
+v5.0.0-12.2.2,1,aplicável,conforme,conforme,A conexão TLS 1.2 com validação padrão da cadeia pública respondeu em ambos os hosts.
+v5.0.0-12.3.1,2,aplicável,parcial,parcial,TLS obrigatório em todos os saltos da aplicação e do Tunnel verificados. A revisão completa das conexões externas e operacionais permanece pendente.
+v5.0.0-12.3.2,2,aplicável,parcial,parcial,Certificados e nomes verificados no HTTPS público e nos saltos Tunnel–frontend e frontend–API e API–PostgreSQL. Revisão das integrações externas pendente.
+v5.0.0-12.3.3,2,aplicável,conforme,conforme,Cloudflare Tunnel–frontend e frontend–API operam em HTTPS. Os listeners HTTP estão fechados. Smoke público e origem testados em dev e prod.
+v5.0.0-12.3.4,2,aplicável,parcial,parcial,CA privada por ambiente e nome interno verificados. Cloudflared adiciona a CA de origem ao seu conjunto de confiança padrão.
+v5.0.0-12.3.5,3,selecionado_por_risco,pendente,pendente,Selecionado para o ciclo de confiança de TLS e autenticação forte dos pares internos. Revisar revogação e opções de identidade dos clientes da rede.
+v5.0.0-13.1.1,2,aplicável,parcial,parcial,A homologação registra Tunnel e API e banco e Resend e AWS. Consolidar os fluxos operacionais e suas finalidades e restringir novas conexões.
+v5.0.0-13.1.2,3,selecionado_por_risco,pendente,pendente,Selecionado por limites do plano Free e segredos e segregação do deploy. Inventariar limites de cada serviço e verificar exposição e rotação.
+v5.0.0-13.1.3,3,selecionado_por_risco,pendente,pendente,Selecionado por limites do plano Free e segredos e segregação do deploy. Inventariar limites de cada serviço e verificar exposição e rotação.
+v5.0.0-13.1.4,3,selecionado_por_risco,pendente,pendente,Selecionado por limites do plano Free e segredos e segregação do deploy. Inventariar limites de cada serviço e verificar exposição e rotação.
+v5.0.0-13.2.1,2,aplicável,não conforme,não conforme,A API usa credencial estática de PostgreSQL e o túnel e Resend dependem de tokens de fornecedor. Reavaliar identidades de serviço e opções de credenciais curtas.
+v5.0.0-13.2.2,2,aplicável,parcial,parcial,AWS separa papéis e segredos por ambiente e database usa credencial própria. Revisar privilégios da role de runtime e verificar padrão de criação de segredos.
+v5.0.0-13.2.3,2,aplicável,parcial,parcial,AWS separa papéis e segredos por ambiente e database usa credencial própria. Revisar privilégios da role de runtime e verificar padrão de criação de segredos.
+v5.0.0-13.2.4,2,aplicável,parcial,parcial,Proxy usa lista de origens internas e o Lettermint tem destino HTTPS fixo sem redirecionamento. A revisão dos demais processos e dos destinos do host continua aberta.
+v5.0.0-13.2.5,2,aplicável,não conforme,não conforme,A aplicação usa origens configuradas e o host não permite acesso de entrada. Falta política de saída coerente para todos os processos e destinos esperados.
+v5.0.0-13.2.6,3,selecionado_por_risco,pendente,pendente,Selecionado por limites do plano Free e segredos e segregação do deploy. Inventariar limites de cada serviço e verificar exposição e rotação.
+v5.0.0-13.3.1,2,aplicável,parcial,parcial,SSM SecureString segrega credenciais e EBS guarda key ring por ambiente. Revisar artefatos e testar acessos negativos entre papéis e ambientes.
+v5.0.0-13.3.2,2,aplicável,parcial,parcial,SSM SecureString segrega credenciais e EBS guarda key ring por ambiente. Revisar artefatos e testar acessos negativos entre papéis e ambientes.
+v5.0.0-13.3.3,3,não selecionado,não selecionado,não selecionado,A prioridade adicional do piloto é segregação de chaves e restauração com cópias cifradas. Proteção de memória e módulos criptográficos isolados requerem avaliação de plataforma antes de expandir a hospedagem.
+v5.0.0-13.3.4,3,selecionado_por_risco,pendente,pendente,Selecionado por limites do plano Free e segredos e segregação do deploy. Inventariar limites de cada serviço e verificar exposição e rotação.
+v5.0.0-13.4.1,1,aplicável,conforme,conforme,Imagens de frontend e API implantadas sem diretórios .git ou .svn na área da aplicação. Inspeção em dev e produção registrada na homologação AWS.
+v5.0.0-13.4.2,2,aplicável,conforme,conforme,Next.js e ASP.NET Core em modo de produção. PostgreSQL registra a partir de warning e Cloudflare Tunnel executa sem opções de depuração. Inspeção em dev e produção.
+v5.0.0-13.4.3,2,aplicável,conforme,conforme,Next.js serve os assets da aplicação sem listagem e a API não habilita navegação de diretórios. URLs de índices de assets retornaram HTTP 404 em dev e produção.
+v5.0.0-13.4.4,2,aplicável,conforme,conforme,TRACE retornou HTTP 405 nos dois hosts públicos.
+v5.0.0-13.4.5,2,aplicável,conforme,conforme,OpenAPI e endpoints de saúde e métricas retornaram HTTP 404 em ambos os hosts. Sondas da aplicação são executadas na instância.
+v5.0.0-13.4.6,3,selecionado_por_risco,pendente,pendente,Selecionado por limites do plano Free e segredos e segregação do deploy. Inventariar limites de cada serviço e verificar exposição e rotação.
+v5.0.0-13.4.7,3,selecionado_por_risco,pendente,pendente,Selecionado por limites do plano Free e segredos e segregação do deploy. Inventariar limites de cada serviço e verificar exposição e rotação.
+v5.0.0-14.1.1,2,aplicável,parcial,parcial,Inventário LGPD registra categorias e finalidade. Completar níveis técnicos de proteção e rastreabilidade das exigências por categoria.
+v5.0.0-14.1.2,2,aplicável,parcial,parcial,Inventário LGPD registra categorias e finalidade. Completar níveis técnicos de proteção e rastreabilidade das exigências por categoria.
+v5.0.0-14.2.1,1,aplicável,parcial,parcial,PR 155 tira o token da query em novos links de convite e redefinição. Links antigos seguem válidos até expirar. Ensaio no navegador verificou a entrega do token do convite só no corpo do POST. Revisar as demais URLs de dados sensíveis.
+v5.0.0-14.2.2,2,aplicável,parcial,parcial,No-store e ausência de rastreadores nos fluxos amostrados estão verificados. Cobrir toda a matriz de dados e expurgo e contratos de terceiros.
+v5.0.0-14.2.3,2,aplicável,parcial,parcial,No-store e ausência de rastreadores nos fluxos amostrados estão verificados. Cobrir toda a matriz de dados e expurgo e contratos de terceiros.
+v5.0.0-14.2.4,2,aplicável,parcial,parcial,No-store e ausência de rastreadores nos fluxos amostrados. Expurgo de sessão e link e exportação validado em dev e produção. Completar a matriz de dados e os contratos de terceiros.
+v5.0.0-14.2.5,3,selecionado_por_risco,pendente,pendente,Cache e dados sensíveis.
+v5.0.0-14.2.6,3,selecionado_por_risco,pendente,pendente,Minimização dos dados retornados.
+v5.0.0-14.2.7,3,selecionado_por_risco,pendente,pendente,Retenção e descarte dos dados sensíveis.
+v5.0.0-14.2.8,3,não aplicável,não aplicável,não aplicável,A 1.0 exporta JSON e não recebe arquivos ou imagens de usuários. Revisar quando entrar o editor de mídia.
+v5.0.0-14.3.1,1,aplicável,parcial,parcial,Logout revoga cookie e sessão. Revisar DOM e cache de navegação e armazenamento após logout e expiração inclusive sem conexão.
+v5.0.0-14.3.2,2,aplicável,parcial,parcial,Sessão hospedada e API de identidade sem cache. Falta inventário das respostas sensíveis por tipo.
+v5.0.0-14.3.3,2,aplicável,parcial,parcial,Logout revoga cookie e sessão. Revisar DOM e cache de navegação e armazenamento após logout e expiração inclusive sem conexão.
+v5.0.0-15.1.1,1,aplicável,pendente,pendente,Definir prazos de atualização e inventário de dependências e operações caras. Verificar lockfiles e reutilizar relatórios de CI por release.
+v5.0.0-15.1.2,2,aplicável,pendente,pendente,Definir prazos de atualização e inventário de dependências e operações caras. Verificar lockfiles e reutilizar relatórios de CI por release.
+v5.0.0-15.1.3,2,aplicável,pendente,pendente,Definir prazos de atualização e inventário de dependências e operações caras. Verificar lockfiles e reutilizar relatórios de CI por release.
+v5.0.0-15.1.4,3,selecionado_por_risco,pendente,pendente,Selecionado para dependências e superfícies que processam dados clínicos e autenticação. Identificar componentes de risco e origem dos artefatos.
+v5.0.0-15.1.5,3,selecionado_por_risco,pendente,pendente,Selecionado para dependências e superfícies que processam dados clínicos e autenticação. Identificar componentes de risco e origem dos artefatos.
+v5.0.0-15.2.1,1,aplicável,pendente,pendente,Verificar versões com auditoria de dependências e medir operações caras com base em limites documentados.
+v5.0.0-15.2.2,2,aplicável,pendente,pendente,Verificar versões com auditoria de dependências e medir operações caras com base em limites documentados.
+v5.0.0-15.2.3,2,aplicável,parcial,parcial,Ambientes publicados omitem OpenAPI público e dados demo automáticos. Inspecionar artefatos finais e rotas de operação para recursos de desenvolvimento.
+v5.0.0-15.2.4,3,selecionado_por_risco,pendente,pendente,Selecionado para dependências e superfícies que processam dados clínicos e autenticação. Identificar componentes de risco e origem dos artefatos.
+v5.0.0-15.2.5,3,selecionado_por_risco,pendente,pendente,Selecionado para dependências e superfícies que processam dados clínicos e autenticação. Identificar componentes de risco e origem dos artefatos.
+v5.0.0-15.3.1,1,aplicável,parcial,parcial,Os endpoints usam projections e DTOs próprios para consulta e atualização. Validar lista de campos por ação e papel em toda a API.
+v5.0.0-15.3.2,2,aplicável,conforme,conforme,Proxy Next usa redirect manual e o HttpClient do Lettermint desabilita redirecionamento. Esses são os clientes HTTP do lado servidor da aplicação.
+v5.0.0-15.3.3,2,aplicável,parcial,parcial,Os endpoints usam projections e DTOs próprios para consulta e atualização. Validar lista de campos por ação e papel em toda a API.
+v5.0.0-15.3.4,2,aplicável,parcial,parcial,O Next autentica a origem fornecida pela Cloudflare e a API só usa o endereço assinado para a limitação de taxa. O aplicativo não persiste o endereço em logs. A verificação combinada de segurança e logging continua aberta.
+v5.0.0-15.3.5,2,aplicável,parcial,parcial,DTOs discriminam corpo e rota e query. Completar revisão de conversões TypeScript e dicionários e parâmetros duplicados.
+v5.0.0-15.3.6,2,aplicável,parcial,parcial,DTOs discriminam corpo e rota e query. Completar revisão de conversões TypeScript e dicionários e parâmetros duplicados.
+v5.0.0-15.3.7,2,aplicável,parcial,parcial,DTOs discriminam corpo e rota e query. Completar revisão de conversões TypeScript e dicionários e parâmetros duplicados.
+v5.0.0-15.4.1,3,selecionado_por_risco,pendente,pendente,Selecionado por concorrência em reservas e sessão e filas. Cruzar os contratos existentes com isolamento e limite de recursos.
+v5.0.0-15.4.2,3,selecionado_por_risco,pendente,pendente,Selecionado por concorrência em reservas e sessão e filas. Cruzar os contratos existentes com isolamento e limite de recursos.
+v5.0.0-15.4.3,3,selecionado_por_risco,pendente,pendente,Selecionado por concorrência em reservas e sessão e filas. Cruzar os contratos existentes com isolamento e limite de recursos.
+v5.0.0-15.4.4,3,selecionado_por_risco,pendente,pendente,Selecionado por concorrência em reservas e sessão e filas. Cruzar os contratos existentes com isolamento e limite de recursos.
+v5.0.0-16.1.1,2,aplicável,pendente,pendente,Consolidar inventário de logs AWS e frontend e API e PostgreSQL e Cloudflare e Resend com campos e retenção e acesso.
+v5.0.0-16.2.1,2,aplicável,parcial,parcial,Audit e RequestTelemetry usam eventos separados e logs vão ao CloudWatch. Conferir correlação e relógio e retenção e minimização de dados em todas as camadas.
+v5.0.0-16.2.2,2,aplicável,parcial,parcial,Audit e RequestTelemetry usam eventos separados e logs vão ao CloudWatch. Conferir correlação e relógio e retenção e minimização de dados em todas as camadas.
+v5.0.0-16.2.3,2,aplicável,parcial,parcial,Audit e RequestTelemetry usam eventos separados e logs vão ao CloudWatch. Conferir correlação e relógio e retenção e minimização de dados em todas as camadas.
+v5.0.0-16.2.4,2,aplicável,parcial,parcial,Audit e RequestTelemetry usam eventos separados e logs vão ao CloudWatch. Conferir correlação e relógio e retenção e minimização de dados em todas as camadas.
+v5.0.0-16.2.5,2,aplicável,parcial,parcial,Audit e RequestTelemetry usam eventos separados e logs vão ao CloudWatch. Conferir correlação e relógio e retenção e minimização de dados em todas as camadas.
+v5.0.0-16.3.1,2,aplicável,parcial,parcial,Auditoria e telemetria registram códigos e ações verificadas. Revisar cobertura de falhas de autenticação e autorização e TLS e regras de escalonamento.
+v5.0.0-16.3.2,2,aplicável,parcial,parcial,Auditoria e telemetria registram códigos e ações verificadas. Revisar cobertura de falhas de autenticação e autorização e TLS e regras de escalonamento.
+v5.0.0-16.3.3,2,aplicável,parcial,parcial,Auditoria e telemetria registram códigos e ações verificadas. Revisar cobertura de falhas de autenticação e autorização e TLS e regras de escalonamento.
+v5.0.0-16.3.4,2,aplicável,parcial,parcial,Auditoria e telemetria registram códigos e ações verificadas. Revisar cobertura de falhas de autenticação e autorização e TLS e regras de escalonamento.
+v5.0.0-16.4.1,2,aplicável,parcial,parcial,Logs da aplicação usam campos estruturados e destino CloudWatch. Verificar encoding e política de alteração e rotas de coleta e alertas.
+v5.0.0-16.4.2,2,aplicável,parcial,parcial,Logs da aplicação usam campos estruturados e destino CloudWatch. Verificar encoding e política de alteração e rotas de coleta e alertas.
+v5.0.0-16.4.3,2,aplicável,parcial,parcial,Logs da aplicação usam campos estruturados e destino CloudWatch. Verificar encoding e política de alteração e rotas de coleta e alertas.
+v5.0.0-16.5.1,2,aplicável,parcial,parcial,ApiException e middleware produzem respostas limitadas. A fila reprocessa falhas de envio e transações revertem erros. Cobrir falhas das demais dependências.
+v5.0.0-16.5.2,2,aplicável,parcial,parcial,ApiException e middleware produzem respostas limitadas. A fila reprocessa falhas de envio e transações revertem erros. Cobrir falhas das demais dependências.
+v5.0.0-16.5.3,2,aplicável,parcial,parcial,ApiException e middleware produzem respostas limitadas. A fila reprocessa falhas de envio e transações revertem erros. Cobrir falhas das demais dependências.
+v5.0.0-16.5.4,3,selecionado_por_risco,pendente,pendente,Tratamento global de falhas e preservação da auditoria.
+v5.0.0-17.1.1,2,não aplicável,não aplicável,não aplicável,A 1.0 não implementa transmissão nem sinalização WebRTC.
+v5.0.0-17.1.2,3,não aplicável,não aplicável,não aplicável,A 1.0 não implementa transmissão nem sinalização WebRTC.
+v5.0.0-17.2.1,2,não aplicável,não aplicável,não aplicável,A 1.0 não implementa transmissão nem sinalização WebRTC.
+v5.0.0-17.2.2,2,não aplicável,não aplicável,não aplicável,A 1.0 não implementa transmissão nem sinalização WebRTC.
+v5.0.0-17.2.3,2,não aplicável,não aplicável,não aplicável,A 1.0 não implementa transmissão nem sinalização WebRTC.
+v5.0.0-17.2.4,2,não aplicável,não aplicável,não aplicável,A 1.0 não implementa transmissão nem sinalização WebRTC.
+v5.0.0-17.2.5,3,não aplicável,não aplicável,não aplicável,A 1.0 não implementa transmissão nem sinalização WebRTC.
+v5.0.0-17.2.6,3,não aplicável,não aplicável,não aplicável,A 1.0 não implementa transmissão nem sinalização WebRTC.
+v5.0.0-17.2.7,3,não aplicável,não aplicável,não aplicável,A 1.0 não implementa transmissão nem sinalização WebRTC.
+v5.0.0-17.2.8,3,não aplicável,não aplicável,não aplicável,A 1.0 não implementa transmissão nem sinalização WebRTC.
+v5.0.0-17.3.1,2,não aplicável,não aplicável,não aplicável,A 1.0 não implementa transmissão nem sinalização WebRTC.
+v5.0.0-17.3.2,2,não aplicável,não aplicável,não aplicável,A 1.0 não implementa transmissão nem sinalização WebRTC.

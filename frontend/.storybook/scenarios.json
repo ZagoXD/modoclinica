@@ -1,5 +1,81 @@
 [
   {
+    "story": "módulos-registro-de-domínio--seleciona-compra-e-vincula",
+    "cases": [
+      "Cotação indisponível, opção alternativa, bloqueio de cupom, registro e vínculo"
+    ]
+  },
+  {
+    "story": "módulos-registro-de-domínio--acompanha-registro-automaticamente",
+    "cases": ["Atualização automática de DNS e HTTPS até vincular"]
+  },
+  {
+    "story": "módulos-registro-de-domínio--recupera-consulta-e-confere-titular",
+    "cases": ["Falha de consulta, retomada e ação do titular"]
+  },
+  {
+    "story": "módulos-registro-de-domínio--reconsulta-extensao-e-lista-vazia",
+    "cases": [
+      "Cotação rejeitada, lista vazia, extensão não suportada e modo leitura"
+    ]
+  },
+  {
+    "story": "módulos-linha-dedicada--consulta-aprovacao-e-compra",
+    "cases": [
+      "Cotação ao vivo, revisão de documentos e aquisição pelo administrador"
+    ]
+  },
+  {
+    "story": "módulos-cardform--enviado",
+    "cases": ["BIL-04 CardForm envia só o token e aguarda conciliação"]
+  },
+  {
+    "story": "módulos-cardform--recusado",
+    "cases": ["BIL-04 recusa permite usar outro cartão"]
+  },
+  {
+    "story": "módulos-cardform--falha-de-envio",
+    "cases": ["BIL-04 envio incerto orienta consultar a tentativa"]
+  },
+  {
+    "story": "módulos-cardform--configuracao",
+    "cases": ["BIL-04 configura o cartão com o total do plano e Site"]
+  },
+  {
+    "story": "módulos-cardform--chave-ausente",
+    "cases": ["BIL-04 oferece retorno quando o SDK não está habilitado"]
+  },
+  {
+    "story": "módulos-cardform--seleciona-oferta",
+    "cases": ["BIL-04 leva plano e Site à página de cartão do painel"]
+  },
+  {
+    "story": "módulos-cardform--corrige-cartao",
+    "cases": ["BIL-04 corrige validação local antes de gerar o token"]
+  },
+  {
+    "story": "módulos-cardform--montagem-indisponivel",
+    "cases": ["BIL-04 oferece nova montagem quando os campos não carregam"]
+  },
+  {
+    "story": "módulos-cardform--sdk-indisponivel",
+    "cases": ["BIL-04 mostra retorno ao painel se o SDK falhar"]
+  },
+  {
+    "story": "módulos-cardform--api-indisponivel",
+    "cases": ["BIL-04 exibe a falha da API antes de abrir o cartão"]
+  },
+  {
+    "story": "módulos-cardform--script-sem-card-form",
+    "cases": ["BIL-04 lida com SDK carregado sem o adaptador de cartão"]
+  },
+  {
+    "story": "módulos-cardform--duplicidade",
+    "cases": [
+      "BIL-04 ignora tentativa duplicada e falha tardia do SDK durante o envio"
+    ]
+  },
+  {
     "story": "átomos-badge--estados",
     "cases": ["CP-09 selo de estado usa ponto e palavra"]
   },
@@ -320,6 +396,125 @@
     "cases": ["Falha Na Assinatura Simulada"]
   },
   {
+    "story": "módulos-acessos--checkout-de-teste",
+    "cases": ["Checkout De Teste"]
+  },
+  {
+    "story": "módulos-acessos--contratacao-de-site-em-teste",
+    "cases": [
+      "V2-45 aceite da oferta com Site, valor recorrente e checkout pendente"
+    ]
+  },
+  {
+    "story": "módulos-acessos--cancelamento-solicitado-no-painel",
+    "cases": [
+      "V2-21 confirmação, falha recuperável, pendência, revisão e cancelamento confirmado"
+    ]
+  },
+  {
+    "story": "módulos-acessos--demonstracao-ate-data",
+    "cases": ["Demonstracao Ate Data"]
+  },
+  {
+    "story": "módulos-acessos--historico-de-faturamento",
+    "cases": [
+      "V2-39 histórico, origem, paginação, recuperação e acesso ao portal oficial"
+    ]
+  },
+  {
+    "story": "módulos-acessos--historico-de-faturamento-vazio",
+    "cases": ["V2-39 histórico sem confirmações e sem contrato para gerenciar"]
+  },
+  {
+    "story": "módulos-acessos--checkout-em-revisao",
+    "cases": ["Checkout Em Revisao"]
+  },
+  {
+    "story": "módulos-acessos--checkout-recusado",
+    "cases": ["Checkout Recusado"]
+  },
+  {
+    "story": "módulos-acessos--checkout-cancelado",
+    "cases": ["Checkout Cancelado"]
+  },
+  {
+    "story": "módulos-acessos--proposta-de-adicionais",
+    "cases": ["Proposta De Adicionais"]
+  },
+  {
+    "story": "módulos-acessos--perfil-fiscal",
+    "cases": ["Perfil Fiscal"]
+  },
+  {
+    "story": "módulos-site-da-clínica--dominio-ainda-nao-vinculado",
+    "cases": ["Dominio Ainda Nao Vinculado"]
+  },
+  {
+    "story": "módulos-site-da-clínica--dominio-verificado-sem-adicional",
+    "cases": ["V2-45 domínio verificado sem vigência paga conserva o rascunho"]
+  },
+  {
+    "story": "módulos-site-da-clínica--edicao-e-publicacao",
+    "cases": ["Edicao E Publicacao"]
+  },
+  {
+    "story": "módulos-site-da-clínica--aguardando-dominio",
+    "cases": ["Aguardando Dominio"]
+  },
+  {
+    "story": "módulos-site-da-clínica--previa-sem-dominio-verificado",
+    "cases": ["Previa Sem Dominio Verificado"]
+  },
+  {
+    "story": "módulos-site-da-clínica--rascunho-apos-encerramento",
+    "cases": ["Rascunho Apos Encerramento"]
+  },
+  {
+    "story": "módulos-site-da-clínica--desvincula-e-depois-vincula-dominio-demo",
+    "cases": [
+      "V2-52 vincula o domínio reservado após rejeitar outro endereço",
+      "V2-53 desvincula, recupera falha e preserva rascunho"
+    ]
+  },
+  {
+    "story": "módulos-site-da-clínica--demo-sem-dominio-em-leitura",
+    "cases": [
+      "V2-52 informa ausência de domínio sem permitir vínculo em modo leitura"
+    ]
+  },
+  {
+    "story": "módulos-site-da-clínica--demo-com-dominio-em-leitura",
+    "cases": ["V2-53 exibe o domínio sem permitir desvincular em modo leitura"]
+  },
+  {
+    "story": "módulos-saída-de-domínio--retenta-encerramento",
+    "cases": ["Retenta Encerramento"]
+  },
+  {
+    "story": "módulos-saída-de-domínio--consulta-transferencia-concluida",
+    "cases": ["Consulta Transferencia Concluida"]
+  },
+  {
+    "story": "módulos-site-da-clínica-apresentação--site-com-contato",
+    "cases": ["Site Com Contato"]
+  },
+  {
+    "story": "módulos-site-da-clínica-apresentação--site-sem-contato",
+    "cases": ["Site Sem Contato"]
+  },
+  {
+    "story": "módulos-cotações-de-domínio--recupera-falha-e-registra-aceite",
+    "cases": ["Recupera Falha E Registra Aceite"]
+  },
+  {
+    "story": "módulos-cotações-de-domínio--historico-em-modo-leitura",
+    "cases": ["Historico Em Modo Leitura"]
+  },
+  {
+    "story": "módulos-cotações-de-domínio--recarrega-lista-vazia",
+    "cases": ["Recarrega Lista Vazia"]
+  },
+  {
     "story": "componentes-de-domínio-acessos-ações-da-conta--convite-pendente",
     "cases": ["Convite Pendente"]
   },
@@ -409,8 +604,18 @@
     "cases": ["ID-11 resposta neutra de recuperação"]
   },
   {
+    "story": "módulos-acesso-alterar-senha--alterada",
+    "cases": ["ID-14 confirma a alteração e pede novo login"]
+  },
+  {
+    "story": "módulos-acesso-alterar-senha--senha-incorreta",
+    "cases": ["ID-14 permite correção quando a senha atual é incorreta"]
+  },
+  {
     "story": "módulos-acesso-links--convite",
-    "cases": ["ID-13 convite troca senha e remove o token da URL"]
+    "cases": [
+      "ID-13 convite usa fragmento, limpa a URL e aceita reabrir o formulário"
+    ]
   },
   {
     "story": "módulos-acesso-links--sem-token",
@@ -500,6 +705,10 @@
     "story": "componentes-de-domínio-agenda-navegação-semanal--data-direta",
     "cases": ["FEV-04 data direta e navegação de teclado"],
     "width": 360
+  },
+  {
+    "story": "módulos-site--captacao-pausada",
+    "cases": ["UI-01 homologação com cadastro de interesse fechado"]
   },
   {
     "story": "módulos-site--piloto",
@@ -674,6 +883,10 @@
     "cases": ["Caixa Vazia"]
   },
   {
+    "story": "componentes-de-domínio-painel-notificações--avisos-de-carencia",
+    "cases": ["Avisos De Carencia"]
+  },
+  {
     "story": "módulos-privacidade--protocolo",
     "cases": [
       "GV-03 a GV-07 busca, verificação, exportação de uso único e resolução"
@@ -815,6 +1028,274 @@
     "story": "formulários-editor--detalhe-personalizado",
     "cases": [
       "CP-04 detalhe próprio substitui o formulário e recarrega a lista"
+    ]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--carregamento",
+    "cases": ["Carregamento"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--vazia",
+    "cases": ["Vazia"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--mensagens-em-leitura",
+    "cases": ["Mensagens Em Leitura"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--recupera-a-listagem",
+    "cases": ["Recupera A Listagem"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--resolucao-com-recuperacao",
+    "cases": ["Resolucao Com Recuperacao"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--pagina-e-volta",
+    "cases": ["Pagina E Volta"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--dentista-sem-caixa",
+    "cases": ["Dentista Sem Caixa"]
+  },
+  {
+    "story": "componentes-de-domínio-agenda-caixa-whatsapp--troca-de-clinica",
+    "cases": ["Troca De Clinica"]
+  },
+  {
+    "story": "módulos-linha-dedicada--solicitar-e-aceitar",
+    "cases": ["Solicitar E Aceitar"]
+  },
+  {
+    "story": "módulos-linha-dedicada--somente-leitura",
+    "cases": ["Somente Leitura"]
+  },
+  {
+    "story": "módulos-linha-dedicada--fora-do-simulador",
+    "cases": ["Fora Do Simulador"]
+  },
+  {
+    "story": "módulos-vínculo-de-whatsapp--solicita-e-desvincula",
+    "cases": [
+      "V2-28 indicador de carregamento",
+      "V2-29 recupera falha e solicita",
+      "V2-30 recupera falha e desvincula"
+    ]
+  },
+  {
+    "story": "módulos-vínculo-de-whatsapp--leitura-da-aprovacao",
+    "cases": ["V2-33 aprovação disponível em modo leitura"]
+  },
+  {
+    "story": "módulos-vínculo-de-whatsapp--recusa-apos-verificacao",
+    "cases": ["V2-33 recusa libera novo pedido"]
+  },
+  {
+    "story": "módulos-vínculo-de-whatsapp--recupera-consulta",
+    "cases": [
+      "V2-28 recupera erro de leitura",
+      "V2-32 exibe titularidade verificada"
+    ]
+  },
+  {
+    "story": "módulos-vínculo-de-whatsapp--ambiente-sem-simulador",
+    "cases": ["V2-28 esconde o formulário em produção"]
+  },
+  {
+    "story": "módulos-franquia-de-whatsapp--recupera-consulta",
+    "cases": ["V2-34 mostra carregamento e recupera falha da consulta"]
+  },
+  {
+    "story": "módulos-whatsapp-da-demonstração--vincula-e-pausa",
+    "cases": [
+      "WAP-00 recupera falha de consulta e alteração, vincula e pausa o remetente autorizado",
+      "V2-50 campo inicia vazio, rejeita outro número e exibe apenas o número vinculado",
+      "V2-51 desvincula e retorna à etapa de vínculo após falha de exclusão"
+    ]
+  },
+  {
+    "story": "módulos-whatsapp-da-demonstração--somente-leitura",
+    "cases": ["WAP-00 mostra o vínculo sem permitir alteração em modo leitura"]
+  },
+  {
+    "story": "módulos-whatsapp-da-demonstração--sem-vinculo-em-leitura",
+    "cases": [
+      "V2-49 informa ausência de vínculo sem exibir número ou formulário"
+    ]
+  },
+  {
+    "story": "módulos-whatsapp-da-demonstração--sem-concessao",
+    "cases": ["WAP-00 esconde os controles sem concessão ativa"]
+  },
+  {
+    "story": "módulos-franquia-de-whatsapp--aproxima-do-limite",
+    "cases": ["V2-34 alerta a 80% e mostra envios em revisão"]
+  },
+  {
+    "story": "módulos-franquia-de-whatsapp--limite-atingido",
+    "cases": ["V2-34 orienta atendimento manual com franquia esgotada"]
+  },
+  {
+    "story": "módulos-franquia-de-whatsapp--operacao-pausada",
+    "cases": ["V2-34 indica pausa das automações pela operação"]
+  },
+  {
+    "story": "módulos-franquia-de-whatsapp--sem-ciclo-vigente",
+    "cases": ["V2-34 oculta franquia quando ainda não há ciclo"]
+  },
+  {
+    "story": "módulos-franquia-de-whatsapp--ambiente-sem-simulador",
+    "cases": ["V2-34 permite ambiente sem rotas de simulação"]
+  },
+  {
+    "story": "módulos-linha-dedicada--estoque-indisponivel",
+    "cases": ["WAP-04 informa falta de estoque"]
+  },
+  {
+    "story": "módulos-linha-dedicada--compra-recusada",
+    "cases": ["WAP-05 informa recusa definitiva antes da compra"]
+  },
+  {
+    "story": "módulos-linha-dedicada--compra-em-analise",
+    "cases": ["WAP-05 exibe resultado pendente de conciliação"]
+  },
+  {
+    "story": "módulos-linha-dedicada--registro-recusado",
+    "cases": ["WAP-05 exibe linha com registro recusado"]
+  },
+  {
+    "story": "módulos-linha-dedicada--liberacao-pendente",
+    "cases": ["WAP-05 indica liberação ainda sem confirmação"]
+  },
+  {
+    "story": "módulos-linha-dedicada--solicitacao-sem-cotacao",
+    "cases": ["WAP-04 pedido sem oferta ainda não exibe preço"]
+  },
+  {
+    "story": "módulos-acesso-login--manter-conectado",
+    "cases": ["sessão persistente com consentimento"]
+  },
+  {
+    "story": "módulos-site-da-clínica-apresentação--secoes-ocultas",
+    "cases": ["ocultar módulos do site"]
+  },
+  {
+    "story": "módulos-notificações-por-whatsapp--desativa-e-lida-com-falha",
+    "cases": ["alteração dos avisos", "erro e nova tentativa"]
+  },
+  {
+    "story": "módulos-notificações-por-whatsapp--somente-leitura",
+    "cases": ["preferências somente leitura"]
+  },
+  {
+    "story": "módulos-cotação-twilio--consulta-e-corrige-ddd",
+    "cases": ["cotação de estoque e preço", "falha e nova consulta"]
+  },
+  {
+    "story": "módulos-cotação-twilio--acesso-encerrado",
+    "cases": ["cotação bloqueada"]
+  },
+  {
+    "story": "módulos-acessos--cortesia-ativa",
+    "cases": ["cortesia ativa com data de vencimento"]
+  },
+  {
+    "story": "módulos-notificações-por-whatsapp--recupera-consulta",
+    "cases": ["recuperação da consulta"]
+  },
+  {
+    "story": "módulos-whatsapp-da-demonstração--vinculo-com-cortesia",
+    "cases": ["primeiro vínculo em produção com cortesia"]
+  },
+  {
+    "story": "módulos-site-da-clínica--dominio-com-cortesia",
+    "cases": [
+      "vínculo em produção com cortesia",
+      "rascunho com todas as seções visíveis"
+    ]
+  },
+  {
+    "story": "módulos-configurar-domínio--dns-existente-com-falha-e-recuperacao",
+    "cases": ["TXT e CNAME externos", "falha de consulta, tentativa e retirada"]
+  },
+  {
+    "story": "módulos-configurar-domínio--migracao-aguarda-nameservers",
+    "cases": ["zona, nameservers atribuídos e propagação pendente"]
+  },
+  {
+    "story": "módulos-configurar-domínio--registro-com-encaminhamento",
+    "cases": ["solicitação avulsa, Cloudflare Registrar e Registro.br"]
+  },
+  {
+    "story": "módulos-configurar-domínio--retoma-registro-e-atualiza-editor",
+    "cases": [
+      "Registro contratado continua disponível após expirar a solicitação e atualiza o editor"
+    ]
+  },
+  {
+    "story": "módulos-configurar-domínio--recupera-consulta-com-solicitacao-expirada",
+    "cases": ["falha de leitura, recuperação e expiração"]
+  },
+  {
+    "story": "módulos-configurar-domínio--vinculado-em-leitura",
+    "cases": ["vinculado em modo de leitura"]
+  },
+  {
+    "story": "módulos-configurar-domínio--ativacao-automatica",
+    "cases": [
+      "consulta automática",
+      "nova consulta após falha de DNS",
+      "confirmação de vínculo e HTTPS"
+    ]
+  },
+  {
+    "story": "módulos-documentação-da-linha--envio-volta-da-falha-e-confirma",
+    "cases": ["COM-02 upload, upgrade obrigatório, recuperação e aprovação"]
+  },
+  {
+    "story": "módulos-documentação-da-linha--requisitos-e-cadastro-indisponiveis",
+    "cases": ["COM-02 recarrega cadastro e requisitos"]
+  },
+  {
+    "story": "módulos-documentação-da-linha--indisponivel-para-clinica",
+    "cases": ["COM-02 pedido sem credencial regulatória"]
+  },
+  {
+    "story": "módulos-configurar-domínio--cupom-permite-preparar-dominio",
+    "cases": ["COM-03 prova de posse mantém vínculo bloqueado"]
+  },
+  {
+    "story": "módulos-cotações-de-domínio--cupom-bloqueia-compra",
+    "cases": ["COM-03 cotação de domínio disponível e aceite exige upgrade"]
+  },
+  {
+    "story": "módulos-linha-dedicada--cupom-ve-cotacao-mas-compra-exige-assinatura",
+    "cases": ["COM-03 cotação da linha disponível e compra exige upgrade"]
+  },
+  {
+    "story": "módulos-whatsapp-da-demonstração--cupom-bloqueia-ativacao",
+    "cases": ["COM-03 ativação do remetente requer assinatura"]
+  },
+  {
+    "story": "módulos-acessos--cupom-pode-contratar-pelo-painel",
+    "cases": ["COM-04 cupom permanece ativo até confirmar pagamento"]
+  },
+  {
+    "story": "módulos-acessos--upgrade-preserva-contrato",
+    "cases": ["COM-04 agenda alteração no mesmo contrato, falha e recuperação"]
+  },
+  {
+    "story": "módulos-cardform--conversao-com-cartao",
+    "cases": ["COM-04 CardForm live confirma opt-in e trata recusa"]
+  },
+  {
+    "story": "módulos-vínculo-de-whatsapp--pedido-da-cortesia-exige-plano",
+    "cases": ["COM-03 prepara remetente sem ativar o vínculo"]
+  },
+  {
+    "story": "módulos-acessos--adiciona-site-e-acessa-historico",
+    "cases": [
+      "COM-04 adicional Site em contrato existente, sem reprecificar histórico"
     ]
   }
 ]

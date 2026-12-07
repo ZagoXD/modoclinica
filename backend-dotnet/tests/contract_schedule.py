@@ -1,13 +1,14 @@
 """Booking transitions, availability and schedule block decisions."""
 
 from datetime import datetime, timedelta, timezone
+from concurrent.futures import ThreadPoolExecutor
 import json
 import unittest
 from urllib.parse import urlencode
 from uuid import uuid4
 
 from contract_clinic import ClinicFixture
-from stack_sql import postgres
+from stack_sql import postgres, postgres_transaction, wait_for_postgres
 
 
 class ScheduleDecisionContract(unittest.TestCase):
@@ -103,6 +104,73 @@ class ScheduleDecisionContract(unittest.TestCase):
         )
         self.assertEqual(f.client.request(f"/schedule-blocks?{params}"), (200, []))
         self.assertEqual(f.client.request(f"/appointments/{saved['id']}"), (200, saved))
+
+    def test_AG_06_exclusion_constraint_resolves_a_late_conflict_without_side_effects(
+        self,
+    ):
+        fixture = ClinicFixture()
+        status, options = fixture.availability()
+        self.assertEqual(status, 200, options)
+        slot = options["slots"][0]
+        body = {
+            "context": fixture.context(),
+            "start": slot["start"],
+            "quoteKey": options["quote"]["key"],
+        }
+        winner_id = uuid4()
+        lock_name = f"booking-{winner_id}"
+
+        with (
+            ThreadPoolExecutor(max_workers=1) as pool,
+            postgres_transaction() as execute,
+        ):
+            execute(
+                f"SET application_name = '{lock_name}'; "
+                "LOCK TABLE odonto.appointments IN SHARE MODE;"
+            )
+            wait_for_postgres(
+                "SELECT EXISTS (SELECT 1 FROM pg_locks l JOIN pg_stat_activity a USING (pid) "
+                "WHERE l.relation = 'odonto.appointments'::regclass AND l.mode = 'ShareLock' "
+                f"AND l.granted AND a.application_name = '{lock_name}');",
+                "The test transaction did not lock appointments",
+            )
+            contender = pool.submit(
+                fixture.client.request, "/appointments", "POST", body
+            )
+            wait_for_postgres(
+                "SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE wait_event_type = 'Lock' "
+                "AND query LIKE 'INSERT INTO odonto.appointments%');",
+                "The API had not reached INSERT after checking availability",
+            )
+            execute(f"""
+                INSERT INTO odonto.appointments (
+                    id, clinic_id, dentist_id, unit_id, patient_id, procedure_id, mode,
+                    starts_at, ends_at, busy_start, busy_end, duration, amount,
+                    currency, price_source, status, source
+                )
+                VALUES (
+                    '{winner_id}', '{fixture.clinic}', '{fixture.dentist}', '{fixture.unit}',
+                    '{fixture.patient}', '{fixture.procedure}', 'private',
+                    '{slot["start"]}', '{slot["end"]}', '{slot["start"]}', '{slot["end"]}',
+                    30, 100, 'BRL', 'procedure', 'scheduled', 'manual'
+                );
+                COMMIT;
+                """)
+            status, problem = contender.result(timeout=8)
+
+        self.assertEqual((status, problem["code"]), (409, "slot_unavailable"))
+        self.assertEqual(
+            postgres(
+                f"SELECT id FROM odonto.appointments WHERE clinic_id='{fixture.clinic}';"
+            ),
+            str(winner_id),
+        )
+        self.assertEqual(
+            postgres(
+                f"SELECT count(*) FROM odonto.appointment_events WHERE clinic_id='{fixture.clinic}';"
+            ),
+            "0",
+        )
 
     def test_EQ_16_inactivating_dentist_revokes_access_and_preserves_appointments(self):
         f = ClinicFixture()

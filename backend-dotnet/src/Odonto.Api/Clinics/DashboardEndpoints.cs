@@ -18,12 +18,12 @@ internal static class DashboardEndpoints
     {
         return data.Read(http, async (db, actor, clinic) =>
         {
-            var settings = await db.QuerySingleAsync<DashboardSource>("""
-                SELECT c.name,c.time_zone AS "TimeZone",s.overdue_since::timestamp AS "OverdueSince"
-                FROM odonto.clinics c JOIN odonto.subscriptions s ON s.clinic_id=c.id WHERE c.id=@clinic
+            var name = await db.QuerySingleAsync<string>("""
+                SELECT name FROM odonto.clinics WHERE id=@clinic
                 """, new { clinic });
-            var date = BillingEndpoints.Today(clock, settings.TimeZone);
-            var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
+            var subscription = await BillingEndpoints.Get(db, clinic);
+            var date = BillingEndpoints.Today(clock, subscription.TimeZone);
+            var zone = TimeZoneInfo.FindSystemTimeZoneById(subscription.TimeZone);
             var from = Availability.LocalToUtc(date.ToDateTime(TimeOnly.MinValue), zone);
             var until = Availability.LocalToUtc(date.AddDays(1).ToDateTime(TimeOnly.MinValue), zone);
             var dentist = actor.Role == "dentist" ? actor.DentistId : null;
@@ -67,8 +67,7 @@ internal static class DashboardEndpoints
                 AND (CAST(@dentist AS uuid) IS NULL OR a.dentist_id=@dentist)
                 ORDER BY a.starts_at,a.id LIMIT 50
                 """, values);
-            var due = settings.OverdueSince is { } day ? DateOnly.FromDateTime(day) : (DateOnly?)null;
-            return new Dashboard(settings.Name, settings.TimeZone, BillingRules.State(due, date), metrics,
+            return new Dashboard(name, subscription.TimeZone, BillingEndpoints.State(subscription, clock), metrics,
                 actor.Role == "dentist" ? null : setup, schedule);
         });
     }
@@ -103,7 +102,6 @@ internal static class DashboardEndpoints
             """, new { clinic, appointment, action }, tx);
     }
 
-    private sealed record DashboardSource(string Name, string TimeZone, DateTime? OverdueSince);
 }
 
 internal sealed record Dashboard(string Clinic, string TimeZone, BillingState Billing, Metrics Metrics,

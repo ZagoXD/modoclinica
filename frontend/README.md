@@ -1,8 +1,8 @@
 # Frontend Modo Clínica
 
-O frontend Next.js usa o proxy na mesma origem para consumir a API C#. O Compose configura a URL interna do backend. Fora do Compose, a variável de servidor `INTERNAL_API_URL` usa `http://localhost:8080` como padrão.
+O frontend Next.js usa o proxy na mesma origem para consumir a API C#. A configuração `INTERNAL_API_URL` aceita as origens `http://localhost:8080` (padrão local), `http://api:8080` (Compose) e `https://api:8443` (AWS). As requisições do navegador usam somente o proxy de mesma origem. O proxy recusa outra origem interna ou uma configuração com credenciais, caminho ou query antes de enviar dados.
 
-Execute `npm ci` e `npm run dev` nesta pasta para trabalhar no layout. A [execução e a regressão local](../docs/aceite-local-modoclinica-1.0.md) descrevem as dependências e os dados sintéticos. As telas de cada domínio estão em `src/modules`, os componentes visuais em `src/design-system`, o cliente HTTP, os formulários e os utilitários em `src/shared` e os estilos básicos em `src/app/globals.css`. A organização e as regras de dependência, verificadas pelo `npm run lint`, estão no [plano do frontend](../docs/plano-frontend-modoclinica.md#estrutura-alvo).
+Execute `npm ci` e `npm run dev` nesta pasta para trabalhar no layout. A [execução e a regressão local](../docs/1.0/aceite-local-modoclinica-1.0.md) descrevem as dependências e os dados sintéticos. As telas de cada domínio estão em `src/modules`, os componentes visuais em `src/design-system`, o cliente HTTP, os formulários e os utilitários em `src/shared` e os estilos básicos em `src/app/globals.css`. A organização e as regras de dependência, verificadas pelo `npm run lint`, estão no [plano do frontend](../docs/1.0/plano-frontend-modoclinica.md#estrutura-alvo).
 
 ## Componentes e testes
 
@@ -24,19 +24,19 @@ No menu do Storybook, **Componentes de domínio** abre os controles e formulári
 | `npm run test:components` | Roda as stories como testes no Chromium, incluindo a verificação de acessibilidade do axe. |
 | `npm run test:coverage` | Roda os dois projetos com cobertura V8. Exige 95% nas quatro métricas globalmente, por módulo e no design system, e 95% nas linhas e ramificações alteradas desde a base do PR. |
 
-Antes de `test:components` e `test:coverage`, instale o Chromium com `npx playwright install chromium`. Se a porta do Vitest estiver indisponível, defina `VITEST_BROWSER_PORT` com uma porta livre. Consulte o [plano do frontend](../docs/plano-frontend-modoclinica.md#cobertura-mínima-de-95) para o escopo medido.
+Antes de `test:components` e `test:coverage`, instale o Chromium com `npx playwright install chromium`. Se a porta do Vitest estiver indisponível, defina `VITEST_BROWSER_PORT` com uma porta livre. Consulte o [plano do frontend](../docs/1.0/plano-frontend-modoclinica.md#cobertura-mínima-de-95) para o escopo medido.
 
 O CI aceita stories individuais ou agrupadas. Use `meta.story(...)` com um `component` nos metadados, ou renderize o componente no exemplo. O comando aponta o arquivo e a exportação ausente. As verificações de interação e acessibilidade continuam rodando no Chromium.
 
 ### Como escrever e validar stories
 
-- Liste os estados reais do componente antes de criar ou alterar stories. Inclua o estado inicial, preenchimento, interação, espera, sucesso, vazio, erro, nova tentativa e restrição quando aplicáveis. Registre o caso e a expectativa no PR. Use o [backlog de cenários](../docs/backlog-storybook-modoclinica.md) como referência.
+- Liste os estados reais do componente antes de criar ou alterar stories. Inclua o estado inicial, preenchimento, interação, espera, sucesso, vazio, erro, nova tentativa e restrição quando aplicáveis. Registre o caso e a expectativa no PR. Use o [backlog de cenários](../docs/1.0/backlog-storybook-modoclinica.md) como referência.
 - Dê um nome que descreva o estado ou a jornada. Para um campo de texto, casos distintos podem mostrar vazio, preenchido com texto, senha mascarada e inválido com mensagem vinculada. Agrupe variantes quando o teste consegue identificar cada uma.
 - Use `play` para verificar o estado visível e acionar as interações relevantes pelo papel ou nome acessível. Uma ação habilitada precisa funcionar com dados sintéticos no catálogo. Simule explicitamente as requisições de leitura e escrita com MSW e confira os resultados observáveis, incluindo a ausência de chamadas indevidas.
 - Uma story de erro esperado contém fixture e asserção específicas para o feedback e para a recuperação quando aplicável. Exceção de JavaScript, requisição sem mock e um aviso inesperado no caminho de sucesso são defeitos da story ou do componente. Registre a causa antes de ajustar o cenário.
 - Use teclado e axe. Verifique tema, tamanho de tela e movimento reduzido quando alterarem o comportamento. Rode `npm run storybook:check`, `npm run test:components` e, para validar a entrega, `npm run test:coverage`. Confira também o cenário manualmente no Storybook se a mudança afetar a apresentação.
 
-Ao adicionar ou renomear uma story, atualize `.storybook/scenarios.json` com o ID do `index.json` do build e os casos que ela verifica. Registre a largura quando o cenário depender do viewport. O CI compara a matriz com o build e o relatório do Vitest, exige execução aprovada do `play` e abre cada entrada em uma sessão limpa. Falhas informam o ID e o diagnóstico em `coverage/storybook-catalog/results.json`, com capturas quando disponíveis. [Plano de cenários](../docs/backlog-storybook-modoclinica.md)
+Ao adicionar ou renomear uma story, atualize `.storybook/scenarios.json` com o ID do `index.json` do build e os casos que ela verifica. Registre a largura quando o cenário depender do viewport. O CI compara a matriz com o build e o relatório do Vitest, exige execução aprovada do `play` e abre cada entrada em uma sessão limpa. Falhas informam o ID e o diagnóstico em `coverage/storybook-catalog/results.json`, com capturas quando disponíveis. [Plano de cenários](../docs/1.0/backlog-storybook-modoclinica.md)
 
 O verificador usa uma porta local livre escolhida pelo sistema. Defina `STORYBOOK_CATALOG_PORT` com uma porta livre caso a configuração de rede local exija uma porta específica.
 

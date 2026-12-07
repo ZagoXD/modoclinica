@@ -59,6 +59,7 @@ const icons: Record<Area, IconName> = {
   acessos: "chave",
   governanca: "escudo",
   operacao: "pulso",
+  conta: "conta",
 };
 
 const descriptions: Partial<Record<Area, string>> = {
@@ -286,6 +287,8 @@ export function PanelLayout({ children }: { children: ReactNode }) {
       {notice ? <Alert tone="success">{notice}</Alert> : null}
       {!allowed ? (
         <Alert tone="danger">Esta área exige outro perfil de acesso.</Alert>
+      ) : area === "conta" ? (
+        children
       ) : actor.role === "operator" ? (
         pathname === "/painel" ? (
           <Operations />

@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import {
@@ -32,7 +32,10 @@ async function captureThemes(page: Page, testInfo: TestInfo, screen: string) {
   await page.emulateMedia({ colorScheme: null, reducedMotion: null });
 }
 
-function totp(secret: string) {
+async function totp(secret: string) {
+  const remaining = 30_000 - (Date.now() % 30_000);
+  if (remaining < 2_000)
+    await new Promise((resolve) => setTimeout(resolve, remaining + 100));
   const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
   let bits = 0,
     pending = 0;
@@ -72,7 +75,7 @@ async function signIn(
     ).toBeVisible();
     const secret = await page.locator("main code").textContent();
     expect(secret).toMatch(/^[A-Z2-7]+$/);
-    await page.getByLabel("Código de verificação").fill(totp(secret!));
+    await page.getByLabel("Código de verificação").fill(await totp(secret!));
     await page.getByRole("button", { name: "Verificar" }).click();
     await page.getByRole("button", { name: "Continuar para o painel" }).click();
   }
@@ -96,7 +99,7 @@ async function mailLink(
             await request.get(mail + "/api/v1/message/" + message.ID)
           ).json()) as { Text: string };
           const match = result.Text.match(
-            new RegExp("https?://[^\\s]+" + page + "\\?token=[A-F0-9]{64}"),
+            new RegExp("https?://[^\\s]+" + page + "#token=[A-F0-9]{64}"),
           );
           if (match) {
             link = match[0];
@@ -125,6 +128,19 @@ function futureWeekday(weekday: number, weeks = 1) {
     day: "2-digit",
   }).format(date);
 }
+
+test("aviso de privacidade identifica a operação e oferece o canal oficial", async ({
+  page,
+}) => {
+  await page.goto("/privacidade");
+  await expect(
+    page.getByRole("heading", { name: "Privacidade no piloto" }),
+  ).toBeVisible();
+  await expect(page.getByText(/CNPJ 64\.406\.839\/0001-07/)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "skyziinxd@gmail.com" }),
+  ).toHaveAttribute("href", "mailto:skyziinxd@gmail.com");
+});
 
 test("site apresenta planos, recebe interesse e mantém navegação acessível", async ({
   page,
@@ -272,6 +288,166 @@ test("operação convida administrador, clínica cadastra equipe e agenda, suspe
   await admin.getByRole("button", { name: "Salvar senha" }).click();
   await expect(admin.getByText(/Senha definida/)).toBeVisible();
   await signIn(admin, email, testPassword, true);
+
+  const clinicId = await page
+    .getByLabel("Clínica da simulação")
+    .getByRole("option", { name: clinic, exact: true })
+    .getAttribute("value");
+  const hostname = "site-" + suffix + ".example.test";
+  const sitePath = "/api/v1/operations/clinics/" + clinicId + "/site";
+  const quoteId = randomUUID();
+  const writeHeaders = { "X-Odonto-Request": "1" };
+  const offer = await page.request.post(sitePath + "/quotes", {
+    headers: writeHeaders,
+    data: {
+      id: quoteId,
+      hostname,
+      registrar: "Registro sintético",
+      periodMonths: 12,
+      amountCents: 4200,
+      operation: "registration",
+    },
+  });
+  expect(offer.status()).toBe(200);
+  await admin.goto("/configuracoes/whatsapp");
+  const dedicated = admin.getByRole("region", {
+    name: "Linha dedicada",
+  });
+  const lineOrders = "/api/v1/clinic/whatsapp/line-orders";
+  const liveOffer = {
+    id: randomUUID(),
+    areaCode: "16",
+    state: "offered",
+    offerVersion: 1,
+    quotedNumber: "+551623980421",
+    providerMonthlyUsd: 4.25,
+    monthlyCents: 425,
+    setupCents: 0,
+    expiresAt: "2027-12-04T12:00:00Z",
+    providerReference: null,
+  };
+  let lineState = "";
+  await admin.route(`**${lineOrders}`, (route) =>
+    route.fulfill({
+      json: lineState ? [{ ...liveOffer, state: lineState }] : [],
+    }),
+  );
+  await admin.route(`**${lineOrders}/quote`, (route) => {
+    expect(route.request().postDataJSON()).toEqual({ areaCode: "16" });
+    lineState = "offered";
+    return route.fulfill({ json: liveOffer });
+  });
+  await admin.route(`**${lineOrders}/${liveOffer.id}/regulatory`, (route) =>
+    route.fulfill({
+      json: { enabled: true, state: "approved", validUntil: null },
+    }),
+  );
+  await admin.route(`**${lineOrders}/${liveOffer.id}/purchase`, (route) => {
+    expect(route.request().postDataJSON()).toEqual({ offerVersion: 1 });
+    lineState = "provisioned";
+    return route.fulfill({ json: { ...liveOffer, state: lineState } });
+  });
+  await expect(dedicated).toHaveCount(1);
+  await dedicated.getByLabel("DDD da linha").fill("16");
+  await dedicated
+    .getByRole("button", { name: "Consultar cotação na Twilio" })
+    .click();
+  await expect(
+    dedicated.getByText(/Documentação aprovada pela Twilio/),
+  ).toBeVisible();
+  await dedicated.getByRole("button", { name: "Comprar linha" }).click();
+  await expect(dedicated.getByText(/Linha contratada/)).toBeVisible();
+  await expect(
+    dedicated.getByRole("button", { name: "Aceitar cotação da linha" }),
+  ).toHaveCount(0);
+
+  await admin.goto("/configuracoes/site");
+  const quotes = admin.getByRole("region", { name: "Cotações de domínio" });
+  await expect(quotes.getByRole("heading", { name: hostname })).toBeVisible();
+  await expect(quotes.getByText(/42,00 avulso/)).toBeVisible();
+  await quotes.getByRole("button", { name: "Aceitar versão 1" }).click();
+  await expect(quotes.getByText(/Aceite registrado/)).toBeVisible();
+  const settlement = await page.request.post(
+    sitePath + "/quotes/" + quoteId + "/settlement",
+    {
+      headers: writeHeaders,
+      data: { amountCents: 4200, reference: "navegador-" + quoteId },
+    },
+  );
+  expect(settlement.status()).toBe(200);
+  const bind = await page.request.put(sitePath, {
+    headers: writeHeaders,
+    data: { hostname, verified: false },
+  });
+  expect(bind.status()).toBe(200);
+  await admin.reload();
+  await expect(quotes.getByText(/Valor conciliado/)).toBeVisible();
+  const site = admin.getByRole("region", { name: "Site da clínica" });
+  await expect(site.getByText(/Aguardando verificação/)).toBeVisible();
+  await site.getByLabel("Nome público").fill("Site de Aceite");
+  await site
+    .getByRole("textbox", { name: "Apresentação", exact: true })
+    .fill("Atendimento publicado somente após a verificação.");
+  await site.getByRole("button", { name: "Salvar rascunho" }).click();
+  await site.getByText("Prévia do rascunho salvo").click();
+  await expect(
+    site.getByRole("heading", { name: "Site de Aceite" }),
+  ).toBeVisible();
+  await expect(site.getByRole("button", { name: "Publicar site" })).toHaveCount(
+    0,
+  );
+  const publicHost = "clinica-a.example.test";
+  const verified = await page.request.put(sitePath, {
+    headers: writeHeaders,
+    data: { hostname: publicHost, verified: true },
+  });
+  expect(verified.status()).toBe(200);
+  await admin.reload();
+  await site.getByRole("button", { name: "Publicar site" }).click();
+  await expect(site.getByText("Site publicado")).toBeVisible();
+  const publicHeaders = { host: publicHost };
+  const publicHome = await request.get("/", { headers: publicHeaders });
+  expect(publicHome.status()).toBe(200);
+  expect(publicHome.headers()["x-robots-tag"]).toBe("noindex");
+  expect(await publicHome.text()).toContain(
+    'rel="canonical" href="https://' + publicHost + '/"',
+  );
+  expect(await publicHome.text()).toContain(
+    'name="robots" content="noindex, nofollow"',
+  );
+  const robots = await request.get("/robots.txt", { headers: publicHeaders });
+  expect(await robots.text()).toContain("Allow: /$");
+  expect(await robots.text()).not.toContain("Sitemap:");
+  expect(
+    (await request.get("/sitemap.xml", { headers: publicHeaders })).status(),
+  ).toBe(404);
+
+  const exits = admin.getByRole("region", {
+    name: "Transferência e encerramento do domínio",
+  });
+  await exits.getByLabel("Tipo de pedido").selectOption("closure");
+  await exits
+    .getByRole("button", { name: "Pausar site e solicitar saída" })
+    .click();
+  await expect(exits.getByText(/Aguardando operação/)).toBeVisible();
+  expect((await request.get("/", { headers: publicHeaders })).status()).toBe(
+    404,
+  );
+  const history = await page.request.get(sitePath + "/exits");
+  expect(history.status()).toBe(200);
+  const [exit] = (await history.json()) as { id: string }[];
+  const completed = await page.request.post(
+    sitePath + "/exits/" + exit.id + "/complete",
+    {
+      headers: writeHeaders,
+      data: { registrarReference: "navegador-" + exit.id },
+    },
+  );
+  expect(completed.status()).toBe(200);
+  await admin.reload();
+  await expect(exits.getByText(/Encerramento de .* · Concluído/)).toBeVisible();
+  await expect(site.getByText(/precisa vincular um domínio/)).toBeVisible();
+  await expect(site.getByLabel("Nome público")).toHaveValue("Site de Aceite");
 
   await admin.getByRole("link", { name: "Configurações" }).click();
   await admin.getByRole("button", { name: "Adicionar unidade" }).click();

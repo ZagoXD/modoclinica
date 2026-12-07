@@ -24,7 +24,7 @@ internal sealed class AccountLinks(MailOutbox mail, IConfiguration config)
             """, new { hash = SessionAccess.Hash(token), userId, purpose, expires, now }, transaction);
         var origin = config["App:PublicOrigin"] ?? throw new InvalidOperationException("Configure App:PublicOrigin.");
         var route = isReset ? "/redefinir-senha" : "/aceitar-convite";
-        var link = new Uri(new Uri(origin), $"{route}?token={token}");
+        var link = new Uri(new Uri(origin), $"{route}#token={token}");
         await mail.Enqueue(connection, transaction, email,
             isReset ? "Modo Clínica: redefina sua senha" : "Convite para a Modo Clínica",
             $"Acesse {link} para continuar. Se não solicitou esta ação, ignore esta mensagem.",
@@ -34,6 +34,13 @@ internal sealed class AccountLinks(MailOutbox mail, IConfiguration config)
 
 internal static class AccountLinkEndpoints
 {
+    private static readonly HashSet<string> PasswordContextWords =
+    [
+        "modoclinica", "modoclínica", "odontomais", "gustavodev",
+        "administrador", "recepcao", "recepção", "dentista", "operador",
+        "modoclinicaadmin", "modoclínicaadmin"
+    ];
+
     internal static void MapAccountLinks(this RouteGroupBuilder api)
     {
         var auth = api.MapGroup("/auth");
@@ -60,7 +67,9 @@ internal static class AccountLinkEndpoints
         await using var connection = await database.OpenConnectionAsync(http.RequestAborted);
         await connection.ExecuteAsync("""
             INSERT INTO odonto.recovery_requests (id, email, requested_at) VALUES (@id, @email, @now)
-            ON CONFLICT (email) DO NOTHING
+            ON CONFLICT (email) DO UPDATE
+            SET id = excluded.id, requested_at = excluded.requested_at
+            WHERE odonto.recovery_requests.requested_at <= excluded.requested_at - interval '1 hour'
             """, new { id = Guid.NewGuid(), email, now = clock.GetUtcNow() });
         return TypedResults.StatusCode(StatusCodes.Status202Accepted);
     }
@@ -74,11 +83,7 @@ internal static class AccountLinkEndpoints
             throw InvalidLink();
         }
 
-        if (input.Password is not { Length: >= 12 and <= 128 } ||
-            !string.Equals(input.Password, input.Confirmation, StringComparison.Ordinal))
-        {
-            throw ApiException.Invalid("invalid_password", "Informe e confirme uma senha de 12 a 128 caracteres.");
-        }
+        var password = ValidateNewPassword(input.Password, input.Confirmation);
 
         var hash = SessionAccess.Hash(input.Token);
         var now = clock.GetUtcNow();
@@ -109,14 +114,12 @@ internal static class AccountLinkEndpoints
             UPDATE odonto.users SET password_hash = @passwordHash WHERE id = @id;
             DELETE FROM odonto.sessions WHERE user_id = @id;
             DELETE FROM odonto.mfa_challenges WHERE user_id = @id;
-            """, new { user.Id, passwordHash = hasher.HashPassword(user.Email, input.Password) }, transaction);
+            """, new { user.Id, passwordHash = hasher.HashPassword(user.Email, password) }, transaction);
         await Audit.AddAsync(connection, transaction,
             new Actor(user.Id, user.ClinicId, null, user.Role, false), $"auth.{purpose}.completed");
         if (purpose == "reset")
         {
-            await mail.Enqueue(connection, transaction, user.Email, "Senha alterada",
-                "Sua senha foi alterada e as sessões anteriores foram encerradas.",
-                now, now.AddHours(1));
+            await mail.NotifyPasswordChange(connection, transaction, user.Email, now);
         }
 
         await transaction.CommitAsync(http.RequestAborted);
@@ -125,6 +128,28 @@ internal static class AccountLinkEndpoints
 
     private static ApiException InvalidLink() =>
         ApiException.Invalid("invalid_link", "Link inválido ou expirado. Solicite um novo.");
+
+    internal static string ValidateNewPassword(string? password, string? confirmation)
+    {
+        if (password is not { Length: >= 12 and <= 128 } ||
+            !string.Equals(password, confirmation, StringComparison.Ordinal))
+        {
+            throw ApiException.Invalid("invalid_password", "Informe e confirme uma senha de 12 a 128 caracteres.");
+        }
+
+        var contextWord = string.Concat(password.Where(char.IsLetter)).ToLowerInvariant();
+        if (PasswordContextWords.Contains(contextWord))
+        {
+            throw ApiException.Invalid("weak_password", "Escolha uma senha que não se baseie no nome do produto ou em um perfil.");
+        }
+
+        if (PasswordBlocklist.Contains(password))
+        {
+            throw ApiException.Invalid("weak_password", "Escolha uma senha que não seja comum ou conhecida por vazamentos.");
+        }
+
+        return password;
+    }
 
     private sealed record LinkUser(Guid Id, string Email, Guid? ClinicId, string Role);
 }

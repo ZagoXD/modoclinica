@@ -20,6 +20,12 @@ internal sealed class MailOutbox(IDataProtectionProvider protection)
             transaction);
     }
 
+    internal Task NotifyPasswordChange(
+        NpgsqlConnection db, NpgsqlTransaction transaction, string email, DateTimeOffset now) =>
+        Enqueue(db, transaction, email, "Senha alterada",
+            "Sua senha foi alterada e as sessões anteriores foram encerradas.",
+            now, now.AddHours(1));
+
     internal string Read(string value) => bodyProtector.Unprotect(value);
 }
 
@@ -48,16 +54,17 @@ internal sealed class MailWorker(
     {
         await using var db = await database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await db.BeginTransactionAsync(cancellationToken);
+        var now = clock.GetUtcNow();
         var request = await db.QueryFirstOrDefaultAsync<RecoveryWork>("""
-            SELECT id, email FROM odonto.recovery_requests ORDER BY requested_at, id
+            SELECT id, email FROM odonto.recovery_requests
+            WHERE requested_at > @since ORDER BY requested_at, id
             LIMIT 1 FOR UPDATE SKIP LOCKED
-            """, transaction: transaction);
+            """, new { since = now.AddHours(-1) }, transaction);
         if (request is null)
         {
             return;
         }
 
-        var now = clock.GetUtcNow();
         var userId = await db.QuerySingleOrDefaultAsync<Guid?>("""
             SELECT u.id FROM odonto.users u
             WHERE u.email = @email AND u.active AND u.password_hash IS NOT NULL

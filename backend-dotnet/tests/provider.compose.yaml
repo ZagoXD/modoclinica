@@ -1,0 +1,35 @@
+services:
+  api:
+    environment:
+      App__PublicOrigin: https://dev.modoclinica.com
+      App__UseLocalDomainFixture: "true"
+      Cloudflare__AccountId: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      Cloudflare__SaasZoneId: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      Cloudflare__ApiToken: fixture-cloudflare-token
+      Cloudflare__RegistrarToken: fixture-registrar-token
+      Cloudflare__MaximumRegistrationUsd: "25"
+      Cloudflare__CnameTarget: sites-dev.modoclinica.com
+      WhatsApp__UseLocalProviderFixture: "true"
+      WhatsApp__AccountSid: AC11111111111111111111111111111111
+      WhatsApp__AuthToken: fixture-regulatory
+      TwilioRegulatory__UseLocalFixture: "true"
+      TwilioRegulatory__Clinics__10000000000040008000000000000002__AccountSid: AC11111111111111111111111111111111
+      TwilioRegulatory__Clinics__10000000000040008000000000000002__AuthToken: fixture-regulatory
+      TwilioRegulatory__Clinics__10000000000040008000000000000002__PurchasesEnabled: "true"
+      TwilioRegulatory__Clinics__10000000000040008000000000000002__MaximumProviderMonthlyUsd: "5"
+      Billing__CheckoutMode: test
+      Billing__UseLocalProviderFixture: "true"
+      Billing__TestSellerId: "7"
+      Billing__TestAccessToken: fixture-token
+      Billing__TestPublicKey: fixture-public-key
+      Billing__TestWebhookSecret: fixture-mp-webhook
+    depends_on:
+      provider-fixture:
+        condition: service_started
+  provider-fixture:
+    image: python:3.12-alpine
+    command: ["python", "-B", "/provider.py"]
+    volumes:
+      - ./backend-dotnet/tests/mp_fixture.py:/provider.py:ro
+    ports:
+      - "127.0.0.1:${MODO_TEST_PROVIDER_PORT:?}:8080"

@@ -68,9 +68,11 @@
   },
   "BillingState": {
     "properties": {
+      "accessCoupon": {"type": ["null", "string"]},
       "canOperate": {"type": "boolean"},
       "code": {"type": "string"},
       "daysOverdue": {"format": "int32", "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"]},
+      "demonstrationExpiresAt": {"format": "date-time", "type": ["null", "string"]},
       "showNotice": {"type": "boolean"}
     },
     "required": ["canOperate", "code", "daysOverdue", "showNotice"],

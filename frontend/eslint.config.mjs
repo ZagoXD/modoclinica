@@ -4,7 +4,7 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import boundaries from "eslint-plugin-boundaries";
 
-// Regras de dependência do plano do frontend (docs/plano-frontend-modoclinica.md).
+// Regras de dependência do plano do frontend (docs/1.0/plano-frontend-modoclinica.md).
 // Imports dentro do mesmo elemento (um módulo, uma área de shared, um nível do
 // design system) não são verificados; os imports entre elementos seguem as políticas.
 const modulosDeBase = ["pacientes", "catalogo", "clinica", "equipe"];

@@ -10,5 +10,9 @@ export function generateMetadata() {
 }
 
 export default function Page() {
-  return <Commercial />;
+  return (
+    <Commercial
+      interestEnabled={process.env.MODO_DISABLE_PUBLIC_INTEREST !== "1"}
+    />
+  );
 }

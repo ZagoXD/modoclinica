@@ -55,6 +55,15 @@ public sealed class AuthorizationTests
     }
 
     [Fact]
+    public void DentistWithoutAssociationCannotUseAnyDentistScope()
+    {
+        var actor = new Actor(Guid.NewGuid(), Guid.NewGuid(), null, "dentist", false);
+
+        Assert.Equal(404, Assert.Throws<ApiException>(() =>
+            actor.RequireDentistScope(Guid.NewGuid())).Status);
+    }
+
+    [Fact]
     public void ReceptionRequiresExplicitGrantToReadNotes()
     {
         var actor = new Actor(Guid.NewGuid(), Guid.NewGuid(), null, "reception", false);

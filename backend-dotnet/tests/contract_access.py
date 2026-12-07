@@ -12,6 +12,8 @@ PERIOD = {"from": "2026-01-10T00:00:00Z", "until": "2026-01-11T00:00:00Z"}
 PUBLIC_OPERATIONS = {
     ("GET", "/version"),
     ("GET", "/plans"),
+    ("GET", "/clinic/billing/offers"),
+    ("GET", "/public/clinic-sites/{hostname}"),
     ("POST", "/interests"),
     ("POST", "/auth/login"),
     ("POST", "/auth/logout"),  # Idempotent cleanup with or without a session.
@@ -23,7 +25,7 @@ PUBLIC_OPERATIONS = {
 
 
 def contract_probe(method, template):
-    values = {"id": PLACEHOLDER_ID, "weekday": "1", "day": "2026-01-10"}
+    values = {"id": PLACEHOLDER_ID, "weekday": "1", "jobId": "1", "day": "2026-01-10"}
     path = re.sub(r"\{(\w+)\}", lambda m: values.get(m[1], PLACEHOLDER_ID), template)
     if template == "/notifications/{id}/read":
         path = "/notifications/1/read"
@@ -195,6 +197,22 @@ class RoleBoundaryContract(unittest.TestCase):
 
 
 ADMIN_ROUTES = {
+    "V2-71",
+    "V2-72",
+    "V2-73",
+    "V2-74",
+    "V2-75",
+    "V2-76",
+    "V2-22",
+    "V2-23",
+    "V2-24",
+    "V2-16",
+    "V2-17",
+    "V2-18",
+    "V2-28",
+    "V2-29",
+    "V2-30",
+    "V2-39",
     "ID-02",
     "ID-03",
     "ID-04",
@@ -236,7 +254,24 @@ ADMIN_ROUTES = {
     "GV-09",
     "GV-10",
 }
-OPERATOR_ROUTES = {"CM-03", "CM-05", "CM-06", "CM-07", "GV-11"}
+OPERATOR_ROUTES = {
+    "V2-25",
+    "V2-26",
+    "V2-27",
+    "CM-03",
+    "CM-05",
+    "CM-06",
+    "CM-07",
+    "GV-11",
+    "V2-31",
+    "V2-32",
+    "V2-33",
+    "V2-35",
+    "V2-36",
+    "V2-37",
+    "V2-38",
+    "V2-40",
+}
 
 
 def role_case(method, template, role):
@@ -253,7 +288,16 @@ def boundary_case(method, template, status, request_header):
     def exercise(self):
         client = Client()
         path, body = contract_probe(method, template)
-        received, problem = client.request(path, method, body, request_header)
+        if method == "POST" and template.endswith("/regulatory"):
+            received, problem = client.request(
+                path,
+                method,
+                b"--modo-probe--\r\n",
+                request_header,
+                content_type="multipart/form-data; boundary=modo-probe",
+            )
+        else:
+            received, problem = client.request(path, method, body, request_header)
         self.assertEqual(received, status, (method, path, problem))
         self.assertEqual(problem["status"], status)
         self.assertEqual(client.response_headers["Cache-Control"], "no-store")

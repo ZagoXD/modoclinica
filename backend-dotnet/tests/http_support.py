@@ -16,20 +16,25 @@ from urllib.request import HTTPCookieProcessor, Request, build_opener
 
 BASE = os.environ.get("ODONTO_API_URL", "http://127.0.0.1:8080/api/v1")
 MAILPIT = os.environ.get("ODONTO_MAILPIT_URL", "http://127.0.0.1:8025")
-INVENTORY = (
-    Path(__file__).resolve().parents[2] / "docs/inventario-testes-modoclinica.md"
+INVENTORIES = (
+    "docs/1.0/inventario-testes-modoclinica.md",
+    "docs/2.0/contrato-http.md",
 )
 
 
 def documented_operations():
+    root = Path(__file__).resolve().parents[2]
     return re.findall(
-        r"^\| ([A-Z]+-\d+) \| `(GET|POST|PUT|DELETE|PATCH) /api/v1([^\x60]+)`",
-        INVENTORY.read_text(encoding="utf-8"),
+        r"^\| ([A-Z][A-Z0-9]*-\d+) \| `(GET|POST|PUT|DELETE|PATCH) /api/v1([^\x60]+)`",
+        "\n".join((root / name).read_text(encoding="utf-8") for name in INVENTORIES),
         re.MULTILINE,
     )
 
 
 def totp(secret):
+    remaining = 30 - time.time() % 30
+    if remaining < 2:
+        time.sleep(remaining + 0.1)
     time_step = int(time.time()) // 30
     digest = hmac.new(
         base64.b32decode(secret), time_step.to_bytes(8, "big"), hashlib.sha1
@@ -52,15 +57,23 @@ class Client:
             other.cookies.set_cookie(copy(cookie))
         return other
 
-    def request(self, path, method="GET", body=None, request_header=True):
+    def request(
+        self,
+        path,
+        method="GET",
+        body=None,
+        request_header=True,
+        content_type="application/json",
+    ):
         headers = {"Accept": "application/json"}
         if self.session_token is not None:
             headers["Cookie"] = f"odonto_session={self.session_token}"
         if request_header:
             headers["X-Odonto-Request"] = "1"
         if body is not None:
-            headers["Content-Type"] = "application/json"
-            body = json.dumps(body).encode()
+            headers["Content-Type"] = content_type
+            if content_type == "application/json":
+                body = json.dumps(body).encode()
         try:
             response = self.opener.open(
                 Request(

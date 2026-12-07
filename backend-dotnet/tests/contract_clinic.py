@@ -3,17 +3,18 @@
 from datetime import date, timedelta
 import concurrent.futures
 import hashlib
+import json
 import threading
 import unittest
 from urllib.parse import urlencode
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from http_support import Client
 from stack_sql import postgres
 
 
 class ClinicFixture:
-    def __init__(self):
+    def __init__(self, clinic_id=None):
         (
             self.clinic,
             self.unit,
@@ -22,6 +23,8 @@ class ClinicFixture:
             self.patient,
             self.procedure,
         ) = (str(uuid4()) for _ in range(6))
+        if clinic_id is not None:
+            self.clinic = str(UUID(clinic_id))
         self.day = date.today() + timedelta(days=14)
         weekday = self.day.isoweekday()
         self.client = Client()
@@ -33,8 +36,9 @@ class ClinicFixture:
         postgres(f"""
             BEGIN;
             INSERT INTO odonto.clinics (id,slug,name)
-                VALUES ('{self.clinic}','{self.clinic}','Clínica de teste');
-            INSERT INTO odonto.subscriptions (clinic_id,plan) VALUES ('{self.clinic}','clinic');
+                VALUES ('{self.clinic}','{self.clinic}','Clínica de teste') ON CONFLICT (id) DO NOTHING;
+            INSERT INTO odonto.subscriptions (clinic_id,plan) VALUES ('{self.clinic}','clinic')
+                ON CONFLICT (clinic_id) DO NOTHING;
             INSERT INTO odonto.users (id,clinic_id,email,display_name,role)
                 VALUES ('{actor}','{self.clinic}','qa-{actor}@example.test','Admin QA','admin');
             INSERT INTO odonto.sessions (token_hash,user_id,expires_at)
@@ -77,13 +81,13 @@ class ClinicFixture:
             {"context": self.context(), "day": self.day.isoformat()},
         )
 
-    def actor_client(self, role, dentist_id=None):
+    def actor_client(self, role, dentist_id=None, *, clinic_id=None):
         self.assert_valid_actor(role, dentist_id)
         actor_id = str(uuid4())
         email = f"{role}-{actor_id}@example.test"
         token = uuid4().hex.upper() + uuid4().hex.upper()
         digest = hashlib.sha256(token.encode()).hexdigest().upper()
-        clinic = "NULL" if role == "operator" else f"'{self.clinic}'"
+        clinic = "NULL" if role == "operator" else f"'{clinic_id or self.clinic}'"
         dentist = "NULL" if dentist_id is None else f"'{dentist_id}'"
         postgres(f"""
             BEGIN;
@@ -108,6 +112,19 @@ class ClinicRulesContract(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.clinic = ClinicFixture()
+
+    def test_ASVS_04_rejects_oversized_json_before_persisting_a_patient(self):
+        f = self.clinic
+        name = f"Limite de corpo {uuid4().hex}"
+        body = {"name": name, "dentistId": f.dentist, "padding": ""}
+        padding = 256 * 1024 - len(json.dumps(body).encode())
+        rejected = dict(body, padding="x" * (padding + 1))
+        self.assertEqual(f.client.request("/patients", "POST", rejected)[0], 413)
+        query = f"SELECT count(*) FROM odonto.patients WHERE clinic_id='{f.clinic}' AND name='{name}';"
+        self.assertEqual(postgres(query), "0")
+        accepted = dict(body, padding="x" * padding)
+        self.assertEqual(f.client.request("/patients", "POST", accepted)[0], 201)
+        self.assertEqual(postgres(query), "1")
 
     def test_CL_03_simultaneous_duplicate_cpf_only_creates_one_patient(self):
         f = self.clinic

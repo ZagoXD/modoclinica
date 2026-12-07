@@ -24,6 +24,8 @@ jobs:
       - run: python3 .github/scripts/test_ci_scope.py
       - run: python3 .github/scripts/test_unit_quality.py
       - run: python3 .github/scripts/test_api_coverage.py
+      - name: Test backup publication and validation
+        run: bash infra/aws/test-backup.sh
       - id: scope
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -99,9 +101,15 @@ jobs:
         run: |
           docker compose config --quiet
           docker compose build api
+      - name: Verify internal transport with PostgreSQL, Kestrel and Node
+        if: needs.changes.outputs.dotnet == 'true'
+        run: sudo bash infra/aws/test-internal-tls.sh
       - name: Build the frontend
         if: needs.changes.outputs.frontend == 'true'
-        run: docker build frontend
+        run: docker build -t modo-frontend-ci frontend
+      - name: Verify the frontend HTTPS origin and the end of the migration listener
+        if: needs.changes.outputs.frontend == 'true'
+        run: sudo bash infra/aws/test-origin-tls.sh modo-frontend-ci
 
   dotnet:
     name: .NET build and tests
@@ -155,10 +163,17 @@ jobs:
       - uses: actions/checkout@v6
       - name: Verify HTTP contracts in an isolated stack
         run: python3 backend-dotnet/tests/run_stack.py --coverage "${{ runner.temp }}/http-coverage.json" http -v
+      - name: Exercise Mercado Pago with the local provider fixture
+        run: python3 backend-dotnet/tests/run_stack.py --coverage "${{ runner.temp }}/provider-coverage.json" provider -v
+      - name: Exercise WhatsApp with the local provider fixture
+        run: python3 backend-dotnet/tests/run_stack.py --coverage "${{ runner.temp }}/whatsapp-coverage.json" whatsapp -v
       - uses: actions/upload-artifact@v4
         with:
           name: csharp-http-coverage
-          path: ${{ runner.temp }}/http-coverage.json
+          path: |
+            ${{ runner.temp }}/http-coverage.json
+            ${{ runner.temp }}/provider-coverage.json
+            ${{ runner.temp }}/whatsapp-coverage.json
           if-no-files-found: error
           retention-days: 7
 
@@ -186,6 +201,8 @@ jobs:
         run: |
           python3 .github/scripts/api_coverage.py \
             "${{ runner.temp }}/unit-quality" "${{ runner.temp }}/http-quality/http-coverage.json" \
+            --additional-report "${{ runner.temp }}/http-quality/provider-coverage.json" \
+            --additional-report "${{ runner.temp }}/http-quality/whatsapp-coverage.json" \
             --base "$QUALITY_BASE" | tee -a "$GITHUB_STEP_SUMMARY"
 
   browser:

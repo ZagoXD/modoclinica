@@ -1,0 +1,8 @@
+services:
+  api:
+    environment:
+      Mail__Provider: lettermint
+      Mail__LettermintProjectToken: "${LETTERMINT_PROJECT_TOKEN:?configure LETTERMINT_PROJECT_TOKEN no .env}"
+      Mail__From: "${LETTERMINT_FROM:-Modo Clínica <acesso@modoclinica.com>}"
+      Mail__RecipientDomain: lettermint.dev
+      App__PublicOrigin: "${ODONTO_LETTERMINT_PUBLIC_ORIGIN:-https://modoclinica.com}"

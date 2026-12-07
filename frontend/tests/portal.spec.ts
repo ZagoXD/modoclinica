@@ -14,6 +14,7 @@ for (const area of [
   "acessos",
   "governanca",
   "operacao",
+  "conta",
 ]) {
   test(`UI-02 redireciona visitante de /${area} para o login`, async ({
     page,

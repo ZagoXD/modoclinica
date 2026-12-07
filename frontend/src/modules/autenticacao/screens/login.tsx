@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AccessShell, Button, Card } from "@/design-system";
 import type { ApiSchema } from "@/shared/api";
-import { ActionForm, text } from "@/shared/forms";
+import { ActionForm, field, text } from "@/shared/forms";
 import { startSession } from "../api/account";
 import { email, password } from "../model/fields";
 import { Verification } from "../ui/verification";
@@ -53,12 +53,17 @@ export function Login() {
             <>
               <ActionForm
                 title="Entrar"
-                fields={[email, password]}
+                fields={[
+                  email,
+                  password,
+                  field("remember", "Manter conectado", { type: "checkbox" }),
+                ]}
                 label="Entrar"
                 onSubmit={async (data) => {
                   const result = await startSession(
                     text(data, "email"),
                     text(data, "password"),
+                    data.has("remember"),
                   );
                   if (result) setChallenge(result);
                   else openPanel();

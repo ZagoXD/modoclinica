@@ -1,13 +1,12 @@
 """Exercise the C# API against the isolated Compose stack."""
 
-import base64
 import concurrent.futures
 import datetime
 import hashlib
-import hmac
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import unittest
@@ -21,9 +20,16 @@ import contract_decisions
 import contract_clinic
 import contract_identity
 import contract_operation
+import contract_phone_lines
 import contract_pilot
+import contract_billing_notices
+import contract_release
+import contract_site_domains
+import contract_domain_quotes
+import contract_domain_exits
 import contract_schedule
 from http_support import BASE, MAILPIT, Client, documented_operations, totp
+from stack_sql import compose_command, postgres
 
 
 class SessionContract(unittest.TestCase):
@@ -56,10 +62,34 @@ class SessionContract(unittest.TestCase):
 
     def test_ID_08_refresh_rotates_cookie_and_revokes_the_old_session(self):
         current = Client()
-        self.assertEqual(current.login("recepcao@clinica.example.test")[0], 204)
+        self.assertEqual(
+            current.request(
+                "/auth/login",
+                "POST",
+                {
+                    "email": "recepcao@clinica.example.test",
+                    "password": "Demo-local-only-2026!",
+                    "remember": True,
+                },
+            )[0],
+            204,
+        )
         identity = current.request("/auth/me")
         self.assertEqual(identity[0], 200)
         previous = current.copy_session()
+        token_hash = (
+            hashlib.sha256(next(iter(previous.cookies)).value.encode())
+            .hexdigest()
+            .upper()
+        )
+        original_expiry = int(
+            postgres(
+                "UPDATE odonto.sessions SET expires_at = "
+                "date_trunc('second', now()) + interval '15 minutes' "
+                f"WHERE token_hash = '{token_hash}' "
+                "RETURNING extract(epoch FROM expires_at)::bigint;"
+            )
+        )
         self.assertEqual(current.request("/auth/refresh", "POST"), (204, None))
         header = current.response_headers["Set-Cookie"].lower()
         self.assertIn("httponly", header)
@@ -67,17 +97,157 @@ class SessionContract(unittest.TestCase):
         self.assertNotEqual(
             next(iter(previous.cookies)).value, next(iter(current.cookies)).value
         )
+        self.assertEqual(original_expiry, next(iter(current.cookies)).expires)
         self.assertEqual(previous.request("/auth/me")[0], 401)
         self.assertEqual(previous.request("/auth/refresh", "POST")[0], 401)
         self.assertEqual(current.request("/auth/me"), identity)
 
-    def test_ID_09_logout_revokes_existing_session_at_the_server(self):
+    def test_ID_09_login_and_logout_revoke_the_previous_session_at_the_server(self):
+        original = contract_clinic.ClinicFixture().client
+        self.assertEqual(original.request("/auth/me")[0], 200)
         current = Client()
+        current.session_token = original.session_token
         self.assertEqual(current.login("recepcao@consultorio.example.test")[0], 204)
+        current.session_token = None
+        self.assertEqual(current.request("/auth/me")[0], 200)
+        self.assertEqual(original.request("/auth/me")[0], 401)
         previous = current.copy_session()
         self.assertEqual(current.request("/auth/logout", "POST"), (204, None))
         self.assertEqual(previous.request("/auth/me")[0], 401)
         self.assertEqual(previous.request("/auth/logout", "POST"), (204, None))
+
+    def test_ID_08_remembered_session_survives_a_weekend_but_not_absolute_expiry(self):
+        client = contract_clinic.ClinicFixture().client
+        for path, method in (("/auth/me", "GET"), ("/auth/refresh", "POST")):
+            token_hash = (
+                hashlib.sha256(client.session_token.encode()).hexdigest().upper()
+            )
+            postgres(f"""
+                UPDATE odonto.sessions
+                SET remember = true, last_seen_at = now() - interval '3 days'
+                WHERE token_hash = '{token_hash}';
+                """)
+            self.assertEqual(
+                client.request(path, method)[0], 200 if method == "GET" else 204
+            )
+        client.session_token = None
+        token_hash = (
+            hashlib.sha256(next(iter(client.cookies)).value.encode())
+            .hexdigest()
+            .upper()
+        )
+        postgres(f"""
+            UPDATE odonto.sessions SET expires_at = now() - interval '1 second'
+            WHERE token_hash = '{token_hash}';
+            """)
+        self.assertEqual(client.request("/auth/me")[0], 401)
+        self.assertEqual(client.request("/auth/refresh", "POST")[0], 401)
+
+    def test_ID_08_rejects_inactive_and_absolutely_expired_sessions(self):
+        for field, cutoff in (
+            ("last_seen_at", "interval '31 minutes'"),
+            ("expires_at", "interval '1 second'"),
+        ):
+            with self.subTest(field=field):
+                client = contract_clinic.ClinicFixture().client
+                token_hash = (
+                    hashlib.sha256(client.session_token.encode()).hexdigest().upper()
+                )
+                postgres(
+                    f"UPDATE odonto.sessions SET {field} = now() - {cutoff} "
+                    f"WHERE token_hash = '{token_hash}';"
+                )
+                self.assertEqual(client.request("/auth/me")[0], 401)
+                self.assertEqual(client.request("/auth/refresh", "POST")[0], 401)
+
+    def test_ID_08_refresh_cannot_reissue_a_session_revoked_during_rotation(self):
+        self.check_refresh_during_revocation(deactivate=False)
+
+    def test_ID_05_refresh_cannot_reissue_session_of_user_deactivated_during_rotation(
+        self,
+    ):
+        self.check_refresh_during_revocation(deactivate=True)
+
+    def check_refresh_during_revocation(self, *, deactivate):
+        fixture = contract_clinic.ClinicFixture()
+        client = fixture.client
+        token_hash = hashlib.sha256(client.session_token.encode()).hexdigest().upper()
+        lock_name = f"session-renew-{uuid.uuid4()}"
+
+        def wait_for_db(condition):
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                if postgres(condition) == "t":
+                    return
+                time.sleep(0.05)
+            self.fail("Expected lock state was not reached")
+
+        with (
+            subprocess.Popen(
+                [
+                    "docker",
+                    *compose_command(),
+                    "exec",
+                    "-T",
+                    "postgres",
+                    "psql",
+                    "-XqAt",
+                    "-v",
+                    "ON_ERROR_STOP=1",
+                    "-U",
+                    "odonto_local",
+                    "-d",
+                    "odonto_v1",
+                ],
+                stdin=subprocess.PIPE,
+                text=True,
+            ) as locker,
+            concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool,
+        ):
+            try:
+                locker.stdin.write(
+                    f"SET application_name = '{lock_name}';"
+                    "BEGIN; LOCK TABLE odonto.users IN EXCLUSIVE MODE;\n"
+                )
+                locker.stdin.flush()
+                wait_for_db(
+                    "SELECT EXISTS (SELECT 1 FROM pg_locks l JOIN pg_stat_activity a "
+                    "USING (pid) WHERE l.relation = 'odonto.users'::regclass "
+                    f"AND l.mode = 'ExclusiveLock' AND l.granted AND a.application_name = '{lock_name}');"
+                )
+                refresh = pool.submit(client.request, "/auth/refresh", "POST")
+                wait_for_db(
+                    "SELECT EXISTS (SELECT 1 FROM pg_stat_activity "
+                    "WHERE wait_event_type = 'Lock' AND query LIKE "
+                    "'SELECT active FROM odonto.users%FOR UPDATE%');"
+                )
+                if deactivate:
+                    locker.stdin.write(
+                        f"UPDATE odonto.users SET active=false WHERE id='{fixture.actor}'; COMMIT;\n"
+                    )
+                    locker.stdin.flush()
+                else:
+                    postgres(
+                        f"DELETE FROM odonto.sessions WHERE token_hash = '{token_hash}';"
+                    )
+            finally:
+                locker.stdin.close()
+                locker.wait(timeout=10)
+            self.assertEqual(refresh.result(timeout=8)[0], 401)
+            self.assertEqual(client.request("/auth/me")[0], 401)
+            if deactivate:
+                self.assertEqual(
+                    postgres(
+                        f"SELECT active::text FROM odonto.users WHERE id='{fixture.actor}';"
+                    ),
+                    "false",
+                )
+                self.assertEqual(
+                    postgres(
+                        f"SELECT token_hash FROM odonto.sessions WHERE user_id='{fixture.actor}';"
+                    ),
+                    token_hash,
+                )
 
     def test_openapi_publishes_the_frontend_integration_points(self):
         server = BASE.removesuffix("/api/v1")
@@ -200,7 +370,7 @@ class RecoveryContract(unittest.TestCase):
                 ):
                     continue
                 match = re.search(
-                    r"redefinir-senha\?token=([0-9A-F]{64})", message["Text"]
+                    r"redefinir-senha#token=([0-9A-F]{64})", message["Text"]
                 )
                 if match:
                     token = match[1]
@@ -233,18 +403,21 @@ class MfaContract(unittest.TestCase):
         if not challenge["enrollment"]:
             return  # The live enrollment scenario is exercised on every fresh CI database.
         self.assertIn("issuer=Modo%20Cl%C3%ADnica", challenge["uri"])
-        key = base64.b32decode(challenge["secret"])
-        time_step = int(time.time()) // 30
-        digest = hmac.new(key, time_step.to_bytes(8, "big"), hashlib.sha1).digest()
-        offset = digest[-1] & 15
-        value = int.from_bytes(digest[offset : offset + 4], "big") & 0x7FFFFFFF
         status, result = client.request(
             "/auth/mfa/verify",
             "POST",
-            {"challenge": challenge["challenge"], "code": f"{value % 1000000:06d}"},
+            {"challenge": challenge["challenge"], "code": totp(challenge["secret"])},
         )
         self.assertEqual(status, 200)
-        self.assertEqual(client.request("/auth/me")[1]["role"], "admin")
+        actor = client.request("/auth/me")[1]
+        self.assertEqual(actor["role"], "admin")
+        self.assertEqual(client.request("/auth/refresh", "POST")[0], 204)
+        self.assertEqual(
+            postgres(
+                f"SELECT mfa_verified FROM odonto.sessions WHERE user_id='{actor['id']}';"
+            ),
+            "t",
+        )
         self.check_multi_record_export(client)
         code = result["recoveryCodes"][0]
         other = Client()
@@ -325,20 +498,14 @@ class BillingContract(unittest.TestCase):
         self.assertEqual(status, 202)
         if not challenge["enrollment"]:
             return  # Use the clean CI database for mutation scenarios.
-        digest = hmac.new(
-            base64.b32decode(challenge["secret"]),
-            (int(time.time()) // 30).to_bytes(8, "big"),
-            hashlib.sha1,
-        ).digest()
-        offset = digest[-1] & 15
-        code = (
-            int.from_bytes(digest[offset : offset + 4], "big") & 0x7FFFFFFF
-        ) % 1000000
         self.assertEqual(
             operator.request(
                 "/auth/mfa/verify",
                 "POST",
-                {"challenge": challenge["challenge"], "code": f"{code:06d}"},
+                {
+                    "challenge": challenge["challenge"],
+                    "code": totp(challenge["secret"]),
+                },
             )[0],
             200,
         )
@@ -401,7 +568,7 @@ class BillingContract(unittest.TestCase):
                 ):
                     continue
                 match = re.search(
-                    r"aceitar-convite\?token=([0-9A-F]{64})", message["Text"]
+                    r"aceitar-convite#token=([0-9A-F]{64})", message["Text"]
                 )
                 if match:
                     token = match[1]
@@ -933,7 +1100,13 @@ def load_tests(loader, tests, pattern):
     tests.addTests(loader.loadTestsFromModule(contract_clinic))
     tests.addTests(loader.loadTestsFromModule(contract_identity))
     tests.addTests(loader.loadTestsFromModule(contract_operation))
+    tests.addTests(loader.loadTestsFromModule(contract_phone_lines))
     tests.addTests(loader.loadTestsFromModule(contract_pilot))
+    tests.addTests(loader.loadTestsFromModule(contract_billing_notices))
+    tests.addTests(loader.loadTestsFromModule(contract_release))
+    tests.addTests(loader.loadTestsFromModule(contract_site_domains))
+    tests.addTests(loader.loadTestsFromModule(contract_domain_quotes))
+    tests.addTests(loader.loadTestsFromModule(contract_domain_exits))
     tests.addTests(loader.loadTestsFromModule(contract_schedule))
     return reverse_suite(tests) if os.environ.get("MODO_HTTP_REVERSE") == "1" else tests
 
@@ -943,6 +1116,42 @@ def reverse_suite(suite):
         reverse_suite(test) if isinstance(test, unittest.TestSuite) else test
         for test in reversed(list(suite))
     )
+
+
+class WhatsAppPreferencesContract(unittest.TestCase):
+    def test_V2_56_quotes_are_unavailable_when_live_twilio_is_disabled(self):
+        fixture = contract_clinic.ClinicFixture()
+        admin, _, _ = fixture.actor_client(
+            "admin", clinic_id="10000000-0000-4000-8000-000000000002"
+        )
+        self.assertEqual(
+            admin.request("/clinic/whatsapp/production-lines/quote?area=16")[0],
+            404,
+        )
+
+    def test_V2_54_only_clinic_admin_can_read_or_update_preferences(self):
+        clinic = contract_clinic.ClinicFixture()
+        outsider = contract_clinic.ClinicFixture()
+        receptionist, _, _ = clinic.actor_client("reception")
+        path = "/clinic/whatsapp/preferences"
+        self.assertEqual(receptionist.request(path)[0], 403)
+        self.assertEqual(
+            receptionist.request(path, "PUT", {"disabledKinds": []})[0], 403
+        )
+        for disabled in (None, ["receipt", "receipt"], ["invalid"]):
+            self.assertEqual(
+                clinic.client.request(path, "PUT", {"disabledKinds": disabled})[0], 400
+            )
+        settings = {"disabledKinds": ["receipt", "reminder"]}
+        self.assertEqual(clinic.client.request(path, "PUT", settings), (200, settings))
+        self.assertEqual(clinic.client.request(path), (200, settings))
+        self.assertEqual(outsider.client.request(path), (200, {"disabledKinds": []}))
+        self.assertEqual(
+            outsider.client.request("/clinic/whatsapp/production-lines/quote?area=16")[
+                0
+            ],
+            404,
+        )
 
 
 if __name__ == "__main__":

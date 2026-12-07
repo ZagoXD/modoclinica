@@ -5,6 +5,7 @@ import unittest
 from uuid import uuid4
 
 from contract_clinic import ClinicFixture
+from stack_sql import postgres
 
 
 class ClinicConfigurationContract(unittest.TestCase):
@@ -486,6 +487,31 @@ class PatientDecisionContract(unittest.TestCase):
             [("Nota", None), ("Adendo administrativo", original["id"])],
         )
 
+    def test_PA_10_original_author_can_append_a_correction_without_editing_history(
+        self,
+    ):
+        clinic = ClinicFixture()
+        notes = f"/patients/{clinic.patient}/notes"
+        author, _, _ = clinic.actor_client("dentist", clinic.dentist)
+        original_body = "Registro sintético original"
+        status, original = author.request(notes, "POST", {"body": original_body})
+        self.assertEqual(status, 201, original)
+        correction = "Correção pelo titular"
+        status, added = author.request(
+            notes, "POST", {"body": correction, "parentId": original["id"]}
+        )
+        self.assertEqual(status, 201, added)
+        self.assertEqual(
+            {
+                item["id"]: (item["body"], item["parentId"])
+                for item in author.request(notes)[1]
+            },
+            {
+                original["id"]: (original_body, None),
+                added["id"]: (correction, original["id"]),
+            },
+        )
+
 
 class CatalogDecisionContract(unittest.TestCase):
     def test_PC_08_catalog_rejects_missing_updates_and_inactive_plan_parent(self):
@@ -559,8 +585,101 @@ class CatalogDecisionContract(unittest.TestCase):
         )
         self.assertTrue(unrestricted["setup"]["units"])
 
+    def test_AT_03_dashboard_projects_today_appointments_within_role_and_clinic_scope(
+        self,
+    ):
+        own, foreign = ClinicFixture(), ClinicFixture()
+        own_dentist, _, _ = own.actor_client("dentist", own.dentist)
+        other_dentist, _, _ = own.actor_client("dentist", own.other_dentist)
+        booked = []
+        for fixture in (own, foreign):
+            status, availability = fixture.availability()
+            self.assertEqual(status, 200, availability)
+            status, appointment = fixture.client.request(
+                "/appointments",
+                "POST",
+                {
+                    "context": fixture.context(),
+                    "start": availability["slots"][0]["start"],
+                    "quoteKey": availability["quote"]["key"],
+                },
+            )
+            self.assertEqual(status, 201, appointment)
+            booked.append(appointment["id"])
+        postgres(f"""
+            UPDATE odonto.appointments SET
+                starts_at=(date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') +
+                           interval '12 hours') AT TIME ZONE 'America/Sao_Paulo',
+                ends_at=(date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') +
+                         interval '12 hours 30 minutes') AT TIME ZONE 'America/Sao_Paulo',
+                busy_start=(date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') +
+                            interval '12 hours') AT TIME ZONE 'America/Sao_Paulo',
+                busy_end=(date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') +
+                          interval '12 hours 30 minutes') AT TIME ZONE 'America/Sao_Paulo'
+            WHERE id IN ('{booked[0]}','{booked[1]}');
+            """)
+        for client in (own.client, own_dentist):
+            status, dashboard = client.request("/dashboard/summary")
+            self.assertEqual(status, 200, dashboard)
+            self.assertEqual(dashboard["metrics"]["today"], 1)
+            (appointment,) = dashboard["appointments"]
+            self.assertEqual(appointment["id"], booked[0])
+            self.assertEqual(appointment["status"], "scheduled")
+            self.assertEqual(
+                (appointment["patient"], appointment["dentist"], appointment["unit"]),
+                ("Paciente QA", "Dentista A", "Unidade QA"),
+            )
+        self.assertEqual(
+            other_dentist.request("/dashboard/summary")[1]["appointments"], []
+        )
+
 
 class PrivacyDecisionContract(unittest.TestCase):
+    def test_GV_07_expiry_cleanup_preserves_live_artifacts_and_privacy_protocols(self):
+        clinic = ClinicFixture()
+        old, live = (str(uuid4()) for _ in range(2))
+        result = postgres(f"""
+            BEGIN;
+            INSERT INTO odonto.privacy_requests (id, clinic_id, patient_ids, kind, status)
+            VALUES ('{old}', '{clinic.clinic}', ARRAY['{clinic.patient}'::uuid], 'access', 'verified'),
+                   ('{live}', '{clinic.clinic}', ARRAY['{clinic.patient}'::uuid], 'access', 'verified');
+            INSERT INTO odonto.privacy_exports (request_id, clinic_id, protected_payload, expires_at)
+            VALUES ('{old}', '{clinic.clinic}', 'synthetic-expired', now()),
+                   ('{live}', '{clinic.clinic}', 'synthetic-live', now() + interval '1 minute');
+            INSERT INTO odonto.account_links (token_hash, user_id, purpose, expires_at, created_at)
+            VALUES ('{old}', '{clinic.actor}', 'reset', now(), now() - interval '30 minutes'),
+                   ('{live}', '{clinic.actor}', 'invite', now() + interval '1 hour', now());
+            INSERT INTO odonto.mfa_challenges (user_id, token_hash, expires_at)
+            VALUES ('{clinic.actor}', '{old}', now());
+            INSERT INTO odonto.sessions (token_hash, user_id, expires_at)
+            VALUES ('{old}', '{clinic.actor}', now());
+            INSERT INTO odonto.recovery_requests (id, email, requested_at)
+            VALUES ('{old}', '{old}@example.test', now() - interval '1 hour'),
+                   ('{live}', '{live}@example.test', now());
+            INSERT INTO odonto.mail_outbox
+                (id, recipient, subject, protected_body, next_attempt_at, expires_at)
+            VALUES ('{old}', '{old}@example.test', 'QA', 'expired', now(), now()),
+                   ('{live}', '{live}@example.test', 'QA', 'live', now(), now() + interval '1 hour');
+            DO $$ BEGIN
+              PERFORM odonto.purge_transient_data(now());
+              PERFORM odonto.purge_transient_data(now());
+            END $$;
+            SELECT
+              (SELECT count(*) FROM odonto.privacy_requests WHERE id IN ('{old}', '{live}')),
+              (SELECT count(*) FROM odonto.privacy_exports WHERE request_id = '{live}'),
+              (SELECT count(*) FROM odonto.privacy_exports WHERE request_id = '{old}'),
+              (SELECT count(*) FROM odonto.account_links WHERE token_hash = '{live}'),
+              (SELECT count(*) FROM odonto.account_links WHERE token_hash = '{old}'),
+              (SELECT count(*) FROM odonto.mfa_challenges WHERE token_hash = '{old}'),
+              (SELECT count(*) FROM odonto.sessions WHERE token_hash = '{old}'),
+              (SELECT count(*) FROM odonto.recovery_requests WHERE id = '{old}'),
+              (SELECT count(*) FROM odonto.recovery_requests WHERE id = '{live}'),
+              (SELECT count(*) FROM odonto.mail_outbox WHERE id = '{old}'),
+              (SELECT count(*) FROM odonto.mail_outbox WHERE id = '{live}');
+            ROLLBACK;
+        """)
+        self.assertEqual(result, "2|1|0|1|0|0|0|0|1|0|1")
+
     def test_GV_03_privacy_rejects_invalid_purpose_and_unknown_subject(self):
         f = ClinicFixture()
         path = "/privacy/requests"

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AccessShell, Alert } from "@/design-system";
 import { ActionForm, field, text } from "@/shared/forms";
 import { recoverAccount, setAccountPassword } from "../api/account";
@@ -16,6 +16,15 @@ export function AccountLink({
   const [success, setSuccess] = useState(false);
   const recovery = purpose === "recovery";
   const title = recovery ? "Recuperar acesso" : accountLinks[purpose].title;
+
+  useEffect(() => {
+    if (recovery) return;
+    // Opening another emailed link can change only the fragment in this tab.
+    const resetForm = () => setSuccess(false);
+    window.addEventListener("hashchange", resetForm);
+    return () => window.removeEventListener("hashchange", resetForm);
+  }, [recovery]);
+
   return (
     <AccessShell>
       <div className="access-screen">

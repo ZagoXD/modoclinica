@@ -14,7 +14,7 @@ for (const [role, links] of Object.entries({
   test(`UI-05 navegação do perfil ${role}`, () => {
     assert.deepEqual(
       panelNavigation(role).map(({ href }) => href),
-      links,
+      [...links, "/conta"],
     );
   });
 }
@@ -23,4 +23,10 @@ test("UI-03 preserva a entrada do operador na página de operação", () => {
   assert.equal(panelArea("/painel", "operator"), "operacao");
   assert.equal(panelArea("/operacao", "operator"), "operacao");
   assert.equal(panelArea("/painel", "admin"), "painel");
+});
+
+test("BIL-04 página de cartão usa a área restrita de acessos", () => {
+  assert.equal(panelArea("/acessos/cartao", "admin"), "acessos");
+  assert.equal(panelArea("/acessos/cartao", "dentist"), "acessos");
+  assert.equal(panelArea("/acessos/cartao", "operator"), "acessos");
 });

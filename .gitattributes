@@ -2,3 +2,4 @@
 * text=auto
 *.cs text eol=lf
 backend-dotnet/tests/start-instrumented.sh text eol=lf
+backend-dotnet/src/Odonto.Api/Identity/RejectedPasswords.sha256 binary

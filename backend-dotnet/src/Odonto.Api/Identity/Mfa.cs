@@ -12,20 +12,21 @@ internal sealed class Mfa(IDataProtectionProvider protection)
 
     internal async Task<MfaChallenge> Begin(
         NpgsqlConnection connection, NpgsqlTransaction transaction,
-        Guid userId, string email, bool alreadyEnrolled, DateTimeOffset now)
+        Guid userId, string email, bool alreadyEnrolled, DateTimeOffset now, bool remember)
     {
         var token = SessionAccess.NewToken();
         var key = alreadyEnrolled ? null : RandomNumberGenerator.GetBytes(20);
         await connection.ExecuteAsync("""
-            INSERT INTO odonto.mfa_challenges (user_id, token_hash, enrollment_secret, expires_at)
-            VALUES (@userId, @tokenHash, @secret, @expires)
+            INSERT INTO odonto.mfa_challenges (user_id, token_hash, enrollment_secret, expires_at, remember)
+            VALUES (@userId, @tokenHash, @secret, @expires, @remember)
             ON CONFLICT (user_id) DO UPDATE
               SET token_hash = excluded.token_hash, enrollment_secret = excluded.enrollment_secret,
-                  expires_at = excluded.expires_at
+                  expires_at = excluded.expires_at, remember = excluded.remember
             """, new
         {
             userId,
             tokenHash = SessionAccess.Hash(token),
+            remember,
             expires = now.AddMinutes(5),
             secret = key is null ? null : protector.Protect(Convert.ToHexString(key))
         }, transaction);
@@ -69,7 +70,7 @@ internal sealed class Mfa(IDataProtectionProvider protection)
         }
 
         var pending = await db.QuerySingleOrDefaultAsync<Pending>("""
-            SELECT enrollment_secret AS "Secret" FROM odonto.mfa_challenges
+            SELECT enrollment_secret AS "Secret", remember FROM odonto.mfa_challenges
             WHERE token_hash = @hash AND user_id = @id AND expires_at > @now
             """, new { hash, now, user.Id }, transaction);
         if (pending is null)
@@ -111,7 +112,7 @@ internal sealed class Mfa(IDataProtectionProvider protection)
                 transaction);
         }
 
-        await IdentityEndpoints.IssueSession(http, db, transaction, user.Id, now, environment);
+        await IdentityEndpoints.IssueSession(http, db, transaction, user.Id, now, environment, mfaVerified: true, remember: pending.Remember);
         await Audit.AddAsync(db, transaction, new Actor(user.Id, user.ClinicId, null, user.Role, false),
             usedRecovery ? "auth.mfa.recovery" : "auth.mfa.verified");
         await transaction.CommitAsync(http.RequestAborted);
@@ -122,7 +123,7 @@ internal sealed class Mfa(IDataProtectionProvider protection)
         new(401, "invalid_mfa", "Não foi possível confirmar o segundo fator.");
 
     private sealed record MfaUser(Guid Id, Guid? ClinicId, string Role, string? Secret, long? LastStep);
-    private sealed record Pending(string? Secret);
+    private sealed record Pending(string? Secret, bool Remember);
 }
 
 internal sealed record MfaInput(string? Challenge, string? Code);

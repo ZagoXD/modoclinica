@@ -1,0 +1,27 @@
+services:
+  api:
+    environment:
+      App__PublicOrigin: https://modoclinica.com
+      App__DemoSiteHostname: demo-site.example.test
+      App__VerifiedSiteHosts: demo-site.example.test=10000000-0000-4000-8000-000000000002
+      Billing__CheckoutMode: disabled
+      Billing__UseLocalProviderFixture: "false"
+      WhatsApp__ProductionDemoEnabled: "true"
+      WhatsApp__UseLocalProviderFixture: "true"
+      WhatsApp__LinkFixtureClinicId: 10000000-0000-4000-8000-000000000002
+      WhatsApp__LinkFixtureSender: "+12025550118"
+      WhatsApp__LinkFixtureSource: clinic_number
+      WhatsApp__QuotaFixtureResult__receipt: uncertain
+      WhatsApp__QuotaFixtureResult__reschedule: rejected
+      WhatsApp__AccountSid: AC00000000000000000000000000000001
+      WhatsApp__AuthToken: fixture-twilio-token
+      WhatsApp__Sender: "+12025550101"
+      WhatsApp__DemoRecipient: "+12025550102"
+      WhatsApp__Templates__receipt: HX00000000000000000000000000000001
+      WhatsApp__Templates__reminder: HX00000000000000000000000000000002
+      WhatsApp__Templates__reschedule: HX00000000000000000000000000000003
+      WhatsApp__Templates__cancellation: HX00000000000000000000000000000004
+  provider-fixture:
+    command: ["python", "-B", "/twilio.py"]
+    volumes:
+      - ./backend-dotnet/tests/twilio_fixture.py:/twilio.py:ro

@@ -150,3 +150,24 @@ export const CredenciaisInvalidas = meta.story({
     );
   },
 });
+
+export const ManterConectado = meta.story({
+  beforeEach: ({ msw }) => {
+    getRouter().replace.mockClear();
+    msw.use(
+      http.post("/api/v1/auth/login", async ({ request }) => {
+        await expect(await request.json()).toMatchObject({ remember: true });
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const remember = canvas.getByRole("checkbox", { name: "Manter conectado" });
+    await expect(remember).not.toBeChecked();
+    await userEvent.click(remember);
+    await submitCredentials(canvas);
+    await waitFor(() =>
+      expect(getRouter().replace).toHaveBeenCalledWith("/painel"),
+    );
+  },
+});

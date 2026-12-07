@@ -14,7 +14,7 @@ A verificação usa duas clínicas sintéticas e uma delas tem dois dentistas. O
 | V11, V13, V15 e V16 | Carteirinha, fila de e-mail e exportação recebem proteção de aplicação. CI roda Gitleaks, auditoria NuGet e npm. Logs operacionais por rota e identificador, com falha de prontidão sanitizada no [ensaio operacional](OPERACAO-LOCAL.md). |
 | LGPD-03, LGPD-05 e LGPD-07 | Cadastro de menor com responsável, CPF mascarado em listagem, isolamento de notas e carteirinha, exportação de dois cadastros do titular após verificação, uso único e auditoria. |
 
-A referência dos IDs é a [distribuição ASVS 5.0.0](https://asvs.owasp.org/downloads/). A API usa tokens opacos. JWT, OAuth/OIDC, WebRTC, uploads e webhooks externos ficam fora do recorte da 1.0. V3.3.1, V3.4.1 e V12 exigem validação do tráfego e dos atributos HTTPS no ambiente implantado. Proteção de chaves e backups, lista de fornecedores e descarte definitivo estão no [roteiro para uso real](../docs/aceite-local-modoclinica-1.0.md#pendências-para-hospedagem-e-uso-de-dados-reais).
+A referência dos IDs é a [distribuição ASVS 5.0.0](https://asvs.owasp.org/downloads/). A API usa tokens opacos. JWT, OAuth/OIDC, WebRTC, uploads e webhooks externos ficam fora do recorte da 1.0. V3.3.1, V3.4.1 e V12 exigem validação do tráfego e dos atributos HTTPS no ambiente implantado. Proteção de chaves e backups, lista de fornecedores e descarte definitivo estão no [roteiro para uso real](../docs/1.0/aceite-local-modoclinica-1.0.md#pendências-para-hospedagem-e-uso-de-dados-reais).
 
 ## Exercício local de incidente
 

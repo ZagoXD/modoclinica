@@ -9,6 +9,10 @@ const labels: Readonly<Record<string, string>> = {
   complete: "Consulta concluída",
   absent: "Falta registrada",
   restore: "Consulta restaurada",
+  billing_grace_0: "A assinatura vence hoje. Consulte o faturamento.",
+  billing_grace_3: "A assinatura está em atraso há três dias.",
+  billing_grace_7:
+    "Último dia de carência. Regularize a assinatura para manter a operação.",
 };
 
 export function notificationLabel(kind: string) {
