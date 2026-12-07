@@ -50,7 +50,7 @@ internal static class DomainQuotes
 
         await using var db = await database.OpenConnectionAsync(http.RequestAborted);
         await using var tx = await db.BeginTransactionAsync(http.RequestAborted);
-        await RequireQuoteEligible(db, tx, clinicId);
+        await RequireQuoteEligible(db, tx, clinicId, allowCouponQuote: true);
         var now = clock.GetUtcNow();
         var existing = await Find(db, tx, clinicId, input.Id);
         if (existing is not null)
@@ -204,10 +204,16 @@ internal static class DomainQuotes
         return View(result, now);
     }
 
-    private static async Task RequireQuoteEligible(NpgsqlConnection db, NpgsqlTransaction tx, Guid clinicId)
+    private static async Task RequireQuoteEligible(
+        NpgsqlConnection db, NpgsqlTransaction tx, Guid clinicId, bool allowCouponQuote = false)
     {
+        if (!allowCouponQuote)
+        {
+            await BillingEndpoints.RequirePaidAction(db, tx, clinicId);
+        }
+
         var subscription = await BillingEndpoints.Get(db, clinicId, tx, locked: true);
-        if (subscription.IsDemonstration)
+        if (subscription.IsDemonstration && !BillingEndpoints.RequiresPaidUpgrade(subscription))
         {
             throw ApiException.Conflict("demonstration_billing_disabled", "A clínica de demonstração não gera cobrança.");
         }

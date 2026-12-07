@@ -268,6 +268,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/clinic/billing/plan-upgrade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlanUpgradeView"];
+                    };
+                };
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PlanUpgradeInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlanUpgradeView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/clinic/billing/offers": {
         parameters: {
             query?: never;
@@ -4389,6 +4454,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/commercial-quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    clinicId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LineCommercialQuote"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LineOrder"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/purchase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    clinicId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LinePurchase"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LineOrder"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/quote": {
         parameters: {
             query?: never;
@@ -4898,6 +5047,142 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinic/whatsapp/line-orders/{id}/regulatory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegulatoryView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": components["schemas"]["LineRegulatoryUpload"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegulatoryView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinic/whatsapp/line-orders/{id}/regulatory/requirements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentRequirement"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinic/whatsapp/line-orders/{id}/regulatory/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegulatoryView"];
+                    };
                 };
             };
         };
@@ -5459,6 +5744,7 @@ export interface components {
             payerEmail: null | string;
             addons?: null | string[];
             cardToken?: null | string;
+            convertCoupon?: null | boolean;
         };
         CheckoutOffers: {
             /** Format: int32 */
@@ -5679,6 +5965,16 @@ export interface components {
             bufferAfter: number | string;
             specialties: null | string[];
         };
+        DocumentOption: {
+            type: string;
+            label: string;
+            fields: string[];
+        };
+        DocumentRequirement: {
+            key: string;
+            label: string;
+            options: components["schemas"]["DocumentOption"][];
+        };
         DomainExitCompletion: {
             registrarReference: null | string;
         };
@@ -5762,6 +6058,8 @@ export interface components {
             /** Format: int32 */
             closes: null | number | string;
         };
+        /** Format: binary */
+        IFormFile: string;
         InsurancePlan: {
             /** Format: uuid */
             id: string;
@@ -5811,6 +6109,13 @@ export interface components {
             name: null | string;
             role: null | string;
         };
+        LineCommercialQuote: {
+            number: null | string;
+            /** Format: int32 */
+            monthlyCents: number | string;
+            /** Format: int32 */
+            setupCents: number | string;
+        };
         LineInput: {
             /** Format: double */
             amount: null | number | string;
@@ -5836,6 +6141,7 @@ export interface components {
             /** Format: date-time */
             expiresAt: null | string;
             providerReference: null | string;
+            quotedNumber?: null | string;
         };
         LineProvisioning: {
             documentsApproved: boolean;
@@ -5844,6 +6150,28 @@ export interface components {
             /** Format: int32 */
             inventoryMonthlyCents?: null | number | string;
             simulation?: null | string;
+        };
+        LinePurchase: {
+            /** Format: int32 */
+            offerVersion: number | string;
+            /** Format: int32 */
+            maximumMonthlyCents: number | string;
+            /** Format: int32 */
+            maximumSetupCents: number | string;
+        };
+        LineRegulatoryUpload: {
+            legalName: string;
+            email: string;
+            taxId: string;
+            street: string;
+            city: string;
+            state: string;
+            postal: string;
+            consent: string;
+            type0: string;
+            document0: components["schemas"]["IFormFile"];
+            type1: null | string;
+            document1: null | components["schemas"]["IFormFile"];
         };
         LineRequest: {
             areaCode: null | string;
@@ -5968,6 +6296,26 @@ export interface components {
             units: number | string;
             /** Format: int32 */
             logins: number | string;
+        };
+        PlanUpgradeInput: {
+            /** Format: uuid */
+            checkoutId: string;
+            /** Format: int32 */
+            offerVersion: number | string;
+            plan?: null | string;
+            includeSite?: null | boolean;
+        };
+        PlanUpgradeView: {
+            /** Format: uuid */
+            checkoutId: string;
+            plan: string;
+            /** Format: int32 */
+            offerVersion: number | string;
+            /** Format: int32 */
+            amountCents: number | string;
+            /** Format: int32 */
+            siteMonthlyCents: null | number | string;
+            state: string;
         };
         PriceLine: {
             /** Format: uuid */
@@ -6139,6 +6487,12 @@ export interface components {
         RecoverInput: {
             email: null | string;
         };
+        RegulatoryView: {
+            enabled: boolean;
+            state: string;
+            /** Format: date-time */
+            validUntil: null | string;
+        };
         Responsible: {
             /** Format: uuid */
             id: string;
@@ -6235,6 +6589,7 @@ export interface components {
             overdueSince: null | string;
             checkoutAvailable?: null | boolean;
             cardPublicKey?: null | string;
+            liveCheckout?: null | boolean;
         };
         SupportGrant: {
             /** Format: uuid */

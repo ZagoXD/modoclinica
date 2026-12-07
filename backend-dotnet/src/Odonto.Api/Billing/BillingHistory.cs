@@ -26,10 +26,10 @@ internal static class BillingHistory
 
         await using var db = await source.OpenConnectionAsync(http.RequestAborted);
         var entries = await db.QueryAsync<BillingHistoryEntry>(new CommandDefinition("""
-            SELECT a.id AS "CheckoutId", a.plan, a.amount_cents AS "AmountCents",
+            SELECT a.id AS "CheckoutId",COALESCE(p.plan,a.plan) AS plan,COALESCE(p.amount_cents,a.amount_cents) AS "AmountCents",
                    to_char(p.competence,'YYYY-MM') AS "Competence", p.approved_at AS "ApprovedAt",
-                   CASE WHEN p.reference LIKE 'simulated:%' THEN 'simulator' ELSE 'mercado_pago_test' END AS "Source",
-                   a.site_monthly_cents AS "SiteMonthlyCents"
+                   CASE WHEN p.reference LIKE 'simulated:%' THEN 'simulator' WHEN p.reference LIKE 'mp-live:%' THEN 'mercado_pago' ELSE 'mercado_pago_test' END AS "Source",
+                   CASE WHEN p.plan IS NOT NULL THEN p.site_monthly_cents ELSE a.site_monthly_cents END AS "SiteMonthlyCents"
             FROM odonto.checkout_test_payments p
             JOIN odonto.checkout_attempts a ON a.id=p.checkout_id
             WHERE a.clinic_id=@clinic

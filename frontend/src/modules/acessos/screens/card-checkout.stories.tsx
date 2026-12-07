@@ -35,6 +35,33 @@ const fakeCardForm: CardFormFactory = ({ form, callbacks, iframe, amount }) => {
   };
 };
 
+export const ConversaoComCartao = meta.story({
+  args: {
+    order: { ...order, live: true, convertCoupon: true },
+    createCardForm: fakeCardForm,
+  },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post("/api/v1/clinic/billing/checkout", async ({ request }) => {
+        await expect(await request.json()).toMatchObject({
+          convertCoupon: true,
+          cardToken: "fixture_token_approved",
+        });
+        return HttpResponse.json({ state: "rejected" });
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("heading", { name: "Pagamento com cartão" }),
+    ).toBeVisible();
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Confirmar assinatura" }),
+    );
+    await expect(await canvas.findByText("Pagamento recusado.")).toBeVisible();
+  },
+});
+
 export const Enviado = meta.story({
   args: { order, createCardForm: fakeCardForm },
   beforeEach: ({ msw }) => {

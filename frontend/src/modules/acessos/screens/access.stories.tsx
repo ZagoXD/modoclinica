@@ -743,6 +743,252 @@ export const DemonstracaoAteData = meta.story({
   },
 });
 
+export const CupomPodeContratarPeloPainel = meta.story({
+  render: () => <Subscription allowed />,
+  beforeEach: ({ msw }) => {
+    let checkout = false;
+    let paid = false;
+    let polls = 0;
+    msw.use(
+      http.get("/api/v1/clinic/subscription", () =>
+        HttpResponse.json({
+          ...subscription,
+          checkoutAvailable: true,
+          state: {
+            code: paid ? "active" : "demonstration",
+            canOperate: true,
+            daysOverdue: 0,
+            showNotice: false,
+            ...(paid ? {} : { accessCoupon: "CORTESIA30" }),
+          },
+        }),
+      ),
+      http.get("/api/v1/clinic/billing/offers", () =>
+        HttpResponse.json({
+          version: 2,
+          plans: [{ ...subscription.plan, code: "solo" }],
+        }),
+      ),
+      http.get("/api/v1/clinic/billing/checkout", () => {
+        paid = checkout && ++polls > 1;
+        return checkout
+          ? HttpResponse.json({
+              id: "synthetic",
+              state: paid ? "approved" : "pending",
+              plan: "solo",
+              amountCents: 7900,
+            })
+          : new HttpResponse(null, { status: 204 });
+      }),
+      http.post("/api/v1/clinic/billing/checkout", async ({ request }) => {
+        await expect(await request.json()).toMatchObject({
+          convertCoupon: true,
+          offerVersion: 2,
+        });
+        checkout = true;
+        return HttpResponse.json({ state: "pending" });
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.type(
+      await canvas.findByRole("textbox", {
+        name: "E-mail do comprador de teste",
+      }),
+      "buyer@testuser.com",
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Iniciar checkout de teste" }),
+    );
+    await expect(
+      await canvas.findByText("Aguardando confirmação de pagamento."),
+    ).toBeVisible();
+    await expect(canvas.getByText("Cupom ativo")).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Atualizar status" }),
+    );
+    await expect(
+      await canvas.findByText("Pagamento de teste aprovado."),
+    ).toBeVisible();
+  },
+});
+
+export const UpgradePreservaContrato = meta.story({
+  render: () => <Subscription allowed />,
+  beforeEach: ({ msw }) => {
+    let attempts = 0;
+    msw.use(
+      http.get("/api/v1/clinic/subscription", () =>
+        HttpResponse.json({
+          ...subscription,
+          checkoutAvailable: true,
+          state: {
+            code: "active",
+            canOperate: true,
+            daysOverdue: 0,
+            showNotice: false,
+          },
+        }),
+      ),
+      http.get("/api/v1/clinic/billing/offers", () =>
+        HttpResponse.json({
+          version: 2,
+          plans: [
+            { ...subscription.plan, code: "solo" },
+            {
+              ...subscription.plan,
+              code: "clinic",
+              name: "Clínica",
+              monthlyBrl: 149,
+            },
+          ],
+        }),
+      ),
+      http.get("/api/v1/clinic/billing/checkout", () =>
+        HttpResponse.json({
+          id: "checkout-atual",
+          plan: "solo",
+          state: "approved",
+          amountCents: 7900,
+          canManagePayment: true,
+        }),
+      ),
+      http.post("/api/v1/clinic/billing/plan-upgrade", async ({ request }) => {
+        await expect(await request.json()).toEqual({
+          checkoutId: "checkout-atual",
+          offerVersion: 2,
+        });
+        if (++attempts === 1)
+          return HttpResponse.json(
+            { title: "Operação indisponível." },
+            { status: 503 },
+          );
+        return HttpResponse.json({
+          state: attempts === 2 ? "review" : "scheduled",
+        });
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Fazer upgrade para Clínica" }),
+    );
+    await expect(canvas.getByText(/Plano Clínica por/)).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Confirmar upgrade" }),
+    );
+    await expect(
+      await canvas.findByText("Operação indisponível."),
+    ).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Confirmar upgrade" }),
+    );
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Verificar upgrade" }),
+    );
+    await expect(
+      await canvas.findByText(
+        "Upgrade agendado para o próximo pagamento confirmado.",
+      ),
+    ).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: /^Voltar$/ }));
+    await expect(
+      canvas.getByRole("button", { name: "Fazer upgrade para Clínica" }),
+    ).toBeVisible();
+  },
+});
+
+export const AdicionaSiteEAcessaHistorico = meta.story({
+  render: () => <Subscription allowed />,
+  beforeEach: ({ msw }) => {
+    const plan = {
+      ...subscription.plan,
+      code: "clinic",
+      name: "Clínica",
+      monthlyBrl: 149,
+    };
+    msw.use(
+      http.get("/api/v1/clinic/subscription", () =>
+        HttpResponse.json({
+          plan,
+          checkoutAvailable: true,
+          liveCheckout: true,
+          state: {
+            code: "active",
+            canOperate: true,
+            daysOverdue: 0,
+            showNotice: false,
+          },
+        }),
+      ),
+      http.get("/api/v1/clinic/billing/offers", () =>
+        HttpResponse.json({
+          version: 2,
+          plans: [plan],
+          addons: [
+            {
+              code: "site",
+              name: "Site",
+              canCheckout: true,
+              monthlyCents: 4900,
+            },
+          ],
+        }),
+      ),
+      http.get("/api/v1/clinic/billing/checkout", () =>
+        HttpResponse.json({
+          id: "live-clinic",
+          plan: "clinic",
+          state: "approved",
+          amountCents: 14900,
+          canManagePayment: true,
+        }),
+      ),
+      http.get("/api/v1/clinic/billing/history", () =>
+        HttpResponse.json({
+          page: 1,
+          hasMore: false,
+          entries: [
+            {
+              checkoutId: "live-clinic",
+              plan: "clinic",
+              amountCents: 14900,
+              source: "mercado_pago",
+              competence: "2026-12",
+              approvedAt: "2026-12-05T18:10:00Z",
+            },
+          ],
+        }),
+      ),
+      http.post("/api/v1/clinic/billing/plan-upgrade", async ({ request }) => {
+        await expect(await request.json()).toEqual({
+          checkoutId: "live-clinic",
+          includeSite: true,
+          offerVersion: 2,
+        });
+        return HttpResponse.json({ state: "scheduled" });
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("Pagamento aprovado.")).toBeVisible();
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Incluir adicional Site" }),
+    );
+    await expect(canvas.getByText(/Plano Clínica \+ Site/)).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Confirmar upgrade" }),
+    );
+    await expect(await canvas.findByText(/Upgrade agendado/)).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Histórico de pagamentos" }),
+    );
+    await expect(
+      await canvas.findByRole("cell", { name: "Mercado Pago" }),
+    ).toBeVisible();
+  },
+});
+
 export const CheckoutEmRevisao = meta.story({
   render: () => <Subscription allowed />,
   beforeEach: ({ msw }) => {

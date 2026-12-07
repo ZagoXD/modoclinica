@@ -18,6 +18,35 @@ const offered = {
   state: "offered",
 };
 
+export const CupomBloqueiaCompra = meta.story({
+  render: () => <DomainQuotes editable />,
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get(root, () => HttpResponse.json([offered])),
+      http.post(root + "/" + offered.id + "/accept", () =>
+        HttpResponse.json(
+          {
+            code: "billing_upgrade_required",
+            title: "Assine para aceitar a cotação.",
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Aceitar versão 2" }),
+    );
+    await expect(
+      await canvas.findByRole("link", { name: "Ver planos e assinatura" }),
+    ).toHaveAttribute("href", "/painel#assinatura");
+    await expect(
+      canvas.getByRole("button", { name: "Aceitar versão 2" }),
+    ).toBeVisible();
+  },
+});
+
 export const RecuperaFalhaERegistraAceite = meta.story({
   render: () => <DomainQuotes editable />,
   beforeEach: ({ msw }) => {

@@ -1,5 +1,6 @@
 using Dapper;
 using Npgsql;
+using Odonto.Api.Billing;
 using Odonto.Api.Identity;
 using Odonto.Api.Infrastructure;
 
@@ -128,6 +129,10 @@ internal static class WhatsAppSenderLinks
                 throw InvalidTransition();
             }
 
+            if (input.Decision == "approved")
+            {
+                await BillingEndpoints.RequirePaidAction(db, tx, clinicId);
+            }
             return await Transition(db, tx, actor, clinicId, id, input.Decision, clock);
         });
 

@@ -30,7 +30,11 @@ export default function Page() {
               complimentary={Boolean(summary.billing.accessCoupon)}
             />
             {summary.billing.accessCoupon ? (
-              <ProductionLineQuote editable={editable} />
+              <>
+                <ProductionLineQuote editable={editable} />
+                <PhoneLineOrders editable={editable} regulatory />
+                <WhatsAppSenderLink editable={editable} requiresUpgrade />
+              </>
             ) : null}
             {summary.billing.accessCoupon ? (
               <WhatsAppPreferences editable={editable} />
@@ -38,7 +42,7 @@ export default function Page() {
           </>
         ) : (
           <>
-            <PhoneLineOrders editable={editable} />
+            <PhoneLineOrders editable={editable} regulatory />
             <WhatsAppSenderLink editable={editable} />
           </>
         )

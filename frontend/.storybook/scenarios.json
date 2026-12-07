@@ -1227,5 +1227,55 @@
       "nova consulta após falha de DNS",
       "confirmação de vínculo e HTTPS"
     ]
+  },
+  {
+    "story": "módulos-documentação-da-linha--envio-volta-da-falha-e-confirma",
+    "cases": ["COM-02 upload, upgrade obrigatório, recuperação e aprovação"]
+  },
+  {
+    "story": "módulos-documentação-da-linha--requisitos-e-cadastro-indisponiveis",
+    "cases": ["COM-02 recarrega cadastro e requisitos"]
+  },
+  {
+    "story": "módulos-documentação-da-linha--indisponivel-para-clinica",
+    "cases": ["COM-02 pedido sem credencial regulatória"]
+  },
+  {
+    "story": "módulos-configurar-domínio--cupom-permite-preparar-dominio",
+    "cases": ["COM-03 prova de posse mantém vínculo bloqueado"]
+  },
+  {
+    "story": "módulos-cotações-de-domínio--cupom-bloqueia-compra",
+    "cases": ["COM-03 cotação de domínio disponível e aceite exige upgrade"]
+  },
+  {
+    "story": "módulos-linha-dedicada--cupom-ve-cotacao-mas-compra-exige-assinatura",
+    "cases": ["COM-03 cotação da linha disponível e compra exige upgrade"]
+  },
+  {
+    "story": "módulos-whatsapp-da-demonstração--cupom-bloqueia-ativacao",
+    "cases": ["COM-03 ativação do remetente requer assinatura"]
+  },
+  {
+    "story": "módulos-acessos--cupom-pode-contratar-pelo-painel",
+    "cases": ["COM-04 cupom permanece ativo até confirmar pagamento"]
+  },
+  {
+    "story": "módulos-acessos--upgrade-preserva-contrato",
+    "cases": ["COM-04 agenda alteração no mesmo contrato, falha e recuperação"]
+  },
+  {
+    "story": "módulos-cardform--conversao-com-cartao",
+    "cases": ["COM-04 CardForm live confirma opt-in e trata recusa"]
+  },
+  {
+    "story": "módulos-vínculo-de-whatsapp--pedido-da-cortesia-exige-plano",
+    "cases": ["COM-03 prepara remetente sem ativar o vínculo"]
+  },
+  {
+    "story": "módulos-acessos--adiciona-site-e-acessa-historico",
+    "cases": [
+      "COM-04 adicional Site em contrato existente, sem reprecificar histórico"
+    ]
   }
 ]

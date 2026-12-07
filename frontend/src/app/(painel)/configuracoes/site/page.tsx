@@ -22,7 +22,7 @@ export default function Page() {
         demoDomain={demoDomain}
       />
       <DomainOnboarding editable={editable} />
-      {demoDomain || coupon ? null : <DomainQuotes editable={editable} />}
+      {demoDomain ? null : <DomainQuotes editable={editable} />}
     </>
   );
 }

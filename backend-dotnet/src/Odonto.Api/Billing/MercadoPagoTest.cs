@@ -16,7 +16,7 @@ internal sealed class MercadoPagoTest(HttpClient client, IConfiguration configur
         using var request = Request(HttpMethod.Post, "preapproval");
         var payload = new Dictionary<string, object>
         {
-            ["reason"] = "Modo Clínica · assinatura de teste",
+            ["reason"] = Checkout.LiveConfigured(configuration) ? "Modo Clínica · assinatura" : "Modo Clínica · assinatura de teste",
             ["external_reference"] = attempt.Id,
             ["payer_email"] = attempt.PayerEmail,
             ["back_url"] = new Uri(origin, "/painel").AbsoluteUri,
@@ -75,6 +75,48 @@ internal sealed class MercadoPagoTest(HttpClient client, IConfiguration configur
         return CancellationStatus(updated, checkoutId, providerId, sellerId);
     }
 
+    internal async Task<bool> ApplyUpgrade(CheckoutRecord checkout, int amount, CancellationToken token)
+    {
+        var seller = await RequireTestSeller(token);
+        var providerId = checkout.ProviderId!;
+        var path = "preapproval/" + Uri.EscapeDataString(providerId);
+        var current = await Get<ProviderSubscription>(path, token);
+        if (!MatchesContract(current, checkout, seller))
+        {
+            return false;
+        }
+        var recurring = current!.Recurring;
+        if (recurring?.Currency != "BRL")
+        {
+            return false;
+        }
+        if (recurring.Amount * 100 == amount)
+        {
+            return true;
+        }
+        if (recurring.Amount * 100 != checkout.AmountCents)
+        {
+            return false;
+        }
+        using var request = Request(HttpMethod.Put, path);
+        request.Content = JsonContent.Create(new
+        {
+            auto_recurring = new { transaction_amount = amount / 100m, currency_id = "BRL" }
+        });
+        using var response = await client.SendAsync(request, token);
+        if (!response.IsSuccessStatusCode)
+        {
+            return false;
+        }
+        var changed = await response.Content.ReadFromJsonAsync<ProviderSubscription>(token);
+        return MatchesContract(changed, checkout, seller) &&
+            changed!.Recurring?.Currency == "BRL" && changed.Recurring.Amount * 100 == amount;
+    }
+
+    private static bool MatchesContract(ProviderSubscription? contract, CheckoutRecord checkout, long seller) =>
+        contract is { Status: "authorized" } && contract.Id == checkout.ProviderId && contract.CollectorId == seller &&
+        Guid.TryParse(contract.ExternalReference, out var id) && id == checkout.Id;
+
     private static ProviderCancellation CancellationStatus(
         ProviderSubscription? subscription, Guid checkoutId, string providerId, long sellerId)
     {
@@ -98,7 +140,7 @@ internal sealed class MercadoPagoTest(HttpClient client, IConfiguration configur
 
     internal async Task<long> RequireTestSeller(CancellationToken cancellationToken)
     {
-        var seller = configuration["Billing:TestSellerId"];
+        var seller = Checkout.ProviderSetting(configuration, "SellerId");
         if (string.IsNullOrWhiteSpace(seller))
         {
             throw MissingTestIdentity();
@@ -106,7 +148,7 @@ internal sealed class MercadoPagoTest(HttpClient client, IConfiguration configur
 
         var identity = await Get<TestIdentity>("users/me", cancellationToken);
         if (identity is null || identity.Id.ToString(CultureInfo.InvariantCulture) !=
-            seller || identity.Tags?.Contains("test_user") != true)
+            seller || (identity.Tags?.Contains("test_user") == true) == Checkout.LiveConfigured(configuration))
         {
             throw MissingTestIdentity();
         }
@@ -132,7 +174,7 @@ internal sealed class MercadoPagoTest(HttpClient client, IConfiguration configur
 
     private HttpRequestMessage Request(HttpMethod method, string path)
     {
-        var token = configuration["Billing:TestAccessToken"];
+        var token = Checkout.ProviderSetting(configuration, "AccessToken");
         if (string.IsNullOrWhiteSpace(token))
         {
             throw new ApiException(503, "checkout_unavailable", "O checkout de teste ainda não está configurado.");
@@ -146,7 +188,12 @@ internal sealed class MercadoPagoTest(HttpClient client, IConfiguration configur
     private sealed record TestIdentity(long Id, string[]? Tags);
     private sealed record ProviderSubscription(string? Id,
         [property: JsonPropertyName("external_reference")] string? ExternalReference,
-        [property: JsonPropertyName("collector_id")] long CollectorId, string? Status);
+        [property: JsonPropertyName("collector_id")] long CollectorId, string? Status,
+        [property: JsonPropertyName("auto_recurring")] RecurringAmount? Recurring = null);
+
+    private sealed record RecurringAmount(
+        [property: JsonPropertyName("transaction_amount")] decimal Amount,
+        [property: JsonPropertyName("currency_id")] string? Currency);
 }
 
 internal sealed record ProviderCheckout(string? Id, [property: JsonPropertyName("init_point")] string? InitPoint,

@@ -7,6 +7,21 @@ import { test } from "./support.mjs";
 
 const page = () => new NextRequest("http://clinic.example.test/painel");
 const nonceOf = (policy) => policy.match(/'nonce-([^']+)'/)[1];
+
+test("COM-04 checkout em produção libera o frame na rota autorizada", async () => {
+  vi.stubEnv("MODO_ENABLE_LIVE_CHECKOUT", "1");
+  try {
+    const request = new NextRequest("https://modoclinica.com/acessos/cartao", {
+      headers: { host: "modoclinica.com" },
+    });
+    assert.match(
+      (await proxy(request)).headers.get("content-security-policy"),
+      /frame-src https:\/\/sdk\.mercadopago\.com/,
+    );
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
 const policyIn = async (environment) => {
   vi.stubEnv("NODE_ENV", environment);
   try {

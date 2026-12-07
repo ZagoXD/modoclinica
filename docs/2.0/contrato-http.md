@@ -93,6 +93,21 @@ Rotas de Development. Um envio aceito ocupa o crédito, ainda que venha a falhar
 | --- | --- | --- |
 | V2-39 | `GET /api/v1/clinic/billing/history` | Administrador da própria clínica. Lista confirmações de pagamento de teste. |
 
+## Documentos da linha e upgrade
+
+| Caso | Operação | Acesso |
+| --- | --- | --- |
+| V2-63 | `GET /api/v1/clinic/whatsapp/line-orders/{id}/regulatory` | Administrador da clínica do pedido. Consulta estado, sem dados dos documentos. |
+| V2-64 | `GET /api/v1/clinic/whatsapp/line-orders/{id}/regulatory/requirements` | Administrador. Consulta os tipos aceitos pela Twilio. |
+| V2-65 | `POST /api/v1/clinic/whatsapp/line-orders/{id}/regulatory` | Administrador da clínica do pedido. Envia multipart de até 3 MiB com consentimento e comprovantes. |
+| V2-66 | `POST /api/v1/clinic/whatsapp/line-orders/{id}/regulatory/refresh` | Administrador. Atualiza a decisão do fornecedor. |
+| V2-67 | `GET /api/v1/clinic/billing/plan-upgrade` | Administrador. Consulta a alteração do contrato. |
+| V2-68 | `POST /api/v1/clinic/billing/plan-upgrade` | Administrador do contrato. Confirma a oferta vigente de Solo para Clínica. |
+| V2-69 | `POST /api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/commercial-quote` | Operação. Publica oferta comercial numerada, com mensalidade e adesão em BRL. |
+| V2-70 | `POST /api/v1/operations/clinics/{clinicId}/whatsapp/line-orders/{id}/purchase` | Operação. Confere aceite vigente, teto comercial e custo do provedor, além da aprovação regulatória. Em resultado incerto consulta a compra pelo número e pedido. |
+
+O checkout aceita `convertCoupon=true` para uma contratação explícita a partir da cortesia. A cortesia deixa de valer após aprovação financeira. Em contratos existentes de teste, a mudança preserva o ID original no provedor e o ciclo já pago. O histórico preserva o valor de cada competência.
+
 O parâmetro opcional `page` começa em 1. O histórico mostra 20 confirmações por página, em ordem decrescente de competência e data de aprovação. A resposta contém `page`, `hasMore` e `entries`. Cada entrada inclui o ID interno do checkout, o plano e o valor do snapshot, a competência, a data em que houve aprovação e a origem de teste. O tenant vem da sessão. A rota não expõe referência do fornecedor, e-mail do comprador, documento fiscal ou dados do cartão.
 
 O checkout devolve `canManagePayment=true` quando a assinatura de teste tem pagamento confirmado, vínculo com o provedor e nenhuma solicitação de cancelamento. O indicador permite oferecer instruções de acesso à conta do Mercado Pago. Ele não confirma troca de cartão.

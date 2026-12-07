@@ -9,7 +9,11 @@ export default function Page() {
   return (
     <>
       <Overview summary={summary} />
-      {actor.role === "admin" ? <Subscription allowed /> : null}
+      {actor.role === "admin" ? (
+        <section id="assinatura" aria-label="Assinatura">
+          <Subscription allowed />
+        </section>
+      ) : null}
     </>
   );
 }

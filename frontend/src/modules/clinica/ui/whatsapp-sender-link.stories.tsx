@@ -14,6 +14,21 @@ const link = {
   changedAt: "2026-12-06T19:00:00Z",
 };
 
+export const PedidoDaCortesiaExigePlano = meta.story({
+  render: () => <WhatsAppSenderLink editable requiresUpgrade />,
+  beforeEach: ({ msw }) => {
+    msw.use(http.get(endpoint, () => HttpResponse.json([link])));
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText("Aguardando verificação"),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("link", { name: "assine um plano" }),
+    ).toHaveAttribute("href", "/painel#assinatura");
+  },
+});
+
 export const SolicitaEDesvincula = meta.story({
   render: () => <WhatsAppSenderLink editable />,
   beforeEach: ({ msw }) => {

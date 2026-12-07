@@ -12,15 +12,21 @@ internal static class PhoneLineOrders
     private const string Columns = """
         id,area_code AS "AreaCode",state,offer_version AS "OfferVersion",
         monthly_cents AS "MonthlyCents",setup_cents AS "SetupCents",
-        expires_at AS "ExpiresAt",provider_reference AS "ProviderReference"
+        expires_at AS "ExpiresAt",provider_reference AS "ProviderReference",quoted_number AS "QuotedNumber"
         """;
 
-    internal static void Map(RouteGroupBuilder api)
+    internal static void Map(RouteGroupBuilder api, bool simulationEnabled)
     {
         api.MapGet("/clinic/whatsapp/line-orders", List).Produces<IEnumerable<LineOrder>>();
         api.MapPost("/clinic/whatsapp/line-orders", Request).Produces<LineOrder>();
         api.MapPost("/clinic/whatsapp/line-orders/{id:guid}/accept", Accept).Produces<LineOrder>();
         const string operation = "/operations/clinics/{clinicId:guid}/whatsapp/line-orders/{id:guid}";
+        api.MapPost(operation + "/commercial-quote", CommercialQuote).Produces<LineOrder>();
+        api.MapPost(operation + "/purchase", Purchase).Produces<LineOrder>();
+        if (!simulationEnabled)
+        {
+            return;
+        }
         api.MapPost(operation + "/quote", Quote).Produces<LineOrder>();
         api.MapPost(operation + "/provision", Provision).Produces<LineOrder>();
         api.MapPost(operation + "/reconcile", Reconcile).Produces<LineOrder>();
@@ -68,19 +74,104 @@ internal static class PhoneLineOrders
             {
                 throw ApiException.Conflict("line_offer_changed", "Confirme a versão atual da cotação.");
             }
-            if (order.State is "accepted" or "simulated" or "purchase_declined" or "purchase_review" or "registration_denied")
+            if (order.State is "accepted" or "simulated" or "purchase_declined" or "purchase_review" or "registration_denied" or "provisioned")
             {
                 return order;
             }
 
             var now = clock.GetUtcNow();
             RequireOffer(order, "offered", now);
+            await BillingEndpoints.RequirePaidAction(db, tx, clinic);
             await db.ExecuteAsync("""
                 UPDATE odonto.phone_line_orders SET state='accepted',changed_at=@now WHERE id=@id
                 """, new { id, now }, tx);
             await Audit.AddAsync(db, tx, actor, "whatsapp.line.accepted", id);
             return order with { State = "accepted" };
         });
+
+    private static Task<LineOrder> CommercialQuote(Guid clinicId, Guid id, LineCommercialQuote input, HttpContext http,
+        SessionAccess sessions, NpgsqlDataSource source, TimeProvider clock) =>
+        Operate(clinicId, id, http, sessions, source, async (db, tx, actor, order) =>
+        {
+            var number = Input.Required(input.Number, "número", 13);
+            if (number.Length != 13 || !number.StartsWith("+55" + order.AreaCode, StringComparison.Ordinal) ||
+                number.Skip(1).Any(value => !char.IsAsciiDigit(value)) ||
+                input.MonthlyCents is < 1 or > 100_000 || input.SetupCents is < 0 or > 100_000)
+            {
+                throw ApiException.Invalid("invalid_commercial_line_quote", "Confira o número, o DDD e os valores da cotação.");
+            }
+            var now = clock.GetUtcNow();
+            if (!CanReplaceCommercialQuote(order.State, order.ExpiresAt, now))
+            {
+                throw InvalidState();
+            }
+            var result = await db.QuerySingleAsync<LineOrder>("""
+                UPDATE odonto.phone_line_orders SET state='offered',offer_version=offer_version+1,
+                    monthly_cents=@MonthlyCents,setup_cents=@SetupCents,expires_at=@expires,changed_at=@now,
+                    quoted_number=@number WHERE id=@id RETURNING
+                """ + " " + Columns, new { id, input.MonthlyCents, input.SetupCents, expires = now.AddHours(24), now, number }, tx);
+            await Audit.AddAsync(db, tx, actor, "whatsapp.line.commercial_offer", id, clinicId);
+            return result;
+        });
+
+    internal static bool CanReplaceCommercialQuote(string state, DateTime? expiresAt, DateTimeOffset now) => state switch
+    {
+        "requested" or "offered" => true,
+        "accepted" => expiresAt.GetValueOrDefault() <= now.UtcDateTime,
+        _ => false
+    };
+
+    private static async Task<LineOrder> Purchase(Guid clinicId, Guid id, LinePurchase input, HttpContext http,
+        SessionAccess sessions, NpgsqlDataSource source, TimeProvider clock, TwilioRegulatory provider)
+    {
+        var booking = await Operate(clinicId, id, http, sessions, source, async (db, tx, actor, order) =>
+        {
+            await BillingEndpoints.RequirePaidAction(db, tx, clinicId);
+            await BillingEndpoints.RequireOperational(db, tx, clinicId, clock);
+            if (order.State == "provisioned")
+            {
+                return order;
+            }
+            if (!provider.CanBuy(clinicId) || order.QuotedNumber is null ||
+                order.OfferVersion != input.OfferVersion || input.MaximumMonthlyCents < order.MonthlyCents ||
+                input.MaximumSetupCents < order.SetupCents)
+            {
+                throw ApiException.Conflict("line_purchase_not_authorized", "Confira a autorização, a cotação e os limites da linha.");
+            }
+            if (order.State == "purchase_review")
+            {
+                var known = await provider.FindPurchasedNumber(clinicId, id, order.QuotedNumber, http.RequestAborted);
+                return known is null ? order : await Transition(db, tx, actor, clinicId, order, "provisioned", clock.GetUtcNow(), known);
+            }
+            var now = clock.GetUtcNow();
+            RequireOffer(order, "accepted", now);
+            _ = await LineRegulatorySubmissions.RequireApproved(db, tx, clinicId, id, provider, clock, http.RequestAborted);
+            await provider.RequirePurchaseBudget(clinicId, http.RequestAborted);
+            await Transition(db, tx, actor, clinicId, order, "purchase_review", now, audit: "purchase_started");
+            return order;
+        });
+        if (booking.State != "accepted")
+        {
+            return booking;
+        }
+
+        return await Operate(clinicId, id, http, sessions, source, async (db, tx, actor, order) =>
+        {
+            try
+            {
+                await BillingEndpoints.RequirePaidAction(db, tx, clinicId);
+                var approval = await LineRegulatorySubmissions.RequireApproved(db, tx, clinicId, id, provider, clock, http.RequestAborted);
+                await provider.RequirePurchaseBudget(clinicId, http.RequestAborted);
+                var reference = await provider.Buy(clinicId, id, booking.QuotedNumber!, approval, http.RequestAborted);
+                return await Transition(db, tx, actor, clinicId, order, "provisioned", clock.GetUtcNow(), reference);
+            }
+            catch (Exception error) when (!http.RequestAborted.IsCancellationRequested && error is ApiException or
+                System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException)
+            {
+                return order;
+            }
+        });
+    }
 
     private static Task<LineOrder> Quote(Guid clinicId, Guid id, HttpContext http, SessionAccess sessions,
         NpgsqlDataSource source, TimeProvider clock) =>
@@ -113,6 +204,7 @@ internal static class PhoneLineOrders
 
             var now = clock.GetUtcNow();
             RequireOffer(order, order.State == "purchase_declined" ? "purchase_declined" : "accepted", now);
+            await BillingEndpoints.RequirePaidAction(db, tx, clinicId);
             if (!input.DocumentsApproved || order.MonthlyCents > input.MaximumMonthlyCents)
             {
                 throw ApiException.Conflict("line_provisioning_not_authorized", "Confirme a documentação e o limite da linha.");
@@ -300,5 +392,9 @@ internal sealed record LineRequest(string? AreaCode);
 internal sealed record LineOfferVersion(int OfferVersion);
 internal sealed record LineProvisioning(bool DocumentsApproved, int MaximumMonthlyCents,
     int? InventoryMonthlyCents = null, string? Simulation = null);
+internal sealed record LineCommercialQuote(string? Number, int MonthlyCents, int SetupCents);
+internal sealed record LinePurchase(int OfferVersion, int MaximumMonthlyCents, int MaximumSetupCents);
 internal sealed record LineOrder(Guid Id, string AreaCode, string State, int OfferVersion,
-    int? MonthlyCents, int? SetupCents, DateTime? ExpiresAt, string? ProviderReference);
+    int? MonthlyCents, int? SetupCents, DateTime? ExpiresAt, string? ProviderReference,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string? QuotedNumber = null);

@@ -279,7 +279,16 @@ def boundary_case(method, template, status, request_header):
     def exercise(self):
         client = Client()
         path, body = contract_probe(method, template)
-        received, problem = client.request(path, method, body, request_header)
+        if method == "POST" and template.endswith("/regulatory"):
+            received, problem = client.request(
+                path,
+                method,
+                b"--modo-probe--\r\n",
+                request_header,
+                content_type="multipart/form-data; boundary=modo-probe",
+            )
+        else:
+            received, problem = client.request(path, method, body, request_header)
         self.assertEqual(received, status, (method, path, problem))
         self.assertEqual(problem["status"], status)
         self.assertEqual(client.response_headers["Cache-Control"], "no-store")

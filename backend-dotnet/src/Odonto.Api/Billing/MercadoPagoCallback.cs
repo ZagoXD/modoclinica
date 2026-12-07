@@ -20,7 +20,7 @@ internal static class MercadoPagoCallback
         var request = http.Request;
         var id = request.Query["data.id"].ToString();
         var now = clock.GetUtcNow();
-        if (!IsValid(configuration["Billing:TestWebhookSecret"], request.Headers["x-signature"],
+        if (!IsValid(Checkout.ProviderSetting(configuration, "WebhookSecret"), request.Headers["x-signature"],
                 request.Headers["x-request-id"], id, now))
         {
             throw ApiException.Forbidden();

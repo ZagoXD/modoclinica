@@ -108,6 +108,8 @@ allowlist = {
         "App__DemoClinicId", "App__DemoSiteHostname", "WhatsApp__ProductionDemoEnabled", "WhatsApp__AccountSid", "WhatsApp__AuthToken",
         "WhatsApp__Sender", "WhatsApp__DemoRecipient", "WhatsApp__Templates__receipt",
         "WhatsApp__Templates__reminder", "WhatsApp__Templates__reschedule", "WhatsApp__Templates__cancellation",
+        "Billing__CheckoutMode", "Billing__LiveEnabled", "Billing__LiveAccessToken", "Billing__LiveSellerId",
+        "Billing__LivePublicKey", "Billing__LiveWebhookSecret",
     }),
     "frontend": {"MODO_PUBLIC_CLINIC_HOSTS"},
 }
@@ -122,8 +124,34 @@ for service, values in settings.items():
                 raise SystemExit("Invalid release configuration value.")
             target.write(f"{name}={value}\n")
 PY
+  if [[ $environment == prod ]] && grep -qx 'Billing__LiveEnabled=true' "$scratch/api.env"; then
+    printf '%s\n' 'MODO_ENABLE_LIVE_CHECKOUT=1' >>"$scratch/frontend.env"
+  fi
 elif ! grep -q ParameterNotFound "$scratch/release-2-0.err"; then
   echo 'Não foi possível carregar a configuração 2.0.' >&2
+  exit 1
+fi
+
+if parameter twilio-regulatory >"$scratch/twilio-regulatory.json" 2>"$scratch/twilio-regulatory.err"; then
+  python3 - "$scratch" <<'PYWA'
+import json
+import re
+import sys
+from pathlib import Path
+
+directory = Path(sys.argv[1])
+settings = json.loads((directory / "twilio-regulatory.json").read_text())
+if not isinstance(settings, dict):
+    raise SystemExit("Invalid regulatory configuration.")
+pattern = re.compile(r"TwilioRegulatory__Clinics__[0-9a-f]{32}__(AccountSid|AuthToken|PurchasesEnabled|MaximumProviderMonthlyUsd)")
+with (directory / "api.env").open("a") as target:
+    for name, value in settings.items():
+        if not pattern.fullmatch(name) or not isinstance(value, str) or not re.fullmatch(r"[a-zA-Z0-9_.-]{1,128}", value):
+            raise SystemExit("Invalid regulatory configuration key or value.")
+        target.write(f"{name}={value}\n")
+PYWA
+elif ! grep -q ParameterNotFound "$scratch/twilio-regulatory.err"; then
+  echo 'Não foi possível carregar a configuração regulatória da Twilio.' >&2
   exit 1
 fi
 

@@ -7,6 +7,32 @@ import { GET, POST, PUT, DELETE } from "../src/app/api/v1/[...path]/route.ts";
 const origin = "http://clinic.example.test";
 const params = (path) => ({ params: Promise.resolve({ path }) });
 
+test("COM-02 só aceita comprovantes maiores na rota de documentação", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ state: "checking" }),
+  );
+  const order = "cc916ea0-a91e-48fa-8e1b-cf668ae8fc53";
+  const endpoint = ["clinic", "whatsapp", "line-orders", order, "regulatory"];
+  const body = "a".repeat(300 * 1024);
+  const upload = await POST(request("POST", { body }), params(endpoint));
+  assert.equal(upload.status, 200);
+  assert.equal(fetch.mock.calls[0].arguments[1].body.length, body.length);
+  assert.equal(
+    (await POST(request("POST", { body }), params(["patients"]))).status,
+    413,
+  );
+  assert.equal(
+    (
+      await POST(
+        request("POST", { body: "a".repeat(3 * 1024 * 1024 + 1) }),
+        params(endpoint),
+      )
+    ).status,
+    413,
+  );
+  assert.equal(fetch.mock.calls.length, 1);
+});
+
 for (const [key, ip, signed] of [
   [undefined, "192.0.2.42", false],
   ["synthetic-key", undefined, false],

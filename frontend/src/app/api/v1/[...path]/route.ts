@@ -22,7 +22,7 @@ const exposed = [
   "x-content-type-options",
 ];
 
-async function readBody(stream: ReadableStream<Uint8Array>) {
+async function readBody(stream: ReadableStream<Uint8Array>, limit: number) {
   const reader = stream.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -31,7 +31,7 @@ async function readBody(stream: ReadableStream<Uint8Array>) {
       const { done, value } = await reader.read();
       if (done) return Buffer.concat(chunks, size);
       size += value.byteLength;
-      if (size > maxBodyBytes) {
+      if (size > limit) {
         void reader.cancel().catch(() => {});
         return null;
       }
@@ -109,12 +109,18 @@ async function forward(request: NextRequest, { params }: Context) {
     headers.set("x-odonto-client-ip", clientIp);
     headers.set("x-odonto-proxy-proof", proof.toUpperCase());
   }
+  const regulatoryUpload =
+    request.method === "POST" &&
+    /^clinic\/whatsapp\/line-orders\/[a-f0-9-]{36}\/regulatory$/i.test(
+      path.join("/"),
+    );
+  const limit = regulatoryUpload ? 3 * 1024 * 1024 : maxBodyBytes;
   try {
     const body =
-      safe || !request.body ? undefined : await readBody(request.body);
+      safe || !request.body ? undefined : await readBody(request.body, limit);
     if (body === null) {
       return Response.json(
-        { title: "O corpo da requisição excede 256 KiB." },
+        { title: `O corpo da requisição excede ${limit / 1024} KiB.` },
         { status: 413, headers: { "cache-control": "no-store" } },
       );
     }
@@ -124,7 +130,7 @@ async function forward(request: NextRequest, { params }: Context) {
       body,
       cache: "no-store",
       redirect: "manual",
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(regulatoryUpload ? 90000 : 15000),
     });
     const forwarded = new Headers({ "cache-control": "no-store" });
     for (const name of exposed) {

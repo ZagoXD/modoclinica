@@ -24,7 +24,7 @@ internal sealed class DomainAutomation(
 
         var zone = zoneName is null ? await cloudflare.FindParent(hostname, token) : await cloudflare.FindZone(zoneName, token);
         // The configured internal coupon clinic can use free hostnames in zones already active in our account.
-        var ownedPilot = zone?.Status == "active" && subscription.CouponCode == "CORTESIA30" &&
+        var ownedPilot = zone?.Status == "active" && (subscription.CouponCode == "CORTESIA30" || BillingEndpoints.HasPaidSite(subscription, now)) &&
             Demonstration.IsConfiguredClinic(config, clinic);
         if (!owns && !ownedPilot)
         {
@@ -42,6 +42,11 @@ internal sealed class DomainAutomation(
             {
                 return new(true, nameservers, false, null);
             }
+        }
+
+        if (BillingEndpoints.RequiresPaidUpgrade(subscription))
+        {
+            return new(true, nameservers, mode == "migrate", "upgrade_required");
         }
 
         var managedZone = zone?.Status == "active" ? zone : null;

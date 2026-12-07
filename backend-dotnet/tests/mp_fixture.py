@@ -1,5 +1,7 @@
 """Mercado Pago responses for the disposable checkout contract."""
 
+from email.parser import BytesParser
+from email.policy import default
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import hashlib
 import json
@@ -11,6 +13,9 @@ resources = {}
 reads = {}
 writes = {}
 changed = Condition()
+regulatory = "/v2/RegulatoryCompliance/"
+fixture_account = "AC" + "1" * 32
+fixture_bundle = "BU" + "2" * 32
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -29,6 +34,59 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             self.reply(200, {"ready": True})
+        elif self.path == "/v1/PhoneNumbers/Countries/BR":
+            self.reply(
+                200,
+                {
+                    "price_unit": "USD",
+                    "phone_number_prices": [
+                        {"number_type": "local", "current_price": "4"}
+                    ],
+                },
+            )
+        elif "/IncomingPhoneNumbers.json?" in self.path:
+            number = parse_qs(urlsplit(self.path).query)["PhoneNumber"][0]
+            self.reply(
+                200, {"incoming_phone_numbers": resources.get("line:" + number, [])}
+            )
+        elif self.path.startswith(regulatory):
+            default_requirements = {
+                "sid": "RN" + "3" * 32,
+                "requirements": {
+                    "end_user": [
+                        {"fields": ["business_name", "business_registration_number"]}
+                    ],
+                    "supporting_document": [
+                        [
+                            {
+                                "requirement_name": "business",
+                                "name": "Registro empresarial",
+                                "accepted_documents": [
+                                    {
+                                        "type": "business_registration",
+                                        "name": "Registro comercial",
+                                        "fields": ["business_name"],
+                                    }
+                                ],
+                            },
+                            {
+                                "requirement_name": "address",
+                                "name": "Endereço",
+                                "accepted_documents": [
+                                    {
+                                        "type": "utility_bill",
+                                        "name": "Conta de consumo",
+                                        "fields": ["address_sids"],
+                                    }
+                                ],
+                            },
+                        ]
+                    ],
+                },
+            }
+            self.reply(
+                200, resources.get(self.path, {"results": [default_requirements]})
+            )
         elif self.path.startswith("/client/v4/"):
             result = resources.get(
                 self.path, {"used": 1} if self.path.endswith("/quota") else []
@@ -74,7 +132,13 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(status, value)
 
     def do_POST(self):
-        data = json.loads(self.request_body())
+        body = self.request_body()
+        if self.path.startswith(regulatory) or self.path.endswith(
+            ("/Addresses.json", "/IncomingPhoneNumbers.json")
+        ):
+            self.regulatory_post(body)
+            return
+        data = json.loads(body)
         if self.path == "/fixtures":
             with changed:
                 resources.update(data)
@@ -127,6 +191,59 @@ class Handler(BaseHTTPRequestHandler):
             else {"id": identifier, "init_point": checkout_url},
         )
 
+    def regulatory_post(self, body):
+        with changed:
+            writes[self.path] = writes.get(self.path, 0) + 1
+        if self.path.endswith("/IncomingPhoneNumbers.json"):
+            fields = parse_qs(body.decode())
+            if fields.get("BundleSid") != [fixture_bundle] or fields.get(
+                "AddressSid"
+            ) != ["AD" + "4" * 32]:
+                self.reply(400, {})
+                return
+            info = {
+                "sid": "PN" + "7" * 32,
+                "phone_number": fields["PhoneNumber"][0],
+                "friendly_name": fields["FriendlyName"][0],
+            }
+            resources["line:" + info["phone_number"]] = [info]
+            self.reply(201, info)
+        elif self.path == regulatory + "Bundles":
+            self.reply(201, {"sid": fixture_bundle})
+        elif self.path.endswith("/Addresses.json"):
+            self.reply(201, {"sid": "AD" + "4" * 32})
+        elif self.path == regulatory + "EndUsers":
+            self.reply(201, {"sid": "IT" + "5" * 32})
+        elif self.path == regulatory + "SupportingDocuments":
+            if resources.get("regulatory_upload_error"):
+                self.reply(503, {})
+                return
+            header = (
+                "Content-Type: " + self.headers["Content-Type"] + "\r\n\r\n"
+            ).encode()
+            parts = {
+                part.get_param("name", header="content-disposition"): part
+                for part in BytesParser(policy=default)
+                .parsebytes(header + body)
+                .iter_parts()
+            }
+            if (
+                set(parts) != {"Type", "FriendlyName", "Attributes", "File"}
+                or not parts["File"].get_payload(decode=True).startswith(b"%PDF-")
+                or parts["File"].get_filename() != "documento.pdf"
+            ):
+                self.reply(400, {})
+                return
+            self.reply(201, {"sid": "RD" + "6" * 32})
+        elif self.path.endswith("/Evaluations"):
+            self.reply(
+                201, {"status": resources.get("regulatory_evaluation", "compliant")}
+            )
+        elif self.path.endswith("/ItemAssignments"):
+            self.reply(201, {})
+        else:
+            self.reply(200, {"status": "pending-review"})
+
     def cloudflare_post(self, data):
         name = data.get("name", data.get("hostname"))
         if self.path == "/client/v4/zones":
@@ -161,7 +278,8 @@ class Handler(BaseHTTPRequestHandler):
         ):
             self.reply(404, {})
             return
-        if json.loads(self.request_body()) != {"status": "cancelled"}:
+        data = json.loads(self.request_body())
+        if data != {"status": "cancelled"} and set(data) != {"auto_recurring"}:
             self.reply(400, {})
             return
         identifier = self.path.removeprefix("/preapproval/")
@@ -170,7 +288,10 @@ class Handler(BaseHTTPRequestHandler):
             current = resources.get(self.path)
             behavior = resources.get(f"/fixtures/cancel-behavior/{identifier}")
             if current is not None and behavior != "still_pending":
-                current = {**current, "status": "cancelled"}
+                if "auto_recurring" in data:
+                    current = {**current, "auto_recurring": data["auto_recurring"]}
+                else:
+                    current = {**current, "status": "cancelled"}
                 resources[self.path] = current
             if behavior == "timeout_after_commit":
                 changed.wait_for(

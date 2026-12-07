@@ -76,6 +76,10 @@ internal static class WhatsAppEndpoints
             throw ApiException.Forbidden();
         }
 
+        if (input.Enabled)
+        {
+            await BillingEndpoints.RequirePaidAction(db, tx, clinicId);
+        }
         await SaveChannel(db, tx, actor, clinicId, sender, mode, input.Enabled, clock.GetUtcNow());
         await tx.CommitAsync(http.RequestAborted);
         return TypedResults.NoContent();
@@ -125,6 +129,10 @@ internal static class WhatsAppEndpoints
             }
         }
 
+        if (enabled)
+        {
+            await BillingEndpoints.RequirePaidAction(db, tx, clinic);
+        }
         await SaveChannel(db, tx, actor, clinic, sender, "production_demo", enabled, now);
         await tx.CommitAsync(http.RequestAborted);
         return new DemoWhatsAppChannel(sender, enabled, true);

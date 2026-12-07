@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Alert, Button, Card, Fault, SkeletonText } from "@/design-system";
-import { api, type ApiSchema, useResource } from "@/shared/api";
+import { api, ApiError, type ApiSchema, useResource } from "@/shared/api";
 import { dateTime, money } from "@/shared/lib";
 
 const root = "/clinic/site/quotes";
@@ -46,6 +47,10 @@ export function DomainQuotes({ editable }: { editable: boolean }) {
     <Card title="Cotações de domínio">
       {quotes.pending ? <SkeletonText /> : null}
       <Fault error={error ?? quotes.error} />
+      {error instanceof ApiError &&
+      error.details.code === "billing_upgrade_required" ? (
+        <Link href="/painel#assinatura">Ver planos e assinatura</Link>
+      ) : null}
       {quotes.error ? (
         <Button variant="secondary" onClick={quotes.reload}>
           Recarregar cotações

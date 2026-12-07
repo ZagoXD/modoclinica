@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import {
   Button,
@@ -11,6 +12,7 @@ import {
 } from "@/design-system";
 import { api, ApiError, type ApiSchema, useResource } from "@/shared/api";
 import { dateTime, money } from "@/shared/lib";
+import { LineRegulatory } from "./line-regulatory";
 
 const route = "/clinic/whatsapp/line-orders";
 type LineOrder = ApiSchema<"LineOrder">;
@@ -24,11 +26,18 @@ const states: Record<string, string> = {
   purchase_review: "Resultado da compra em análise",
   simulated: "Provisionamento simulado",
   registration_denied: "Registro do WhatsApp recusado",
+  provisioned: "Linha contratada. Conclua o vínculo ao WhatsApp.",
   release_pending: "Aguardando confirmação da liberação",
   released: "Encerrado",
 };
 
-export function PhoneLineOrders({ editable }: { editable: boolean }) {
+export function PhoneLineOrders({
+  editable,
+  regulatory = false,
+}: {
+  editable: boolean;
+  regulatory?: boolean;
+}) {
   const list = useResource<LineOrder[]>(route);
   const [error, setError] = useState<Error>();
   const [pending, setPending] = useState(false);
@@ -60,8 +69,12 @@ export function PhoneLineOrders({ editable }: { editable: boolean }) {
   }
 
   return (
-    <Card title="Linha dedicada (simulação)">
+    <Card title={regulatory ? "Linha dedicada" : "Linha dedicada (simulação)"}>
       <Fault error={error ?? list.error} />
+      {error instanceof ApiError &&
+      error.details.code === "billing_upgrade_required" ? (
+        <Link href="/painel#assinatura">Ver planos e assinatura</Link>
+      ) : null}
       {list.pending ? <SkeletonText /> : null}
       {error || list.error ? (
         <Button
@@ -79,6 +92,9 @@ export function PhoneLineOrders({ editable }: { editable: boolean }) {
           <p>
             DDD {current.areaCode} · {states[current.state] ?? current.state}
           </p>
+          {current.quotedNumber ? (
+            <p>Número cotado {current.quotedNumber}</p>
+          ) : null}
           {current.monthlyCents !== null ? (
             <p>
               {money(current.monthlyCents / 100)} por mês
@@ -92,6 +108,9 @@ export function PhoneLineOrders({ editable }: { editable: boolean }) {
               Cotação versão {current.offerVersion}. Válida até{" "}
               {dateTime(current.expiresAt, "America/Sao_Paulo")}.
             </p>
+          ) : null}
+          {editable && regulatory ? (
+            <LineRegulatory orderId={current.id} />
           ) : null}
           {editable && current.state === "offered" ? (
             <Button
