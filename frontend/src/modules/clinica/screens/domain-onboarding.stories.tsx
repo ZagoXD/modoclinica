@@ -1,5 +1,5 @@
 import { http, HttpResponse } from "msw";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 import preview from "../../../../.storybook/preview";
 import { DomainOnboarding } from "./domain-onboarding";
 
@@ -161,9 +161,11 @@ export const MigracaoAguardaNameservers = meta.story({
     await userEvent.click(
       canvas.getByRole("button", { name: "Verificar DNS" }),
     );
-    await expect(
-      await canvas.findByText(/Aguardando a troca dos nameservers/),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        canvas.getByText(/Aguardando a troca dos nameservers/),
+      ).toBeVisible(),
+    );
   },
 });
 
