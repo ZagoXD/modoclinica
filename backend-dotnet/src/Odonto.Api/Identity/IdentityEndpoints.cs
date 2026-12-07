@@ -100,7 +100,7 @@ internal static class IdentityEndpoints
             FROM odonto.users u JOIN odonto.sessions s ON s.user_id = u.id
             WHERE u.id = @id AND u.active AND u.password_hash IS NOT NULL
               AND s.token_hash = @hash AND s.expires_at > @now
-              AND s.last_seen_at > CASE WHEN s.remember THEN @rememberedSince ELSE @idleSince END
+              AND (s.remember OR s.last_seen_at > @idleSince)
               AND (u.clinic_id IS NULL OR EXISTS (
                   SELECT 1 FROM odonto.clinics c WHERE c.id = u.clinic_id AND c.state = 'active'
               ))
@@ -110,8 +110,7 @@ internal static class IdentityEndpoints
             actor.Id,
             hash,
             now,
-            idleSince = now - SessionAccess.InactivityTimeout,
-            rememberedSince = now - SessionAccess.RememberedInactivity
+            idleSince = now - SessionAccess.InactivityTimeout
         }, tx);
         if (account is null)
         {

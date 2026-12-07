@@ -116,6 +116,46 @@ class SessionContract(unittest.TestCase):
         self.assertEqual(previous.request("/auth/me")[0], 401)
         self.assertEqual(previous.request("/auth/logout", "POST"), (204, None))
 
+    def test_ID_08_remembered_session_survives_a_weekend_but_not_absolute_expiry(self):
+        client = Client()
+        self.assertEqual(
+            client.request(
+                "/auth/login",
+                "POST",
+                {
+                    "email": "recepcao@clinica.example.test",
+                    "password": "Demo-local-only-2026!",
+                    "remember": True,
+                },
+            )[0],
+            204,
+        )
+        for path, method in (("/auth/me", "GET"), ("/auth/refresh", "POST")):
+            token_hash = (
+                hashlib.sha256(next(iter(client.cookies)).value.encode())
+                .hexdigest()
+                .upper()
+            )
+            postgres(f"""
+                UPDATE odonto.sessions
+                SET last_seen_at = now() - interval '3 days'
+                WHERE token_hash = '{token_hash}';
+                """)
+            self.assertEqual(
+                client.request(path, method)[0], 200 if method == "GET" else 204
+            )
+        token_hash = (
+            hashlib.sha256(next(iter(client.cookies)).value.encode())
+            .hexdigest()
+            .upper()
+        )
+        postgres(f"""
+            UPDATE odonto.sessions SET expires_at = now() - interval '1 second'
+            WHERE token_hash = '{token_hash}';
+            """)
+        self.assertEqual(client.request("/auth/me")[0], 401)
+        self.assertEqual(client.request("/auth/refresh", "POST")[0], 401)
+
     def test_ID_08_rejects_inactive_and_absolutely_expired_sessions(self):
         for field, cutoff in (
             ("last_seen_at", "interval '31 minutes'"),

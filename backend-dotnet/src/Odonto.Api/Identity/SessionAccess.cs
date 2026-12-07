@@ -14,7 +14,6 @@ internal sealed class SessionAccess(NpgsqlDataSource dataSource, TimeProvider cl
     internal static readonly TimeSpan AbsoluteLifetime = TimeSpan.FromHours(8);
     internal static readonly TimeSpan InactivityTimeout = TimeSpan.FromMinutes(30);
     internal static readonly TimeSpan RememberedLifetime = TimeSpan.FromDays(7);
-    internal static readonly TimeSpan RememberedInactivity = TimeSpan.FromHours(24);
 
     internal static string NewToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 
@@ -43,7 +42,7 @@ internal sealed class SessionAccess(NpgsqlDataSource dataSource, TimeProvider cl
             FROM odonto.users u
             LEFT JOIN odonto.clinics c ON c.id = u.clinic_id
             WHERE u.id = s.user_id AND s.token_hash = @hash
-              AND s.expires_at > @now AND s.last_seen_at > CASE WHEN s.remember THEN @rememberedSince ELSE @idleSince END
+              AND s.expires_at > @now AND (s.remember OR s.last_seen_at > @idleSince)
               AND u.active
               AND (NOT @requireMfa OR s.mfa_verified)
               AND (u.clinic_id IS NULL OR c.state = 'active')
@@ -54,7 +53,6 @@ internal sealed class SessionAccess(NpgsqlDataSource dataSource, TimeProvider cl
             hash = Hash(token),
             now,
             idleSince = now - InactivityTimeout,
-            rememberedSince = now - RememberedInactivity,
             requireMfa = IdentityEndpoints.RequiresMfaForAll(configuration)
         },
             cancellationToken: http.RequestAborted)) ?? throw ApiException.Unauthorized();
