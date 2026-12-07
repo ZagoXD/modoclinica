@@ -87,9 +87,9 @@ Em **Configurações → Gerenciar site da clínica → Configurar domínio**, o
 
 ### Novo domínio
 
-A clínica pode solicitar cotação à operação ou registrar diretamente no fornecedor. O painel encaminha nomes brasileiros ao Registro.br e oferece o Cloudflare Registrar para as demais extensões. Depois de registrado, o domínio segue a mesma prova TXT.
+A administração da clínica pode consultar o nome desejado em **Configurar domínio**. O painel mostra disponibilidade, alternativas e os preços do primeiro ano e da renovação. Para extensões sem suporte, a clínica pode registrar no fornecedor e voltar ao fluxo de domínio existente. Na conta do Modo Clínica, a consulta de `.com.br` retornou `extension_not_supported`, com encaminhamento ao Registro.br.
 
-O Registrar API está em beta e possui consulta de disponibilidade, cotação e criação de registro. A consulta autenticada na conta Modo Clínica confirmou que `.com.br` retorna `extension_not_supported`. Para compra integrada, a operação precisa configurar faturamento e contato do registrante no provedor. A compra programática deve usar a disponibilidade e o preço atualizados, aceite explícito, registro da titularidade e reconciliação do resultado antes de qualquer repetição. A solicitação do painel é um pedido de cotação, sem compra ou cobrança. [Cloudflare Registrar API](https://developers.cloudflare.com/registrar/registrar-api/) · [Consulta de disponibilidade](https://developers.cloudflare.com/api/resources/registrar/methods/check/)
+A cotação é uma consulta. A confirmação valida a assinatura, o adicional Site, a disponibilidade e os valores atuais. A compra integrada registra o domínio por um ano na Cloudflare, com renovação automática desativada, e acompanha o vínculo por DNS e HTTPS. A operação habilita o token do Registrar, o limite de compra e a cobrança do provedor conforme o [fluxo comercial](fluxos-comerciais.md#compra-pelo-administrador). [Cloudflare Registrar API](https://developers.cloudflare.com/registrar/registrar-api/) · [Consulta de disponibilidade](https://developers.cloudflare.com/api/resources/registrar/methods/check/)
 
 ### Conexão com uma autorização
 
