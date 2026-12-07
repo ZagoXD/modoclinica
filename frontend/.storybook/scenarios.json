@@ -1263,5 +1263,19 @@
   {
     "story": "módulos-acessos--upgrade-preserva-contrato",
     "cases": ["COM-04 agenda alteração no mesmo contrato, falha e recuperação"]
+  },
+  {
+    "story": "módulos-cardform--conversao-com-cartao",
+    "cases": ["COM-04 CardForm live confirma opt-in e trata recusa"]
+  },
+  {
+    "story": "módulos-vínculo-de-whatsapp--pedido-da-cortesia-exige-plano",
+    "cases": ["COM-03 prepara remetente sem ativar o vínculo"]
+  },
+  {
+    "story": "módulos-acessos--adiciona-site-e-acessa-historico",
+    "cases": [
+      "COM-04 adicional Site em contrato existente, sem reprecificar histórico"
+    ]
   }
 ]

@@ -57,15 +57,23 @@ class Client:
             other.cookies.set_cookie(copy(cookie))
         return other
 
-    def request(self, path, method="GET", body=None, request_header=True):
+    def request(
+        self,
+        path,
+        method="GET",
+        body=None,
+        request_header=True,
+        content_type="application/json",
+    ):
         headers = {"Accept": "application/json"}
         if self.session_token is not None:
             headers["Cookie"] = f"odonto_session={self.session_token}"
         if request_header:
             headers["X-Odonto-Request"] = "1"
         if body is not None:
-            headers["Content-Type"] = "application/json"
-            body = json.dumps(body).encode()
+            headers["Content-Type"] = content_type
+            if content_type == "application/json":
+                body = json.dumps(body).encode()
         try:
             response = self.opener.open(
                 Request(

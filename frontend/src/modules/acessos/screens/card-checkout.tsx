@@ -48,6 +48,23 @@ type Order = {
   live?: boolean;
 };
 
+const paymentCopy = {
+  live: {
+    rejected: "Pagamento recusado.",
+    form: "Cartão da assinatura",
+    legend: "Dados do cartão",
+    email: "E-mail do comprador",
+    confirm: "Confirmar assinatura",
+  },
+  test: {
+    rejected: "Pagamento de teste recusado.",
+    form: "Cartão da assinatura de teste",
+    legend: "Dados do cartão de teste",
+    email: "E-mail do comprador de teste",
+    confirm: "Confirmar assinatura de teste",
+  },
+};
+
 export function CardCheckout({
   order,
   createCardForm,
@@ -86,6 +103,7 @@ function CardFields({
   retry(): void;
 }) {
   const id = useId();
+  const copy = order.live ? paymentCopy.live : paymentCopy.test;
   const [attempt] = useState(() => globalThis.crypto.randomUUID());
   const [state, setState] = useState<
     "loading" | "ready" | "submitting" | "result" | "error" | "unavailable"
@@ -184,7 +202,7 @@ function CardFields({
       {state === "loading" ? <SkeletonText /> : null}
       <Fault error={fault ? new Error(fault) : undefined} />
       {result?.state === "rejected" ? (
-        <p role="alert">Pagamento de teste recusado.</p>
+        <p role="alert">{copy.rejected}</p>
       ) : null}
       {result && result.state !== "rejected" ? (
         <p role="status">
@@ -193,14 +211,14 @@ function CardFields({
       ) : null}
       <form
         id={id}
-        aria-label="Cartão da assinatura de teste"
+        aria-label={copy.form}
         onSubmit={(event) => event.preventDefault()}
         hidden={
           state === "result" || state === "error" || state === "unavailable"
         }
       >
         <fieldset disabled={state === "submitting"}>
-          <legend>Dados do cartão de teste</legend>
+          <legend>{copy.legend}</legend>
           <div className={styles.fields}>
             <div>
               <span>Número do cartão</span>
@@ -231,7 +249,7 @@ function CardFields({
               <Input id={id + "-document-number"} required autoComplete="off" />
             </label>
             <label className="field">
-              <span className="lbl">E-mail do comprador de teste</span>
+              <span className="lbl">{copy.email}</span>
               <Input
                 id={id + "-email"}
                 type="email"
@@ -251,7 +269,7 @@ function CardFields({
           loading={state === "submitting"}
           disabled={state !== "ready"}
         >
-          Confirmar assinatura de teste
+          {copy.confirm}
         </Button>
       </form>
       {result?.state === "rejected" ? (

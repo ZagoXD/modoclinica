@@ -25,3 +25,9 @@ O administrador vê plano, valor recorrente e adicionais, confirma a escolha jun
 Aceite · Alteração aprovada, recusa, oferta vencida, conta alheia, ambiente de cobrança indisponível, duplicidade, reconciliação e preservação do período já pago. Validar simulador e Mercado Pago em dev com dados sintéticos. Em produção, a ativação de cobranças exige credenciais live e política fiscal aprovada.
 
 Referências · [Twilio Regulatory Compliance](https://www.twilio.com/docs/phone-numbers/regulatory/api) · [Upload de documentos](https://www.twilio.com/docs/phone-numbers/regulatory/api/supporting-documents) · [Mercado Pago](https://www.mercadopago.com.br/developers/pt/docs/subscriptions/subscription-management)
+
+## Configuração de produção
+
+O parâmetro seguro de cada ambiente `/modoclinica/<ambiente>/config/twilio-regulatory` recebe, por clínica, as chaves `TwilioRegulatory__Clinics__<uuid sem hífens>__AccountSid` e `TwilioRegulatory__Clinics__<uuid sem hífens>__AuthToken`. Use a conta designada para a clínica. O envio de documentos depende dessa configuração e da revisão de privacidade. Para autorizar o ato de compra, configurar separadamente `PurchasesEnabled` e `MaximumProviderMonthlyUsd` usando o mesmo prefixo. Um operador publica a cotação em BRL e confirma a compra após o aceite e a aprovação da Twilio. Se houver timeout, o pedido entra em conferência e a operação procura o número pelo identificador do pedido antes de qualquer nova tentativa.
+
+No parâmetro `release-2-0` de produção, o Mercado Pago usa `Billing__CheckoutMode=live`, `Billing__LiveEnabled=true`, `Billing__LiveSellerId`, `Billing__LivePublicKey`, `Billing__LiveAccessToken` e `Billing__LiveWebhookSecret`. A ativação depende da conclusão fiscal na issue #166. O webhook confirma uma venda real pela assinatura da requisição, titularidade do vendedor, identificação da assinatura, moeda e valor esperado. As credenciais ficam no SecureString.
